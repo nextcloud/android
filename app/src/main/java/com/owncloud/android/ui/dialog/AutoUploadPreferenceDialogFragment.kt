@@ -129,6 +129,9 @@ class AutoUploadPreferenceDialogFragment :
         binding.settingInstantNameCollisionPolicyContainer.setOnClickListener {
             showOptionDialog(AutoUploadOption.NAME_COLLISION_POLICY)
         }
+        binding.settingInstantUploadMinFileAgeContainer.setOnClickListener {
+            showOptionDialog(AutoUploadOption.MIN_FILE_AGE)
+        }
     }
 
     private fun showOptionDialog(type: AutoUploadOption) {
@@ -147,6 +150,14 @@ class AutoUploadPreferenceDialogFragment :
                 form.nameCollisionPolicyEntries,
                 form.nameCollisionPolicyIndex,
                 form::selectNameCollisionPolicy
+            )
+
+            AutoUploadOption.MIN_FILE_AGE -> showOptionDialog(
+                type,
+                R.string.pref_instant_upload_min_file_age_dialog_title,
+                form.minFileAgeEntries,
+                form.minFileAgeIndex,
+                form::selectMinFileAge
             )
         }
     }

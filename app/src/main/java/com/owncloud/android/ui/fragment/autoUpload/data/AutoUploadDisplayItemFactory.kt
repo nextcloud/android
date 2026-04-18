@@ -55,6 +55,7 @@ class AutoUploadDisplayItemFactory(
             accountName,
             FileUploadWorker.LOCAL_BEHAVIOUR_FORGET,
             NameCollisionPolicy.ASK_USER.serialize(),
+            0,
             false,
             clock.currentTime,
             mediaFolder.type ?: MediaFolderType.CUSTOM,
@@ -78,6 +79,7 @@ class AutoUploadDisplayItemFactory(
         accountName,
         FileUploadWorker.LOCAL_BEHAVIOUR_FORGET,
         NameCollisionPolicy.ASK_USER.serialize(),
+        0,
         true,
         clock.currentTime,
         MediaFolderType.CUSTOM,
@@ -98,6 +100,7 @@ class AutoUploadDisplayItemFactory(
             isSubfolderByDate = syncedFolder.isSubfolderByDate
             uploadAction = syncedFolder.uploadAction
             nameCollisionPolicyInt = syncedFolder.nameCollisionPolicy.serialize()
+            uploadMinFileAgeMs = syncedFolder.uploadMinFileAgeMs
             setEnabled(syncedFolder.isEnabled, syncedFolder.enabledTimestampMs)
             subfolderRule = syncedFolder.subfolderRule
             isExcludeHidden = syncedFolder.isExcludeHidden
@@ -121,6 +124,7 @@ class AutoUploadDisplayItemFactory(
         syncedFolder.account,
         syncedFolder.uploadAction,
         syncedFolder.nameCollisionPolicyInt,
+        syncedFolder.uploadMinFileAgeMs,
         syncedFolder.isEnabled,
         syncedFolder.enabledTimestampMs,
         type,

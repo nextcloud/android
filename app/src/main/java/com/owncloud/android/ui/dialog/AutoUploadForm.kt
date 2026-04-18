@@ -40,7 +40,10 @@ class AutoUploadForm(
     val uploadBehaviourEntries: Array<CharSequence> = context.resources.getTextArray(R.array.pref_behaviour_entries)
     val nameCollisionPolicyEntries: Array<CharSequence> =
         context.resources.getTextArray(R.array.pref_name_collision_policy_entries)
+    val minFileAgeEntries: Array<CharSequence> = context.resources.getTextArray(R.array.pref_min_file_age_entries)
     private val uploadBehaviourEntryValues = context.resources.getTextArray(R.array.pref_behaviour_entryValues)
+    private val minFileAgeEntryValues = context.resources.getIntArray(R.array.pref_min_file_age_ms_entry_values)
+        .map(Int::toLong)
 
     private val isMediaFolder: Boolean
         get() = syncedFolder.type != MediaFolderType.CUSTOM
@@ -59,6 +62,9 @@ class AutoUploadForm(
     val nameCollisionPolicyIndex: Int
         get() = syncedFolder.nameCollisionPolicy.toDialogSelectionIndex()
 
+    val minFileAgeIndex: Int
+        get() = minFileAgeEntryValues.indexOf(syncedFolder.uploadMinFileAgeMs).coerceAtLeast(NO_MIN_FILE_AGE_INDEX)
+
     private val settingContainers: List<View>
         get() = with(binding) {
             listOf(
@@ -69,7 +75,8 @@ class AutoUploadForm(
                 settingInstantUploadExcludeHiddenContainer,
                 remoteFolderContainer,
                 localFolderContainer,
-                settingInstantNameCollisionPolicyContainer
+                settingInstantNameCollisionPolicyContainer,
+                settingInstantUploadMinFileAgeContainer
             )
         }
 
@@ -112,6 +119,11 @@ class AutoUploadForm(
     fun selectNameCollisionPolicy(index: Int) {
         syncedFolder.nameCollisionPolicy = nameCollisionPolicyForDialogSelectionIndex(index)
         binding.settingInstantNameCollisionPolicySummary.text = nameCollisionPolicyEntries[index]
+    }
+
+    fun selectMinFileAge(index: Int) {
+        syncedFolder.uploadMinFileAgeMs = minFileAgeEntryValues[index]
+        binding.settingInstantUploadMinFileAgeSummary.text = minFileAgeEntries[index]
     }
 
     private fun setupLayout() {
@@ -193,6 +205,7 @@ class AutoUploadForm(
             settingInstantNameCollisionPolicySummary.text = nameCollisionPolicyEntries[nameCollisionPolicyIndex]
         }
 
+        selectMinFileAge(minFileAgeIndex)
         renderEnabledState()
         updateSaveButtonState()
     }
@@ -258,6 +271,7 @@ class AutoUploadForm(
 
     companion object {
         private const val KEPT_IN_FOLDER_BEHAVIOUR_INDEX = 0
+        private const val NO_MIN_FILE_AGE_INDEX = 0
         private const val ALPHA_ENABLED = 1.0f
         private const val ALPHA_DISABLED = 0.7f
     }

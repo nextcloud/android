@@ -59,6 +59,7 @@ class FileSystemRepositoryTest {
             "testAccount",
             1,
             1,
+            0,
             true,
             0L,
             MediaFolderType.CUSTOM,
