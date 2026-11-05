@@ -1733,6 +1733,10 @@ class FileDisplayActivity :
     }
 
     private fun fetchRecommendedFilesIfNeeded(ignoreETag: Boolean, folder: OCFile?) {
+        if (!preferences.isShowRecommendationsEnabled) {
+            listOfFilesFragment?.adapter?.updateRecommendedFiles(emptyList())
+            return
+        }
         val capability = capabilities.orElse(null) ?: return
         if (folder?.isRootDirectory == false || capability.recommendations.isFalse) return
 
