@@ -184,7 +184,7 @@ open class FolderPickerActivity :
             folder = file
         }
 
-        listOfFilesFragment?.listDirectory(folder, false)
+        listOfFilesFragment?.listDirectory(folder)
         startSyncFolderOperation(folder, false)
         updateUiElements()
     }
@@ -353,13 +353,13 @@ open class FolderPickerActivity :
         }
 
     private fun refreshListOfFilesFragment(directory: OCFile?) {
-        listOfFilesFragment?.listDirectory(directory, false)
+        listOfFilesFragment?.listDirectory(directory)
     }
 
     fun browseToRoot() {
         listOfFilesFragment?.let {
             val root = storageManager.getFileByEncryptedRemotePath(OCFile.ROOT_PATH)
-            it.listDirectory(root, false)
+            it.listDirectory(root)
             file = it.currentFile
             updateUiElements()
             startSyncFolderOperation(root, false)
@@ -583,7 +583,7 @@ open class FolderPickerActivity :
                             currentFile = currentDir
                         }
                         if (currentDir.remotePath == syncFolderRemotePath) {
-                            listOfFilesFragment?.listDirectory(currentDir, false)
+                            listOfFilesFragment?.listDirectory(currentDir)
                         }
                         file = currentFile
                     }

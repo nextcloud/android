@@ -22,7 +22,6 @@ import com.nextcloud.client.player.ui.audio.AudioPlayerActivity
 import com.nextcloud.utils.EditorUtils
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.logFileSize
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.OCFile
@@ -58,7 +57,6 @@ import com.owncloud.android.ui.fragment.albums.AlbumsFragment
 import com.owncloud.android.ui.fragment.filesRepository.FilesRepository
 import com.owncloud.android.ui.fragment.filesRepository.RemoteFilesRepository
 import com.owncloud.android.ui.helpers.FileOperationsHelper
-import com.owncloud.android.ui.navigation.model.ActionBarStyle
 import com.owncloud.android.ui.preview.media.PreviewMediaActivity
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -128,12 +126,6 @@ abstract class FileActivity :
             val fragment = fileDetailFragment ?: return file
             return fragment.file
         }
-
-    override fun showFiles(onDeviceOnly: Boolean, onlyPersonalFiles: Boolean) {
-        MainApp.showOnlyFilesOnDevice(onDeviceOnly)
-        MainApp.showOnlyPersonalFiles(onlyPersonalFiles)
-        showActionBar(if (onDeviceOnly) ActionBarStyle.Plain else ActionBarStyle.Search)
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

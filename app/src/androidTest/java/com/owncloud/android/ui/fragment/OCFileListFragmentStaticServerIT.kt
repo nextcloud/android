@@ -108,7 +108,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                 sut.supportFragmentManager.executePendingTransactions()
                 val fragment = (sut.fragment as OCFileListFragment)
                 val root = sut.storageManager.rootFolder
-                fragment.listDirectory(root, false)
+                fragment.listDirectory(root)
             }
 
             val screenShotName = createName(testClassName + "_" + "showFiles", "")
@@ -239,7 +239,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                 sut.addFragment(fragment)
                 sut.supportFragmentManager.executePendingTransactions()
                 val root = sut.storageManager.rootFolder
-                fragment.listDirectory(root, false)
+                fragment.listDirectory(root)
                 requireNotNull(fragment.adapter).setShowShareAvatar(true)
             }
 
@@ -327,7 +327,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                 sut.addFragment(fragment)
                 sut.supportFragmentManager.executePendingTransactions()
                 val root = sut.storageManager.rootFolder
-                fragment.listDirectory(root, false)
+                fragment.listDirectory(root)
                 requireNotNull(fragment.adapter).setShowShareAvatar(true)
             }
 
@@ -366,7 +366,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                 sut.supportFragmentManager.executePendingTransactions()
                 val testFolder = requireNotNull(sut.storageManager.getFileByEncryptedRemotePath("/test/"))
                 testFolder.richWorkspace = getFile("java.md").readText()
-                fragment.listDirectory(testFolder, false)
+                fragment.listDirectory(testFolder)
             }
 
             val screenShotName = createName(testClassName + "_" + "showRichWorkspace", "")
@@ -401,13 +401,13 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
 
             testFolder.richWorkspace = " "
             activity.storageManager.saveFile(testFolder)
-            adapter.swapDirectory(user, testFolder, activity.storageManager, false, "")
+            adapter.swapDirectory(user, testFolder, activity.storageManager, FileListScope.ALL, "")
 
             Assert.assertFalse(adapter.shouldShowHeader())
 
             testFolder.richWorkspace = null
             activity.storageManager.saveFile(testFolder)
-            adapter.swapDirectory(user, testFolder, activity.storageManager, false, "")
+            adapter.swapDirectory(user, testFolder, activity.storageManager, FileListScope.ALL, "")
             Assert.assertFalse(adapter.shouldShowHeader())
 
             EspressoIdlingResource.increment()
@@ -440,7 +440,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                 activity.addFragment(fragment)
                 activity.supportFragmentManager.executePendingTransactions()
 
-                fragment.listDirectory(testFolder, false)
+                fragment.listDirectory(testFolder)
                 fragment.onFileActionChosen(R.id.action_move_or_copy, setOf(testFile))
             }
             // Check that the FolderPickerActivity was opened

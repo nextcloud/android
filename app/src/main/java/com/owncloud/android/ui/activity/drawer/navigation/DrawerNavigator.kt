@@ -7,12 +7,12 @@
 package com.owncloud.android.ui.activity.drawer.navigation
 
 import android.content.Intent
+import android.os.Parcelable
 import android.view.MenuItem
 import androidx.fragment.app.commit
 import com.nextcloud.ui.composeActivity.ComposeActivity
 import com.nextcloud.ui.composeActivity.ComposeDestination
 import com.nextcloud.utils.extensions.navigateToAllFiles
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.SearchRemoteOperation
@@ -22,6 +22,7 @@ import com.owncloud.android.ui.activity.UserInfoActivity
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.events.ChangeMenuEvent
 import com.owncloud.android.ui.events.SearchEvent
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.ui.fragment.GalleryFragment
 import com.owncloud.android.ui.fragment.OCFileListFragment
 import com.owncloud.android.ui.fragment.albums.AlbumsFragment
@@ -42,20 +43,13 @@ class DrawerNavigator(private val activity: DrawerActivity) {
     }
 
     fun startPhotoSearch() {
-        MainApp.showOnlyFilesOnDevice(false)
         launchActivityForSearch(SearchEvent(PHOTO_SEARCH_MIME_TYPE, SearchRemoteOperation.SearchType.PHOTO_SEARCH))
     }
 
-    fun showFiles(onDeviceOnly: Boolean, onlyPersonalFiles: Boolean) {
-        MainApp.showOnlyFilesOnDevice(onDeviceOnly)
-        MainApp.showOnlyPersonalFiles(onlyPersonalFiles)
-        activity.startActivity(fileDisplayActivityIntent(FileDisplayActivity.ALL_FILES))
-    }
-
     fun showOnDeviceFiles() {
-        MainApp.showOnlyFilesOnDevice(true)
-        MainApp.showOnlyPersonalFiles(false)
-        activity.startActivity(fileDisplayActivityIntent(FileDisplayActivity.ON_DEVICE))
+        val intent = fileDisplayActivityIntent(FileDisplayActivity.ON_DEVICE)
+            .putExtra(FileDisplayActivity.EXTRA_FILE_LIST_SCOPE, FileListScope.ON_DEVICE as Parcelable)
+        activity.startActivity(intent)
     }
 
     fun replaceAlbumFragment() {
@@ -70,21 +64,19 @@ class DrawerNavigator(private val activity: DrawerActivity) {
         activity.startActivity(fileDisplayActivityIntent(FileDisplayActivity.RESTART))
     }
 
-    fun openAllFiles(onlyPersonal: Boolean) {
+    fun openAllFiles(scope: FileListScope) {
         activity.closeDrawer()
-        activity.navigateToAllFiles(onlyPersonal)
+        activity.navigateToAllFiles(scope)
         EventBus.getDefault().post(ChangeMenuEvent())
     }
 
     fun openFavoritesTab() {
-        resetOnlyPersonalAndOnDevice()
         activity.showActionBar(ActionBarStyle.Plain)
         launchActivityForSearch(SearchEvent("", SearchRemoteOperation.SearchType.FAVORITE_SEARCH))
     }
 
     fun openMediaTab() {
         GalleryFragment.clearSavedViewState()
-        resetOnlyPersonalAndOnDevice()
         activity.showActionBar(ActionBarStyle.Plain)
         startPhotoSearch()
     }
@@ -97,18 +89,13 @@ class DrawerNavigator(private val activity: DrawerActivity) {
         }
     }
 
-    fun openNavigatorScreen(screen: NavigatorScreen) {
-        resetOnlyPersonalAndOnDevice()
-        pushFragment(screen)
-    }
+    fun openNavigatorScreen(screen: NavigatorScreen) = pushFragment(screen)
 
     fun openSettings() {
-        resetOnlyPersonalAndOnDevice()
         activity.startActivity(Intent(activity, SettingsActivity::class.java))
     }
 
     fun openAccountRemovalDialog(menuItem: MenuItem) {
-        resetOnlyPersonalAndOnDevice()
         val uncheckedMenuItem = menuItem.setChecked(false)
         Log_OC.d(TAG, "onNavigationItemClicked nav_logout setChecked $uncheckedMenuItem")
         activity.user.getOrNull()?.let {
@@ -117,22 +104,16 @@ class DrawerNavigator(private val activity: DrawerActivity) {
     }
 
     fun openSharedTab() {
-        resetOnlyPersonalAndOnDevice()
         launchActivityForSearch(SearchEvent("", SearchRemoteOperation.SearchType.SHARED_FILTER))
     }
 
     fun openRecentFiles() {
-        resetOnlyPersonalAndOnDevice()
         launchActivityForSearch(SearchEvent("", SearchRemoteOperation.SearchType.RECENTLY_MODIFIED_SEARCH))
     }
 
-    fun openAssistant() {
-        resetOnlyPersonalAndOnDevice()
-        startAssistantScreen()
-    }
+    fun openAssistant() = startAssistantScreen()
 
     fun openGroupfolders() {
-        resetOnlyPersonalAndOnDevice()
         activity.startActivity(fileDisplayActivityIntent(FileDisplayActivity.LIST_GROUPFOLDERS))
     }
 
@@ -140,11 +121,6 @@ class DrawerNavigator(private val activity: DrawerActivity) {
         val intent = Intent(activity.applicationContext, ComposeActivity::class.java)
             .putExtra(ComposeActivity.DESTINATION, ComposeDestination.getAssistantScreen(activity))
         activity.startActivity(intent)
-    }
-
-    fun resetOnlyPersonalAndOnDevice() {
-        MainApp.showOnlyFilesOnDevice(false)
-        MainApp.showOnlyPersonalFiles(false)
     }
 
     private fun launchActivityForSearch(searchEvent: SearchEvent) {

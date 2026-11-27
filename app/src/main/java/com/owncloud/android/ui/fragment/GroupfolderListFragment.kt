@@ -16,7 +16,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.nextcloud.android.lib.resources.groupfolders.Groupfolder
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.logger.Logger
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.ui.EmptyRecyclerView
 import com.owncloud.android.ui.activity.FileDisplayActivity
@@ -98,7 +97,6 @@ class GroupfolderListFragment :
     }
 
     override fun onFolderClick(path: String) {
-        MainApp.showOnlyFilesOnDevice(false)
         Intent(
             context,
             FileDisplayActivity::class.java

@@ -426,14 +426,6 @@ open class MainApp :
         private var storagePath: String? = null
         private var appComponent: AppComponent? = null
 
-        @JvmStatic
-        var isOnlyOnDevice: Boolean = false
-            private set
-
-        @JvmStatic
-        var isOnlyPersonFiles: Boolean = false
-            private set
-
         private fun initGlobalContext(context: Context) {
             appContext = context
         }
@@ -496,24 +488,6 @@ open class MainApp :
         @JvmStatic
         val dataFolder: String
             get() = string(R.string.data_folder)
-
-        @JvmStatic
-        fun showOnlyFilesOnDevice(state: Boolean) {
-            isOnlyOnDevice = state
-        }
-
-        @JvmStatic
-        fun showOnlyPersonalFiles(state: Boolean) {
-            isOnlyPersonFiles = state
-        }
-
-        @JvmStatic
-        val menuItemId: Int?
-            get() = when {
-                isOnlyPersonFiles -> R.id.nav_personal_files
-                isOnlyOnDevice -> R.id.nav_on_device
-                else -> null
-            }
 
         @JvmStatic
         val userAgent: String

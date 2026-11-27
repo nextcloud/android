@@ -39,6 +39,7 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.ComponentsGetter
 import com.owncloud.android.ui.adapter.filelist.CommonFileListAdapterInterface
 import com.owncloud.android.ui.adapter.filelist.item.FileListDelegate
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.ui.interfaces.FileListAdapterListener
 import com.owncloud.android.utils.FileSortOrder
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -385,7 +386,7 @@ class GalleryAdapter(
         user: User,
         directory: OCFile,
         storageManager: FileDataStorageManager,
-        onlyOnDevice: Boolean,
+        scope: FileListScope,
         mLimitToMimeType: String,
         onSwapped: () -> Unit
     ) = Unit
