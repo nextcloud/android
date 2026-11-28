@@ -163,7 +163,7 @@ class FileListDiffer(
     }
 
     private fun onListCommitted() {
-        adapter.notifyItemChanged(adapter.itemCount - 1)
+        adapter.notifyItemChanged(adapter.itemCount - 1, REBIND_PAYLOAD)
 
         if (!isRebindPending) return
         isRebindPending = false
