@@ -29,6 +29,7 @@ import com.owncloud.android.lib.resources.files.DownloadFileRemoteOperation
 import com.owncloud.android.utils.EncryptionUtils
 import com.owncloud.android.utils.FileExportUtils
 import com.owncloud.android.utils.FileStorageUtils
+import com.owncloud.android.utils.FileUtil
 import java.io.File
 import java.io.IOException
 import java.lang.ref.WeakReference
@@ -91,8 +92,6 @@ class DownloadFileOperation(
             return FileStorageUtils.getDefaultSavePathFor(user.accountName, file)
         }
 
-    val tmpPath: String get() = FileStorageUtils.getTemporalPath(user.accountName) + file.remotePath
-    val tmpFolder: String get() = FileStorageUtils.getTemporalPath(user.accountName)
     val remotePath: String get() = file.remotePath
 
     val mimeType: String
@@ -135,8 +134,20 @@ class DownloadFileOperation(
         val operationContext = context.get()
             ?: return RemoteOperationResult(RemoteOperationResult.ResultCode.UNKNOWN_ERROR)
 
-        val tmpFile = File(tmpPath)
-        val (downloadOp, downloadResult) = executeDownload(client, operationContext)
+        return try {
+            FileUtil.withDownloadTmpFolder { tmpFolder -> downloadAndSave(client, operationContext, tmpFolder) }
+        } catch (e: IOException) {
+            RemoteOperationResult(e)
+        }
+    }
+
+    private fun downloadAndSave(
+        client: OwnCloudClient,
+        operationContext: Context,
+        tmpFolder: File
+    ): RemoteOperationResult<Unit> {
+        val tmpFile = File(tmpFolder, file.remotePath)
+        val (downloadOp, downloadResult) = executeDownload(client, operationContext, tmpFolder)
 
         if (!downloadResult.isSuccess) return downloadResult
 
@@ -163,8 +174,8 @@ class DownloadFileOperation(
     )
 
     @Suppress("UNCHECKED_CAST")
-    private fun executeDownload(client: OwnCloudClient, operationContext: Context): DownloadResult {
-        val operation = DownloadFileRemoteOperation(file.remotePath, tmpFolder, file.fileLength).also { op ->
+    private fun executeDownload(client: OwnCloudClient, operationContext: Context, tmpFolder: File): DownloadResult {
+        val operation = DownloadFileRemoteOperation(file.remotePath, tmpFolder.path, file.fileLength).also { op ->
             if (downloadType == DownloadType.DOWNLOAD) {
                 dataTransferListeners.forEach { op.addProgressListener(it) }
             }
@@ -260,7 +271,6 @@ class DownloadFileOperation(
         currentResult: RemoteOperationResult<Unit>
     ): RemoteOperationResult<Unit> {
         FileExportUtils().exportFile(file.fileName, file.mimeType, operationContext.contentResolver, null, tmpFile)
-        if (!tmpFile.delete()) Log_OC.e(TAG, "Deletion of ${tmpFile.absolutePath} failed!")
         return currentResult
     }
 
