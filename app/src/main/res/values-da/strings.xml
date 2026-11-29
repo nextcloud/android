@@ -228,9 +228,11 @@
     <string name="community_beta_headline">Test versionen under udvikling</string>
     <string name="community_beta_text">Dette omfatter alle kommende funktioner og er helt på forkant. Der kan opstå fejl, og hvis det sker, så rapportér det, du finder.</string>
     <string name="community_contribute_forum_forum">forum</string>
+    <string name="community_contribute_forum_help">Hjælp andre på %1$s</string>
     <string name="community_contribute_forum_text">Hjælp andre på</string>
     <string name="community_contribute_github_text">Gennemse, ret og skriv kode – se %1$s for detaljer.</string>
     <string name="community_contribute_headline">Bidrag aktivt</string>
+    <string name="community_contribute_translate_app">%1$s appen</string>
     <string name="community_contribute_translate_text">Appen</string>
     <string name="community_contribute_translate_translate">Oversæt</string>
     <string name="community_dev_direct_download">Hent udviklingsversion direkte</string>

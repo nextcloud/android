@@ -228,9 +228,11 @@
     <string name="community_beta_headline">Tester la version de développement</string>
     <string name="community_beta_text">Cette version inclut toutes les fonctionnalités à venir et se situe à la pointe du développement. Des bugs ou erreurs peuvent survenir ; si c’est le cas, veuillez nous les signaler.</string>
     <string name="community_contribute_forum_forum">forum</string>
+    <string name="community_contribute_forum_help">Aidez les autres sur le %1$s</string>
     <string name="community_contribute_forum_text">Aidez les autres sur</string>
     <string name="community_contribute_github_text">Vérifiez, complétez ou créez du code, consultez %1$s pour plus de détails.</string>
     <string name="community_contribute_headline">Participez activement</string>
+    <string name="community_contribute_translate_app">%1$s l\'application</string>
     <string name="community_contribute_translate_text">l\'application</string>
     <string name="community_contribute_translate_translate">Traduire</string>
     <string name="community_dev_direct_download">Télécharger directement la version de développement</string>

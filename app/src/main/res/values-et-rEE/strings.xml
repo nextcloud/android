@@ -228,9 +228,11 @@
     <string name="community_beta_headline">Testi arendusversiooni</string>
     <string name="community_beta_text">See sisaldab kogu tulevast funktsionaalsust ja tegemist on kõige uuema arendusjärjega. Võib esineda vigu, sellisel juhul palun anna sellest arendajatele teada.</string>
     <string name="community_contribute_forum_forum">foorumis</string>
+    <string name="community_contribute_forum_help">Aita teisi: %1$s</string>
     <string name="community_contribute_forum_text">Aita teisi</string>
     <string name="community_contribute_github_text">Vaata, paranda ja kirjuta koodi, täpsem info: %1$s</string>
     <string name="community_contribute_headline">Löö aktiivselt kaasa</string>
+    <string name="community_contribute_translate_app">Tõlgi rakendust: %1$s</string>
     <string name="community_contribute_translate_text">rakendust</string>
     <string name="community_contribute_translate_translate">Tõlgi</string>
     <string name="community_dev_direct_download">Laadi arendusversioon otse alla</string>
