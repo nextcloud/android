@@ -228,9 +228,11 @@
     <string name="community_beta_headline">Протестируйте разрабатываемую версию</string>
     <string name="community_beta_text">Она включает все готовящиеся функции, но это самый передний край разработки. Возможны ошибки — если вы их обнаружите, сообщите нам.</string>
     <string name="community_contribute_forum_forum">форуме</string>
+    <string name="community_contribute_forum_help">Помочь другим пользователям на %1$s</string>
     <string name="community_contribute_forum_text">Помочь другим пользователям на</string>
     <string name="community_contribute_github_text">Рецензируйте, изменяйте и пишите код, подробности по ссылке %1$s.</string>
     <string name="community_contribute_headline">Активное участие</string>
+    <string name="community_contribute_translate_app">%1$s приложения</string>
     <string name="community_contribute_translate_text">приложения</string>
     <string name="community_contribute_translate_translate">Помочь с переводом</string>
     <string name="community_dev_direct_download">Скачать разрабатываемую версию напрямую</string>
