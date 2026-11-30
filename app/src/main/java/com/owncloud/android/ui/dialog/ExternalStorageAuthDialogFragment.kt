@@ -8,6 +8,7 @@
 package com.owncloud.android.ui.dialog
 
 import android.app.Dialog
+import android.content.DialogInterface
 import android.os.Bundle
 import androidx.appcompat.app.AlertDialog
 import androidx.core.os.bundleOf
@@ -48,10 +49,15 @@ class ExternalStorageAuthDialogFragment :
             .setTitle(R.string.external_storage_auth_dialog_title)
             .setMessage(getString(R.string.external_storage_auth_dialog_message, folder?.fileName))
             .setPositiveButton(R.string.login) { _, _ -> sendCredentials(folder) }
-            .setNegativeButton(R.string.common_cancel, null)
+            .setNegativeButton(R.string.common_cancel) { _, _ -> notifyCancelled() }
 
         viewThemeUtils.dialog.colorMaterialAlertDialogBackground(binding.root.context, builder)
         return builder.create()
+    }
+
+    override fun onCancel(dialog: DialogInterface) {
+        super.onCancel(dialog)
+        notifyCancelled()
     }
 
     override fun onStart() {
@@ -85,9 +91,14 @@ class ExternalStorageAuthDialogFragment :
         parentFragmentManager.setFragmentResult(REQUEST_KEY, result)
     }
 
+    private fun notifyCancelled() {
+        parentFragmentManager.setFragmentResult(CANCEL_REQUEST_KEY, bundleOf())
+    }
+
     companion object {
         const val TAG = "ExternalStorageAuthDialogFragment"
         const val REQUEST_KEY = "EXTERNAL_STORAGE_AUTH_REQUEST"
+        const val CANCEL_REQUEST_KEY = "EXTERNAL_STORAGE_AUTH_CANCEL_REQUEST"
         const val RESULT_FOLDER = "FOLDER"
         const val RESULT_MOUNT_ID = "MOUNT_ID"
         const val RESULT_USERNAME = "USERNAME"
