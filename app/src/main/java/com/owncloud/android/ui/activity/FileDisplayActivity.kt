@@ -302,6 +302,10 @@ class FileDisplayActivity :
             ExternalStorageAuthDialogFragment.REQUEST_KEY,
             this
         ) { _, result -> onExternalStorageCredentialsEntered(result) }
+        supportFragmentManager.setFragmentResultListener(
+            ExternalStorageAuthDialogFragment.CANCEL_REQUEST_KEY,
+            this
+        ) { _, _ -> listOfFilesFragment?.let(::browseUp) }
     }
 
     override fun onPostCreate(savedInstanceState: Bundle?) {
