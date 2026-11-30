@@ -1599,6 +1599,7 @@ class FileDisplayActivity :
     }
 
     private fun showExternalStorageAuthDialog(folder: OCFile, mountId: Long) {
+        if (listOfFilesFragment?.currentFile?.remotePath != folder.remotePath) return
         if (supportFragmentManager.isStateSaved) return
         if (supportFragmentManager.findFragmentByTag(ExternalStorageAuthDialogFragment.TAG) != null) return
 
