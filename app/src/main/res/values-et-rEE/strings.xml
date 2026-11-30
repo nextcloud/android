@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">kuna ta on lugemisõigustega, siis on säilitatud algkaustas</string>
     <string name="auto_upload_low_battery_warning_info">Aku on üsna tühi, üleslaadimine võib kesta kauem</string>
     <string name="auto_upload_on_wifi">Laadi üles ainult mahupiiranguta WiFi võrgus</string>
+    <string name="auto_upload_overview_empty_folder">Kaust on tühi</string>
     <string name="auto_upload_path">/AutoUpload</string>
     <string name="auto_upload_sub_folder_warning">Kuna ülalpool asuv kaust kuulub sünkroonimisele, siis see kaust on juba kaasatud ning nii võivad tekkida topelt üleslaadimised</string>
     <string name="auto_upload_sync_now_action">Sünkrooni kohe nüüd</string>
@@ -168,8 +169,10 @@
     <string name="backup_list_adapter_local_contacts">Kohalikud kontaktid</string>
     <string name="backup_settings">Varunduse seadistused</string>
     <string name="backup_title">Kontaktide ja kalendri varundus</string>
+    <string name="battery_optimization_banner_message">Nextcloudi rakenduse akukasutus on piiratud ja seega võib Android automaatset üleslaadimist viivitada. Kui piiramatu akukasutus on lubatud, siis automaatne üleslaadimine toimib ka energiasäästurežiimis.</string>
     <string name="battery_optimization_close">Sulge</string>
     <string name="battery_optimization_disable">Lülita välja</string>
+    <string name="battery_optimization_exempt_action">Luba piiramatu akukasutus</string>
     <string name="battery_optimization_message">Sinu seade võib optimeerida akukasutust. Automaatne üleslaadimine toimib ainult siis, kui sa selle rakenduse jaoks akukasutuse optimeerimise keelad.</string>
     <string name="battery_optimization_title">Akukasutuse optimeerimine</string>
     <string name="bottom_navigation_menu_assistant_label">Abiline</string>
@@ -225,9 +228,11 @@
     <string name="community_beta_headline">Testi arendusversiooni</string>
     <string name="community_beta_text">See sisaldab kogu tulevast funktsionaalsust ja tegemist on kõige uuema arendusjärjega. Võib esineda vigu, sellisel juhul palun anna sellest arendajatele teada.</string>
     <string name="community_contribute_forum_forum">foorumis</string>
+    <string name="community_contribute_forum_help">Aita teisi: %1$s</string>
     <string name="community_contribute_forum_text">Aita teisi</string>
     <string name="community_contribute_github_text">Vaata, paranda ja kirjuta koodi, täpsem info: %1$s</string>
     <string name="community_contribute_headline">Löö aktiivselt kaasa</string>
+    <string name="community_contribute_translate_app">Tõlgi rakendust: %1$s</string>
     <string name="community_contribute_translate_text">rakendust</string>
     <string name="community_contribute_translate_translate">Tõlgi</string>
     <string name="community_dev_direct_download">Laadi arendusversioon otse alla</string>
@@ -443,6 +448,7 @@
     <string name="error_report_issue_action">Teata</string>
     <string name="error_report_issue_text">Kas teatad veast meie veahaldusesse? (eeldab GitHubi kasutajakonto olemasolu)</string>
     <string name="error_retrieving_file">Viga faili laadimisel</string>
+    <string name="error_retrieving_mnemonic">Viga mnemofraasi laadimisel!</string>
     <string name="error_retrieving_templates">Viga mallide laadimisel</string>
     <string name="error_saving_local_file">Viga kohaliku faili salvestamisel</string>
     <string name="error_setting_status_message">Olekuteate lisamisel tekkis viga!</string>
@@ -670,14 +676,19 @@
     <string name="log_send_no_mail_app">Ei leidu rakendust logide edastamiseks. Palun paigalda e-posti klient.</string>
     <string name="login">Logi sisse</string>
     <string name="login_url_helper_text">See on sinu %1$si kasutajaliidese veebiaadress, kui sa avad ta veebibrauseris.</string>
+    <string name="logs_exported">Logid on eksporditud</string>
     <string name="logs_menu_delete">Kustuta logid</string>
     <string name="logs_menu_export">Ekspordi logid</string>
     <string name="logs_menu_refresh">Värskenda</string>
     <string name="logs_menu_search">Otsi  logisid</string>
     <string name="logs_menu_send">Saada logid e-postiga</string>
+    <string name="logs_menu_share">Jaga</string>
+    <string name="logs_no_files_app">Allalaadimiste kausta avamiseks ei leidu rakendust</string>
+    <string name="logs_open_in_files">Ava failirakenduses</string>
     <string name="logs_status_filtered">Logid: %1$d kB, vasteid päringule %2$d / %3$d, päringu aeg %4$d msek</string>
     <string name="logs_status_loading">Laadin…</string>
     <string name="logs_status_not_filtered">Logid: %1$d kB, filtrit pole</string>
+    <string name="logs_summary">Jaga neid andmeid kasutajatoe jaoks</string>
     <string name="logs_title">Logid</string>
     <string name="maintenance_mode">Server on hooldusrežiimis</string>
     <string name="manage_space_auto_upload_clear_data">Kustuta automaatselt kohalikust seadmest üleslaaditud failid</string>
@@ -784,6 +795,7 @@
     <string name="pin_shortcut_label">Ava %1$s </string>
     <string name="player_audio_title_with_artist">%1$s • %2$s</string>
     <string name="player_control_view_next_button_content_description">Edasikerimise nupp</string>
+    <string name="player_control_view_play_mode_button_content_description">Esitusrežiimi nupp</string>
     <string name="player_control_view_play_pause_button_content_description">Esitamise/peatamise nupp</string>
     <string name="player_control_view_previous_button_content_description">Tagasikerimise nupp</string>
     <string name="player_control_view_random_button_content_description">Juhusliku esituse nupp</string>
@@ -793,6 +805,9 @@
     <string name="player_media_controls_close_action_title">Sulge</string>
     <string name="please_select_a_server">Palun vali server…</string>
     <string name="power_save_check_dialog_message">Energiasäästurežiimi keelamise tulemusel võib madala akutäitumuse tingimustes toimida failide sünkroniseerimine paremini! </string>
+    <string name="power_saving_banner_ignored_by_app_message">Energiasäästurežiim on lülitatud sisse, aga Nextcloudi rakenduse jaoks on lubatud piiranguteta akukasutus ja seega automaatne üleslaadimine on jätkuvalt töös.</string>
+    <string name="power_saving_banner_restricting_app_message">Energiasäästurežiim on lülitatud sisse ja seega automaatne üleslaadimine on lülitatud välja seniks, kuni sa energiasäästurežiimi välja lülitad.</string>
+    <string name="power_saving_settings_action">Ava toitehalduse seadistused</string>
     <string name="pref_behaviour_entries_delete_file">kustutatud</string>
     <string name="pref_behaviour_entries_keep_file">hoitakse algses kaustas</string>
     <string name="pref_behaviour_entries_move">liigutatakse rakenduse kausta</string>
@@ -837,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">Kasuta alamkaustu</string>
     <string name="prefs_instant_upload_subfolder_rule_title">Alamkaustade valikud</string>
     <string name="prefs_keys_exist">Lisa läbiv krüptimine sellele klientrakendusele</string>
+    <string name="prefs_keys_exist_summary">Läbiv krüptimine on teises kliendis juba sisse lülitatud. Et see klient saaks krüptitud andmeid sünkroonida ja dekrüptida, sisesta palun oma mnemofraas.</string>
     <string name="prefs_license">Litsents</string>
     <string name="prefs_lock">Rakenduse täiendav salasõna</string>
     <string name="prefs_lock_device_credentials_enabled">Nutiseadmepõhine autentimine on kasutusel</string>
@@ -1140,6 +1156,7 @@
     <string name="two_way_sync_activity_empty_list_desc">Kahepoolselt sünkroniseeritava kausta seadistamiseks palun lülita see võimalus sisse antud kausta üksikasjade vaatest.</string>
     <string name="two_way_sync_activity_empty_list_title">Kahepoolne sünkroonimine pole seadistatud</string>
     <string name="two_way_sync_activity_title">Sisemine kahepoolne sünkroonimine</string>
+    <string name="two_way_sync_file_details_enable">Lülita sisemine kahepoolne sünkroonimine sisse</string>
     <string name="unexpected_error_occurred">Tekkis ootamatu viga</string>
     <string name="unified_search_fragment_calendar_event_not_found">Sündmust ei leidu, sa võid andmete uuendamiseks alati sünkroniseerida. Suunan edasi veebi…</string>
     <string name="unified_search_fragment_contact_not_found">Kontakti ei leidu, sa võid andmete uuendamiseks alati sünkroniseerida. Suunan edasi veebi…</string>

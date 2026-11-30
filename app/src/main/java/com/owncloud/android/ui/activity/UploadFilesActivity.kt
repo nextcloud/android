@@ -39,7 +39,7 @@ import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.utils.extensions.hasEnabledParent
 import com.owncloud.android.R
 import com.owncloud.android.databinding.UploadFilesLayoutBinding
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.activity.uploadfiles.UploadBehaviourSelector
@@ -109,7 +109,9 @@ class UploadFilesActivity :
     private val isGivenLocalPathHasEnabledParent: Boolean
         get() {
             val chosenPath = currentDir?.path ?: return false
-            return SyncedFolderProvider(contentResolver, preferences, clock).syncedFolders.hasEnabledParent(chosenPath)
+            val autoUploadFolders = AutoUploadFolderProvider(contentResolver, preferences, clock).syncedFolders
+
+            return autoUploadFolders.hasEnabledParent(chosenPath)
         }
 
     private val onBackPressedCallback = object : OnBackPressedCallback(true) {
@@ -189,7 +191,7 @@ class UploadFilesActivity :
 
         setupButtons()
         uploadBehaviour = UploadBehaviourSelector(this, binding, preferences).apply {
-            setup(themeUtils.getDefaultDisplayNameForRootFolder(this@UploadFilesActivity))
+            setup(serverBranding.getDefaultDisplayNameForRootFolder())
         }
         showActionBar(ActionBarStyle.Plain)
         setupActionBar()
@@ -254,7 +256,7 @@ class UploadFilesActivity :
         toolbarSpinner.visibility = View.VISIBLE
         toolbarSpinner.adapter = directories
         toolbarSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: AdapterView<*>, view: View, position: Int, id: Long) {
+            override fun onItemSelected(parent: AdapterView<*>, view: View?, position: Int, id: Long) {
                 // Dirs are ordered deepest first, so 0 is current, 1 is parent ... until "/" .
                 // So we must go up by "position" and then set selection to the folder we reached, that is the new 0.
                 repeat(position) { navigateToParentDirectory() }

@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">bewaard worden in originele map, omdat die Alleen-lezen is</string>
     <string name="auto_upload_low_battery_warning_info">Lage batterij: het uploaden kan langer duren</string>
     <string name="auto_upload_on_wifi">Upload alleen met Wi-Fi</string>
+    <string name="auto_upload_overview_empty_folder">Map is leeg</string>
     <string name="auto_upload_path">/AutomatischUploaden</string>
     <string name="auto_upload_sub_folder_warning">Deze map is al opgenomen in de synchronisatie van de bovenliggende map, wat kan leiden tot dubbele uploads.</string>
     <string name="auto_upload_sync_now_action">Synchroniseer nu</string>
@@ -168,8 +169,10 @@
     <string name="backup_list_adapter_local_contacts">Lokale contacten</string>
     <string name="backup_settings">Back-up instellingen </string>
     <string name="backup_title">Contacten en kalender-Backup</string>
+    <string name="battery_optimization_banner_message">Het batterijgebruik van Nextcloud is beperkt, waardoor Android automatisch uploaden kan vertragen. Met onbeperkt batterijgebruik blijft automatisch uploaden ook in de energiebesparingsmodus actief.</string>
     <string name="battery_optimization_close">Sluiten</string>
     <string name="battery_optimization_disable">Uitschakelen</string>
+    <string name="battery_optimization_exempt_action">Onbeperkt batterijgebruik toestaan</string>
     <string name="battery_optimization_message">Op je toestel kan batterij optimalisatie ingeschakeld zijn. AutoUpload werkt alleen als je dat voor deze app uitschakelt.</string>
     <string name="battery_optimization_title">Batterij-optimalisatie</string>
     <string name="bottom_navigation_menu_assistant_label">Assistent</string>
@@ -225,9 +228,11 @@
     <string name="community_beta_headline">Test de dev versie</string>
     <string name="community_beta_text">Dit omvat alle komende opties en is zeer \'bleeding edge\'. Bugs/fouten kunnen voorkomen en in dat geval vragen we je die aan ons te melden.</string>
     <string name="community_contribute_forum_forum">forum</string>
+    <string name="community_contribute_forum_help">Help anderen op het %1$s</string>
     <string name="community_contribute_forum_text">Help anderen met het</string>
     <string name="community_contribute_github_text">Bekijk, wijzig en schrijf code, zie %1$s voor details.</string>
     <string name="community_contribute_headline">Actief meedoen</string>
+    <string name="community_contribute_translate_app">%1$s de app</string>
     <string name="community_contribute_translate_text">de app</string>
     <string name="community_contribute_translate_translate">Vertalen</string>
     <string name="community_dev_direct_download">Haal de development release binnen via directe download</string>
@@ -343,6 +348,7 @@
     <string name="download_download_invalid_local_file_name">Ongeldige naam voor lokaal bestand</string>
     <string name="download_latest_dev_version">Downloaden laatste dev versie</string>
     <string name="download_limit">Downloadlimiet</string>
+    <string name="downloader_download_canceled">Downloaden geannuleerd</string>
     <string name="downloader_download_failed_content">Kon %1$s niet downloaden</string>
     <string name="downloader_download_failed_credentials_error">Downloaden mislukt, je moet opnieuw inloggen</string>
     <string name="downloader_download_failed_ticker">Downloaden mislukt</string>
@@ -397,6 +403,7 @@
     <string name="encryption_key_checking_keys">Sleutels controleren…</string>
     <string name="encryption_key_handle_folder_read_only_description">De encryptiesleutels van dit account zijn verwijderd of vervangen, dus de inhoud van deze map kan niet langer ontsleuteld worden. \n\nDe map is vanaf nu alleen-lezen. Om weer gebruik te maken van versleutelde mappen, maak een back-up van deze map en stel een nieuwe encryptiesleutel in via de instellingen. </string>
     <string name="encryption_key_handle_key_removed_title">Encryptiesleutels gewijzigd</string>
+    <string name="encryption_key_handle_keys_changed_on_server_description">De versleutelingssleutels op de server zijn verwijderd of vervangen, waardoor versleutelde mappen op dit apparaat alleen-lezen zijn.\n\nOm end-to-end-versleuteling te blijven gebruiken, maak je een back-up van je versleutelde bestanden, verwijder je de versleuteling lokaal in de instellingen en stel je deze opnieuw in.</string>
     <string name="encryption_key_handle_no_keys_description">De map kan niet geopend worden omdat de encryptiesleutels niet langer aanwezig zijn op dit apparaat of de server. </string>
     <string name="encryption_new_folder_check_failed">Kon je encryptiesleutels niet controleren. Probeer de map opnieuw aan te maken. </string>
     <string name="encryption_new_folder_no_network">Kan de server niet bereiken. Probeer de map nogmaals te maken. </string>
@@ -407,6 +414,7 @@
     <string name="encryption_open_unavailable">Kan deze map niet openen. End-to-end versleuteling is niet ingesteld op deze server. </string>
     <string name="end_to_end_encryption_certificate_unavailable">Kan servercertificaat niet ophalen</string>
     <string name="end_to_end_encryption_confirm_button">Instellen versleuteling</string>
+    <string name="end_to_end_encryption_could_not_verify_certificate">Kon het versleutelingscertificaat niet verifiëren</string>
     <string name="end_to_end_encryption_decrypting">Ontcijferen…</string>
     <string name="end_to_end_encryption_dialog_close">Sluiten</string>
     <string name="end_to_end_encryption_enter_passphrase_to_access_files">Voer je wachtwoordzin in om toegang te krijgen tot je bestanden</string>
@@ -431,14 +439,18 @@
     <string name="error_choosing_date">Fout bij het kiezen van de datum</string>
     <string name="error_comment_file">Fout bij plaatsen commentaar</string>
     <string name="error_crash_title">%1$s gecrasht</string>
+    <string name="error_creating_file">Fout bij aanmaken van bestand</string>
     <string name="error_creating_file_from_template">Fout bij creëren bestand vanaf sjabloon</string>
     <string name="error_fetching_sharees">Kon ontvangers van het gedeelde niet ophalen.</string>
     <string name="error_file_actions">Fout bij tonen bestandacties</string>
     <string name="error_file_lock">Fout tijdens het bijwerken van de bestandsvergrendeling status</string>
+    <string name="error_reading_file">Fout bij lezen van bestand</string>
     <string name="error_report_issue_action">Rapporteer</string>
     <string name="error_report_issue_text">Probleem melden? (vereist een GitHub account)</string>
     <string name="error_retrieving_file">Fout bij ophalen van bestand</string>
+    <string name="error_retrieving_mnemonic">Fout bij ophalen van de geheugensteun!</string>
     <string name="error_retrieving_templates">Fout bij ophalen sjablonen</string>
+    <string name="error_saving_local_file">Fout bij opslaan van lokaal bestand</string>
     <string name="error_setting_status_message">Fout bij instellen statusbericht!</string>
     <string name="error_showing_encryption_dialog">Fout bij het tonen van encryptie instellingsdialoog!</string>
     <string name="error_starting_direct_camera_upload">Fout bij starten camera</string>
@@ -475,7 +487,7 @@
     <string name="fab_label">Toevoegen of uploaden</string>
     <string name="failed_to_create_conflict_dialog">Kon het conflictvenster niet aanmaken</string>
     <string name="failed_to_download">Kon het bestand niet doorgeven aan de download beheerder</string>
-    <string name="failed_to_load_tags">Kon tags niet laden</string>
+    <string name="failed_to_load_tags">Kon labels niet laden</string>
     <string name="failed_to_print">Kon bestand niet afdrukken</string>
     <string name="failed_to_start_action">De actie kon niet worden gestart!</string>
     <string name="failed_to_start_editor">Kon editor niet starten</string>
@@ -570,6 +582,7 @@
     <string name="filename_forbidden_characters">Verboden tekens: / \\ &lt; &gt; : " | ? *</string>
     <string name="filename_forbidden_charaters_from_server">De bestandsnaam bevat ten minste één ongeldig teken</string>
     <string name="filename_hint">Bestandsnaam</string>
+    <string name="filename_too_long">Bestandsnaam mag niet langer zijn dan 250 tekens</string>
     <string name="first_run_1_text">Hou je gegevens veilig en in eigen beheer</string>
     <string name="first_run_2_text">Veilige samenwerking en bestandsuitwisseling</string>
     <string name="first_run_3_text">Eenvoudig te gebruiken webmail, agenda en contacten</string>
@@ -601,6 +614,7 @@
     <string name="foreign_files_remote_text">Extern: %1$s</string>
     <string name="forward">Doorsturen</string>
     <string name="fourHours">4 uur</string>
+    <string name="gallery_unsupported_file">Niet-ondersteund bestandstype</string>
     <string name="governance_file_retention_label">Bewaartermijn van bestand</string>
     <string name="governance_legal_hold_label">Wettelijke bewaarplicht</string>
     <string name="governance_no_label">Geen</string>
@@ -662,14 +676,19 @@
     <string name="log_send_no_mail_app">Geen applicatie gevonden voor het versturen van de logs. Installeer een email client.</string>
     <string name="login">Inloggen</string>
     <string name="login_url_helper_text">De link naar je %1$s web interface wanneer je die opent in de browser. </string>
+    <string name="logs_exported">Logboeken geëxporteerd</string>
     <string name="logs_menu_delete">Verwijderen logs</string>
     <string name="logs_menu_export">Logboek exporteren</string>
     <string name="logs_menu_refresh">Verversen</string>
     <string name="logs_menu_search">Zoeken in logs</string>
     <string name="logs_menu_send">Versturen van logs per e-mail</string>
+    <string name="logs_menu_share">Delen</string>
+    <string name="logs_no_files_app">Geen app gevonden om de map Downloads te openen</string>
+    <string name="logs_open_in_files">Open in bestanden</string>
     <string name="logs_status_filtered">Logs: %1$d kB, query conform %2$d / %3$d in %4$d ms</string>
     <string name="logs_status_loading">Laden…</string>
     <string name="logs_status_not_filtered">Logs: %1$d kB, geen filter</string>
+    <string name="logs_summary">Deel deze informatie om ondersteuning voor de app te krijgen</string>
     <string name="logs_title">Logs</string>
     <string name="maintenance_mode">Server in onderhoudsmodus</string>
     <string name="manage_space_auto_upload_clear_data">Verwijder automatisch geüploade bestanden lokaal</string>
@@ -776,6 +795,7 @@
     <string name="pin_shortcut_label">Open %1$s</string>
     <string name="player_audio_title_with_artist">%1$s • %2$s</string>
     <string name="player_control_view_next_button_content_description">Volgende knop</string>
+    <string name="player_control_view_play_mode_button_content_description">Knop afspeelmodus</string>
     <string name="player_control_view_play_pause_button_content_description">Afspelen/pauzeren knop</string>
     <string name="player_control_view_previous_button_content_description">Vorige knop</string>
     <string name="player_control_view_random_button_content_description">Willekeurig knop</string>
@@ -785,6 +805,9 @@
     <string name="player_media_controls_close_action_title">Sluiten</string>
     <string name="please_select_a_server">Selecteer een server...</string>
     <string name="power_save_check_dialog_message">Uitschakelen stroombesparingscontrole kan resulteren in uploaden van bestanden met lage accustand!</string>
+    <string name="power_saving_banner_ignored_by_app_message">De energiebesparingsmodus staat aan, maar Nextcloud heeft onbeperkt batterijgebruik, dus automatisch uploaden blijft actief.</string>
+    <string name="power_saving_banner_restricting_app_message">De energiebesparingsmodus staat aan, dus automatisch uploaden is gepauzeerd totdat je deze uitschakelt.</string>
+    <string name="power_saving_settings_action">Instellingen voor energiebesparing openen</string>
     <string name="pref_behaviour_entries_delete_file">verwijderd worden</string>
     <string name="pref_behaviour_entries_keep_file">bewaard in originele map</string>
     <string name="pref_behaviour_entries_move">verplaatst worden naar app-map</string>
@@ -829,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">Gebruik submappen</string>
     <string name="prefs_instant_upload_subfolder_rule_title">Submap opties</string>
     <string name="prefs_keys_exist">End-to-end versleuteling toevoegen aan deze cliënt</string>
+    <string name="prefs_keys_exist_summary">End-to-end-versleuteling is al ingesteld op een andere client. Voer je geheugensteun in zodat deze client de bestanden kan synchroniseren en ontsleutelen.</string>
     <string name="prefs_license">Licentie</string>
     <string name="prefs_lock">App-toegangscode</string>
     <string name="prefs_lock_device_credentials_enabled">Apparaatinloggegevens ingeschakeld</string>
@@ -913,6 +937,7 @@
     <string name="retrieving_file">Bestand ophalen…</string>
     <string name="retry">Opnieuw</string>
     <string name="richdocuments_failed_to_load_document">Kon document niet laden!</string>
+    <string name="run_two_way_sync">Nu synchroniseren</string>
     <string name="scanQR_description">Inloggen via QR code</string>
     <string name="scan_page">Scan pagina</string>
     <string name="screenshot_01_gridView_heading">Beschermt jouw gegevens</string>
@@ -928,7 +953,7 @@
     <string name="screenshot_06_davdroid_heading">Agenda en contactpersonen</string>
     <string name="screenshot_06_davdroid_subline">Synchronisatie met DAVx⁵</string>
     <string name="search_error">Fout bij het ophalen van de zoekresultaten</string>
-    <string name="search_tags">Zoek in tags</string>
+    <string name="search_tags">Zoek in labels</string>
     <string name="secure_share_not_set_up">Veilig delen is niet ingesteld voor deze gebruiker</string>
     <string name="secure_share_search">Veilig delen…</string>
     <string name="select_all">Alles selecteren</string>
@@ -972,6 +997,7 @@
     <string name="share_link_file_no_exist">Kan dit niet delen. Controleer of dit bestand wel bestaat.</string>
     <string name="share_link_forbidden_permissions">om dit bestand te delen</string>
     <string name="share_link_optional_password_title">Geef een niet verplicht wachtwoord in</string>
+    <string name="share_link_password_rejected">Het wachtwoord voldoet niet aan de wachtwoordeisen. Probeer een langer of complexer wachtwoord.</string>
     <string name="share_link_password_title">Vul het wachtwoord in</string>
     <string name="share_link_with_label">Link delen (%1$s)</string>
     <string name="share_no_expiration_date_label">Stel vervaldatum in</string>
@@ -1130,6 +1156,7 @@
     <string name="two_way_sync_activity_empty_list_desc">Om een map met een tweeweg-synchronisatie in te stellen, schakel dit dan in het tabblad details van de betreffende map.</string>
     <string name="two_way_sync_activity_empty_list_title">Tweeweg-synchronisatie niet ingesteld</string>
     <string name="two_way_sync_activity_title">Interne tweeweg-synchronisatie</string>
+    <string name="two_way_sync_file_details_enable">Interne tweerichtingssynchronisatie inschakelen</string>
     <string name="unexpected_error_occurred">Onverwachte fout opgetreden</string>
     <string name="unified_search_fragment_calendar_event_not_found">Gebeurtenis niet gevonden. Je kan altijd synchroniseren voor een update. Doorsturen naar het web...</string>
     <string name="unified_search_fragment_contact_not_found">Contactpersoon niet gevonden. Je kan altijd synchroniseren voor een update. Doorsturen naar het web...</string>
@@ -1161,6 +1188,7 @@
     <string name="upload_cannot_create_file">Kan geen lokaal bestand aanmaken</string>
     <string name="upload_chooser_title">Upload van…</string>
     <string name="upload_content_from_other_apps">Uploaden content vanaf andere apps</string>
+    <string name="upload_direct_camera_not_found">Geen camera gevonden</string>
     <string name="upload_direct_camera_photo">Foto</string>
     <string name="upload_direct_camera_promt">Wil je een foto maken of video opnemen?</string>
     <string name="upload_direct_camera_upload">Uploaden vanaf camera</string>
@@ -1194,6 +1222,7 @@
     <string name="upload_old_android">Encryptie kan alleen met &gt; >= Android 5.0</string>
     <string name="upload_query_move_foreign_files">Er is niet genoeg ruimte om de geselecteerde bestanden te kopiëren naar %1$s. Wil je ze in plaats daarvan verplaatsen?</string>
     <string name="upload_quota_exceeded">Opslagquotum overschreden</string>
+    <string name="upload_quota_exceeded_notification_description">Je opslagquotum is vol, daarom zijn uploads gestopt. Maak ruimte vrij of vraag je beheerder om meer opslagruimte, en probeer de mislukte uploads daarna opnieuw via Uploads.</string>
     <string name="upload_scan_doc_upload">Scan een document van je camera</string>
     <string name="upload_sync_conflict_check">Er is mogelijk een conflict ontstaan door je laatste upload. Tik hier om dit te controleren.</string>
     <string name="upload_sync_conflict_check_error">Er konden geen uploadconflicten worden gecontroleerd. Probeer het nog eens.</string>

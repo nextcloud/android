@@ -30,7 +30,7 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.viewpager2.widget.ViewPager2
 import androidx.viewpager2.widget.ViewPager2.OnPageChangeCallback
 import com.nextcloud.client.account.User
-import com.nextcloud.client.database.entity.SyncedFolderEntity
+import com.nextcloud.client.database.entity.AutoUploadFolderEntity
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.editimage.EditImageActivity
 import com.nextcloud.client.jobs.download.FileDownloadEventBroadcaster
@@ -44,6 +44,7 @@ import com.nextcloud.client.player.ui.VideoPictureInPicture
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSerializableArgument
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.toggle
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
@@ -273,7 +274,7 @@ class PreviewMediaActivity :
     }
 
     override fun onAutoUploadFolderRemoved(
-        entities: List<SyncedFolderEntity>,
+        entities: List<AutoUploadFolderEntity>,
         filesToRemove: List<OCFile>,
         onlyLocalCopy: Boolean
     ) = Unit
@@ -368,7 +369,9 @@ class PreviewMediaActivity :
 
         val chosenFile = intent.getParcelableArgument(EXTRA_FILE, OCFile::class.java)
         val requestedFile = chosenFile ?: file ?: throw IllegalStateException("Instanced with a NULL OCFile")
-        require(MimeTypeUtil.isImageOrVideo(requestedFile)) { "Non-image/video file passed as argument" }
+        require(requestedFile.matchesMimeType(MimeTypeUtil::isImage) || MimeTypeUtil.isVideo(requestedFile.mimeType)) {
+            "Non-image/video file passed as argument"
+        }
 
         val currentFile = requestedFile.refreshedFromDatabase()
         if (currentFile == null) {

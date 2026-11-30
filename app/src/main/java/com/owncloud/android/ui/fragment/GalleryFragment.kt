@@ -34,7 +34,6 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
-import com.nextcloud.utils.extensions.getGalleryItemsPageSuspended
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.extensions.isLandscape
@@ -51,7 +50,7 @@ import com.owncloud.android.ui.activity.AlbumsPickerActivity
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.FolderPickerActivity
 import com.owncloud.android.ui.activity.ToolbarActivity
-import com.owncloud.android.ui.adapter.filelist.CommonOCFileListAdapterInterface
+import com.owncloud.android.ui.adapter.filelist.CommonFileListAdapterInterface
 import com.owncloud.android.ui.adapter.GalleryAdapter
 import com.owncloud.android.ui.asynctasks.GallerySearchTask
 import com.owncloud.android.ui.fragment.GalleryFragmentBottomSheetDialog.MediaState
@@ -254,7 +253,7 @@ class GalleryFragment :
         handleSearchEvent()
     }
 
-    override val commonAdapter: CommonOCFileListAdapterInterface?
+    override val commonAdapter: CommonFileListAdapterInterface?
         get() = galleryAdapter
 
     val currentMediaState: MediaState?

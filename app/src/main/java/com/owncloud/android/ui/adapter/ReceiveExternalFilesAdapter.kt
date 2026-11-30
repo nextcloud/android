@@ -16,12 +16,13 @@ import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
 import com.nextcloud.client.account.User
 import com.nextcloud.utils.HumanReadableFormatter
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.text.DisplayTextFormatter
 import com.owncloud.android.databinding.UploaderListItemLayoutBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.SyncedFolderObserver
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderObserver
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.datamodel.ThumbnailsCacheManager.AsyncThumbnailDrawable
 import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTask
@@ -35,7 +36,7 @@ class ReceiveExternalFilesAdapter(
     private val user: User,
     private val storageManager: FileDataStorageManager,
     private val viewThemeUtils: ViewThemeUtils,
-    private val syncedFolderProvider: SyncedFolderProvider,
+    private val syncedFolderProvider: AutoUploadFolderProvider,
     private val onItemClickListener: OnItemClickListener
 ) : RecyclerView.Adapter<ReceiveExternalFilesAdapter.ReceiveExternalViewHolder>() {
 
@@ -106,7 +107,7 @@ class ReceiveExternalFilesAdapter(
 
         if (file.isFolder) {
             setupThumbnailForFolder(thumbnailImageView, file)
-        } else if (MimeTypeUtil.isImage(file) && file.remoteId != null) {
+        } else if (file.matchesMimeType(MimeTypeUtil::isImage) && file.remoteId != null) {
             setupThumbnailForImage(thumbnailImageView, file)
         } else {
             setupDefaultThumbnail(thumbnailImageView, file)
@@ -114,7 +115,7 @@ class ReceiveExternalFilesAdapter(
     }
 
     private fun setupThumbnailForFolder(thumbnailImageView: ImageView, file: OCFile) {
-        val isAutoUploadFolder = SyncedFolderObserver.isAutoUploadFolder(file, user)
+        val isAutoUploadFolder = AutoUploadFolderObserver.isAutoUploadFolder(file, user)
         val isDarkModeActive = syncedFolderProvider.preferences.isDarkModeEnabled
         val overlayIconId = file.getFileOverlayIconId(isAutoUploadFolder)
         val icon = MimeTypeUtil.getFolderIcon(isDarkModeActive, overlayIconId, context, viewThemeUtils)
@@ -131,7 +132,7 @@ class ReceiveExternalFilesAdapter(
             if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailImageView)) {
                 val task = ThumbnailGenerationTask(thumbnailImageView, storageManager, user)
                 if (thumbnail == null) {
-                    thumbnail = if (MimeTypeUtil.isVideo(file)) {
+                    thumbnail = if (MimeTypeUtil.isVideo(file.mimeType)) {
                         ThumbnailsCacheManager.mDefaultVideo
                     } else {
                         ThumbnailsCacheManager.mDefaultImg

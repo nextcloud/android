@@ -29,11 +29,12 @@ import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSmallThumbnail
 import com.nextcloud.utils.extensions.isPNG
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.thumbnail.VideoOverlayGenerator
 import com.owncloud.android.R
 import com.owncloud.android.databinding.RichdocumentsWebviewBinding
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.SyncedFolderObserver
+import com.owncloud.android.datamodel.AutoUploadFolderObserver
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
 import com.owncloud.android.ui.asynctasks.TextEditorLoadUrlTask
 import com.owncloud.android.utils.MimeTypeUtil
@@ -214,7 +215,8 @@ abstract class EditorWebView : ExternalSiteWebView() {
         when {
             file.isFolder -> binding.thumbnail.setImageDrawable(getFolderIcon(file, user))
 
-            MimeTypeUtil.isImageOrVideo(file) && file.remoteId != null -> showCachedThumbnail(file)
+            (file.matchesMimeType(MimeTypeUtil::isImage) || MimeTypeUtil.isVideo(file.mimeType)) &&
+                file.remoteId != null -> showCachedThumbnail(file)
 
             else -> binding.thumbnail.setImageDrawable(
                 MimeTypeUtil.getFileTypeIcon(file.mimeType, file.fileName, applicationContext, viewThemeUtils)
@@ -223,7 +225,7 @@ abstract class EditorWebView : ExternalSiteWebView() {
     }
 
     private fun getFolderIcon(file: OCFile, user: User): Drawable {
-        val isAutoUploadFolder = SyncedFolderObserver.isAutoUploadFolder(file, user)
+        val isAutoUploadFolder = AutoUploadFolderObserver.isAutoUploadFolder(file, user)
         val overlayIconId = file.getFileOverlayIconId(isAutoUploadFolder)
         return MimeTypeUtil.getFolderIcon(preferences.isDarkModeEnabled, overlayIconId, this, viewThemeUtils)
     }
@@ -231,7 +233,7 @@ abstract class EditorWebView : ExternalSiteWebView() {
     private fun showCachedThumbnail(file: OCFile) {
         val thumbnail = file.getSmallThumbnail()
         if (thumbnail != null && !file.isUpdateThumbnailNeeded) {
-            val bitmap = if (MimeTypeUtil.isVideo(file)) {
+            val bitmap = if (MimeTypeUtil.isVideo(file.mimeType)) {
                 VideoOverlayGenerator.addOverlay(thumbnail, this)
             } else {
                 thumbnail

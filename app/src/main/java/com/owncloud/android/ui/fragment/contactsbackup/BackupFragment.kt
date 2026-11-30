@@ -33,6 +33,7 @@ import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getSerializableArgument
 import com.nextcloud.utils.extensions.getTypedActivity
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.text.DisplayTextFormatter
 import com.owncloud.android.R
@@ -47,7 +48,7 @@ import com.owncloud.android.ui.activity.SettingsActivity
 import com.owncloud.android.ui.fragment.FileFragment
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.PermissionUtil.checkSelfPermission
-import com.owncloud.android.utils.theme.ThemeUtils
+import com.owncloud.android.utils.theme.ServerBranding
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -66,7 +67,7 @@ class BackupFragment :
     lateinit var backgroundJobManager: BackgroundJobManager
 
     @Inject
-    lateinit var themeUtils: ThemeUtils
+    lateinit var serverBranding: ServerBranding
 
     @Inject
     lateinit var arbitraryDataProvider: ArbitraryDataProvider
@@ -88,7 +89,7 @@ class BackupFragment :
 
     // region Lifecycle
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        if (themeUtils.themingEnabled(context)) requireContext().theme.applyStyle(R.style.FallbackThemingTheme, true)
+        if (serverBranding.themingEnabled()) requireContext().theme.applyStyle(R.style.FallbackThemingTheme, true)
 
         binding = BackupFragmentBinding.inflate(inflater, container, false)
         contactsBackupFolderPath = getString(R.string.contacts_backup_folder) + OCFile.PATH_SEPARATOR
@@ -455,8 +456,14 @@ class BackupFragment :
 
     private fun collectFilesForRestore(backupFiles: List<OCFile>, start: Long, end: Long): List<OCFile> {
         val inRange = backupFiles.filter { it.modificationTimestamp in (start + 1)..<end }
-        val contactBackup = inRange.filter { MimeTypeUtil.isVCard(it) }.maxByOrNull { it.modificationTimestamp }
-        val calendarBackups = if (showCalendarBackup) inRange.filter { MimeTypeUtil.isCalendar(it) } else emptyList()
+        val contactBackup = inRange
+            .filter { it.matchesMimeType(MimeTypeUtil::isVCard) }
+            .maxByOrNull { it.modificationTimestamp }
+        val calendarBackups = if (showCalendarBackup) {
+            inRange.filter { it.matchesMimeType(MimeTypeUtil::isCalendar) }
+        } else {
+            emptyList()
+        }
         return listOfNotNull(contactBackup) + calendarBackups
     }
     //endregion

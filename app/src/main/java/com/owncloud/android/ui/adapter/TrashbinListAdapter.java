@@ -23,14 +23,15 @@ import com.nextcloud.client.preferences.AppPreferences;
 import com.nextcloud.utils.AppConstants;
 import com.nextcloud.utils.HumanReadableFormatter;
 import com.nextcloud.utils.extensions.FileExtensionsKt;
+import com.nextcloud.utils.extensions.MimeTypeExtensionsKt;
 import com.nextcloud.utils.extensions.ViewExtensionsKt;
 import com.nextcloud.utils.text.DisplayTextFormatter;
 import com.nextcloud.utils.thumbnail.VideoOverlayGenerator;
 import com.owncloud.android.R;
 import com.owncloud.android.databinding.ListFooterBinding;
 import com.owncloud.android.databinding.TrashbinItemBinding;
+import com.owncloud.android.datamodel.AutoUploadFolderProvider;
 import com.owncloud.android.datamodel.FileDataStorageManager;
-import com.owncloud.android.datamodel.SyncedFolderProvider;
 import com.owncloud.android.datamodel.ThumbnailsCacheManager;
 import com.owncloud.android.lib.common.utils.Log_OC;
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile;
@@ -70,7 +71,7 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     private final AppPreferences preferences;
     private final List<ThumbnailsCacheManager.ThumbnailGenerationTask> asyncTasks = new ArrayList<>();
     private final ViewThemeUtils viewThemeUtils;
-    private final SyncedFolderProvider syncedFolderProvider;
+    private final AutoUploadFolderProvider syncedFolderProvider;
 
     private final Set<TrashbinFile> checkedFiles = new HashSet<>();
     private boolean isMultiSelect = false;
@@ -79,7 +80,7 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         TrashbinActivityInterface trashbinActivityInterface,
         FileDataStorageManager storageManager,
         AppPreferences preferences,
-        SyncedFolderProvider syncedFolderProvider,
+        AutoUploadFolderProvider syncedFolderProvider,
         Context context,
         User user,
         ViewThemeUtils viewThemeUtils
@@ -259,11 +260,13 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
         if (file.isFolder()) {
             thumbnailView.setImageDrawable(MimeTypeUtil.getDefaultFolderIcon(context, viewThemeUtils));
         } else {
-            if ((MimeTypeUtil.isImage(file) || MimeTypeUtil.isVideo(file)) && file.getRemoteId() != null) {
+            boolean isImageOrVideo = MimeTypeExtensionsKt.matchesMimeType(file, MimeTypeUtil::isImage) ||
+                MimeTypeUtil.isVideo(file.getMimeType());
+            if (isImageOrVideo && file.getRemoteId() != null) {
                 // Thumbnail in cache?
                 Bitmap thumbnail = FileExtensionsKt.getSmallThumbnail(file);
                 if (thumbnail != null) {
-                    if (MimeTypeUtil.isVideo(file)) {
+                    if (MimeTypeUtil.isVideo(file.getMimeType())) {
                         Bitmap withOverlay = VideoOverlayGenerator.addOverlay(thumbnail, context);
                         thumbnailView.setImageBitmap(withOverlay);
                     } else {

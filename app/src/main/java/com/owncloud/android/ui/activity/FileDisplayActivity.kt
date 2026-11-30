@@ -23,8 +23,10 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -55,7 +57,7 @@ import com.nextcloud.android.common.core.utils.ecosystem.AccountReceiverCallback
 import com.nextcloud.appReview.InAppReviewHelper
 import com.nextcloud.client.account.User
 import com.nextcloud.client.core.AsyncRunner
-import com.nextcloud.client.database.entity.SyncedFolderEntity
+import com.nextcloud.client.database.entity.AutoUploadFolderEntity
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.di.ViewModelFactory
 import com.nextcloud.client.editimage.EditImageActivity
@@ -72,6 +74,7 @@ import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSerializableArgument
 import com.nextcloud.utils.extensions.isActive
 import com.nextcloud.utils.extensions.lastFragment
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.navigateToAllFiles
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.view.FastScrollUtils
@@ -81,7 +84,7 @@ import com.owncloud.android.authentication.PassCodeManager
 import com.owncloud.android.databinding.FilesBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
@@ -196,7 +199,7 @@ class FileDisplayActivity :
     lateinit var asyncRunner: AsyncRunner
 
     @Inject
-    lateinit var syncedFolderProvider: SyncedFolderProvider
+    lateinit var syncedFolderProvider: AutoUploadFolderProvider
 
     @Inject
     lateinit var passCodeManager: PassCodeManager
@@ -314,11 +317,6 @@ class FileDisplayActivity :
 
         registerReceivers()
 
-        if (SettingsActivity.isBackPressed) {
-            Log_OC.d(TAG, "User returned from settings activity, skipping reset content logic")
-            return
-        }
-
         initCurrentFileAndAccount()
     }
 
@@ -334,11 +332,6 @@ class FileDisplayActivity :
 
         restoreSearchStateIfNeeded()
         highlightCurrentNavigationItem()
-
-        if (SettingsActivity.isBackPressed) {
-            Log_OC.d(TAG, "User returned from settings activity, skipping reset content logic")
-            return
-        }
 
         isFileDisplayActivityResumed = true
 
@@ -544,12 +537,7 @@ class FileDisplayActivity :
             return
         }
 
-        val currentStorageManager: FileDataStorageManager = storageManager ?: run {
-            Log_OC.w(TAG, "storage manager is null, cannot init file")
-            return
-        }
-
-        val initialFile = resolveInitialFile(currentStorageManager) ?: run {
+        val initialFile = resolveInitialFile() ?: run {
             Log_OC.e(TAG, "Could not retrieve root folder – cannot continue")
             return
         }
@@ -582,7 +570,7 @@ class FileDisplayActivity :
         checkForNewDevVersionNecessary(applicationContext)
     }
 
-    private fun resolveInitialFile(storageManager: FileDataStorageManager): OCFile? =
+    private fun resolveInitialFile(): OCFile? =
         file?.let { findStoredFile(it, storageManager) } ?: storageManager.getFileByPath(OCFile.ROOT_PATH)
 
     private fun findStoredFile(file: OCFile, storageManager: FileDataStorageManager): OCFile? {
@@ -887,7 +875,7 @@ class FileDisplayActivity :
             return
         }
 
-        val fileStorageManager = storageManager ?: FileDataStorageManager(user, contentResolver)
+        val fileStorageManager = storageManager
         val weakContext = WeakReference<Context>(this)
         val task = FetchRemoteFileTask(user, fileId, fileStorageManager, lifecycleScope, capability, weakContext)
         task.run(showFile = { (fetchedFile, message) ->
@@ -899,7 +887,7 @@ class FileDisplayActivity :
     private fun openFileByPath(user: User, filePath: String) {
         setUser(user)
 
-        val fileStorageManager = storageManager ?: FileDataStorageManager(user, contentResolver)
+        val fileStorageManager = storageManager
         lifecycleScope.launch {
             val client = clientRepository.getOwncloudClient() ?: run {
                 onFileRequestError(null)
@@ -1043,7 +1031,7 @@ class FileDisplayActivity :
         dismissLoadingDialog()
         withOCFileListFragment { fragment ->
             browseUp(fragment)
-            file?.let { fragment.onOverflowIconClicked(it, null) }
+            file?.let { fragment.onOverflowIconClicked(it) }
         }
     }
 
@@ -1203,10 +1191,8 @@ class FileDisplayActivity :
         searchMenuItem.isVisible = false
         searchText.setOnClickListener {
             showSearchView()
-            searchView?.postDelayed({
-                searchView?.isIconified = false
-                searchView?.requestFocusFromTouch()
-            }, SEARCH_VIEW_FOCUS_DELAY)
+            searchView?.onActionViewExpanded()
+            searchView?.postDelayed({ searchView?.requestFocusFromTouch() }, SEARCH_VIEW_FOCUS_DELAY)
         }
 
         drawerMenuItemsToShowHide = listOf(searchMenuItem)
@@ -1266,6 +1252,10 @@ class FileDisplayActivity :
     private fun setupSearchView(view: SearchView) {
         viewThemeUtils.androidx.themeToolbarSearchView(view)
 
+        // when search expanded makes transparent of the background
+        view.findViewById<View>(androidx.appcompat.R.id.search_plate)?.backgroundTintList =
+            ColorStateList.valueOf(Color.TRANSPARENT)
+
         if (searchQuery.isNotEmpty()) {
             view.post { restoreSearchQuery() }
         }
@@ -1282,7 +1272,7 @@ class FileDisplayActivity :
 
     private fun restoreSearchQuery() {
         searchView?.run {
-            isIconified = false
+            onActionViewExpanded()
             setQuery(searchQuery, true)
             clearFocus()
         }
@@ -1570,7 +1560,7 @@ class FileDisplayActivity :
             val syncFolderRemotePath = intent.getStringExtra(FileSyncAdapter.EXTRA_FOLDER_PATH)
             val syncResultId = intent.getStringExtra(FileSyncAdapter.EXTRA_RESULT)
             val syncResult = DataHolderUtil.getInstance().retrieve(syncResultId)
-            val isSameAccount = isCurrentAccount(accountName) && storageManager != null
+            val isSameAccount = isCurrentAccount(accountName)
             val fileList = listOfFilesFragment
 
             if (isSameAccount) {
@@ -1926,7 +1916,7 @@ class FileDisplayActivity :
         val fileToPreview = waitingToPreview ?: return false
 
         return when {
-            MimeTypeUtil.isVideo(fileToPreview) -> {
+            MimeTypeUtil.isVideo(fileToPreview.mimeType) -> {
                 startImagePreview(fileToPreview, true)
                 true
             }
@@ -1946,7 +1936,7 @@ class FileDisplayActivity :
                 true
             }
 
-            MimeTypeUtil.isPDF(fileToPreview) -> {
+            fileToPreview.matchesMimeType(MimeTypeUtil::isPDF) -> {
                 startPdfPreview(fileToPreview)
                 true
             }
@@ -1960,7 +1950,6 @@ class FileDisplayActivity :
 
     private fun requestDownloadOfWaitingPreview() {
         val previousFile = waitingToPreview ?: return
-        if (storageManager == null) return
 
         val refreshedFile = storageManager.getFileById(previousFile.fileId)
         waitingToPreview = refreshedFile
@@ -2153,7 +2142,7 @@ class FileDisplayActivity :
     }
 
     override fun onAutoUploadFolderRemoved(
-        entities: List<SyncedFolderEntity>,
+        entities: List<AutoUploadFolderEntity>,
         filesToRemove: List<OCFile>,
         onlyLocalCopy: Boolean
     ) {
@@ -2163,7 +2152,7 @@ class FileDisplayActivity :
     }
 
     private fun removeAutoUploadFolders(
-        entities: List<SyncedFolderEntity>,
+        entities: List<AutoUploadFolderEntity>,
         filesToRemove: List<OCFile>,
         onlyLocalCopy: Boolean
     ) {
@@ -2175,8 +2164,8 @@ class FileDisplayActivity :
 
             connectivityService.isNetworkAndServerAvailable { isAvailable ->
                 when {
-                    isAvailable -> fileOperationsHelper?.removeFiles(filesToRemove, onlyLocalCopy, true)
-                    onlyLocalCopy -> fileOperationsHelper?.removeFiles(filesToRemove, true, true)
+                    isAvailable -> fileOperationsHelper.removeFiles(filesToRemove, onlyLocalCopy, true)
+                    onlyLocalCopy -> fileOperationsHelper.removeFiles(filesToRemove, true, true)
                     else -> filesToRemove.forEach { fileDataStorageManager.addRemoveFileOfflineOperation(it) }
                 }
                 onFilesRemoved()
@@ -2349,10 +2338,10 @@ class FileDisplayActivity :
     // endregion
 
     // region Previews
-    fun canPreviewInAudioPlayer(file: OCFile): Boolean = MimeTypeUtil.isAudio(file)
+    fun canPreviewInAudioPlayer(file: OCFile): Boolean = MimeTypeUtil.isAudio(file.mimeType)
 
     fun canPreviewInMediaPager(file: OCFile): Boolean =
-        PreviewMediaFragment.canBePreviewed(file) || MimeTypeUtil.isVideo(file)
+        PreviewMediaFragment.canBePreviewed(file) || MimeTypeUtil.isVideo(file.mimeType)
 
     /**
      * Downloaded and non-downloaded images are handled later in
@@ -2390,9 +2379,9 @@ class FileDisplayActivity :
         }
 
         when {
-            MimeTypeUtil.isVCard(file) -> startContactListFragment(file)
+            file.matchesMimeType(MimeTypeUtil::isVCard) -> startContactListFragment(file)
 
-            MimeTypeUtil.isPDF(file) -> startPdfPreview(file)
+            file.matchesMimeType(MimeTypeUtil::isPDF) -> startPdfPreview(file)
 
             PreviewTextFileFragment.canBePreviewed(file) -> {
                 setFabVisible?.onComplete(false)

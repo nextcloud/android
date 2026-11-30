@@ -17,10 +17,11 @@ import com.nextcloud.android.common.ui.util.extensions.applyEdgeToEdgeWithSystem
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.jobs.BackgroundJobManager
+import com.nextcloud.client.preferences.AppLock
 import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.R
 import com.owncloud.android.databinding.ActivityManageSpaceBinding
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.FilesSyncHelper
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -45,7 +46,7 @@ class ManageSpaceActivity :
     lateinit var viewThemeUtils: ViewThemeUtils
 
     @Inject
-    lateinit var syncedFolderProvider: SyncedFolderProvider
+    lateinit var syncedFolderProvider: AutoUploadFolderProvider
 
     @Inject
     lateinit var backgroundJobManager: BackgroundJobManager
@@ -88,7 +89,7 @@ class ManageSpaceActivity :
             WorkManager.getInstance(this@ManageSpaceActivity).cancelAllWork()
 
             val lockPref = preferences.lockPreference
-            val passCodeEnable = SettingsActivity.LOCK_PASSCODE == lockPref
+            val passCodeEnable = lockPref == AppLock.PASSCODE
             var passCodeDigits = arrayOfNulls<String>(4)
             if (passCodeEnable) {
                 passCodeDigits = preferences.passCode

@@ -9,7 +9,6 @@ package com.owncloud.android.ui.fragment
 
 import android.os.Bundle
 import android.os.Handler
-import android.view.View
 import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
@@ -89,7 +88,7 @@ class SharedListFragment :
             }
             FileStorageUtils.searchForLocalFileInDefaultPath(file, user.accountName)
             UnifiedShareSharees.fill(user, listOf(file))
-            val savedFile = requireContainerActivity().storageManager.saveFileWithParent(file, context)
+            val savedFile = requireContainerActivity().storageManager.saveFileWithParent(file, requireContext())
             savedFile
         } else {
             logger.e(SHARED_TAG, "Error fetching file")
@@ -144,9 +143,9 @@ class SharedListFragment :
         }
     }
 
-    override fun onOverflowIconClicked(file: OCFile, view: View?) {
+    override fun onOverflowIconClicked(file: OCFile) {
         fetchFileAndRun(file) { fetched ->
-            super.onOverflowIconClicked(fetched, view)
+            super.onOverflowIconClicked(fetched)
         }
     }
 

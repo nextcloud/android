@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">im Original-Verzeichnis belassen, da nur lesbar</string>
     <string name="auto_upload_low_battery_warning_info">Niedriger Akkustand, das Hochladen kann länger dauern</string>
     <string name="auto_upload_on_wifi">Nur über gebührenfreies WLAN hochladen</string>
+    <string name="auto_upload_overview_empty_folder">Ordner ist leer</string>
     <string name="auto_upload_path">/AutoUpload</string>
     <string name="auto_upload_sub_folder_warning">Dieser Ordner ist bereits in der Synchronisierung des übergeordneten Ordners enthalten, was zu doppelten Uploads führen kann</string>
     <string name="auto_upload_sync_now_action">Jetzt synchronisieren</string>
@@ -168,8 +169,10 @@
     <string name="backup_list_adapter_local_contacts">Lokale Kontakte</string>
     <string name="backup_settings">Sicherungseinstellungen</string>
     <string name="backup_title">Kontakte- und Kalender-Sicherung</string>
+    <string name="battery_optimization_banner_message">Die Akkunutzung von Nextcloud ist eingeschränkt, weshalb Android den automatischen Upload möglicherweise verzögert. Bei uneingeschränkter Akkunutzung bleibt der automatische Upload auch im Energiesparmodus aktiv.</string>
     <string name="battery_optimization_close">Schliessen</string>
     <string name="battery_optimization_disable">Deaktivieren</string>
+    <string name="battery_optimization_exempt_action">Uneingeschränkte Akkunutzung zulassen</string>
     <string name="battery_optimization_message">Ihr Gerät hat möglicherweise Batterieoptimierung aktiv. AutoUpload funktioniert nur dann richtig, wenn Sie diese App davon ausschließen.</string>
     <string name="battery_optimization_title">Batterie-Optimierung</string>
     <string name="bottom_navigation_menu_assistant_label">Assistent</string>
@@ -225,9 +228,11 @@
     <string name="community_beta_headline">Testen Sie die Entwickler-Version</string>
     <string name="community_beta_text">Dies beinhaltet neue Funktionalitäten und ist nicht komplett qualitätsgesichert. Es können daher Fehler/Bugs auftreten, melden Sie uns solche bitte.</string>
     <string name="community_contribute_forum_forum">Forum</string>
+    <string name="community_contribute_forum_help">Helfen Sie anderen auf %1$s</string>
     <string name="community_contribute_forum_text">Helfen Sie anderen auf</string>
     <string name="community_contribute_github_text">Überprüfen, Ändern und Schreiben von Code, weitere Einzelheiten finden Sie hier: %1$s.</string>
     <string name="community_contribute_headline">Aktiv etwas beitragen</string>
+    <string name="community_contribute_translate_app">Die App %1$s</string>
     <string name="community_contribute_translate_text">die App</string>
     <string name="community_contribute_translate_translate">Übersetzen</string>
     <string name="community_dev_direct_download">Entwicklungs-Version direkt herunterladen</string>
@@ -443,6 +448,7 @@
     <string name="error_report_issue_action">Melden</string>
     <string name="error_report_issue_text">Problem melden? (benötigt ein GitHub-Konto)</string>
     <string name="error_retrieving_file">Fehler beim Abruf der Datei</string>
+    <string name="error_retrieving_mnemonic">Fehler beim Abrufen der Passphrase!</string>
     <string name="error_retrieving_templates">Fehler beim Laden der Vorlagen</string>
     <string name="error_saving_local_file">Fehler beim Speichern der lokalen Datei</string>
     <string name="error_setting_status_message">Fehler beim Festlegen der Statusnachricht!</string>
@@ -670,14 +676,19 @@
     <string name="log_send_no_mail_app">Keine App zum Senden von Protokolldateien gefunden. Bitte installieren Sie einen E-Mail-Client.</string>
     <string name="login">Anmelden</string>
     <string name="login_url_helper_text">Der Link zu Ihrer %1$s Webseite, wenn Sie diese im Browser öffnen.</string>
+    <string name="logs_exported">Protokolle eportiert</string>
     <string name="logs_menu_delete">Lösche Logs</string>
     <string name="logs_menu_export">Protokolle exportieren</string>
     <string name="logs_menu_refresh">Aktualisieren</string>
     <string name="logs_menu_search">Suche Logs</string>
     <string name="logs_menu_send">Protokolldateien per E-Mail versenden</string>
+    <string name="logs_menu_share">Teilen</string>
+    <string name="logs_no_files_app">Keine App zum Öffnen des Ordners \"Downloads\" gefunden</string>
+    <string name="logs_open_in_files">In Dateien öffnen</string>
     <string name="logs_status_filtered">Logs: %1$d kB, Abfragetreffer %2$d / %3$d in %4$d ms</string>
     <string name="logs_status_loading">Lade …</string>
     <string name="logs_status_not_filtered">Logs: %1$d kB, kein Filter</string>
+    <string name="logs_summary">Diese Informationen teilen, um Unterstützung für die App zu erhalten</string>
     <string name="logs_title">Protokolle (Logs)</string>
     <string name="maintenance_mode">Server befindet sich im Wartungsmodus</string>
     <string name="manage_space_auto_upload_clear_data">Automatisch hochgeladene Dateien lokal löschen</string>
@@ -688,7 +699,7 @@
     <string name="manage_space_title">Verwalte Speicherplatz</string>
     <string name="manage_tags">Schlagworte verwalten</string>
     <string name="media_picker_toolbar_title">Mediendateien auswählen</string>
-    <string name="menu_item_sort_by_date_newest_first">Neue zuerst</string>
+    <string name="menu_item_sort_by_date_newest_first">Neueste zuerst</string>
     <string name="menu_item_sort_by_date_oldest_first">Älteste zuerst</string>
     <string name="menu_item_sort_by_name_a_z">A - Z</string>
     <string name="menu_item_sort_by_name_z_a">Z - A</string>
@@ -784,6 +795,7 @@
     <string name="pin_shortcut_label">%1$s öffnen</string>
     <string name="player_audio_title_with_artist">%1$s • %2$s</string>
     <string name="player_control_view_next_button_content_description">Nächste Schaltfläche</string>
+    <string name="player_control_view_play_mode_button_content_description">Wiedergabemodus- Schaltfläche</string>
     <string name="player_control_view_play_pause_button_content_description">Wiedergabe-/Pause Schaltfläche</string>
     <string name="player_control_view_previous_button_content_description">Vorherige Schaltfläche</string>
     <string name="player_control_view_random_button_content_description">Zufällige Schaltfläche</string>
@@ -793,6 +805,9 @@
     <string name="player_media_controls_close_action_title">Schließen</string>
     <string name="please_select_a_server">Bitte einen Server auswählen …</string>
     <string name="power_save_check_dialog_message">Bei deaktiviertem Energiesparmodus werden Daten auch bei niedrigem Batterieladezustand hochgeladen.</string>
+    <string name="power_saving_banner_ignored_by_app_message">Der Energiesparmodus ist aktiviert, aber für Nextcloud ist eine uneingeschränkte Akkunutzung festgelegt, sodass der automatische Upload weiterhin funktioniert.</string>
+    <string name="power_saving_banner_restricting_app_message">Der Energiesparmodus ist aktiviert; daher ist der automatische Upload pausiert, bis Sie ihn wieder ausschalten.</string>
+    <string name="power_saving_settings_action">Energiespareinstellungen öffnen</string>
     <string name="pref_behaviour_entries_delete_file">gelöscht</string>
     <string name="pref_behaviour_entries_keep_file">im Originalordner behalten</string>
     <string name="pref_behaviour_entries_move">in den App-Ordner verschoben</string>
@@ -837,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">Unterordner verwenden</string>
     <string name="prefs_instant_upload_subfolder_rule_title">Unterordneroptionen</string>
     <string name="prefs_keys_exist">Diesem Client Ende-zu-Ende-Verschlüsselung hinzufügen</string>
+    <string name="prefs_keys_exist_summary">Die Ende-zu-Ende-Verschlüsselung wurde bereits auf einem anderen Client eingerichtet. Zum Synchronisieren und Entschlüsseln der Dateien auf diesem Client bitte die Passphrase eingeben.</string>
     <string name="prefs_license">Lizenz</string>
     <string name="prefs_lock">App-PIN</string>
     <string name="prefs_lock_device_credentials_enabled">Geräte-Anmeldedaten aktiviert</string>
@@ -1140,6 +1156,7 @@
     <string name="two_way_sync_activity_empty_list_desc">Um einen Ordner mit bidirektionaler Synchronisierung einzurichten, aktivieren Sie dies bitte auf der Registerkarte \"Details\" des betreffenden Ordners.</string>
     <string name="two_way_sync_activity_empty_list_title">Zwei-Wege-Synchronisierung nicht eingerichtet</string>
     <string name="two_way_sync_activity_title">Interne 2-Wege-Synchronisierung</string>
+    <string name="two_way_sync_file_details_enable">Interne 2-Wege-Synchronisierung aktivieren</string>
     <string name="unexpected_error_occurred">Es ist ein unerwarteter Fehler aufgetreten</string>
     <string name="unified_search_fragment_calendar_event_not_found">Termin nicht gefunden, Sie können jederzeit die Synchronisierung wiederholen. Weiterleiten zum Web …</string>
     <string name="unified_search_fragment_contact_not_found">Kontakt nicht gefunden, Sie können jederzeit synchronisieren für eine Aktualisierung. Weiterleiten zum Web …</string>

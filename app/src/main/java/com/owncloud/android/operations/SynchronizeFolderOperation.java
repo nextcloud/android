@@ -16,11 +16,11 @@ import android.content.Intent;
 import android.text.TextUtils;
 
 import com.nextcloud.client.account.User;
+import com.nextcloud.utils.extensions.MimeTypeExtensionsKt;
 import com.nextcloud.utils.share.UnifiedShareSharees;
 import com.nextcloud.client.jobs.download.FileDownloadHelper;
 import com.nextcloud.client.jobs.folderDownload.FolderDownloadWorkerNotificationManager;
 import com.nextcloud.utils.extensions.ExtensionsKt;
-import com.nextcloud.utils.extensions.FileDataStorageManagerExtensionsKt;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.datamodel.OCFile;
 import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFolderMetadataFileV1;
@@ -369,7 +369,7 @@ public class SynchronizeFolderOperation extends SyncOperation {
         // save updated contents in local database
         UnifiedShareSharees.fillBlocking(user, updatedFiles);
 
-        FileDataStorageManagerExtensionsKt.saveFolder(storageManager, remoteFolder, updatedFiles, localFilesMap.values());
+        storageManager.saveFolder(remoteFolder, updatedFiles, localFilesMap.values());
         mLocalFolder.setLastSyncDateForData(System.currentTimeMillis());
         storageManager.saveFile(mLocalFolder);
 
@@ -399,7 +399,8 @@ public class SynchronizeFolderOperation extends SyncOperation {
             if (updatedFile.isFolder()) {
                 updatedFile.setFileLength(localFile.getFileLength());
                     // TODO move operations about size of folders to FileContentProvider
-            } else if (mRemoteFolderChanged && MimeTypeUtil.isImage(remoteFile) &&
+            } else if (mRemoteFolderChanged &&
+                    MimeTypeExtensionsKt.matchesMimeType(remoteFile, MimeTypeUtil::isImage) &&
                     remoteFile.getModificationTimestamp() !=
                             localFile.getModificationTimestamp()) {
                 updatedFile.setUpdateThumbnailNeeded(true);

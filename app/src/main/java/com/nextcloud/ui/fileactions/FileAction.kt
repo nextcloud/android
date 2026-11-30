@@ -12,6 +12,7 @@ package com.nextcloud.ui.fileactions
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.utils.MimeTypeUtil
@@ -80,6 +81,19 @@ enum class FileAction(
     }
 
     companion object {
+        val READ_ONLY_HIDDEN_ACTIONS = listOf(
+            R.id.action_remove_file,
+            R.id.action_rename_file,
+            R.id.action_move_or_copy,
+            R.id.action_edit,
+            R.id.action_encrypted,
+            R.id.action_unset_encrypted,
+            R.id.action_lock_file,
+            R.id.action_unlock_file,
+            R.id.action_favorite,
+            R.id.action_unset_favorite
+        )
+
         /**
          * All file actions, in the order they should be displayed
          */
@@ -250,7 +264,7 @@ enum class FileAction(
                 result.add(R.id.action_edit)
             }
 
-            if (files.any { !MimeTypeUtil.isImageOrVideo(it) }) {
+            if (files.any { !(it.matchesMimeType(MimeTypeUtil::isImage) || MimeTypeUtil.isVideo(it.mimeType)) }) {
                 result.add(R.id.action_add_to_album)
             }
 

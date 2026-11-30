@@ -22,19 +22,19 @@ import com.nextcloud.client.core.Clock
 import com.nextcloud.client.device.PowerManagementService
 import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.network.ConnectivityService
-import com.nextcloud.ui.component.UploadWarningCard
+import com.nextcloud.ui.component.powerSettings.PowerSettingsBanners
 import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FragmentAutoUploadBinding
 import com.owncloud.android.databinding.StoragePermissionWarningBannerBinding
-import com.owncloud.android.datamodel.SyncedFolderProvider
-import com.owncloud.android.ui.adapter.SyncedFolderAdapter
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.ui.adapter.storagePermissionBanner.setup
 import com.owncloud.android.ui.decoration.MediaGridItemDecoration
-import com.owncloud.android.ui.dialog.SyncedFolderPreferencesDialogFragment
-import com.owncloud.android.ui.dialog.SyncedFolderPreferencesDialogFragment.OnSyncedFolderPreferenceListener
-import com.owncloud.android.ui.dialog.parcel.SyncedFolderParcelable
+import com.owncloud.android.ui.dialog.AutoUploadFolderConfigurationListener
+import com.owncloud.android.ui.dialog.AutoUploadPreferenceDialogFragment
+import com.owncloud.android.ui.dialog.parcel.AutoUploadFolderParcelable
+import com.owncloud.android.ui.fragment.autoUpload.adapter.AutoUploadFolderAdapter
 import com.owncloud.android.ui.fragment.autoUpload.data.AutoUploadDisplayItemFactory
 import com.owncloud.android.ui.fragment.autoUpload.data.AutoUploadItemsLoader
 import com.owncloud.android.ui.fragment.autoUpload.data.AutoUploadPersistence
@@ -46,22 +46,25 @@ import com.owncloud.android.ui.fragment.autoUpload.ui.AutoUploadEmptyContent
 import com.owncloud.android.ui.fragment.autoUpload.ui.AutoUploadMenuProvider
 import com.owncloud.android.ui.navigation.NavigatorActivity
 import com.owncloud.android.utils.PermissionUtil
-import com.owncloud.android.utils.theme.ThemeUtils
+import com.owncloud.android.utils.theme.ServerBranding
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.seconds
 
 class AutoUploadFragment :
     Fragment(),
-    OnSyncedFolderPreferenceListener {
+    AutoUploadFolderConfigurationListener {
 
     @Inject lateinit var powerManagementService: PowerManagementService
 
     @Inject lateinit var clock: Clock
 
-    @Inject lateinit var syncedFolderProvider: SyncedFolderProvider
+    @Inject lateinit var syncedFolderProvider: AutoUploadFolderProvider
 
     @Inject lateinit var userAccountManager: UserAccountManager
 
@@ -71,22 +74,25 @@ class AutoUploadFragment :
 
     @Inject lateinit var viewThemeUtils: ViewThemeUtils
 
-    @Inject lateinit var themeUtils: ThemeUtils
+    @Inject lateinit var serverBranding: ServerBranding
 
-    lateinit var adapter: SyncedFolderAdapter
+    lateinit var adapter: AutoUploadFolderAdapter
 
     private var binding: FragmentAutoUploadBinding? = null
-    private var uploadWarningCard: UploadWarningCard? = null
+    private var powerSettingsBanners: PowerSettingsBanners? = null
     private var emptyContent: AutoUploadEmptyContent? = null
     private lateinit var itemsLoader: AutoUploadItemsLoader
     private lateinit var dialogs: AutoUploadDialogs
     private lateinit var clickHandler: AutoUploadClickHandler
 
+    private val maxSwipeRefreshInterval = 4.seconds
+    private var swipeRefreshTimeoutJob: Job? = null
+
     private val intentHandler = AutoUploadIntentHandler()
 
     private val folderPickers = AutoUploadPickers(this) {
-        childFragmentManager.findFragmentByTag(AutoUploadClickHandler.SYNCED_FOLDER_PREFERENCES_DIALOG_TAG)
-            as? SyncedFolderPreferencesDialogFragment
+        childFragmentManager.findFragmentByTag(AutoUploadClickHandler.AUTO_UPLOAD_PREFERENCE_DIALOG_TAG)
+            as? AutoUploadPreferenceDialogFragment
     }
 
     private val navigatorActivity: NavigatorActivity?
@@ -116,7 +122,7 @@ class AutoUploadFragment :
         setupHelpers(activity)
         PermissionUtil.requestStoragePermissionIfNeeded(activity)
         setupList(activity, binding)
-        if (themeUtils.themingEnabled(activity)) {
+        if (serverBranding.themingEnabled()) {
             activity.theme.applyStyle(R.style.FallbackThemingTheme, true)
         }
         addMenuProvider(activity)
@@ -130,28 +136,28 @@ class AutoUploadFragment :
         setupStoragePermissionWarningBanner(activity, binding)
         PermissionUtil.dismissStoragePermissionDialogFragment(activity)
         if (PermissionUtil.checkStoragePermission(activity)) {
-            load(activity)
+            loadIfEmpty(activity)
         }
-        uploadWarningCard?.bind(binding.autoUploadBatterySaverWarningCard)
+        powerSettingsBanners?.bind(binding.powerSettingsBanners)
     }
 
     override fun onDestroyView() {
-        uploadWarningCard?.unregister(requireContext())
-        uploadWarningCard = null
+        powerSettingsBanners?.unregister(requireContext())
+        powerSettingsBanners = null
         emptyContent = null
         super.onDestroyView()
         binding = null
     }
     // endregion
 
-    // region OnSyncedFolderPreferenceListener
-    override fun onSaveSyncedFolderPreference(syncedFolder: SyncedFolderParcelable?) {
+    // region AutoUploadFolderConfigurationListener
+    override fun onSaveAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolderParcelable) {
         clickHandler.onSaveAutoUploadFolderPreference(syncedFolder)
     }
 
-    override fun onCancelSyncedFolderPreference() = Unit
+    override fun onCancelAutoUploadFolderConfiguration() = Unit
 
-    override fun onDeleteSyncedFolderPreference(syncedFolder: SyncedFolderParcelable?) {
+    override fun onDeleteAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolderParcelable) {
         clickHandler.onDeleteAutoUploadFolderPreference(syncedFolder)
     }
 
@@ -187,11 +193,10 @@ class AutoUploadFragment :
             itemFactory,
             persistence,
             dialogs,
-            backgroundJobManager,
             getAdapter = { adapter },
             onItemVisibilityChanged = { emptyContent?.checkAndShowEmptyListContent() }
         )
-        uploadWarningCard = UploadWarningCard(
+        powerSettingsBanners = PowerSettingsBanners(
             activity,
             powerManagementService,
             syncedFolderProvider,
@@ -203,18 +208,17 @@ class AutoUploadFragment :
 
     private fun setupList(activity: NavigatorActivity, binding: FragmentAutoUploadBinding) {
         val gridWidth = resources.getInteger(R.integer.media_grid_width)
-        adapter = SyncedFolderAdapter(
+        adapter = AutoUploadFolderAdapter(
             lifecycleScope,
             activity,
             clock,
-            gridWidth,
             clickHandler,
             resources.getBoolean(R.bool.syncedFolder_light),
             viewThemeUtils,
             powerManagementService,
             connectivityService
         )
-        uploadWarningCard?.register(activity, binding.autoUploadBatterySaverWarningCard)
+        powerSettingsBanners?.register(activity, binding.powerSettingsBanners)
         emptyContent = AutoUploadEmptyContent(binding, adapter, viewThemeUtils)
 
         val layoutManager = GridLayoutManager(activity, gridWidth)
@@ -223,6 +227,11 @@ class AutoUploadFragment :
             addItemDecoration(MediaGridItemDecoration(resources.getDimensionPixelSize(R.dimen.media_grid_spacing)))
             this.layoutManager = layoutManager
             adapter = this@AutoUploadFragment.adapter
+        }
+
+        binding.swipeRefreshLayout.setOnRefreshListener {
+            load(activity)
+            stopSwipeRefreshAfterTimeout()
         }
     }
 
@@ -259,32 +268,46 @@ class AutoUploadFragment :
     // region Loading
     private fun getItemsDisplayedPerFolder(): Int = resources.getInteger(R.integer.media_grid_width) * 2
 
-    @SuppressLint("NotifyDataSetChanged")
-    private fun load(activity: NavigatorActivity) {
+    private fun loadIfEmpty(activity: NavigatorActivity) {
         if (adapter.itemCount > 0) {
             return
         }
 
+        emptyContent?.showLoadingContent()
+
+        load(activity)
+    }
+
+    @SuppressLint("NotifyDataSetChanged")
+    private fun load(activity: NavigatorActivity) {
         val perFolderMediaItemLimit = getItemsDisplayedPerFolder()
         val newItemAccountName = activity.account.name
-        emptyContent?.showLoadingContent()
 
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val currentAccountName = userAccountManager.user.accountName
             val items = itemsLoader.load(activity, perFolderMediaItemLimit, currentAccountName, newItemAccountName)
 
             withContext(Dispatchers.Main) {
-                adapter.setSyncFolderItems(items)
-                adapter.notifyDataSetChanged()
+                adapter.setItems(items)
                 emptyContent?.showList()
                 openMediaFolderSettingsFromIntent()
+                binding?.swipeRefreshLayout?.isRefreshing = false
             }
+        }
+    }
+
+    private fun stopSwipeRefreshAfterTimeout() {
+        swipeRefreshTimeoutJob?.cancel()
+        swipeRefreshTimeoutJob = viewLifecycleOwner.lifecycleScope.launch {
+            delay(maxSwipeRefreshInterval)
+
+            binding?.swipeRefreshLayout?.isRefreshing = false
         }
     }
 
     private fun openMediaFolderSettingsFromIntent() {
         val section = intentHandler.findMediaFolderSection(adapter) ?: return
-        adapter.get(section)?.let { clickHandler.onSyncFolderSettingsClick(section, it) }
+        adapter.getItem(section)?.let(clickHandler::onSyncFolderSettingsClick)
     }
     // endregion
 }

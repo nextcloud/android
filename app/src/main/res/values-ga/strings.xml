@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">coinnithe sa bhunfhillteán, mar atá sé inléite amháin</string>
     <string name="auto_upload_low_battery_warning_info">Ceallraí íseal, d\'fhéadfadh sé go dtógfadh an uaslódáil níos faide</string>
     <string name="auto_upload_on_wifi">Uaslódáil ar Wi-Fi neamh-mhéadraithe amháin</string>
+    <string name="auto_upload_overview_empty_folder">Tá an fillteán folamh</string>
     <string name="auto_upload_path">/Uaslódáil Uathoibríoch</string>
     <string name="auto_upload_sub_folder_warning">Tá an fillteán seo san áireamh cheana féin i gcomhshioncronú an fhillteáin tuismitheora, rud a d’fhéadfadh uaslódálacha dúblacha a chruthú</string>
     <string name="auto_upload_sync_now_action">Sioncrónaigh anois</string>
@@ -168,8 +169,10 @@
     <string name="backup_list_adapter_local_contacts">Teagmhálaithe áitiúla</string>
     <string name="backup_settings">Socruithe cúltaca</string>
     <string name="backup_title">Teagmhálacha agus cúltaca féilire</string>
+    <string name="battery_optimization_banner_message">Tá úsáid ceallraí Nextcloud srianta, mar sin d\'fhéadfadh Android moill a chur ar uaslódáil uathoibríoch. Le húsáid ceallraí neamhshrianta, leanann uaslódáil uathoibríoch ag rith i mód coigilte cumhachta freisin.</string>
     <string name="battery_optimization_close">Dún</string>
     <string name="battery_optimization_disable">Díchumasaigh</string>
+    <string name="battery_optimization_exempt_action">Ceadaigh úsáid gan srian ar an gceallra</string>
     <string name="battery_optimization_message">Seans go bhfuil barrfheabhsú ceallraí cumasaithe ag do ghléas. Ní oibríonn AutoUpload i gceart ach amháin má dhéanann tú an aip seo a eisiamh uaidh.</string>
     <string name="battery_optimization_title">Optimization ceallraí</string>
     <string name="bottom_navigation_menu_assistant_label">Cúntóir</string>
@@ -225,9 +228,11 @@
     <string name="community_beta_headline">Tástáil an leagan dev</string>
     <string name="community_beta_text">Áirítear leis seo na gnéithe go léir atá le teacht agus tá sé ar an imeall an-fuiliú. Is féidir le fabhtanna/earráidí tarlú, má tharlaíonn agus nuair a tharlaíonn siad, tuairiscigh do thorthaí le do thoil.</string>
     <string name="community_contribute_forum_forum">fóram</string>
+    <string name="community_contribute_forum_help">Cabhraigh le daoine eile ar an %1$s</string>
     <string name="community_contribute_forum_text">Cabhrú le daoine eile ar an</string>
     <string name="community_contribute_github_text">Athbhreithnigh, leasaigh agus scríobh an cód, féach ar %1$s le haghaidh sonraí.</string>
     <string name="community_contribute_headline">Rannchuidigh go Gníomhach</string>
+    <string name="community_contribute_translate_app">%1$s an aip</string>
     <string name="community_contribute_translate_text">an aip</string>
     <string name="community_contribute_translate_translate">Aistrigh</string>
     <string name="community_dev_direct_download">Íoslódáil an fhorbairt go díreach</string>
@@ -398,6 +403,7 @@
     <string name="encryption_key_checking_keys">Ag seiceáil eochracha…</string>
     <string name="encryption_key_handle_folder_read_only_description">Baineadh nó cuireadh eochracha criptithe an chuntais seo ina n-áit, mar sin ní féidir ábhar an fhillteáin seo a dhíchriptiú a thuilleadh.\n\nNíl an fillteán inléite ach amháin as seo amach. Chun fillteáin chriptithe a úsáid arís, déan cúltaca den fhillteán seo agus socraigh d\'eochair chriptithe nua sna socruithe.</string>
     <string name="encryption_key_handle_key_removed_title">Eochracha criptithe athraithe</string>
+    <string name="encryption_key_handle_keys_changed_on_server_description">Baineadh na heochracha criptithe ar an bhfreastalaí nó cuireadh cinn eile ina n-áit; dá bhrí sin, ní féidir fillteáin chriptithe a léamh amháin ar an ngléas seo.\n\nChun leanúint de bheith ag úsáid criptiú ceann go ceann, déan cóip chúltaca de do chomhaid chriptithe, bain an criptiú go háitiúil sna socruithe, agus déan é a chumrú arís.</string>
     <string name="encryption_key_handle_no_keys_description">Ní féidir an fillteán seo a oscailt mar níl a eochracha criptithe ann a thuilleadh ar an ngléas seo ná ar an bhfreastalaí.</string>
     <string name="encryption_new_folder_check_failed">Níorbh fhéidir d’eochracha criptithe a sheiceáil. Déan iarracht an fillteán a chruthú arís.</string>
     <string name="encryption_new_folder_no_network">Ní féidir teacht ar an bhfreastalaí. Déan iarracht an fillteán a chruthú arís níos déanaí.</string>
@@ -408,6 +414,7 @@
     <string name="encryption_open_unavailable">Ní féidir an fillteán seo a oscailt. Níl criptiú ó cheann ceann socraithe ar an bhfreastalaí seo.</string>
     <string name="end_to_end_encryption_certificate_unavailable">Ní féidir teastas an fhreastalaí a fháil</string>
     <string name="end_to_end_encryption_confirm_button">Socraigh criptiú</string>
+    <string name="end_to_end_encryption_could_not_verify_certificate">Níorbh fhéidir an deimhniú criptithe a fhíorú</string>
     <string name="end_to_end_encryption_decrypting">Ag díchriptiú…</string>
     <string name="end_to_end_encryption_dialog_close">Dún</string>
     <string name="end_to_end_encryption_enter_passphrase_to_access_files">Cuir isteach do phasfhrása chun rochtain a fháil ar do chomhaid</string>
@@ -441,6 +448,7 @@
     <string name="error_report_issue_action">Tuairisc</string>
     <string name="error_report_issue_text">An bhfuil fonn ort an cheist a thuairisciú don rianaitheoir? (tá cuntas GitHub ag teastáil)</string>
     <string name="error_retrieving_file">Earráid agus an comhad á aisghabháil</string>
+    <string name="error_retrieving_mnemonic">Earráid agus an mnemónach á fháil!</string>
     <string name="error_retrieving_templates">Earráid agus teimpléid á n-aisghabháil</string>
     <string name="error_saving_local_file">Earráid agus comhad áitiúil á shábháil</string>
     <string name="error_setting_status_message">Earráid ag socrú teachtaireachta stádais!</string>
@@ -668,14 +676,19 @@
     <string name="log_send_no_mail_app">Níor aimsíodh aon aip chun logaí a sheoladh. Suiteáil cliant ríomhphoist le do thoil.</string>
     <string name="login">Logáil isteach</string>
     <string name="login_url_helper_text">An nasc chuig do chomhéadan gréasáin %1$s nuair a osclaíonn tú é sa bhrabhsálaí.</string>
+    <string name="logs_exported">Logaí onnmhairithe</string>
     <string name="logs_menu_delete">Scrios logs</string>
     <string name="logs_menu_export">Easpórtáil logaí</string>
     <string name="logs_menu_refresh">Athnuaigh</string>
     <string name="logs_menu_search">Logchomhaid chuardaigh</string>
     <string name="logs_menu_send">Seol logs trí ríomhphost</string>
+    <string name="logs_menu_share">Comhroinn</string>
+    <string name="logs_no_files_app">Níor aimsíodh aip chun an fillteán Íoslódálacha a oscailt</string>
+    <string name="logs_open_in_files">Oscail i gcomhaid</string>
     <string name="logs_status_filtered">Logchomhaid: %1$d kB, freagraíodh an cheist %2$d / %3$d i %4$d ms</string>
     <string name="logs_status_loading">Á lódáil…</string>
     <string name="logs_status_not_filtered">Logchomhaid: %1$d kB, gan scagaire</string>
+    <string name="logs_summary">Comhroinn an fhaisnéis seo chun tacaíocht a fháil san aip</string>
     <string name="logs_title">Logaí</string>
     <string name="maintenance_mode">Tá an freastalaí i mód cothabhála</string>
     <string name="manage_space_auto_upload_clear_data">Scrios comhaid uath-uaslódáilte go háitiúil</string>
@@ -782,6 +795,7 @@
     <string name="pin_shortcut_label">Oscail %1$s</string>
     <string name="player_audio_title_with_artist">%1$s • %2$s</string>
     <string name="player_control_view_next_button_content_description">Cnaipe ‘Ar Aghaidh’</string>
+    <string name="player_control_view_play_mode_button_content_description">Cnaipe mód imeartha</string>
     <string name="player_control_view_play_pause_button_content_description">Cnaipe Seinn/Sos</string>
     <string name="player_control_view_previous_button_content_description">Cnaipe roimhe seo</string>
     <string name="player_control_view_random_button_content_description">Cnaipe randamach</string>
@@ -791,6 +805,9 @@
     <string name="player_media_controls_close_action_title">Dún</string>
     <string name="please_select_a_server">Roghnaigh freastalaí le do thoil…</string>
     <string name="power_save_check_dialog_message">D\'fhéadfadh sé go n-uaslódálfar comhaid nuair a bhíonn an cadhnra íseal má dhíchumasaítear seiceáil coigilte cumhachta!</string>
+    <string name="power_saving_banner_ignored_by_app_message">Tá an mód coigilte cumhachta ar siúl, ach tá cead ag Nextcloud an ceallra a úsáid gan srian, mar sin leanann an t-uaslódáil uathoibríoch ar aghaidh.</string>
+    <string name="power_saving_banner_restricting_app_message">Tá an mód coigilte cumhachta ar siúl, mar sin tá an t-uaslódáil uathoibríoch ar sos go dtí go múchann tú é.</string>
+    <string name="power_saving_settings_action">Oscail socruithe coigilte cumhachta</string>
     <string name="pref_behaviour_entries_delete_file">scriosta</string>
     <string name="pref_behaviour_entries_keep_file">coinnithe i bhfillteán bunaidh</string>
     <string name="pref_behaviour_entries_move">bhog sé go dtí fillteán aip</string>
@@ -835,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">Úsáid fofhillteáin</string>
     <string name="prefs_instant_upload_subfolder_rule_title">Roghanna fofhillteán</string>
     <string name="prefs_keys_exist">Cuir criptiú ceann go ceann leis an gcliant seo</string>
+    <string name="prefs_keys_exist_summary">Bhí criptiú ó cheann go ceann socraithe cheana féin ar chliant eile. Cuir isteach d’eochair mhnemonach le cur ar chumas an chliaint seo na comhaid a shioncronú agus a dhíchriptiú.</string>
     <string name="prefs_license">Ceadúnas</string>
     <string name="prefs_lock">Cód pas aip</string>
     <string name="prefs_lock_device_credentials_enabled">Dintiúir an ghléis cumasaithe</string>
@@ -1138,6 +1156,7 @@
     <string name="two_way_sync_activity_empty_list_desc">Chun fillteán sioncronaithe dhá bhealach a shocrú, cumasaigh é i gcluaisín sonraí an fhillteáin atá i gceist.</string>
     <string name="two_way_sync_activity_empty_list_title">Sioncronú dhá bhealach gan socrú</string>
     <string name="two_way_sync_activity_title">Sioncronú inmheánach dhá bhealach</string>
+    <string name="two_way_sync_file_details_enable">Cumasaigh sioncronú inmheánach déthreoch</string>
     <string name="unexpected_error_occurred">Tharla earráid gan choinne</string>
     <string name="unified_search_fragment_calendar_event_not_found">Níor aimsíodh an t-imeacht, is féidir leat sioncronú a dhéanamh i gcónaí chun nuashonrú a dhéanamh. Á atreorú chuig an ngréasán…</string>
     <string name="unified_search_fragment_contact_not_found">Níor aimsíodh an teagmhálaí, is féidir leat sioncronú a dhéanamh i gcónaí chun nuashonrú a dhéanamh. Á atreorú chuig an ngréasán…</string>
