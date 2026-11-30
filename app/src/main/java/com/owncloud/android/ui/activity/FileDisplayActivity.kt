@@ -54,7 +54,6 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.android.common.core.utils.ecosystem.AccountReceiverCallback
-import com.nextcloud.android.lib.resources.externalstorage.model.AuthMechanism
 import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageCredentials
 import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageMount
 import com.nextcloud.appReview.InAppReviewHelper
@@ -81,6 +80,7 @@ import com.nextcloud.utils.extensions.isActive
 import com.nextcloud.utils.extensions.lastFragment
 import com.nextcloud.utils.extensions.navigateToAllFiles
 import com.nextcloud.utils.extensions.remotePath
+import com.nextcloud.utils.extensions.requiresUserProvidedCredentials
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.view.FastScrollUtils
 import com.owncloud.android.MainApp
@@ -1113,10 +1113,7 @@ class FileDisplayActivity :
             )
             return null
         }
-        return result.mounts.firstOrNull {
-            it.remotePath() == remotePath &&
-                it.config?.authMechanism == AuthMechanism.PasswordUserProvided
-        }
+        return result.mounts.firstOrNull { it.remotePath() == remotePath && it.requiresUserProvidedCredentials() }
     }
 
     private fun onExternalStorageCredentialsEntered(result: Bundle) {
