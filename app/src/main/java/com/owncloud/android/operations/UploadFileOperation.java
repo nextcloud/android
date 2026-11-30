@@ -49,7 +49,6 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode;
 import com.owncloud.android.lib.common.utils.Log_OC;
 import com.owncloud.android.lib.resources.files.ChunkedFileUploadRemoteOperation;
-import com.owncloud.android.lib.resources.files.ExistenceCheckRemoteOperation;
 import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation;
 import com.owncloud.android.lib.resources.files.UploadFileRemoteOperation;
 import com.owncloud.android.lib.resources.files.model.RemoteFile;
@@ -263,7 +262,11 @@ public class UploadFileOperation extends SyncOperation {
                                                         mOriginalStoragePath,
                                                         localBehaviour,
                                                         mCancellationRequested);
-        uploadFileChecker = new UploadFileChecker(connectivityService, powerManagementService);
+        uploadFileChecker = new UploadFileChecker(connectivityService,
+                                                  powerManagementService,
+                                                  user,
+                                                  context,
+                                                  uploadFileResolver);
     }
 
     public boolean isWifiRequired() {
@@ -467,17 +470,20 @@ public class UploadFileOperation extends SyncOperation {
             final boolean isResumingEncryptedUpload = (mFolderUnlockToken != null && !mFolderUnlockToken.isEmpty());
             if (!isResumingEncryptedUpload && (parent == null || mRemoteFolderToBeCreated)) {
                 Log_OC.d(TAG, "verifying remote parent folder exists: " + remoteParentPath);
-                final var result = grantFolderExistence(remoteParentPath, client);
+                final var result = uploadFileChecker.ensureFolderExists(client,
+                                                                        getStorageManager(),
+                                                                        remoteParentPath,
+                                                                        mRemoteFolderToBeCreated);
 
                 if (!result.isSuccess()) {
-                    Log_OC.e(TAG, "grantFolderExistence failed for: " + remoteParentPath + ", code: " +
+                    Log_OC.e(TAG, "ensureFolderExists failed for: " + remoteParentPath + ", code: " +
                         result.getCode() + ", message: " + result.getMessage());
                     return result;
                 }
 
                 parent = getStorageManager().getFileByPath(remoteParentPath);
                 if (parent == null) {
-                    Log_OC.e(TAG, "parent still null after grantFolderExistence: " + remoteParentPath);
+                    Log_OC.e(TAG, "parent still null after ensureFolderExists: " + remoteParentPath);
                     return new RemoteOperationResult<>(ResultCode.UNKNOWN_ERROR);
                 }
 
@@ -1200,11 +1206,16 @@ public class UploadFileOperation extends SyncOperation {
         throws OperationCancelledException {
         Log_OC.d(TAG, "Checking name collision in server");
 
-        final var existence = existsFile(client, mRemotePath, fileNames, encrypted);
+        final var existence = UploadFileChecker.checkFileExistence(client, mRemotePath, fileNames, encrypted);
 
         if (existence == RemoteFileExistence.UNAUTHORIZED) {
             Log_OC.e(TAG, "existence check answered with unauthorized, credentials are no longer valid");
             return new RemoteOperationResult<>(ResultCode.UNAUTHORIZED);
+        }
+
+        if (existence == RemoteFileExistence.CHECK_FAILED) {
+            Log_OC.e(TAG, "existence check failed, cannot tell whether the upload would overwrite " + mRemotePath);
+            return new RemoteOperationResult<>(ResultCode.UNKNOWN_ERROR);
         }
 
         if (existence == RemoteFileExistence.EXISTS) {
@@ -1214,7 +1225,14 @@ public class UploadFileOperation extends SyncOperation {
                     mWasSkipped = true;
                     return new RemoteOperationResult<>(ResultCode.OK);
                 case RENAME:
-                    mRemotePath = getNewAvailableRemotePath(client, mRemotePath, fileNames, encrypted);
+                    final String availableRemotePath =
+                        UploadFileChecker.findAvailableRemotePath(client, mRemotePath, fileNames, encrypted);
+                    if (availableRemotePath == null) {
+                        Log_OC.e(TAG, "no available remote path to rename " + mRemotePath);
+                        return new RemoteOperationResult<>(ResultCode.UNKNOWN_ERROR);
+                    }
+
+                    mRemotePath = availableRemotePath;
                     mWasRenamed = true;
 
                     final var newFile = uploadFileResolver.createNewOCFile(mFile, mRemotePath);
@@ -1356,92 +1374,6 @@ public class UploadFileOperation extends SyncOperation {
 
     private OCCapability getCapabilities() {
         return CapabilityUtils.getCapability(user, mContext);
-    }
-
-    /**
-     * Checks the existence of the folder where the current file will be uploaded both in the remote server and in the
-     * local database.
-     * <p/>
-     * If the upload is set to enforce the creation of the folder, the method tries to create it both remote and
-     * locally.
-     *
-     * @param pathToGrant Full remote path whose existence will be granted.
-     * @return An {@link OCFile} instance corresponding to the folder where the file will be uploaded.
-     */
-    private RemoteOperationResult<?> grantFolderExistence(String pathToGrant, OwnCloudClient client) {
-        var operation = new ExistenceCheckRemoteOperation(pathToGrant, false);
-        var result = operation.execute(client);
-        if (!result.isSuccess() && result.getCode() == ResultCode.FILE_NOT_FOUND && mRemoteFolderToBeCreated) {
-            SyncOperation syncOp = new CreateFolderOperation(pathToGrant, user, getContext(), getStorageManager());
-            result = syncOp.execute(client);
-        }
-        if (result.isSuccess()) {
-            OCFile parentDir = getStorageManager().getFileByPath(pathToGrant);
-            if (parentDir == null) {
-                parentDir = uploadFileResolver.createLocalFolder(pathToGrant);
-            }
-            if (parentDir != null) {
-                result = new RemoteOperationResult<>(ResultCode.OK);
-            } else {
-                result = new RemoteOperationResult<>(ResultCode.CANNOT_CREATE_FILE);
-            }
-        }
-        return result;
-    }
-
-    /**
-     * Returns a new and available (does not exists on the server) remotePath. This adds an incremental suffix.
-     *
-     * @param client     OwnCloud client
-     * @param remotePath remote path of the file
-     * @param fileNames  list of decrypted file names
-     * @return new remote path
-     */
-    public static String getNewAvailableRemotePath(OwnCloudClient client,
-                                             String remotePath,
-                                             List<String> fileNames,
-                                             boolean encrypted) {
-        int extPos = remotePath.lastIndexOf('.');
-        String suffix;
-        String extension = "";
-        String remotePathWithoutExtension = "";
-        if (extPos >= 0) {
-            extension = remotePath.substring(extPos + 1);
-            remotePathWithoutExtension = remotePath.substring(0, extPos);
-        }
-
-        int count = 2;
-        RemoteFileExistence existence;
-        String newPath;
-
-        do {
-            suffix = " (" + count + ")";
-            newPath = extPos >= 0 ? remotePathWithoutExtension + suffix + "." + extension : remotePath + suffix;
-            existence = existsFile(client, newPath, fileNames, encrypted);
-            count++;
-        } while (existence == RemoteFileExistence.EXISTS);
-
-        return newPath;
-    }
-
-    private static RemoteFileExistence existsFile(OwnCloudClient client,
-                                                  String remotePath,
-                                                  List<String> fileNames,
-                                                  boolean encrypted) {
-        if (encrypted) {
-            String fileName = new File(remotePath).getName();
-
-            for (String name : fileNames) {
-                if (name.equalsIgnoreCase(fileName)) {
-                    return RemoteFileExistence.EXISTS;
-                }
-            }
-
-            return RemoteFileExistence.DOES_NOT_EXIST;
-        }
-
-        ExistenceCheckRemoteOperation existsOperation = new ExistenceCheckRemoteOperation(remotePath, false);
-        return RemoteFileExistence.fromExistenceCheck(existsOperation.execute(client));
     }
 
     /**

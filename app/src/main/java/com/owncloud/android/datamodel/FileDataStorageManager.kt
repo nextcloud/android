@@ -41,7 +41,6 @@ import com.nextcloud.client.database.entity.toEntity
 import com.nextcloud.client.database.entity.toOCCapability
 import com.nextcloud.client.jobs.offlineOperations.repository.OfflineOperationsRepository
 import com.nextcloud.client.jobs.offlineOperations.repository.OfflineOperationsRepositoryType
-import com.nextcloud.model.HTTPStatusCodes
 import com.nextcloud.model.OfflineOperationRawType
 import com.nextcloud.model.OfflineOperationType
 import com.nextcloud.model.ShareeEntry
@@ -1999,12 +1998,10 @@ class FileDataStorageManager private constructor(
                 val newPath = "$remotePath$name"
 
                 val result = ExistenceCheckRemoteOperation(newPath, false).execute(client)
-                if (!result.isSuccess && result.httpCode != HTTPStatusCodes.NOT_FOUND.code) return null
-
                 when (RemoteFileExistence.fromExistenceCheck(result)) {
                     RemoteFileExistence.DOES_NOT_EXIST -> return newPath
-                    RemoteFileExistence.UNAUTHORIZED -> return null
-                    else -> Unit
+                    RemoteFileExistence.UNAUTHORIZED, RemoteFileExistence.CHECK_FAILED -> return null
+                    RemoteFileExistence.EXISTS -> Unit
                 }
             }
 
