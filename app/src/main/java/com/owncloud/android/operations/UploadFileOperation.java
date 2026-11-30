@@ -17,11 +17,9 @@ import android.text.TextUtils;
 import android.text.format.Formatter;
 
 import com.nextcloud.client.account.User;
-import com.nextcloud.client.device.BatteryStatus;
 import com.nextcloud.client.device.PowerManagementService;
 import com.nextcloud.client.jobs.upload.FileUploadHelper;
 import com.nextcloud.client.jobs.upload.FileUploadWorker;
-import com.nextcloud.client.network.Connectivity;
 import com.nextcloud.client.network.ConnectivityService;
 import com.nextcloud.utils.AppConstants;
 import com.nextcloud.utils.autoRename.AutoRename;
@@ -62,6 +60,7 @@ import com.owncloud.android.operations.e2e.E2EClientData;
 import com.owncloud.android.operations.e2e.E2EData;
 import com.owncloud.android.operations.e2e.E2EFiles;
 import com.owncloud.android.operations.upload.RemoteFileExistence;
+import com.owncloud.android.operations.upload.UploadFileChecker;
 import com.owncloud.android.operations.upload.UploadFileException;
 import com.owncloud.android.operations.upload.UploadFileOperationExtensionsKt;
 import com.owncloud.android.operations.upload.UploadFileResolver;
@@ -171,6 +170,7 @@ public class UploadFileOperation extends SyncOperation {
     private AtomicBoolean missingPermissionThrown = new AtomicBoolean(false);
     private final UploadFileResolver uploadFileResolver;
     private final UploadLocalFileTransfer localFileTransfer;
+    private final UploadFileChecker uploadFileChecker;
 
     public static OCFile obtainNewOCFileToUpload(String remotePath, String localPath, String mimeType) {
         return UploadFileResolver.obtainNewOCFileToUpload(remotePath, localPath, mimeType);
@@ -263,6 +263,7 @@ public class UploadFileOperation extends SyncOperation {
                                                         mOriginalStoragePath,
                                                         localBehaviour,
                                                         mCancellationRequested);
+        uploadFileChecker = new UploadFileChecker(connectivityService, powerManagementService);
     }
 
     public boolean isWifiRequired() {
@@ -528,7 +529,7 @@ public class UploadFileOperation extends SyncOperation {
         String certificate = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.CERTIFICATE);
 
         try {
-            result = checkConditions(e2eFiles.getOriginalFile());
+            result = uploadFileChecker.checkConditions(getRemotePath(), e2eFiles.getOriginalFile(), mOnWifiOnly, mWhileChargingOnly, mIgnoringPowerSaveMode);
 
             if (result != null) {
                 return result;
@@ -992,43 +993,6 @@ public class UploadFileOperation extends SyncOperation {
     }
     // endregion
 
-    private RemoteOperationResult checkConditions(File originalFile) {
-        RemoteOperationResult remoteOperationResult = null;
-
-        // check that connectivity conditions are met and delays the upload otherwise
-        Connectivity connectivity = connectivityService.getConnectivity();
-        if (mOnWifiOnly && (!connectivity.isWifi() || connectivity.isMetered())) {
-            Log_OC.d(TAG, "Upload delayed until WiFi is available: " + getRemotePath());
-            remoteOperationResult = new RemoteOperationResult(ResultCode.DELAYED_FOR_WIFI);
-        }
-
-        // check if charging conditions are met and delays the upload otherwise
-        final BatteryStatus battery = powerManagementService.getBattery();
-        if (mWhileChargingOnly && !battery.isCharging()) {
-            Log_OC.d(TAG, "Upload delayed until the device is charging: " + getRemotePath());
-            remoteOperationResult = new RemoteOperationResult(ResultCode.DELAYED_FOR_CHARGING);
-        }
-
-        // check that power save mode is not restricting the app
-        if (!mIgnoringPowerSaveMode && powerManagementService.isAppRestrictedByPowerSaving()) {
-            Log_OC.d(TAG, "Upload delayed because device is in power save mode: " + getRemotePath());
-            remoteOperationResult = new RemoteOperationResult(ResultCode.DELAYED_IN_POWER_SAVE_MODE);
-        }
-
-        // check if the file continues existing before schedule the operation
-        if (!originalFile.exists()) {
-            Log_OC.d(TAG, mOriginalStoragePath + " does not exist anymore");
-            remoteOperationResult = new RemoteOperationResult(ResultCode.LOCAL_FILE_NOT_FOUND);
-        }
-
-        // check that internet is not behind walled garden
-        if (!connectivityService.getConnectivity().isConnected() || connectivityService.isInternetWalled()) {
-            remoteOperationResult = new RemoteOperationResult(ResultCode.NO_NETWORK_CONNECTION);
-        }
-
-        return remoteOperationResult;
-    }
-
     private RemoteOperationResult normalUpload(OwnCloudClient client) {
         RemoteOperationResult<?> result = null;
         File temporalFile = null;
@@ -1036,8 +1000,7 @@ public class UploadFileOperation extends SyncOperation {
         File expectedFile = null;
 
         try {
-            Log_OC.d(TAG, "checking conditions");
-            result = checkConditions(originalFile);
+            result = uploadFileChecker.checkConditions(getRemotePath(), originalFile, mOnWifiOnly, mWhileChargingOnly, mIgnoringPowerSaveMode);
             if (result != null) {
                 return result;
             }
