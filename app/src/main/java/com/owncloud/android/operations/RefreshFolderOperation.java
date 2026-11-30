@@ -20,6 +20,7 @@ import com.nextcloud.utils.ResultParser;
 import com.nextcloud.utils.e2ee.E2EVersionHelper;
 import com.nextcloud.utils.extensions.FileDataStorageManagerExtensionsKt;
 import com.nextcloud.utils.extensions.OCFileExtensionsKt;
+import com.nextcloud.utils.extensions.RemoteFileExtensionsKt;
 import com.nextcloud.utils.extensions.StringExtensionsKt;
 import com.nextcloud.utils.share.UnifiedShareSharees;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
@@ -448,6 +449,9 @@ public class RefreshFolderOperation extends RemoteOperation {
 
         // remote request
         result = new ReadFileRemoteOperation(remotePath).execute(client);
+        if (isUnavailableExternalStorage(result)) {
+            result = new RemoteOperationResult<>(ResultCode.FILE_NOT_FOUND);
+        }
 
         if (result.isSuccess()) {
             OCFile remoteFolder = FileStorageUtils.fillOCFile((RemoteFile) result.getData().get(0));
@@ -503,6 +507,10 @@ public class RefreshFolderOperation extends RemoteOperation {
         RemoteOperationResult result = new ReadFolderRemoteOperation(remotePath).execute(client);
         Log_OC.d(TAG, "⬇ eTag is changed or ignored, fetching folder: " + user.getAccountName() + remotePath);
 
+        if (isUnavailableExternalStorage(result)) {
+            return new RemoteOperationResult<>(ResultCode.FILE_NOT_FOUND);
+        }
+
         if (result.isSuccess()) {
             synchronizeData(result.getData());
 
@@ -521,6 +529,11 @@ public class RefreshFolderOperation extends RemoteOperation {
         }
 
         return result;
+    }
+
+    private boolean isUnavailableExternalStorage(RemoteOperationResult<?> result) {
+        return result.isSuccess() &&
+            RemoteFileExtensionsKt.isUnavailableExternalStorage((RemoteFile) result.getData().get(0));
     }
 
     private void removeLocalFolder() {
