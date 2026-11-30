@@ -82,7 +82,7 @@ class UploadListConflictHandler(
             val client = activity.clientRepository.getOwncloudClient()
 
             val file = activity.getStorageManager().getFileByPath(upload.remotePath)
-            val parentPath = (file?.parentRemotePath ?: upload.remotePath?.webDavParentPath())
+            val parentPath = (file?.parentRemotePath ?: upload.remotePath.webDavParentPath())
 
             parentPath?.let {
                 val checkResult = ExistenceCheckRemoteOperation(it, false).execute(client)
