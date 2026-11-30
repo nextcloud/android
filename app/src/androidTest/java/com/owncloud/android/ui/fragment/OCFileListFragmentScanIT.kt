@@ -18,6 +18,7 @@ import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
 import com.nextcloud.client.account.UserAccountManagerImpl
 import com.nextcloud.test.TestActivity
 import com.owncloud.android.AbstractIT
+import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
 import org.fairscan.app.AppContainerHolder
@@ -92,19 +93,48 @@ class OCFileListFragmentScanIT : AbstractIT() {
         assertTrue(privateFile.delete())
     }
 
+    @Test
+    fun scanIsUploadedToFolderWhereScanningStarted() {
+        val startFolder = saveFolder("/scanStart/")
+        val otherFolder = saveFolder("/other/")
+        val pdf = createFileIn(AppContainerHolder.instance.preparationDir, "scan.pdf")
+
+        scan(
+            Activity.RESULT_OK,
+            Intent().putExtra(FAIRSCAN_EXTRA_PDF_PATH, pdf.absolutePath),
+            beforeScan = { it.listDirectory(startFolder) },
+            whileScanning = { it.listDirectory(otherFolder) }
+        )
+
+        assertTrue(waitForUpload().remotePath.startsWith(startFolder.remotePath))
+    }
+
     private fun createFileIn(directory: File, name: String): File {
         assertTrue(directory.isDirectory || directory.mkdirs())
         return File(directory, name).apply { writeText(name) }
     }
 
-    private fun scan(resultCode: Int, data: Intent?) {
+    private fun saveFolder(remotePath: String): OCFile {
+        storageManager.saveFile(OCFile(remotePath).apply { setFolder() })
+        return requireNotNull(storageManager.getFileByEncryptedRemotePath(remotePath))
+    }
+
+    private fun scan(
+        resultCode: Int,
+        data: Intent?,
+        beforeScan: (OCFileListFragment) -> Unit = {},
+        whileScanning: (OCFileListFragment) -> Unit = {}
+    ) {
         launchActivity<TestActivity>().use { scenario ->
             intending(hasAction(FAIRSCAN_ACTION)).respondWith(Instrumentation.ActivityResult(resultCode, data))
             scenario.onActivity { activity ->
                 val fragment = OCFileListFragment()
                 activity.addFragment(fragment)
                 activity.supportFragmentManager.executePendingTransactions()
+                beforeScan(fragment)
                 fragment.scanDocUploadFromApp()
+                // The stubbed result is posted to the main thread, so this runs before it is delivered
+                whileScanning(fragment)
             }
             SystemClock.sleep(RESULT_DELIVERY_MILLIS)
         }
