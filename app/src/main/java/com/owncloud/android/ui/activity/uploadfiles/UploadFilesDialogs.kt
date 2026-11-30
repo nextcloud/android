@@ -21,28 +21,38 @@ class UploadFilesDialogs(private val activity: AppCompatActivity) {
     private var storagePathPickerDialog: LocalStoragePathPickerDialogFragment? = null
 
     fun showStoragePathPicker() {
+        val dialog = LocalStoragePathPickerDialogFragment.newInstance()
+        if (!activity.isDialogFragmentReady(dialog)) return
+
         val transaction = activity.supportFragmentManager.beginTransaction().addToBackStack(null)
-        storagePathPickerDialog = LocalStoragePathPickerDialogFragment.newInstance().also {
+        storagePathPickerDialog = dialog.also {
             it.show(transaction, LocalStoragePathPickerDialogFragment.LOCAL_STORAGE_PATH_PICKER_FRAGMENT)
         }
     }
 
     fun dismissStoragePathPicker() {
-        storagePathPickerDialog?.dismissAllowingStateLoss()
+        val dialog = storagePathPickerDialog ?: return
+        storagePathPickerDialog = null
+        if (dialog.isAdded) {
+            dialog.dismissAllowingStateLoss()
+        }
     }
 
     fun showWaitDialog() {
-        waitDialog = IndeterminateProgressDialog.newInstance(R.string.wait_a_moment, false).also {
+        val dialog = IndeterminateProgressDialog.newInstance(R.string.wait_a_moment, false)
+        if (!activity.isDialogFragmentReady(dialog)) return
+
+        waitDialog = dialog.also {
             it.show(activity.supportFragmentManager, WAIT_DIALOG_TAG)
         }
     }
 
     fun dismissWaitDialog() {
         val dialog = waitDialog ?: return
-        if (!activity.isDialogFragmentReady(dialog)) return
-
-        dialog.dismiss()
         waitDialog = null
+        if (dialog.isAdded) {
+            dialog.dismissAllowingStateLoss()
+        }
     }
 
     fun showQueryToMoveDialog(listener: ConfirmationDialogFragmentListener) {
@@ -55,7 +65,9 @@ class UploadFilesDialogs(private val activity: AppCompatActivity) {
             neutralButtonTextId = NO_BUTTON
         )
         dialog.setOnConfirmationListener(listener)
-        dialog.show(activity.supportFragmentManager, QUERY_TO_MOVE_DIALOG_TAG)
+        if (activity.isDialogFragmentReady(dialog)) {
+            dialog.show(activity.supportFragmentManager, QUERY_TO_MOVE_DIALOG_TAG)
+        }
     }
 
     fun showSubFolderWarningDialog(onConfirmed: () -> Unit) {
