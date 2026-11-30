@@ -20,6 +20,7 @@ import com.nextcloud.test.TestActivity
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
+import org.fairscan.app.AppContainerHolder
 import com.nextcloud.client.jobs.upload.FileUploadWorker
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -27,6 +28,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import java.io.File
 
 class OCFileListFragmentScanIT : AbstractIT() {
 
@@ -68,15 +70,31 @@ class OCFileListFragmentScanIT : AbstractIT() {
 
     @Test
     fun embeddedScanResultIsQueuedForUploadWithMoveBehaviour() {
-        val pdf = createFile("scan.pdf", 1)
+        val pdf = createFileIn(AppContainerHolder.instance.preparationDir, "scan.pdf")
         scan(Activity.RESULT_OK, Intent().putExtra(FAIRSCAN_EXTRA_PDF_PATH, pdf.absolutePath))
 
         val upload = waitForUpload()
-        assertEquals(pdf.absolutePath, upload.localPath)
+        assertEquals(pdf.canonicalPath, upload.localPath)
         assertTrue(upload.remotePath.startsWith("/"))
         assertTrue(upload.remotePath.endsWith(".pdf"))
         assertEquals(FileUploadWorker.LOCAL_BEHAVIOUR_MOVE, upload.localAction)
         assertEquals(account.name, upload.accountName)
+    }
+
+    @Test
+    fun embeddedScanResultOutsidePdfDirectoryIsNotUploaded() {
+        val privateFile = createFileIn(targetContext.filesDir, "private.db")
+        scan(Activity.RESULT_OK, Intent().putExtra(FAIRSCAN_EXTRA_PDF_PATH, privateFile.absolutePath))
+        SystemClock.sleep(NO_UPLOAD_GRACE_MILLIS)
+
+        assertEquals(0, uploadsStorageManager.getAllStoredUploads().size)
+        assertTrue(privateFile.exists())
+        assertTrue(privateFile.delete())
+    }
+
+    private fun createFileIn(directory: File, name: String): File {
+        assertTrue(directory.isDirectory || directory.mkdirs())
+        return File(directory, name).apply { writeText(name) }
     }
 
     private fun scan(resultCode: Int, data: Intent?) {
