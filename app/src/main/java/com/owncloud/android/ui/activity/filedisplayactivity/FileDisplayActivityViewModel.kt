@@ -29,6 +29,8 @@ class FileDisplayActivityViewModel @Inject constructor(private val workManager: 
 
     private val currentFolderId = MutableStateFlow<Long?>(null)
 
+    var pendingExternalStorageAuth: ExternalStorageAuthRequest? = null
+
     suspend fun observeOfflineWorker(onComplete: () -> Unit) {
         workManager
             .getWorkInfosByTagFlow(BackgroundJobManagerImpl.formatClassTag(OfflineOperationsWorker::class))

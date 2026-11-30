@@ -12,5 +12,9 @@ import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorage
 interface ExternalStorageRepository {
     suspend fun fetchMounts(): ExternalStorageMountsResult
 
-    suspend fun authenticateMount(mountId: Long, credentials: ExternalStorageCredentials): Boolean
+    suspend fun authenticateMount(
+        mountId: Long,
+        credentials: ExternalStorageCredentials,
+        nextcloudPassword: String? = null
+    ): ExternalStorageAuthResult
 }
