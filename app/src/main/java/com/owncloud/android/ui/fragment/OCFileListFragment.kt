@@ -119,6 +119,7 @@ import com.owncloud.android.utils.PermissionUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.fairscan.app.AppContainerHolder
 import org.fairscan.app.FairScan
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
@@ -605,11 +606,12 @@ open class OCFileListFragment :
 
         val remotePath = currentFile?.remotePath ?: OCFile.ROOT_PATH
         val fileName = FileOperationsHelper.getTimestampedFileName(PDF_EXTENSION)
+        val pdfDirectory = AppContainerHolder.instance.preparationDir
 
-        when (val upload = ScannedPdfUpload.from(pdfUri, remotePath, fileName)) {
+        when (val upload = ScannedPdfUpload.from(pdfUri, pdfDirectory, remotePath, fileName)) {
             is ScannedPdfUpload.Embedded -> uploadEmbeddedScannedPdf(user, upload)
             is ScannedPdfUpload.External -> uploadExternalScannedPdf(fileActivity, user, upload)
-            ScannedPdfUpload.Invalid -> Log_OC.e(TAG, "Scanned document has no local path, cant upload: $pdfUri")
+            ScannedPdfUpload.Invalid -> Log_OC.e(TAG, "Rejected scanned document, not uploading: $pdfUri")
         }
     }
 
