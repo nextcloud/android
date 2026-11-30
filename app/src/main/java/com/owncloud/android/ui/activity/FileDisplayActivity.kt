@@ -70,6 +70,7 @@ import com.nextcloud.client.jobs.upload.FileUploadEventBroadcaster
 import com.nextcloud.client.player.model.file.toPlaybackCollection
 import com.nextcloud.client.player.ui.audio.AudioPlayerLauncher
 import com.nextcloud.client.utils.IntentUtil
+import com.nextcloud.repository.ExternalStorageAuthResult
 import com.nextcloud.repository.ExternalStorageMountsResult
 import com.nextcloud.repository.ExternalStorageRepository
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
@@ -115,6 +116,7 @@ import com.owncloud.android.operations.albums.CopyFileToAlbumOperation
 import com.owncloud.android.syncadapter.FileSyncAdapter
 import com.owncloud.android.ui.CompletionCallback
 import com.owncloud.android.ui.activity.filedisplayactivity.DownloadServiceConnection
+import com.owncloud.android.ui.activity.filedisplayactivity.ExternalStorageAuthRequest
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayActivityViewModel
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayDialogs
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayUploadHandler
@@ -124,6 +126,7 @@ import com.owncloud.android.ui.asynctasks.FetchRemoteFileTask
 import com.owncloud.android.ui.asynctasks.GetRemoteFileTask
 import com.owncloud.android.ui.dialog.DeleteBatchTracker
 import com.owncloud.android.ui.dialog.ExternalStorageAuthDialogFragment
+import com.owncloud.android.ui.dialog.ExternalStoragePasswordConfirmationDialogFragment
 import com.owncloud.android.ui.dialog.SendShareDialog.SendShareDialogDownloader
 import com.owncloud.android.ui.dialog.SortingOrderDialogFragment.OnSortingOrderListener
 import com.owncloud.android.ui.dialog.StoragePermissionDialogFragment
@@ -306,6 +309,17 @@ class FileDisplayActivity :
             ExternalStorageAuthDialogFragment.CANCEL_REQUEST_KEY,
             this
         ) { _, _ -> listOfFilesFragment?.let(::browseUp) }
+        supportFragmentManager.setFragmentResultListener(
+            ExternalStoragePasswordConfirmationDialogFragment.REQUEST_KEY,
+            this
+        ) { _, result -> onExternalStoragePasswordConfirmed(result) }
+        supportFragmentManager.setFragmentResultListener(
+            ExternalStoragePasswordConfirmationDialogFragment.CANCEL_REQUEST_KEY,
+            this
+        ) { _, _ ->
+            viewModel.pendingExternalStorageAuth = null
+            listOfFilesFragment?.let(::browseUp)
+        }
     }
 
     override fun onPostCreate(savedInstanceState: Bundle?) {
@@ -1125,13 +1139,53 @@ class FileDisplayActivity :
             password = result.getString(ExternalStorageAuthDialogFragment.RESULT_PASSWORD).orEmpty()
         )
 
+        authenticateExternalStorage(ExternalStorageAuthRequest(folder, mountId, credentials))
+    }
+
+    private fun onExternalStoragePasswordConfirmed(result: Bundle) {
+        val request = viewModel.pendingExternalStorageAuth ?: return
+        val password = result.getString(ExternalStoragePasswordConfirmationDialogFragment.RESULT_PASSWORD) ?: return
+        authenticateExternalStorage(request, password)
+    }
+
+    private fun authenticateExternalStorage(request: ExternalStorageAuthRequest, nextcloudPassword: String? = null) {
+        viewModel.pendingExternalStorageAuth = null
+
         lifecycleScope.launch {
-            if (!externalStorageRepository.authenticateMount(mountId, credentials)) {
-                SnackbarUtil.show(this@FileDisplayActivity, R.string.external_storage_auth_failed)
-                return@launch
+            val result = externalStorageRepository.authenticateMount(
+                request.mountId,
+                request.credentials,
+                nextcloudPassword
+            )
+            when (result) {
+                ExternalStorageAuthResult.Success ->
+                    startSyncFolderOperation(request.folder, ignoreETag = true, ignoreFocus = true)
+
+                ExternalStorageAuthResult.PasswordConfirmationRequired -> {
+                    if (nextcloudPassword != null) {
+                        SnackbarUtil.show(
+                            this@FileDisplayActivity,
+                            R.string.external_storage_password_confirmation_failed
+                        )
+                    }
+                    viewModel.pendingExternalStorageAuth = request
+                    showExternalStoragePasswordConfirmationDialog()
+                }
+
+                ExternalStorageAuthResult.InvalidCredentials, ExternalStorageAuthResult.Failure ->
+                    SnackbarUtil.show(this@FileDisplayActivity, R.string.external_storage_auth_failed)
             }
-            startSyncFolderOperation(folder, ignoreETag = true, ignoreFocus = true)
         }
+    }
+
+    private fun showExternalStoragePasswordConfirmationDialog() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentByTag(ExternalStoragePasswordConfirmationDialogFragment.TAG) != null) {
+            return
+        }
+
+        ExternalStoragePasswordConfirmationDialogFragment()
+            .show(supportFragmentManager, ExternalStoragePasswordConfirmationDialogFragment.TAG)
     }
 
     private fun browseUp(listOfFiles: OCFileListFragment) {
@@ -1603,6 +1657,9 @@ class FileDisplayActivity :
         if (listOfFilesFragment?.currentFile?.remotePath != folder.remotePath) return
         if (supportFragmentManager.isStateSaved) return
         if (supportFragmentManager.findFragmentByTag(ExternalStorageAuthDialogFragment.TAG) != null) return
+        if (supportFragmentManager.findFragmentByTag(ExternalStoragePasswordConfirmationDialogFragment.TAG) != null) {
+            return
+        }
 
         ExternalStorageAuthDialogFragment.newInstance(folder, mountId)
             .show(supportFragmentManager, ExternalStorageAuthDialogFragment.TAG)

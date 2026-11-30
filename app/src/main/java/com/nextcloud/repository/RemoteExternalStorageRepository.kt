@@ -11,13 +11,19 @@ import com.nextcloud.android.lib.resources.externalstorage.ExternalStorageAuthMo
 import com.nextcloud.android.lib.resources.externalstorage.ExternalStorageListMountsRemoteOperation
 import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageCredentials
 import com.nextcloud.android.lib.resources.externalstorage.model.StorageStatus
+import com.nextcloud.client.account.UserAccountManager
+import com.nextcloud.common.NextcloudClient
 import com.owncloud.android.lib.common.utils.Log_OC
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.Credentials
+import java.net.HttpURLConnection
 import javax.inject.Inject
 
-class RemoteExternalStorageRepository @Inject constructor(private val clientRepository: ClientRepository) :
-    ExternalStorageRepository {
+class RemoteExternalStorageRepository @Inject constructor(
+    private val clientRepository: ClientRepository,
+    private val accountManager: UserAccountManager
+) : ExternalStorageRepository {
 
     override suspend fun fetchMounts(): ExternalStorageMountsResult {
         val client = clientRepository.getNextcloudClient() ?: return ExternalStorageMountsResult.Failure
@@ -29,12 +35,33 @@ class RemoteExternalStorageRepository @Inject constructor(private val clientRepo
         return ExternalStorageMountsResult.Success(result.resultData.orEmpty())
     }
 
-    override suspend fun authenticateMount(mountId: Long, credentials: ExternalStorageCredentials): Boolean {
-        val client = clientRepository.getNextcloudClient() ?: return false
+    override suspend fun authenticateMount(
+        mountId: Long,
+        credentials: ExternalStorageCredentials,
+        nextcloudPassword: String?
+    ): ExternalStorageAuthResult {
+        val client = clientRepository.getNextcloudClient() ?: return ExternalStorageAuthResult.Failure
+        val authClient = nextcloudPassword?.let { client.withLoginPassword(it) } ?: client
         val result = withContext(Dispatchers.IO) {
-            ExternalStorageAuthMountRemoteOperation(mountId, credentials).execute(client)
+            ExternalStorageAuthMountRemoteOperation(mountId, credentials).execute(authClient)
         }
-        return result.isSuccess && result.resultData?.status == StorageStatus.Success
+        return when {
+            result.httpCode == HttpURLConnection.HTTP_FORBIDDEN ->
+                ExternalStorageAuthResult.PasswordConfirmationRequired
+
+            !result.isSuccess -> ExternalStorageAuthResult.Failure
+
+            result.resultData?.status == StorageStatus.Success -> ExternalStorageAuthResult.Success
+
+            else -> ExternalStorageAuthResult.InvalidCredentials
+        }
+    }
+
+    // The server confirms the password by checking the Basic auth header, which must carry the login password
+    // instead of the app password
+    private fun NextcloudClient.withLoginPassword(password: String): NextcloudClient {
+        val loginName = UserAccountManager.getUsername(accountManager.user) ?: return this
+        return NextcloudClient(baseUri, userId, Credentials.basic(loginName, password), client, context)
     }
 
     companion object {
