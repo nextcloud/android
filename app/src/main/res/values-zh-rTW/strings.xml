@@ -228,9 +228,11 @@
     <string name="community_beta_headline">測試開發中版本</string>
     <string name="community_beta_text">這包含所有最新功能，預期執行上仍可能會有錯誤。若發現錯誤，請回報給我們。</string>
     <string name="community_contribute_forum_forum">論壇</string>
+    <string name="community_contribute_forum_help">在 %1$s 上協助其他人</string>
     <string name="community_contribute_forum_text">協助其他人</string>
     <string name="community_contribute_github_text">檢查、修改和撰寫程式碼，請參見 %1$s。</string>
     <string name="community_contribute_headline">積極貢獻</string>
+    <string name="community_contribute_translate_app">%1$s 應用程式</string>
     <string name="community_contribute_translate_text">應用程式</string>
     <string name="community_contribute_translate_translate">翻譯</string>
     <string name="community_dev_direct_download">直接下載開發版</string>
