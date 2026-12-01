@@ -54,6 +54,8 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.android.common.core.utils.ecosystem.AccountReceiverCallback
+import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageCredentials
+import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageMount
 import com.nextcloud.appReview.InAppReviewHelper
 import com.nextcloud.client.account.User
 import com.nextcloud.client.core.AsyncRunner
@@ -68,6 +70,9 @@ import com.nextcloud.client.jobs.upload.FileUploadEventBroadcaster
 import com.nextcloud.client.player.model.file.toPlaybackCollection
 import com.nextcloud.client.player.ui.audio.AudioPlayerLauncher
 import com.nextcloud.client.utils.IntentUtil
+import com.nextcloud.repository.ExternalStorageAuthResult
+import com.nextcloud.repository.ExternalStorageMountsResult
+import com.nextcloud.repository.ExternalStorageRepository
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
@@ -76,6 +81,8 @@ import com.nextcloud.utils.extensions.isActive
 import com.nextcloud.utils.extensions.lastFragment
 import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.navigateToAllFiles
+import com.nextcloud.utils.extensions.remotePath
+import com.nextcloud.utils.extensions.requiresUserProvidedCredentials
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.view.FastScrollUtils
 import com.owncloud.android.MainApp
@@ -86,6 +93,7 @@ import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.VirtualFolderType
+import com.owncloud.android.lib.common.network.WebdavEntry
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -109,6 +117,7 @@ import com.owncloud.android.operations.albums.CopyFileToAlbumOperation
 import com.owncloud.android.syncadapter.FileSyncAdapter
 import com.owncloud.android.ui.CompletionCallback
 import com.owncloud.android.ui.activity.filedisplayactivity.DownloadServiceConnection
+import com.owncloud.android.ui.activity.filedisplayactivity.ExternalStorageAuthRequest
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayActivityViewModel
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayDialogs
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayUploadHandler
@@ -117,6 +126,8 @@ import com.owncloud.android.ui.activity.filedisplayactivity.LocalIntentReceiver
 import com.owncloud.android.ui.asynctasks.FetchRemoteFileTask
 import com.owncloud.android.ui.asynctasks.GetRemoteFileTask
 import com.owncloud.android.ui.dialog.DeleteBatchTracker
+import com.owncloud.android.ui.dialog.ExternalStorageAuthDialogFragment
+import com.owncloud.android.ui.dialog.ExternalStoragePasswordConfirmationDialogFragment
 import com.owncloud.android.ui.dialog.SendShareDialog.SendShareDialogDownloader
 import com.owncloud.android.ui.dialog.SortingOrderDialogFragment.OnSortingOrderListener
 import com.owncloud.android.ui.dialog.StoragePermissionDialogFragment
@@ -207,6 +218,9 @@ class FileDisplayActivity :
     @Inject
     lateinit var viewModelFactory: ViewModelFactory
 
+    @Inject
+    lateinit var externalStorageRepository: ExternalStorageRepository
+
     private val viewModel by viewModels<FileDisplayActivityViewModel> { viewModelFactory }
 
     private lateinit var binding: FilesBinding
@@ -287,6 +301,26 @@ class FileDisplayActivity :
         observeWorkers()
         registerBackPressCallback()
         setupDrawer(menuItemId)
+
+        supportFragmentManager.setFragmentResultListener(
+            ExternalStorageAuthDialogFragment.REQUEST_KEY,
+            this
+        ) { _, result -> onExternalStorageCredentialsEntered(result) }
+        supportFragmentManager.setFragmentResultListener(
+            ExternalStorageAuthDialogFragment.CANCEL_REQUEST_KEY,
+            this
+        ) { _, _ -> listOfFilesFragment?.let(::browseUp) }
+        supportFragmentManager.setFragmentResultListener(
+            ExternalStoragePasswordConfirmationDialogFragment.REQUEST_KEY,
+            this
+        ) { _, result -> onExternalStoragePasswordConfirmed(result) }
+        supportFragmentManager.setFragmentResultListener(
+            ExternalStoragePasswordConfirmationDialogFragment.CANCEL_REQUEST_KEY,
+            this
+        ) { _, _ ->
+            viewModel.pendingExternalStorageAuth = null
+            listOfFilesFragment?.let(::browseUp)
+        }
     }
 
     override fun onPostCreate(savedInstanceState: Bundle?) {
@@ -1074,6 +1108,77 @@ class FileDisplayActivity :
         startMetadataSyncForCurrentDir()
     }
 
+    private suspend fun OCFile.findMountRequiringCredentials(): ExternalStorageMount? {
+        val result = externalStorageRepository.fetchMounts()
+        if (result !is ExternalStorageMountsResult.Success) {
+            Log_OC.w(
+                TAG,
+                "Could not fetch external storage mounts to determine if ${this.fileName} requires" +
+                    " user provided credentials."
+            )
+            return null
+        }
+        return result.mounts.firstOrNull { it.remotePath() == remotePath && it.requiresUserProvidedCredentials() }
+    }
+
+    private fun onExternalStorageCredentialsEntered(result: Bundle) {
+        val folder = result.getParcelableArgument(ExternalStorageAuthDialogFragment.RESULT_FOLDER, OCFile::class.java)
+            ?: return
+        val mountId = result.getLong(ExternalStorageAuthDialogFragment.RESULT_MOUNT_ID)
+        val credentials = ExternalStorageCredentials(
+            user = result.getString(ExternalStorageAuthDialogFragment.RESULT_USERNAME).orEmpty(),
+            password = result.getString(ExternalStorageAuthDialogFragment.RESULT_PASSWORD).orEmpty()
+        )
+
+        authenticateExternalStorage(ExternalStorageAuthRequest(folder, mountId, credentials))
+    }
+
+    private fun onExternalStoragePasswordConfirmed(result: Bundle) {
+        val request = viewModel.pendingExternalStorageAuth ?: return
+        val password = result.getString(ExternalStoragePasswordConfirmationDialogFragment.RESULT_PASSWORD) ?: return
+        authenticateExternalStorage(request, password)
+    }
+
+    private fun authenticateExternalStorage(request: ExternalStorageAuthRequest, nextcloudPassword: String? = null) {
+        viewModel.pendingExternalStorageAuth = null
+
+        lifecycleScope.launch {
+            val result = externalStorageRepository.authenticateMount(
+                request.mountId,
+                request.credentials,
+                nextcloudPassword
+            )
+            when (result) {
+                ExternalStorageAuthResult.Success ->
+                    startSyncFolderOperation(request.folder, ignoreETag = true, ignoreFocus = true)
+
+                ExternalStorageAuthResult.PasswordConfirmationRequired -> {
+                    if (nextcloudPassword != null) {
+                        SnackbarUtil.show(
+                            this@FileDisplayActivity,
+                            R.string.external_storage_password_confirmation_failed
+                        )
+                    }
+                    viewModel.pendingExternalStorageAuth = request
+                    showExternalStoragePasswordConfirmationDialog()
+                }
+
+                ExternalStorageAuthResult.InvalidCredentials, ExternalStorageAuthResult.Failure ->
+                    SnackbarUtil.show(this@FileDisplayActivity, R.string.external_storage_auth_failed)
+            }
+        }
+    }
+
+    private fun showExternalStoragePasswordConfirmationDialog() {
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentByTag(ExternalStoragePasswordConfirmationDialogFragment.TAG) != null) {
+            return
+        }
+
+        ExternalStoragePasswordConfirmationDialogFragment()
+            .show(supportFragmentManager, ExternalStoragePasswordConfirmationDialogFragment.TAG)
+    }
+
     private fun browseUp(listOfFiles: OCFileListFragment) {
         listOfFiles.onBrowseUp()
         val currentFile = listOfFiles.currentFile
@@ -1522,12 +1627,38 @@ class FileDisplayActivity :
         ).execute(
             account,
             this,
-            { _, _ -> onSyncFinished() },
+            { _, result ->
+                if (!result.isSuccess && WebdavEntry.MountType.EXTERNAL == folder.mountType) {
+                    // May be an external folder: check if user needs authentication
+                    lifecycleScope.launch {
+                        val mount = folder.findMountRequiringCredentials()
+                        if (mount == null) {
+                            onSyncFinished()
+                            return@launch
+                        }
+                        showExternalStorageAuthDialog(folder, mount.id)
+                    }
+                } else {
+                    onSyncFinished()
+                }
+            },
             handler,
             null
         )
 
         fetchRecommendedFilesIfNeeded(ignoreETag, folder)
+    }
+
+    private fun showExternalStorageAuthDialog(folder: OCFile, mountId: Long) {
+        if (listOfFilesFragment?.currentFile?.remotePath != folder.remotePath) return
+        if (supportFragmentManager.isStateSaved) return
+        if (supportFragmentManager.findFragmentByTag(ExternalStorageAuthDialogFragment.TAG) != null) return
+        if (supportFragmentManager.findFragmentByTag(ExternalStoragePasswordConfirmationDialogFragment.TAG) != null) {
+            return
+        }
+
+        ExternalStorageAuthDialogFragment.newInstance(folder, mountId)
+            .show(supportFragmentManager, ExternalStorageAuthDialogFragment.TAG)
     }
 
     private fun syncCurrentFolder(ignoreETag: Boolean, ignoreFocus: Boolean) {
