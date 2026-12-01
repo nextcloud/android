@@ -307,10 +307,6 @@ class FileUploadWorker(
 
             if (!skipAutoUploadCheck && isBelongToAnySyncedFolder(upload, syncFolderHelper, syncedFolders)) {
                 Log_OC.d(TAG, "skipping upload, will be handled by AutoUploadWorker: ${upload.localPath}")
-                uploadsStorageManager.uploadDao.deleteByRemotePathAndAccountName(
-                    remotePath = upload.remotePath,
-                    accountName = accountName
-                )
                 continue
             }
 
@@ -390,12 +386,11 @@ class FileUploadWorker(
         syncFolderHelper: SyncFolderHelper,
         syncedFolders: List<AutoUploadFolder>
     ): Boolean {
-        if (!filesystemRepository.isBelongToAnyAutoFolder(upload.localPath)) return false
-
+        val file = upload.localPath.toFile() ?: return false
         return syncedFolders.any { folder ->
-            val file = upload.localPath.toFile() ?: return false
-            val expectedRemotePath = syncFolderHelper.getAutoUploadRemotePath(folder, file)
-            expectedRemotePath == upload.remotePath
+            folder.isEnabled && folder.account == upload.accountName &&
+                filesystemRepository.hasPendingFile(upload.localPath, folder) &&
+                syncFolderHelper.getAutoUploadRemotePath(folder, file) == upload.remotePath
         }
     }
 
