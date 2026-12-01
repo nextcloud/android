@@ -257,7 +257,10 @@ class UploadListFragment :
             activity,
             preferences,
             userAccountManager,
-            uploadsStorageManager
+            uploadsStorageManager,
+            syncedFolderProvider,
+            backgroundJobManager,
+            viewLifecycleOwner.lifecycleScope
         ) { uploadListAdapter.notifyDataSetChanged() }
 
         activity.addMenuProvider(menuProvider, viewLifecycleOwner, Lifecycle.State.RESUMED)
