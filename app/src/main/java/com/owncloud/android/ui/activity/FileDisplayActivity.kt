@@ -1640,7 +1640,12 @@ class FileDisplayActivity :
                 if (!result.isSuccess && WebdavEntry.MountType.EXTERNAL == folder.mountType) {
                     // May be an external folder: check if user needs authentication
                     lifecycleScope.launch {
-                        folder.findMountRequiringCredentials()?.let { showExternalStorageAuthDialog(folder, it.id) }
+                        val mount = folder.findMountRequiringCredentials()
+                        if (mount == null) {
+                            onSyncFinished()
+                            return@launch
+                        }
+                        showExternalStorageAuthDialog(folder, mount.id)
                     }
                 } else {
                     onSyncFinished()
