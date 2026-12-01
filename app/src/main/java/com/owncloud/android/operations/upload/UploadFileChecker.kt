@@ -46,17 +46,28 @@ class UploadFileChecker(
                 ?: remotePath.length
             val basePath = remotePath.substring(0, extensionStart)
             val extension = remotePath.substring(extensionStart)
+            val candidates = (FIRST_COPY_NUMBER..MAX_COPY_NUMBER).asSequence().map { "$basePath ($it)$extension" }
 
-            for (copyNumber in FIRST_COPY_NUMBER..MAX_COPY_NUMBER) {
-                val candidate = "$basePath ($copyNumber)$extension"
+            return findFirstAvailablePath(client, candidates, fileNames, encrypted)
+        }
+
+        fun findFirstAvailablePath(
+            client: OwnCloudClient,
+            candidates: Sequence<String>,
+            fileNames: List<String>?,
+            encrypted: Boolean
+        ): String? {
+            for (candidate in candidates) {
                 when (checkFileExistence(client, candidate, fileNames, encrypted)) {
                     RemoteFileExistence.DOES_NOT_EXIST -> return candidate
+                    // A failed check may hide an existing file, so stop instead of risking an overwrite
                     RemoteFileExistence.UNAUTHORIZED, RemoteFileExistence.CHECK_FAILED -> return null
+                    // The name is taken, try the next one
                     RemoteFileExistence.EXISTS -> Unit
                 }
             }
 
-            Log_OC.e(TAG, "no available remote path within $MAX_COPY_NUMBER copies of $remotePath")
+            Log_OC.e(TAG, "every candidate remote path is taken")
 
             return null
         }
