@@ -228,9 +228,11 @@
     <string name="community_beta_headline">Test the dev version</string>
     <string name="community_beta_text">This includes all upcoming features and it is on the very bleeding edge. Bugs/errors can occur, if and when they do, please report of your findings.</string>
     <string name="community_contribute_forum_forum">forum</string>
+    <string name="community_contribute_forum_help">Help others on the %1$s</string>
     <string name="community_contribute_forum_text">Help others on the</string>
     <string name="community_contribute_github_text">Review, amend and write code, see %1$s for details.</string>
     <string name="community_contribute_headline">Actively Contribute</string>
+    <string name="community_contribute_translate_app">%1$s the app</string>
     <string name="community_contribute_translate_text">the app</string>
     <string name="community_contribute_translate_translate">Translate</string>
     <string name="community_dev_direct_download">Download development release directly</string>
@@ -446,6 +448,7 @@
     <string name="error_report_issue_action">Report</string>
     <string name="error_report_issue_text">Report issue to tracker? (requires a GitHub account)</string>
     <string name="error_retrieving_file">Error retrieving file</string>
+    <string name="error_retrieving_mnemonic">Error retrieving mnemonic!</string>
     <string name="error_retrieving_templates">Error retrieving templates</string>
     <string name="error_saving_local_file">Error saving local file</string>
     <string name="error_setting_status_message">Error setting status message!</string>
@@ -673,16 +676,19 @@
     <string name="log_send_no_mail_app">No app for sending logs found. Please install an email client.</string>
     <string name="login">Log in</string>
     <string name="login_url_helper_text">The link to your %1$s web interface when you open it in the browser.</string>
+    <string name="logs_exported">Logs exported</string>
     <string name="logs_menu_delete">Delete logs</string>
     <string name="logs_menu_export">Export logs</string>
     <string name="logs_menu_refresh">Refresh</string>
     <string name="logs_menu_search">Search logs</string>
     <string name="logs_menu_send">Send logs by email</string>
     <string name="logs_menu_share">Share</string>
+    <string name="logs_no_files_app">No app found to open the Downloads folder</string>
     <string name="logs_open_in_files">Open in files</string>
     <string name="logs_status_filtered">Logs: %1$d kB, query matched %2$d / %3$d in %4$d ms</string>
     <string name="logs_status_loading">Loading…</string>
     <string name="logs_status_not_filtered">Logs: %1$d kB, no filter</string>
+    <string name="logs_summary">Share these information to receive support on the app</string>
     <string name="logs_title">Logs</string>
     <string name="maintenance_mode">Server is in maintenance mode</string>
     <string name="manage_space_auto_upload_clear_data">Locally delete auto uploaded files</string>
@@ -846,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">Use subfolders</string>
     <string name="prefs_instant_upload_subfolder_rule_title">Subfolder options</string>
     <string name="prefs_keys_exist">Add end-to-end encryption to this client</string>
+    <string name="prefs_keys_exist_summary">End to end encryption was already set up on another client. Please enter your mnemonic to allow this client to sync and decrypt the files.</string>
     <string name="prefs_license">License</string>
     <string name="prefs_lock">App passcode</string>
     <string name="prefs_lock_device_credentials_enabled">Device credentials enabled</string>
@@ -1149,6 +1156,7 @@
     <string name="two_way_sync_activity_empty_list_desc">To set up a two way sync folder, please enable it in the details tab of the folder in question.</string>
     <string name="two_way_sync_activity_empty_list_title">Two way sync not set up</string>
     <string name="two_way_sync_activity_title">Internal two way sync</string>
+    <string name="two_way_sync_file_details_enable">Enable internal two way sync</string>
     <string name="unexpected_error_occurred">Unexpected error occurred</string>
     <string name="unified_search_fragment_calendar_event_not_found">Event not found, you can always sync to update. Redirecting to web…</string>
     <string name="unified_search_fragment_contact_not_found">Contact not found, you can always sync to update. Redirecting to web…</string>
