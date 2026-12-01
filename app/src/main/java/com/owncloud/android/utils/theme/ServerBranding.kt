@@ -20,8 +20,6 @@ class ServerBranding @Inject constructor(private val context: Context) {
 
     fun themingEnabled(): Boolean = !capability.serverColor.isNullOrEmpty()
 
-    fun getDefaultDisplayNameForRootFolder(): String {
-        return capability.serverName?.takeIf { it.isNotEmpty() }
-            ?: context.getString(R.string.default_display_name_for_root_folder)
-    }
+    fun getDefaultDisplayNameForRootFolder(): String = capability.serverName?.takeIf { it.isNotEmpty() }
+        ?: context.getString(R.string.default_display_name_for_root_folder)
 }
