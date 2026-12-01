@@ -5,7 +5,7 @@
 androidCommonLibraryVersion = "580a84868ae2af10b2ace13dadc083f166047493"
 androidGifDrawableVersion = "1.2.32"
 androidImageCropperVersion = "4.7.0"
-androidLibraryVersion ="a108b9d1547f38c682b640e294b7355828771c0a c3eefc5cd5e4186cd0dee06a9ed8cd1ea984a7e7 5581eec6c3f278a86c40d03e5cc7134f4c59b60b f727eb9f2ad53a09ef17aa0dcabc5b254f9e9fdd 5863f51a0cb5f757eece51ea8882a2c96d95b5dc 20a08c2e423a950314c0c464ffd1581d98796a71 38de2c589d942ee50f271d488557d4e797944199 a2edf583d7ac8af533609082703f2db491c5bca9 b8168698ee8a654f64ae073fb76c6e93b4c213d1 4c5a751cbd82e2275f6bfdfbe5a527b21ff0fe4d"
+androidLibraryVersion ="a108b9d1547f38c682b640e294b7355828771c0a"
 androidOpensslVersion = "3.5.6.1"
 androidPluginVersion = "9.5.2"
 androidsvgVersion = "1.4"
