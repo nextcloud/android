@@ -7,7 +7,7 @@
 
 package com.nextcloud.client.utils
 
-import com.owncloud.android.utils.FileSortOrderBySize
+import com.owncloud.android.utils.FileSortOrder
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertFalse
 import junit.framework.TestCase.assertTrue
@@ -17,7 +17,7 @@ import org.junit.After
 import java.io.File
 
 @Suppress("MagicNumber")
-class FileSortOrderBySizeTests {
+class FileSortOrderTests {
     private lateinit var tempDir: File
 
     @Before
@@ -44,7 +44,7 @@ class FileSortOrderBySizeTests {
         }
 
         val files = mutableListOf(largeFile, smallFile, mediumFile)
-        val sortOrder = FileSortOrderBySize("test", true)
+        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
 
         val sorted = sortOrder.sortLocalFiles(files)
 
@@ -66,7 +66,7 @@ class FileSortOrderBySizeTests {
         }
 
         val files = mutableListOf(smallFile, largeFile, mediumFile)
-        val sortOrder = FileSortOrderBySize("test", false)
+        val sortOrder = FileSortOrder.SORT_BIG_TO_SMALL
 
         val sorted = sortOrder.sortLocalFiles(files)
 
@@ -83,7 +83,7 @@ class FileSortOrderBySizeTests {
         val file2 = File(tempDir, "file2.txt").apply { writeText("data") }
 
         val files = mutableListOf(file1, folder1, file2, folder2)
-        val sortOrder = FileSortOrderBySize("test", true)
+        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
 
         val sorted = sortOrder.sortLocalFiles(files)
 
@@ -107,7 +107,7 @@ class FileSortOrderBySizeTests {
         }
 
         val files = mutableListOf(largeFolder, smallFolder)
-        val sortOrder = FileSortOrderBySize("test", true)
+        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
 
         val sorted = sortOrder.sortLocalFiles(files)
 
@@ -118,7 +118,7 @@ class FileSortOrderBySizeTests {
     @Test
     fun testEmptyListWhenGivenNoFiles() {
         val files = mutableListOf<File>()
-        val sortOrder = FileSortOrderBySize("test", true)
+        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
 
         val sorted = sortOrder.sortLocalFiles(files)
 
@@ -132,7 +132,7 @@ class FileSortOrderBySizeTests {
         }
 
         val files = mutableListOf(file)
-        val sortOrder = FileSortOrderBySize("test", true)
+        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
 
         val sorted = sortOrder.sortLocalFiles(files)
 
@@ -153,7 +153,7 @@ class FileSortOrderBySizeTests {
         }
 
         val files = mutableListOf(file1, file2, file3)
-        val sortOrder = FileSortOrderBySize("test", true)
+        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
 
         val sorted = sortOrder.sortLocalFiles(files)
 

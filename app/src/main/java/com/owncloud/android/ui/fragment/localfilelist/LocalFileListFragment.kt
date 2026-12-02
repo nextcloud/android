@@ -110,10 +110,7 @@ class LocalFileListFragment :
     private fun setupSortButton() {
         val button = mSortButton ?: return
 
-        button.setOnClickListener {
-            val sortOrder = preferences.getSortOrderByType(FileSortOrder.Type.localFileListView)
-            SortOrderUi.showDialog(parentFragmentManager, sortOrder)
-        }
+        button.setOnClickListener { SortOrderUi.showDialog(parentFragmentManager) }
 
         val sortOrder = preferences.getSortOrderByType(FileSortOrder.Type.localFileListView)
         button.setText(SortOrderUi.labelRes(sortOrder))

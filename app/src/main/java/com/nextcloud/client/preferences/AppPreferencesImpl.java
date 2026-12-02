@@ -336,16 +336,16 @@ public final class AppPreferencesImpl implements AppPreferences {
         String value = getFolderPreference(userAccountManager.getUser(),
                                            PREF__FOLDER_SORT_ORDER,
                                            folder,
-                                           FileSortOrder.SORT_A_TO_Z.name);
+                                           FileSortOrder.SORT_A_TO_Z.getId());
 
-        return FileSortOrder.sortOrders.getOrDefault(value, FileSortOrder.SORT_A_TO_Z);
+        return FileSortOrder.fromId(value, FileSortOrder.SORT_A_TO_Z);
     }
 
     @Override
     public void setSortOrder(@Nullable OCFile folder, FileSortOrder sortOrder) {
         storeValueInBackground(userAccountManager.getUser().getAccountName(),
                                getKeyFromFolder(PREF__FOLDER_SORT_ORDER, folder),
-                               sortOrder.name);
+                               sortOrder.getId());
     }
 
     @Override
@@ -362,13 +362,13 @@ public final class AppPreferencesImpl implements AppPreferences {
 
         String value = arbitraryDataProvider.getValue(user.getAccountName(), PREF__FOLDER_SORT_ORDER + "_" + type);
 
-        return FileSortOrder.sortOrders.getOrDefault(value, defaultOrder);
+        return FileSortOrder.fromId(value, defaultOrder);
     }
 
     @Override
     public void setSortOrder(FileSortOrder.Type type, FileSortOrder sortOrder) {
         User user = userAccountManager.getUser();
-        storeValueInBackground(user.getAccountName(), PREF__FOLDER_SORT_ORDER + "_" + type, sortOrder.name);
+        storeValueInBackground(user.getAccountName(), PREF__FOLDER_SORT_ORDER + "_" + type, sortOrder.getId());
     }
 
     @Override

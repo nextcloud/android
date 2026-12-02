@@ -47,4 +47,4 @@ sealed interface PlaybackFilesComparator : Comparator<PlaybackFile> {
 }
 
 fun FileSortOrder.toPlaybackFilesComparator(): PlaybackFilesComparator =
-    PlaybackFilesComparator.Folder(getType(), isAscending)
+    PlaybackFilesComparator.Folder(type, isAscending)

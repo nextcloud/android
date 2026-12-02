@@ -820,7 +820,7 @@ public class ReceiveExternalFilesActivity extends FileActivity
         sortButton = binding.toolbarLayout.sortButton;
         FileSortOrder sortOrder = preferences.getSortOrderByFolder(mFile);
         sortButton.setText(SortOrderUi.labelRes(sortOrder));
-        sortButton.setOnClickListener(l -> SortOrderUi.showDialog(getSupportFragmentManager(), sortOrder));
+        sortButton.setOnClickListener(l -> SortOrderUi.showDialog(getSupportFragmentManager()));
     }
 
     private void setupReceiveExternalFilesAdapter(List<OCFile> files) {

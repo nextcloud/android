@@ -360,7 +360,7 @@ class FileListAdapter(
             return ""
         }
 
-        return when (sortOrder.getType()) {
+        return when (sortOrder.type) {
             SortType.ALPHABET -> file.fileName.take(1).uppercase(Locale.getDefault())
             SortType.DATE -> popupDateFormat.format(Date(file.modificationTimestamp))
             SortType.SIZE -> HumanReadableFormatter.formatBytes(file.fileLength)

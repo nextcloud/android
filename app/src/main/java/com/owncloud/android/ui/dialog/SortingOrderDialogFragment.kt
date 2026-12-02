@@ -31,8 +31,6 @@ class SortingOrderDialogFragment :
 
     private var binding: SortingOrderFragmentBinding? = null
 
-    private var currentSortOrderName: String? = null
-
     @JvmField
     @Inject
     var viewThemeUtils: ViewThemeUtils? = null
@@ -43,7 +41,6 @@ class SortingOrderDialogFragment :
         retainInstance = true
 
         binding = null
-        currentSortOrderName = requireArguments().getString(KEY_SORT_ORDER, FileSortOrder.SORT_A_TO_Z.name)
     }
 
     /**
@@ -116,14 +113,10 @@ class SortingOrderDialogFragment :
 
         private val TAG = SortingOrderDialogFragment::class.java.simpleName
         const val SORTING_ORDER_FRAGMENT = "SORTING_ORDER_FRAGMENT"
-        private const val KEY_SORT_ORDER = "SORT_ORDER"
 
         @JvmStatic
-        fun newInstance(sortOrder: FileSortOrder): SortingOrderDialogFragment {
+        fun newInstance(): SortingOrderDialogFragment {
             val dialogFragment = SortingOrderDialogFragment()
-            val args = Bundle()
-            args.putString(KEY_SORT_ORDER, sortOrder.name)
-            dialogFragment.arguments = args
             dialogFragment.setStyle(STYLE_NORMAL, R.style.Theme_ownCloud_Dialog)
             return dialogFragment
         }

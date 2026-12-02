@@ -1,6 +1,7 @@
 /*
  * Nextcloud - Android Client
  *
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
  * SPDX-FileCopyrightText: 2022 Álvaro Brey <alvaro@alvarobrey.com>
  * SPDX-FileCopyrightText: 2017 Sven R. Kunze <srkunze@mail.de>
  * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
@@ -8,17 +9,18 @@
 package com.owncloud.android.utils
 
 import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.lib.resources.files.model.ServerFileInterface
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
+import com.owncloud.android.utils.sort.AlphanumericComparator
 import java.io.File
-import java.util.Collections
 
-/**
- * Sort order
- */
-open class FileSortOrder(@JvmField var name: String, var isAscending: Boolean) {
-
-    val sortMultiplier: Int
-        get() = if (isAscending) 1 else -1
+enum class FileSortOrder(val id: String, val type: SortType, val isAscending: Boolean) {
+    SORT_A_TO_Z("sort_a_to_z", SortType.ALPHABET, true),
+    SORT_Z_TO_A("sort_z_to_a", SortType.ALPHABET, false),
+    SORT_OLD_TO_NEW("sort_old_to_new", SortType.DATE, true),
+    SORT_NEW_TO_OLD("sort_new_to_old", SortType.DATE, false),
+    SORT_SMALL_TO_BIG("sort_small_to_big", SortType.SIZE, true),
+    SORT_BIG_TO_SMALL("sort_big_to_small", SortType.SIZE, false);
 
     @Suppress("EnumNaming", "EnumEntryName") // already saved in user preferences -.-'
     enum class Type {
@@ -36,115 +38,64 @@ open class FileSortOrder(@JvmField var name: String, var isAscending: Boolean) {
         DATE
     }
 
-    companion object {
-        const val SORT_A_TO_Z_ID = "sort_a_to_z"
-        const val SORT_Z_TO_A_ID = "sort_z_to_a"
-        const val SORT_OLD_TO_NEW_ID = "sort_old_to_new"
-        const val SORT_NEW_TO_OLD_ID = "sort_new_to_old"
-        const val SORT_SMALL_TO_BIG_ID = "sort_small_to_big"
-        const val SORT_BIG_TO_SMALL_ID = "sort_big_to_small"
-
-        @JvmField
-        val SORT_A_TO_Z: FileSortOrder = FileSortOrderByName(SORT_A_TO_Z_ID, true)
-
-        @JvmField
-        val SORT_Z_TO_A: FileSortOrder = FileSortOrderByName(SORT_Z_TO_A_ID, false)
-
-        @JvmField
-        val SORT_OLD_TO_NEW: FileSortOrder = FileSortOrderByDate(SORT_OLD_TO_NEW_ID, true)
-
-        @JvmField
-        val SORT_NEW_TO_OLD: FileSortOrder = FileSortOrderByDate(SORT_NEW_TO_OLD_ID, false)
-
-        @JvmField
-        val SORT_SMALL_TO_BIG: FileSortOrder = FileSortOrderBySize(SORT_SMALL_TO_BIG_ID, true)
-
-        @JvmField
-        val SORT_BIG_TO_SMALL: FileSortOrder = FileSortOrderBySize(SORT_BIG_TO_SMALL_ID, false)
-
-        @JvmField
-        val sortOrders: Map<String, FileSortOrder> = Collections.unmodifiableMap(
-            mapOf(
-                SORT_A_TO_Z.name to SORT_A_TO_Z,
-                SORT_Z_TO_A.name to SORT_Z_TO_A,
-                SORT_OLD_TO_NEW.name to SORT_OLD_TO_NEW,
-                SORT_NEW_TO_OLD.name to SORT_NEW_TO_OLD,
-                SORT_SMALL_TO_BIG.name to SORT_SMALL_TO_BIG,
-                SORT_BIG_TO_SMALL.name to SORT_BIG_TO_SMALL
-            )
-        )
-
-        /**
-         * Sorts list by Favourites.
-         *
-         * @param files files to sort
-         */
-        @JvmStatic
-        fun sortCloudFilesByFavourite(files: MutableList<OCFile>): MutableList<OCFile> {
-            files.sortWith { o1: OCFile, o2: OCFile ->
-                when {
-                    o1.isFavorite && o2.isFavorite -> 0
-                    o1.isFavorite -> -1
-                    o2.isFavorite -> 1
-                    else -> 0
-                }
-            }
-            return files
-        }
-
-        /**
-         * Sorts list by Folders.
-         *
-         * @param files files to sort
-         */
-        @JvmStatic
-        fun sortCloudFilesByFolderFirst(files: MutableList<OCFile>): MutableList<OCFile> {
-            files.sortWith { o1: OCFile, o2: OCFile ->
-                when {
-                    o1.isFolder && o2.isFolder -> 0
-                    o1.isFolder -> -1
-                    o2.isFolder -> 1
-                    else -> 0
-                }
-            }
-            return files
-        }
-    }
-
-    open fun sortCloudFiles(
+    fun sortCloudFiles(
         files: MutableList<OCFile>,
         foldersBeforeFiles: Boolean,
         favoritesFirst: Boolean
     ): MutableList<OCFile> {
-        if (foldersBeforeFiles && favoritesFirst) {
-            return sortCloudFilesByFavourite(sortCloudFilesByFolderFirst(files))
-        }
-
-        if (foldersBeforeFiles) {
-            return sortCloudFilesByFolderFirst(files)
-        }
-
-        if (favoritesFirst) {
-            return sortCloudFilesByFavourite(files)
-        }
+        val comparator = compareByDescending<OCFile> { favoritesFirst && it.isFavorite }
+            .thenByDescending { foldersBeforeFiles && it.isFolder }
+            .then(byType(serverFileNameComparator(), { it.fileLength }, { it.modificationTimestamp }))
+        files.sortWith(comparator)
 
         return files
     }
 
-    open fun sortLocalFiles(files: MutableList<File>): List<File> = files
+    fun sortTrashbinFiles(files: MutableList<TrashbinFile>): List<TrashbinFile> {
+        val comparator = compareByDescending<TrashbinFile> { it.isFolder }
+            .then(byType(serverFileNameComparator(), { it.fileLength }, { it.deletionTimestamp }))
+        files.sortWith(comparator)
 
-    open fun sortTrashbinFiles(files: MutableList<TrashbinFile>): List<TrashbinFile> = files
+        return files
+    }
 
-    open fun getType(): SortType = when (name) {
-        SORT_Z_TO_A_ID,
-        SORT_A_TO_Z_ID -> SortType.ALPHABET
+    fun sortLocalFiles(files: MutableList<File>): List<File> {
+        val sizes = if (type == SortType.SIZE) files.associateWith(::localFileSize) else emptyMap()
+        val byName = Comparator<File> { o1, o2 -> AlphanumericComparator.compare(o1.name, o2.name) }
+        val comparator = compareByDescending<File> { it.isDirectory }
+            .then(byType(byName, { sizes.getValue(it) }, { it.lastModified() }))
+        files.sortWith(comparator)
 
-        SORT_SMALL_TO_BIG_ID,
-        SORT_BIG_TO_SMALL_ID -> SortType.SIZE
+        return files
+    }
 
-        SORT_NEW_TO_OLD_ID,
-        SORT_OLD_TO_NEW_ID -> SortType.DATE
+    private fun <T> byType(byName: Comparator<T>, size: (T) -> Long, timestamp: (T) -> Long): Comparator<T> {
+        val byType = when (type) {
+            SortType.ALPHABET -> byName
+            SortType.SIZE -> compareBy(size)
+            SortType.DATE -> compareBy(timestamp)
+        }
+        val directed = if (isAscending) byType else byType.reversed()
 
-        else -> SortType.ALPHABET
+        return directed.then(byName)
+    }
+
+    private fun <T : ServerFileInterface> serverFileNameComparator(): Comparator<T> =
+        Comparator { o1, o2 -> AlphanumericComparator.compare(o1, o2) }
+
+    private fun localFileSize(file: File): Long =
+        if (file.isDirectory) FileStorageUtils.getFolderSize(file) else file.length()
+
+    companion object {
+        @JvmStatic
+        fun fromId(id: String?, fallback: FileSortOrder): FileSortOrder =
+            entries.firstOrNull { it.id == id } ?: fallback
+
+        @JvmStatic
+        fun sortCloudFilesByFavourite(files: MutableList<OCFile>): MutableList<OCFile> {
+            files.sortByDescending { it.isFavorite }
+
+            return files
+        }
     }
 }

@@ -174,13 +174,7 @@ class TrashbinFragment :
         activity?.findViewById<MaterialButton>(R.id.sort_button)?.run {
             setOnClickListener {
                 val fragmentManager = activity?.supportFragmentManager ?: return@setOnClickListener
-                SortOrderUi.showDialog(
-                    fragmentManager,
-                    preferences.getSortOrderByType(
-                        FileSortOrder.Type.trashBinView,
-                        FileSortOrder.SORT_NEW_TO_OLD
-                    )
-                )
+                SortOrderUi.showDialog(fragmentManager)
             }
 
             setText(SortOrderUi.labelRes(sortOrder))
