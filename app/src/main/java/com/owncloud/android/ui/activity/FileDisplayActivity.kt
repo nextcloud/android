@@ -1127,7 +1127,11 @@ class FileDisplayActivity :
             )
             return null
         }
-        return result.mounts.firstOrNull { it.remotePath() == remotePath && it.requiresUserProvidedCredentials() }
+        val containingMount = result.mounts
+            .filter { remotePath.startsWith(it.remotePath()) }
+            .maxByOrNull { it.remotePath().length }
+            ?: return null
+        return if (containingMount.requiresUserProvidedCredentials()) containingMount else null
     }
 
     private fun onExternalStorageCredentialsEntered(result: Bundle) {
