@@ -1129,6 +1129,7 @@ open class OCFileListFragment :
         val previousDirectory = currentFile
         adapter.swapDirectory(accountManager.user, directoryToList, storageManager, scope, mimeType) {
             if (view == null) return@swapDirectory
+            (activity as? FileDisplayActivity)?.let { setEmptyListMessage(it.syncState) }
             fileListLayoutManager?.setLayoutViewMode()
             scrollToHighlightedFileOrTop(adapter, highlightedFile, previousDirectory, directoryToList)
         }
@@ -1297,6 +1298,7 @@ open class OCFileListFragment :
             RemoteSearchType.FAVORITE_SEARCH -> SearchType.FAVORITE_SEARCH
             RemoteSearchType.RECENTLY_MODIFIED_SEARCH -> SearchType.RECENT_FILES_SEARCH
             RemoteSearchType.SHARED_FILTER -> SearchType.SHARED_FILTER
+            null -> (activity as? FileDisplayActivity)?.syncState ?: SearchType.NO_SEARCH
             else -> SearchType.NO_SEARCH
         }
         setEmptyListMessage(emptyListType)
