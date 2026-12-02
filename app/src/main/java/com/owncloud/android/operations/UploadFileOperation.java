@@ -162,7 +162,6 @@ public class UploadFileOperation extends SyncOperation {
     private final OCUpload mUpload;
     private final UploadsStorageManager uploadsStorageManager;
     private final ConnectivityService connectivityService;
-    private final PowerManagementService powerManagementService;
 
     private volatile boolean encryptedAncestor;
     private OCFile duplicatedEncryptedFile;
@@ -230,7 +229,6 @@ public class UploadFileOperation extends SyncOperation {
         Log_OC.d(TAG, "creating upload file operation, user: " + user.getAccountName() + " upload account name " + upload.getAccountName());
         this.uploadsStorageManager = uploadsStorageManager;
         this.connectivityService = connectivityService;
-        this.powerManagementService = powerManagementService;
         this.user = user;
         mUpload = upload;
         if (file == null) {
