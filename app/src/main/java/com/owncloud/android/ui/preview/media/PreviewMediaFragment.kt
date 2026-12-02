@@ -453,7 +453,14 @@ class PreviewMediaFragment :
         private var mErrorMessageId = 0
         private val paramsLength = 1
 
-        @Suppress("TooGenericExceptionCaught", "MagicNumber", "ReturnCount", "LongMethod", "NestedBlockDepth")
+        @Suppress(
+            "TooGenericExceptionCaught",
+            "MagicNumber",
+            "ReturnCount",
+            "LongMethod",
+            "NestedBlockDepth",
+            "CyclomaticComplexMethod"
+        )
         @Deprecated("Deprecated in Java")
         override fun doInBackground(vararg params: OCFile?): LoadImage? {
             Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND + Process.THREAD_PRIORITY_MORE_FAVORABLE)

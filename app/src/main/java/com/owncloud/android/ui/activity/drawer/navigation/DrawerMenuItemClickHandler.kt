@@ -25,6 +25,7 @@ class DrawerMenuItemClickHandler(
     private val externalLinksMenu: DrawerExternalLinksMenu
 ) {
 
+    @Suppress("CyclomaticComplexMethod")
     fun onNavigationItemClicked(menuItem: MenuItem) {
         val itemId = menuItem.itemId
         when (itemId) {
