@@ -13,7 +13,10 @@ import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorage
 import com.nextcloud.android.lib.resources.externalstorage.model.StorageStatus
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.common.NextcloudClient
+import com.owncloud.android.lib.common.operations.RemoteOperationResult
+import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.lib.resources.status.NextcloudVersion
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials
@@ -41,13 +44,16 @@ class RemoteExternalStorageRepository @Inject constructor(
         nextcloudPassword: String?
     ): ExternalStorageAuthResult {
         val client = clientRepository.getNextcloudClient() ?: return ExternalStorageAuthResult.Failure
-        val authClient = nextcloudPassword?.let { client.withLoginPassword(it) } ?: client
+        val authClient = if (nextcloudPassword == null) {
+            client
+        } else {
+            client.withLoginPassword(nextcloudPassword) ?: return ExternalStorageAuthResult.Failure
+        }
         val result = withContext(Dispatchers.IO) {
             ExternalStorageAuthMountRemoteOperation(mountId, credentials).execute(authClient)
         }
         return when {
-            result.httpCode == HttpURLConnection.HTTP_FORBIDDEN ->
-                ExternalStorageAuthResult.PasswordConfirmationRequired
+            result.isPasswordConfirmationRequired() -> ExternalStorageAuthResult.PasswordConfirmationRequired
 
             !result.isSuccess -> ExternalStorageAuthResult.Failure
 
@@ -59,9 +65,16 @@ class RemoteExternalStorageRepository @Inject constructor(
 
     // The server confirms the password by checking the Basic auth header, which must carry the login password
     // instead of the app password
-    private fun NextcloudClient.withLoginPassword(password: String): NextcloudClient {
-        val loginName = UserAccountManager.getUsername(accountManager.user) ?: return this
+    private fun NextcloudClient.withLoginPassword(password: String): NextcloudClient? {
+        val loginName = UserAccountManager.getUsername(accountManager.user) ?: return null
         return NextcloudClient(baseUri, userId, Credentials.basic(loginName, password), client, context)
+    }
+
+    // Servers before 34 don't flag password confirmation failures, so any 403 is assumed to be one
+    private fun RemoteOperationResult<*>.isPasswordConfirmationRequired(): Boolean {
+        if (code == ResultCode.PASSWORD_CONFIRMATION_REQUIRED) return true
+        val serverFlagsIt = accountManager.user.server.version.isNewerOrEqual(NextcloudVersion.nextcloud_34)
+        return !serverFlagsIt && httpCode == HttpURLConnection.HTTP_FORBIDDEN
     }
 
     companion object {
