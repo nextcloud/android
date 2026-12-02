@@ -22,7 +22,7 @@ enum class FileSortOrder(val id: String, val type: SortType, val isAscending: Bo
     SORT_SMALL_TO_BIG("sort_small_to_big", SortType.SIZE, true),
     SORT_BIG_TO_SMALL("sort_big_to_small", SortType.SIZE, false);
 
-    @Suppress("EnumNaming", "EnumEntryName") // already saved in user preferences -.-'
+    @Suppress("EnumNaming", "EnumEntryName")
     enum class Type {
         trashBinView,
 

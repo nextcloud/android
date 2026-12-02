@@ -18,8 +18,7 @@ object SortOrderUi {
     @JvmStatic
     fun showDialog(fragmentManager: FragmentManager) {
         val transaction = fragmentManager.beginTransaction().addToBackStack(null)
-        SortingOrderDialogFragment.newInstance()
-            .show(transaction, SortingOrderDialogFragment.SORTING_ORDER_FRAGMENT)
+        SortingOrderDialogFragment().show(transaction, SortingOrderDialogFragment.SORTING_ORDER_FRAGMENT)
     }
 
     @JvmStatic

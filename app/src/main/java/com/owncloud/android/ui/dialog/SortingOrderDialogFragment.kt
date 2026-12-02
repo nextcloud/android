@@ -1,55 +1,41 @@
 /*
- * Nextcloud Android client application
+ * Nextcloud - Android Client
  *
- * @author Andy Scherzinger
- * Copyright (C) 2017 Andy Scherzinger
- * Copyright (C) 2017 Nextcloud
- *
- * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package com.owncloud.android.ui.dialog
 
 import android.app.Dialog
 import android.os.Bundle
-import android.view.View
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nextcloud.client.di.Injectable
-import com.owncloud.android.R
 import com.owncloud.android.databinding.SortingOrderFragmentBinding
-import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.FileSortOrder
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import javax.inject.Inject
 
-/**
- * Dialog to show and choose the sorting order for the file listing.
- */
 class SortingOrderDialogFragment :
     DialogFragment(),
     Injectable {
 
-    private var binding: SortingOrderFragmentBinding? = null
-
-    @JvmField
     @Inject
-    var viewThemeUtils: ViewThemeUtils? = null
+    lateinit var viewThemeUtils: ViewThemeUtils
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        // keep the state of the fragment on configuration changes
-        retainInstance = true
+    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
+        val binding = SortingOrderFragmentBinding.inflate(requireActivity().layoutInflater)
+        setupSortOrderButtons(binding)
+        setupCancelButton(binding)
 
-        binding = null
+        val builder = MaterialAlertDialogBuilder(requireContext()).setView(binding.root)
+        viewThemeUtils.dialog.colorMaterialAlertDialogBackground(requireContext(), builder)
+
+        return builder.create()
     }
 
-    /**
-     * find all relevant UI elements and set their values.
-     *
-     * @param binding the parent binding
-     */
-    private fun setupDialogElements(binding: SortingOrderFragmentBinding) {
-        val bindings = listOf(
+    private fun setupSortOrderButtons(binding: SortingOrderFragmentBinding) {
+        val buttons = listOf(
             binding.sortByNameAscending to FileSortOrder.SORT_A_TO_Z,
             binding.sortByNameDescending to FileSortOrder.SORT_Z_TO_A,
             binding.sortByModificationDateAscending to FileSortOrder.SORT_OLD_TO_NEW,
@@ -58,67 +44,33 @@ class SortingOrderDialogFragment :
             binding.sortBySizeDescending to FileSortOrder.SORT_BIG_TO_SMALL
         )
 
-        bindings.forEach { (view, sortOrder) ->
-            view.tag = sortOrder
-            view.let {
-                it.setOnClickListener(OnSortOrderClickListener())
-                viewThemeUtils?.material?.colorMaterialButtonPrimaryBorderless(it)
-            }
+        buttons.forEach { (button, sortOrder) ->
+            viewThemeUtils.material.colorMaterialButtonPrimaryBorderless(button)
+            button.setOnClickListener { onSortOrderChosen(sortOrder) }
         }
+    }
 
-        viewThemeUtils?.material?.colorMaterialButtonPrimaryTonal(binding.cancel)
+    private fun setupCancelButton(binding: SortingOrderFragmentBinding) {
+        viewThemeUtils.material.colorMaterialButtonPrimaryTonal(binding.cancel)
         binding.cancel.setOnClickListener { dismiss() }
     }
 
-    override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        binding = SortingOrderFragmentBinding.inflate(requireActivity().layoutInflater, null, false)
-        setupDialogElements(binding!!)
+    private fun onSortOrderChosen(sortOrder: FileSortOrder) {
+        val listener = findListener()
+        dismissAllowingStateLoss()
 
-        val builder = MaterialAlertDialogBuilder(requireContext())
-        builder.setView(binding?.root)
-
-        viewThemeUtils?.dialog?.colorMaterialAlertDialogBackground(requireContext(), builder)
-
-        return builder.create()
+        listener?.onSortingOrderChosen(sortOrder)
     }
 
-    override fun onDestroyView() {
-        Log_OC.d(TAG, "destroy SortingOrderDialogFragment view")
-
-        if (dialog != null && retainInstance) {
-            dialog?.setDismissMessage(null)
-        }
-
-        super.onDestroyView()
-    }
-
-    private inner class OnSortOrderClickListener : View.OnClickListener {
-        override fun onClick(v: View) {
-            dismissAllowingStateLoss()
-
-            val listener = parentFragment as? OnSortingOrderListener
-                ?: activity as? OnSortingOrderListener
-                ?: requireActivity().supportFragmentManager.fragments
-                    .firstOrNull { it is OnSortingOrderListener } as? OnSortingOrderListener
-
-            listener?.onSortingOrderChosen(v.tag as FileSortOrder)
-        }
-    }
+    private fun findListener(): OnSortingOrderListener? = parentFragment as? OnSortingOrderListener
+        ?: activity as? OnSortingOrderListener
+        ?: activity?.supportFragmentManager?.fragments?.firstNotNullOfOrNull { it as? OnSortingOrderListener }
 
     interface OnSortingOrderListener {
         fun onSortingOrderChosen(selection: FileSortOrder?)
     }
 
     companion object {
-
-        private val TAG = SortingOrderDialogFragment::class.java.simpleName
         const val SORTING_ORDER_FRAGMENT = "SORTING_ORDER_FRAGMENT"
-
-        @JvmStatic
-        fun newInstance(): SortingOrderDialogFragment {
-            val dialogFragment = SortingOrderDialogFragment()
-            dialogFragment.setStyle(STYLE_NORMAL, R.style.Theme_ownCloud_Dialog)
-            return dialogFragment
-        }
     }
 }
