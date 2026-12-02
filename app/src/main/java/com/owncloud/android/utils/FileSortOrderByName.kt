@@ -13,7 +13,6 @@ import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import com.owncloud.android.utils.sort.AlphanumericComparator
 import java.io.File
-import java.util.Locale
 
 /**
  * Sorts list by Name.
@@ -68,17 +67,13 @@ class FileSortOrderByName internal constructor(name: String?, ascending: Boolean
     override fun sortLocalFiles(files: MutableList<File>): List<File> {
         files.sortWith { o1: File, o2: File ->
             when {
-                o1.isDirectory && o2.isDirectory -> sortMultiplier * o1.path.lowercase(Locale.getDefault())
-                    .compareTo(o2.path.lowercase(Locale.getDefault()))
+                o1.isDirectory && o2.isDirectory -> sortMultiplier * AlphanumericComparator.compare(o1.name, o2.name)
 
                 o1.isDirectory -> -1
 
                 o2.isDirectory -> 1
 
-                else -> sortMultiplier * AlphanumericComparator.compare(
-                    o1.path.lowercase(Locale.getDefault()),
-                    o2.path.lowercase(Locale.getDefault())
-                )
+                else -> sortMultiplier * AlphanumericComparator.compare(o1.name, o2.name)
             }
         }
         return files
