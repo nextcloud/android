@@ -22,8 +22,9 @@ class FileSortOrderBySize internal constructor(name: String?, ascending: Boolean
         foldersBeforeFiles: Boolean,
         favoritesFirst: Boolean
     ): MutableList<OCFile> {
-        val sortedBySize = sortServerFiles(files)
-        return super.sortCloudFiles(sortedBySize, foldersBeforeFiles, favoritesFirst)
+        files.sortWith { o1: OCFile, o2: OCFile -> sortMultiplier * o1.fileLength.compareTo(o2.fileLength) }
+
+        return super.sortCloudFiles(files, foldersBeforeFiles, favoritesFirst)
     }
 
     override fun sortTrashbinFiles(files: MutableList<TrashbinFile>): List<TrashbinFile> {
