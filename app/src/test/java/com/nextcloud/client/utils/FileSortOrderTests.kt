@@ -7,23 +7,24 @@
 
 package com.nextcloud.client.utils
 
+import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
 import com.owncloud.android.utils.FileSortOrder
-import junit.framework.TestCase.assertEquals
-import junit.framework.TestCase.assertFalse
-import junit.framework.TestCase.assertTrue
-import org.junit.Test
-import org.junit.Before
 import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
 import java.io.File
 
-@Suppress("MagicNumber")
+@Suppress("MagicNumber", "TooManyFunctions")
 class FileSortOrderTests {
+
     private lateinit var tempDir: File
 
     @Before
     fun setup() {
-        tempDir = File(System.getProperty("java.io.tmpdir"), "test_sort_${System.currentTimeMillis()}")
-        tempDir.mkdirs()
+        tempDir = File(System.getProperty("java.io.tmpdir"), "test_sort_${System.nanoTime()}").apply { mkdirs() }
     }
 
     @After
@@ -32,134 +33,231 @@ class FileSortOrderTests {
     }
 
     @Test
-    fun testSortAscendingWhenGivenFilesWithDifferentSizes() {
-        val smallFile = File(tempDir, "small.txt").apply {
-            writeText("x")
-        }
-        val mediumFile = File(tempDir, "medium.txt").apply {
-            writeText("x".repeat(100))
-        }
-        val largeFile = File(tempDir, "large.txt").apply {
-            writeText("x".repeat(1000))
-        }
+    fun `stored ids stay unchanged`() {
+        val ids = FileSortOrder.entries.map { it.id }
 
-        val files = mutableListOf(largeFile, smallFile, mediumFile)
-        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
-
-        val sorted = sortOrder.sortLocalFiles(files)
-
-        assertEquals("small.txt", sorted[0].name)
-        assertEquals("medium.txt", sorted[1].name)
-        assertEquals("large.txt", sorted[2].name)
+        assertEquals(
+            listOf(
+                "sort_a_to_z",
+                "sort_z_to_a",
+                "sort_old_to_new",
+                "sort_new_to_old",
+                "sort_small_to_big",
+                "sort_big_to_small"
+            ),
+            ids
+        )
     }
 
     @Test
-    fun testSortDescendingWhenGivenFilesWithDifferentSizes() {
-        val smallFile = File(tempDir, "small.txt").apply {
-            writeText("a")
+    fun `fromId returns the matching sort order`() {
+        FileSortOrder.entries.forEach {
+            assertEquals(it, FileSortOrder.fromId(it.id, FileSortOrder.SORT_A_TO_Z))
         }
-        val mediumFile = File(tempDir, "medium.txt").apply {
-            writeText("a".repeat(50))
-        }
-        val largeFile = File(tempDir, "large.txt").apply {
-            writeText("a".repeat(500))
-        }
-
-        val files = mutableListOf(smallFile, largeFile, mediumFile)
-        val sortOrder = FileSortOrder.SORT_BIG_TO_SMALL
-
-        val sorted = sortOrder.sortLocalFiles(files)
-
-        assertEquals("large.txt", sorted[0].name)
-        assertEquals("medium.txt", sorted[1].name)
-        assertEquals("small.txt", sorted[2].name)
     }
 
     @Test
-    fun testFoldersComesFirstWhenGivenMixedFilesAndFolders() {
-        val folder1 = File(tempDir, "folderA").apply { mkdirs() }
-        val folder2 = File(tempDir, "folderB").apply { mkdirs() }
-        val file1 = File(tempDir, "file1.txt").apply { writeText("content") }
-        val file2 = File(tempDir, "file2.txt").apply { writeText("data") }
-
-        val files = mutableListOf(file1, folder1, file2, folder2)
-        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
-
-        val sorted = sortOrder.sortLocalFiles(files)
-
-        assertTrue(sorted[0].isDirectory)
-        assertTrue(sorted[1].isDirectory)
-        assertFalse(sorted[2].isDirectory)
-        assertFalse(sorted[3].isDirectory)
+    fun `fromId falls back for unknown, empty or missing ids`() {
+        listOf("unknown_sort", "", null).forEach {
+            assertEquals(FileSortOrder.SORT_NEW_TO_OLD, FileSortOrder.fromId(it, FileSortOrder.SORT_NEW_TO_OLD))
+        }
     }
 
     @Test
-    fun testSortByFolderSizeWhenGivenFoldersWithDifferentContent() {
-        val smallFolder = File(tempDir, "smallFolder").apply {
-            mkdirs()
-            File(this, "file.txt").writeText("x")
-        }
+    fun `smallest first mixes folders and files when folders first is disabled`() {
+        val files = listOf(cloudFile("big", size = 630), cloudFile("tiny", size = 3), cloudFolder("folder", size = 137))
 
-        val largeFolder = File(tempDir, "largeFolder").apply {
-            mkdirs()
-            File(this, "file1.txt").writeText("x".repeat(100))
-            File(this, "file2.txt").writeText("x".repeat(100))
-        }
+        val sorted = FileSortOrder.SORT_SMALL_TO_BIG.sortCloudFiles(files, false, false)
 
-        val files = mutableListOf(largeFolder, smallFolder)
-        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
-
-        val sorted = sortOrder.sortLocalFiles(files)
-
-        assertEquals("smallFolder", sorted[0].name)
-        assertEquals("largeFolder", sorted[1].name)
+        assertEquals(listOf("tiny", "folder", "big"), sorted.map { it.fileName })
     }
 
     @Test
-    fun testEmptyListWhenGivenNoFiles() {
-        val files = mutableListOf<File>()
-        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
+    fun `smallest first lists folders first when folders first is enabled`() {
+        val files = listOf(cloudFile("tiny", size = 3), cloudFolder("big folder", size = 630))
 
-        val sorted = sortOrder.sortLocalFiles(files)
+        val sorted = FileSortOrder.SORT_SMALL_TO_BIG.sortCloudFiles(files, true, false)
 
-        assertTrue(sorted.isEmpty())
+        assertEquals(listOf("big folder", "tiny"), sorted.map { it.fileName })
     }
 
     @Test
-    fun testSingleFileWhenGivenOnlyOneFile() {
-        val file = File(tempDir, "single.txt").apply {
-            writeText("content")
-        }
+    fun `favorites come before folders and folders before files`() {
+        val files = listOf(cloudFile("a"), cloudFolder("b"), cloudFile("c", favorite = true))
 
-        val files = mutableListOf(file)
-        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
+        val sorted = FileSortOrder.SORT_A_TO_Z.sortCloudFiles(files, true, true)
 
-        val sorted = sortOrder.sortLocalFiles(files)
-
-        assertEquals(1, sorted.size)
-        assertEquals("single.txt", sorted[0].name)
+        assertEquals(listOf("c", "b", "a"), sorted.map { it.fileName })
     }
 
     @Test
-    fun testSameOrderWhenGivenFilesWithSameSize() {
-        val file1 = File(tempDir, "file1.txt").apply {
-            writeText("same")
+    fun `z to a reverses the natural name order`() {
+        val files = listOf(cloudFile("file9"), cloudFile("file10"), cloudFile("file2"))
+
+        val sorted = FileSortOrder.SORT_Z_TO_A.sortCloudFiles(files, false, false)
+
+        assertEquals(listOf("file10", "file9", "file2"), sorted.map { it.fileName })
+    }
+
+    @Test
+    fun `newest first sorts cloud files by modification date`() {
+        val files =
+            listOf(cloudFile("old", modified = 1), cloudFile("new", modified = 3), cloudFile("mid", modified = 2))
+
+        val sorted = FileSortOrder.SORT_NEW_TO_OLD.sortCloudFiles(files, false, false)
+
+        assertEquals(listOf("new", "mid", "old"), sorted.map { it.fileName })
+    }
+
+    @Test
+    fun `equal sizes are ordered by name`() {
+        val files = listOf(cloudFile("c", size = 5), cloudFile("a", size = 5), cloudFile("b", size = 5))
+
+        val sorted = FileSortOrder.SORT_BIG_TO_SMALL.sortCloudFiles(files, false, false)
+
+        assertEquals(listOf("a", "b", "c"), sorted.map { it.fileName })
+    }
+
+    @Test
+    fun `sorting returns a new list and keeps the input untouched`() {
+        val files = listOf(cloudFile("b"), cloudFile("a"))
+
+        val sorted = FileSortOrder.SORT_A_TO_Z.sortCloudFiles(files, false, false)
+
+        assertEquals(listOf("b", "a"), files.map { it.fileName })
+        assertEquals(listOf("a", "b"), sorted.map { it.fileName })
+    }
+
+    @Test
+    fun `newest first lists deleted folders before deleted files`() {
+        val files = listOf(trashbinFile("new file", 3), trashbinFolder("old folder", 1), trashbinFile("old file", 2))
+
+        val sorted = FileSortOrder.SORT_NEW_TO_OLD.sortTrashbinFiles(files)
+
+        assertEquals(listOf("old folder", "new file", "old file"), sorted.map { it.fileName })
+    }
+
+    @Test
+    fun `oldest first lists local folders before local files`() {
+        val oldFile = localFile("old.txt", modified = 1_000_000_000_000L)
+        val newFolder = localFolder("new", modified = 1_000_000_100_000L)
+
+        val sorted = FileSortOrder.SORT_OLD_TO_NEW.sortLocalFiles(listOf(oldFile, newFolder))
+
+        assertEquals(listOf("new", "old.txt"), sorted.map { it.name })
+    }
+
+    @Test
+    fun `a to z sorts local folders with numbers naturally`() {
+        val folders = listOf(localFolder("folder10"), localFolder("folder9"), localFolder("folder2"))
+
+        val sorted = FileSortOrder.SORT_A_TO_Z.sortLocalFiles(folders)
+
+        assertEquals(listOf("folder2", "folder9", "folder10"), sorted.map { it.name })
+    }
+
+    @Test
+    fun `smallest first sorts local files by size`() {
+        val files =
+            listOf(
+                localFile("large.txt", "x".repeat(1000)),
+                localFile("small.txt", "x"),
+                localFile("medium.txt", "x".repeat(100))
+            )
+
+        val sorted = FileSortOrder.SORT_SMALL_TO_BIG.sortLocalFiles(files)
+
+        assertEquals(listOf("small.txt", "medium.txt", "large.txt"), sorted.map { it.name })
+    }
+
+    @Test
+    fun `biggest first sorts local files by size`() {
+        val files =
+            listOf(
+                localFile("small.txt", "a"),
+                localFile("large.txt", "a".repeat(500)),
+                localFile("medium.txt", "a".repeat(50))
+            )
+
+        val sorted = FileSortOrder.SORT_BIG_TO_SMALL.sortLocalFiles(files)
+
+        assertEquals(listOf("large.txt", "medium.txt", "small.txt"), sorted.map { it.name })
+    }
+
+    @Test
+    fun `size sort lists local folders before local files`() {
+        val files =
+            listOf(
+                localFile("file1.txt", "content"),
+                localFolder("folderA"),
+                localFile("file2.txt", "data"),
+                localFolder("folderB")
+            )
+
+        val sorted = FileSortOrder.SORT_SMALL_TO_BIG.sortLocalFiles(files)
+
+        assertEquals(listOf(true, true, false, false), sorted.map { it.isDirectory })
+    }
+
+    @Test
+    fun `size sort compares local folders by the size of their content`() {
+        val smallFolder = localFolder("smallFolder").also { File(it, "file.txt").writeText("x") }
+        val largeFolder = localFolder("largeFolder").also {
+            File(it, "file1.txt").writeText("x".repeat(100))
+            File(it, "file2.txt").writeText("x".repeat(100))
         }
-        val file2 = File(tempDir, "file2.txt").apply {
-            writeText("same")
+
+        val sorted = FileSortOrder.SORT_SMALL_TO_BIG.sortLocalFiles(listOf(largeFolder, smallFolder))
+
+        assertEquals(listOf("smallFolder", "largeFolder"), sorted.map { it.name })
+    }
+
+    @Test
+    fun `equal local file sizes are ordered by name`() {
+        val files =
+            listOf(localFile("file3.txt", "same"), localFile("file1.txt", "same"), localFile("file2.txt", "same"))
+
+        val sorted = FileSortOrder.SORT_SMALL_TO_BIG.sortLocalFiles(files)
+
+        assertEquals(listOf("file1.txt", "file2.txt", "file3.txt"), sorted.map { it.name })
+    }
+
+    @Test
+    fun `sorting no local files returns an empty list`() {
+        assertTrue(FileSortOrder.SORT_SMALL_TO_BIG.sortLocalFiles(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `comparator sorts any type by the given keys`() {
+        val items = listOf("b" to 1L, "a" to 2L, "c" to 3L)
+        val byName = compareBy<Pair<String, Long>> { it.first }
+
+        val sorted = items.sortedWith(FileSortOrder.SORT_BIG_TO_SMALL.comparator(byName, { it.second }, { 0L }))
+
+        assertEquals(listOf("c", "a", "b"), sorted.map { it.first })
+    }
+
+    private fun cloudFile(name: String, size: Long = 0, modified: Long = 0, favorite: Boolean = false) =
+        OCFile("/$name").apply {
+            fileLength = size
+            modificationTimestamp = modified
+            isFavorite = favorite
         }
-        val file3 = File(tempDir, "file3.txt").apply {
-            writeText("same")
-        }
 
-        val files = mutableListOf(file1, file2, file3)
-        val sortOrder = FileSortOrder.SORT_SMALL_TO_BIG
+    private fun cloudFolder(name: String, size: Long = 0) = cloudFile(name, size).setFolder()
 
-        val sorted = sortOrder.sortLocalFiles(files)
+    private fun trashbinFile(name: String, deleted: Long, mimeType: String = "text/plain") =
+        TrashbinFile(name, mimeType, "/trashbin/$name", name, 0, 0).apply { deletionTimestamp = deleted }
 
-        assertEquals(3, sorted.size)
+    private fun trashbinFolder(name: String, deleted: Long) = trashbinFile(name, deleted, TrashbinFile.DIRECTORY)
 
-        // All files have same size, so order should be stable
-        sorted.forEach { assertTrue(it.length() == 4L) }
+    private fun localFile(name: String, content: String = "", modified: Long? = null) = File(tempDir, name).apply {
+        writeText(content)
+        modified?.let { setLastModified(it) }
+    }
+
+    private fun localFolder(name: String, modified: Long? = null) = File(tempDir, name).apply {
+        mkdirs()
+        modified?.let { setLastModified(it) }
     }
 }
