@@ -115,7 +115,7 @@ class LocalFileListFragment :
             SortOrderUi.showDialog(parentFragmentManager, sortOrder)
         }
 
-        val sortOrder = preferences.getSortOrderByType(FileSortOrder.Type.localFileListView) ?: return
+        val sortOrder = preferences.getSortOrderByType(FileSortOrder.Type.localFileListView)
         button.setText(SortOrderUi.labelRes(sortOrder))
     }
 

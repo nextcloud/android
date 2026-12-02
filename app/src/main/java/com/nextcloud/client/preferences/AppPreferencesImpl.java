@@ -333,10 +333,12 @@ public final class AppPreferencesImpl implements AppPreferences {
 
     @Override
     public FileSortOrder getSortOrderByFolder(OCFile folder) {
-        return FileSortOrder.sortOrders.get(getFolderPreference(userAccountManager.getUser(),
-                                                                PREF__FOLDER_SORT_ORDER,
-                                                                folder,
-                                                                FileSortOrder.SORT_A_TO_Z.name));
+        String value = getFolderPreference(userAccountManager.getUser(),
+                                           PREF__FOLDER_SORT_ORDER,
+                                           folder,
+                                           FileSortOrder.SORT_A_TO_Z.name);
+
+        return FileSortOrder.sortOrders.getOrDefault(value, FileSortOrder.SORT_A_TO_Z);
     }
 
     @Override
@@ -360,7 +362,7 @@ public final class AppPreferencesImpl implements AppPreferences {
 
         String value = arbitraryDataProvider.getValue(user.getAccountName(), PREF__FOLDER_SORT_ORDER + "_" + type);
 
-        return value.isEmpty() ? defaultOrder : FileSortOrder.sortOrders.get(value);
+        return FileSortOrder.sortOrders.getOrDefault(value, defaultOrder);
     }
 
     @Override
