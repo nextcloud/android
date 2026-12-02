@@ -126,6 +126,7 @@ import com.owncloud.android.ui.events.TokenPushEvent
 import com.owncloud.android.ui.fragment.EmptyListState
 import com.owncloud.android.ui.fragment.FileDetailFragment
 import com.owncloud.android.ui.fragment.FileFragment
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.ui.fragment.GalleryFragment
 import com.owncloud.android.ui.fragment.GalleryFragmentBottomSheetDialog.MediaState
 import com.owncloud.android.ui.fragment.GroupfolderListFragment
@@ -519,6 +520,7 @@ class FileDisplayActivity :
             arguments = Bundle().apply {
                 searchEvent?.let { putParcelable(OCFileListFragment.SEARCH_EVENT, it) }
                 putBoolean(OCFileListFragment.ARG_ALLOW_CONTEXTUAL_ACTIONS, true)
+                putParcelable(OCFileListFragment.KEY_FILE_LIST_SCOPE, intent.fileListScope)
             }
         }
 
@@ -594,7 +596,7 @@ class FileDisplayActivity :
         val listOfFiles = listOfFilesFragment
         if (listOfFiles != null && searchQuery.isEmpty()) {
             if (!listFragmentJustCreated) {
-                listOfFiles.listDirectory(getCurrentDir(), file, MainApp.isOnlyOnDevice)
+                listOfFiles.listDirectory(getCurrentDir(), file)
             }
             listFragmentJustCreated = true
         } else {
@@ -625,14 +627,14 @@ class FileDisplayActivity :
 
             !fragment.isSearchFragment && startFile == null -> {
                 if (!listFragmentJustCreated) {
-                    fragment.listDirectory(MainApp.isOnlyOnDevice)
+                    fragment.listDirectory()
                 }
                 fragment.registerFabListener()
                 updateActionBarTitleAndHomeButton(getCurrentDir())
             }
 
             else -> {
-                fragment.listDirectory(startFile, false)
+                fragment.listDirectory(startFile)
                 updateActionBarTitleAndHomeButton(getCurrentDir() ?: startFile)
             }
         }
@@ -694,7 +696,7 @@ class FileDisplayActivity :
 
             Intent.ACTION_SEARCH == action -> handleSearchIntent(intent)
 
-            ALL_FILES == action -> switchToAllFiles()
+            ALL_FILES == action -> switchToAllFiles(intent.fileListScope)
 
             LIST_GROUPFOLDERS == action -> {
                 Log_OC.d(this, "Switch to list groupfolders fragment")
@@ -709,14 +711,16 @@ class FileDisplayActivity :
             }
 
             ON_DEVICE == action -> {
-                showOrRefreshFileList()
-                listOfFilesFragment?.currentSearchType = SearchType.ON_DEVICE
+                showOrRefreshFileList(FileListScope.ON_DEVICE)
                 updateActionBarTitleAndHomeButton(null)
             }
         }
     }
 
-    private fun switchToAllFiles() {
+    private val Intent.fileListScope: FileListScope
+        get() = getParcelableArgument(EXTRA_FILE_LIST_SCOPE, FileListScope::class.java) ?: FileListScope.ALL
+
+    private fun switchToAllFiles(scope: FileListScope) {
         Log_OC.d(this, "Switch to oc file fragment")
 
         // Only an exact OCFileListFragment is kept: re-creating it shows an empty screen, while its subclasses
@@ -731,6 +735,7 @@ class FileDisplayActivity :
             listFragmentJustCreated = true
         }
 
+        listOfFilesFragment?.scope = scope
         browseToRoot()
     }
 
@@ -928,7 +933,7 @@ class FileDisplayActivity :
 
             if (message.isNullOrEmpty()) {
                 val current = getCurrentDir()
-                fragment.listDirectory(current, file, MainApp.isOnlyOnDevice)
+                fragment.listDirectory(current, file)
                 file = current
                 updateActionBarTitleAndHomeButton(null)
             } else {
@@ -957,12 +962,11 @@ class FileDisplayActivity :
      * Determines which navigation drawer item should be selected.
      *
      * Resolution order:
-     * 1) Global app state (static flags in MainApp nav_personal and nav_on_device)
-     * 2) Currently visible fragment (and its active child)
-     * 3) Fallback to All Files
+     * 1) Currently visible fragment (and its active child)
+     * 2) Fallback to All Files
      */
     override val menuItemId: Int
-        get() = MainApp.menuItemId ?: listOfFilesFragment?.menuItemId ?: R.id.nav_all_files
+        get() = listOfFilesFragment?.menuItemId ?: R.id.nav_all_files
 
     override var file: OCFile?
         get() = super.file
@@ -1035,12 +1039,7 @@ class FileDisplayActivity :
         }
     }
 
-    override fun showFiles(onDeviceOnly: Boolean, personalFiles: Boolean) {
-        super.showFiles(onDeviceOnly, personalFiles)
-        showOrRefreshFileList()
-    }
-
-    private fun showOrRefreshFileList() {
+    private fun showOrRefreshFileList(scope: FileListScope) {
         val fileList = listOfFilesFragment
         if (fileList != null &&
             fileList !is GalleryFragment &&
@@ -1049,9 +1048,14 @@ class FileDisplayActivity :
             !isAlbumsFragment &&
             !isAlbumItemsFragment
         ) {
+            fileList.scope = scope
             fileList.refreshDirectory()
         } else {
-            replaceLeftFragment(OCFileListFragment())
+            val newFileList = OCFileListFragment().apply {
+                arguments = Bundle().apply { putParcelable(OCFileListFragment.KEY_FILE_LIST_SCOPE, scope) }
+            }
+            replaceLeftFragment(newFileList)
+            supportFragmentManager.executePendingTransactions()
         }
     }
 
@@ -1060,7 +1064,7 @@ class FileDisplayActivity :
             val root = storageManager.getFileByPath(OCFile.ROOT_PATH)
             it.resetSearchAttributes()
             file = root
-            it.listDirectory(root, MainApp.isOnlyOnDevice)
+            it.listDirectory(root)
         }
 
         binding.fabMain.setImageResource(R.drawable.ic_plus)
@@ -1112,11 +1116,11 @@ class FileDisplayActivity :
 
     fun refreshCurrentDirectory() {
         val currentDir = getCurrentDir()?.let { storageManager.getFileByDecryptedRemotePath(it.remotePath) }
-        topFileListFragment?.listDirectory(currentDir, MainApp.isOnlyOnDevice)
+        topFileListFragment?.listDirectory(currentDir)
     }
 
     fun updateListOfFilesFragment() {
-        listOfFilesFragment?.listDirectory(MainApp.isOnlyOnDevice)
+        listOfFilesFragment?.listDirectory()
     }
 
     fun resetSearchView() {
@@ -1635,7 +1639,7 @@ class FileDisplayActivity :
         val parent = fileList.parentFolderFinder
             .getParentOnFirstParentRemoved(removedFolderRemotePath, storageManager) ?: return
 
-        fileList.listDirectory(parent, MainApp.isOnlyOnDevice)
+        fileList.listDirectory(parent)
         updateActionBarTitleAndHomeButton(parent)
         file = parent
     }
@@ -1643,7 +1647,7 @@ class FileDisplayActivity :
     private fun listDirectoryIfSynced(fileList: OCFileListFragment, currentDir: OCFile, syncedRemotePath: String?) {
         if (currentDir.remotePath != syncedRemotePath) return
 
-        fileList.listDirectory(currentDir, MainApp.isOnlyOnDevice)
+        fileList.listDirectory(currentDir)
     }
 
     private fun updateScrollingAfterSync(fileList: OCFileListFragment) {
@@ -1687,7 +1691,7 @@ class FileDisplayActivity :
         if (syncState != EmptyListState.LOADING) return
 
         syncState = when {
-            MainApp.isOnlyOnDevice -> EmptyListState.ONLY_ON_DEVICE
+            listOfFilesFragment?.scope == FileListScope.ON_DEVICE -> EmptyListState.ONLY_ON_DEVICE
 
             listOfFilesFragment?.searchEvent?.searchType == SearchRemoteOperation.SearchType.FAVORITE_SEARCH ->
                 SearchType.FAVORITE_SEARCH
@@ -2434,6 +2438,7 @@ class FileDisplayActivity :
             putExtra(EXTRA_USER, currentUser)
             type?.let { putExtra(PreviewMediaActivity.EXTRA_VIRTUAL_TYPE, it) }
             mediaState?.let { putExtra(PreviewMediaActivity.EXTRA_MEDIA_STATE, it) }
+            putExtra(PreviewMediaActivity.EXTRA_ONLY_ON_DEVICE, listOfFilesFragment?.scope == FileListScope.ON_DEVICE)
         }
     }
 
@@ -2456,10 +2461,13 @@ class FileDisplayActivity :
     }
 
     private fun startAudioPlayer(file: OCFile) {
-        val collection = listOfFilesFragment
-            ?.takeIf { it.isSearchFragment }
-            ?.currentSearchType
-            .toPlaybackCollection()
+        val fileList = listOfFilesFragment
+        val collection = if (fileList?.isSearchFragment == true) {
+            fileList.currentSearchType.toPlaybackCollection()
+        } else {
+            fileList?.scope.toPlaybackCollection()
+        }
+
         audioPlayerLauncher.launch(this, file, collection)
     }
 
@@ -2592,6 +2600,7 @@ class FileDisplayActivity :
         const val SINGLE_USER_SIZE = 1
         const val OPEN_FILE = "NC_OPEN_FILE"
         const val ON_DEVICE = "ON_DEVICE"
+        const val EXTRA_FILE_LIST_SCOPE = "FILE_LIST_SCOPE"
 
         const val TAG_PUBLIC_LINK = "PUBLIC_LINK"
         const val FTAG_CHOOSER_DIALOG = "CHOOSER_DIALOG"

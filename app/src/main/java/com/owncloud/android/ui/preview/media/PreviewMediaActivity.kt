@@ -46,7 +46,6 @@ import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSerializableArgument
 import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.toggle
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -226,7 +225,7 @@ class PreviewMediaActivity :
             return loader.forVirtualFolder(virtualFolderType, mediaState)
         }
 
-        return loader.forFolder(file?.parentId, MainApp.isOnlyOnDevice)
+        return loader.forFolder(file?.parentId, isOnlyOnDevice)
     }
 
     private fun showViewPager(user: User, mediaFiles: List<OCFile>) {
@@ -261,12 +260,17 @@ class PreviewMediaActivity :
         }
     }
 
+    private val isOnlyOnDevice: Boolean
+        get() = intent.getBooleanExtra(EXTRA_ONLY_ON_DEVICE, false)
+
     private fun playbackCollection(): PlaybackCollection {
         val virtualFolderType = intent.getSerializableArgument(EXTRA_VIRTUAL_TYPE, VirtualFolderType::class.java)
+        val folderCollection = if (isOnlyOnDevice) PlaybackCollection.ON_DEVICE else PlaybackCollection.FOLDER
+
         return virtualFolderType
             ?.takeIf { it !== VirtualFolderType.NONE }
             ?.toPlaybackCollection()
-            ?: PlaybackCollection.FOLDER
+            ?: folderCollection
     }
 
     override fun onFilesRemoved() {
@@ -704,6 +708,7 @@ class PreviewMediaActivity :
         val TAG: String = PreviewMediaActivity::class.java.simpleName
         const val EXTRA_VIRTUAL_TYPE: String = "EXTRA_VIRTUAL_TYPE"
         const val EXTRA_MEDIA_STATE: String = "EXTRA_MEDIA_STATE"
+        const val EXTRA_ONLY_ON_DEVICE: String = "EXTRA_ONLY_ON_DEVICE"
         private const val KEY_WAITING_FOR_BINDER = "WAITING_FOR_BINDER"
         private const val KEY_ACTION_BAR_VISIBLE = "TRUE"
         private const val NO_POSITION = -1

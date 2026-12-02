@@ -7,7 +7,6 @@
 package com.owncloud.android.utils.theme
 
 import android.content.Context
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.lib.resources.status.OCCapability
 import org.junit.After
@@ -21,7 +20,6 @@ import org.mockito.kotlin.whenever
 
 class ServerBrandingTest {
 
-    private val onDeviceName = "On device"
     private val defaultRootName = "Nextcloud"
     private val serverName = "My Cloud"
 
@@ -33,7 +31,6 @@ class ServerBrandingTest {
     @Before
     fun setUp() {
         context = mock()
-        whenever(context.getString(R.string.drawer_item_on_device)).thenReturn(onDeviceName)
         whenever(context.getString(R.string.default_display_name_for_root_folder)).thenReturn(defaultRootName)
 
         capability = OCCapability()
@@ -46,7 +43,6 @@ class ServerBrandingTest {
     @After
     fun tearDown() {
         capabilityUtils.close()
-        MainApp.showOnlyFilesOnDevice(false)
     }
 
     @Test
@@ -68,13 +64,5 @@ class ServerBrandingTest {
         capability.serverName = ""
 
         assertEquals(defaultRootName, sut.getDefaultDisplayNameForRootFolder())
-    }
-
-    @Test
-    fun `returns On device when only files on device are shown`() {
-        capability.serverName = serverName
-        MainApp.showOnlyFilesOnDevice(true)
-
-        assertEquals(onDeviceName, sut.getDefaultDisplayNameForRootFolder())
     }
 }

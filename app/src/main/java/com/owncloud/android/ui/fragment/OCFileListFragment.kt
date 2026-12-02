@@ -70,7 +70,6 @@ import com.nextcloud.utils.extensions.slideHideBottomBehavior
 import com.nextcloud.utils.fileNameValidator.FileNameValidator
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
 import com.nextcloud.utils.view.FastScrollUtils
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -190,6 +189,7 @@ open class OCFileListFragment :
         get() = adapter
 
     var currentSearchType: SearchType = SearchType.NO_SEARCH
+    var scope: FileListScope = FileListScope.ALL
     var isSearchFragment = false
     var searchEvent: SearchEvent? = null
         protected set
@@ -253,6 +253,7 @@ open class OCFileListFragment :
         val state = savedInstanceState ?: arguments
         loadSearchState(state)
         currentFile = state.getParcelableArgument(KEY_FILE, OCFile::class.java)
+        state.getParcelableArgument(KEY_FILE_LIST_SCOPE, FileListScope::class.java)?.let { scope = it }
         savedInstanceState?.let { fileDepth = it.getSerializableArgument(KEY_FILE_DEPTH, OCFileDepth::class.java) }
         isSearchFragment = activeSearchEvent != null
         folderEncryption = FolderEncryption(this)
@@ -293,7 +294,7 @@ open class OCFileListFragment :
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
         setupFileList(savedInstanceState)
-        listDirectory(MainApp.isOnlyOnDevice)
+        listDirectory()
     }
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
@@ -332,6 +333,7 @@ open class OCFileListFragment :
         currentFile.logFileSize(TAG)
         outState.putParcelable(KEY_FILE, currentFile)
         outState.putSerializable(KEY_FILE_DEPTH, fileDepth)
+        outState.putParcelable(KEY_FILE_LIST_SCOPE, scope)
         if (isSearchFragment) {
             outState.putParcelable(KEY_CURRENT_SEARCH_TYPE, currentSearchType)
             activeSearchEvent?.let { outState.putParcelable(SEARCH_EVENT, it) }
@@ -1060,7 +1062,7 @@ open class OCFileListFragment :
     }
 
     private fun reloadAndRestorePosition() {
-        listDirectory(currentFile, MainApp.isOnlyOnDevice)
+        listDirectory(currentFile)
         onRefresh(false)
         restoreIndexAndTopPosition()
     }
@@ -1072,7 +1074,7 @@ open class OCFileListFragment :
             resetSortAndGridButtons()
         }
 
-        listDirectory(folder, MainApp.isOnlyOnDevice)
+        listDirectory(folder)
         containerActivity?.onBrowsedDownTo(folder)
         saveIndexAndTopPosition(position)
     }
@@ -1092,15 +1094,7 @@ open class OCFileListFragment :
     //endregion
 
     //region Directory listing
-    fun listDirectory(onlyOnDevice: Boolean) {
-        listDirectory(null, onlyOnDevice)
-    }
-
-    fun listDirectory(directory: OCFile?, onlyOnDevice: Boolean) {
-        listDirectory(directory, null, onlyOnDevice)
-    }
-
-    fun listDirectory(directory: OCFile?, highlightedFile: OCFile?, onlyOnDevice: Boolean) {
+    fun listDirectory(directory: OCFile? = null, highlightedFile: OCFile? = null) {
         if (isSearchFragment) {
             activeSearchEvent?.let {
                 startSearch(it)
@@ -1133,9 +1127,9 @@ open class OCFileListFragment :
             return
         }
 
-        Log_OC.i(TAG, "Listing directory ${directoryToList.decryptedRemotePath}, onlyOnDevice=$onlyOnDevice")
+        Log_OC.i(TAG, "Listing directory ${directoryToList.decryptedRemotePath}, scope=$scope")
         val previousDirectory = currentFile
-        adapter.swapDirectory(accountManager.user, directoryToList, storageManager, onlyOnDevice, mimeType) {
+        adapter.swapDirectory(accountManager.user, directoryToList, storageManager, scope, mimeType) {
             if (view == null) return@swapDirectory
             fileListLayoutManager?.setLayoutViewMode()
             scrollToHighlightedFileOrTop(adapter, highlightedFile, previousDirectory, directoryToList)
@@ -1180,7 +1174,7 @@ open class OCFileListFragment :
         isSearchFragment = false
         val folder = currentFile ?: return
         updateFabState()
-        listDirectory(folder, MainApp.isOnlyOnDevice)
+        listDirectory(folder)
     }
 
     val adapterFiles: List<OCFile>
@@ -1267,6 +1261,10 @@ open class OCFileListFragment :
             isSearchEventFavorite || currentSearchType == SearchType.FAVORITE_SEARCH -> R.id.nav_favorites
 
             currentSearchType == SearchType.RECENT_FILES_SEARCH -> R.id.nav_recent_files
+
+            scope == FileListScope.PERSONAL -> R.id.nav_personal_files
+
+            scope == FileListScope.ON_DEVICE -> R.id.nav_on_device
 
             else -> R.id.nav_all_files
         }
@@ -1527,6 +1525,7 @@ open class OCFileListFragment :
 
         const val SEARCH_EVENT = "SEARCH_EVENT"
         const val KEY_CURRENT_SEARCH_TYPE = "CURRENT_SEARCH_TYPE"
+        const val KEY_FILE_LIST_SCOPE = "FILE_LIST_SCOPE"
         private val KEY_FILE = "$MY_PACKAGE.extra.FILE"
         private val KEY_FILE_DEPTH = "$MY_PACKAGE.extra.FILE_DEPTH"
 

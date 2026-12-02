@@ -13,7 +13,6 @@ import android.net.Uri
 import com.nextcloud.client.player.util.PlayerUtil.observeContentChanges
 import com.nextcloud.client.player.util.PlayerUtil.toPlaybackFile
 import com.nextcloud.client.preferences.AppPreferences
-import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.db.ProviderMeta.ProviderTableMeta
@@ -42,7 +41,8 @@ class PlaybackFilesRepository @Inject constructor(
             PlaybackCollection.GALLERY -> observeGalleryPlaybackFiles(fileType)
             PlaybackCollection.SHARED -> observeSharedPlaybackFiles(fileType)
             PlaybackCollection.ALBUM -> observeAlbumPlaybackFiles(fileType)
-            PlaybackCollection.FOLDER -> observeFolderPlaybackFiles(folderId, fileType, MainApp.isOnlyOnDevice)
+            PlaybackCollection.FOLDER -> observeFolderPlaybackFiles(folderId, fileType, false)
+            PlaybackCollection.ON_DEVICE -> observeFolderPlaybackFiles(folderId, fileType, true)
         }
 
     private fun observeAlbumPlaybackFiles(fileType: PlaybackFileType): Flow<PlaybackFiles> =

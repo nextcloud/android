@@ -33,16 +33,15 @@ import com.nextcloud.utils.date.DateFormatPattern
 import com.nextcloud.utils.e2ee.E2EVersionHelper
 import com.nextcloud.utils.extensions.stopShimmer
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.databinding.GridItemBinding
 import com.owncloud.android.databinding.ListFooterBinding
 import com.owncloud.android.databinding.ListHeaderBinding
 import com.owncloud.android.databinding.ListItemBinding
-import com.owncloud.android.datamodel.FileDataStorageManager
-import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.FileListAdapterDataProviderImpl
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
+import com.owncloud.android.datamodel.FileDataStorageManager
+import com.owncloud.android.datamodel.FileListAdapterDataProviderImpl
+import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.lib.common.accounts.AccountUtils
@@ -61,10 +60,11 @@ import com.owncloud.android.ui.adapter.filelist.item.FileGridItemBinder
 import com.owncloud.android.ui.adapter.filelist.item.FileGridItemViewHolder
 import com.owncloud.android.ui.adapter.filelist.item.FileItemBinder
 import com.owncloud.android.ui.adapter.filelist.item.FileItemViewHolder
-import com.owncloud.android.ui.adapter.filelist.item.FileViewHolder
 import com.owncloud.android.ui.adapter.filelist.item.FileListDelegate
+import com.owncloud.android.ui.adapter.filelist.item.FileViewHolder
 import com.owncloud.android.ui.adapter.filelist.recommended.RecommendedFilesAdapter
 import com.owncloud.android.ui.adapter.filelist.recommended.RecommendedFilesViewHolder
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.ui.fragment.SearchType
 import com.owncloud.android.ui.interfaces.FileListAdapterListener
 import com.owncloud.android.utils.EncryptionUtils
@@ -110,7 +110,9 @@ class FileListAdapter(
 
     private var currentDirectory: OCFile? = null
     private var listedDirectory: OCFile? = null
-    private var onlyOnDevice = false
+    private var scope = FileListScope.ALL
+    private val isOnlyOnDevice: Boolean
+        get() = scope == FileListScope.ON_DEVICE
     private var displayedSortOrder: FileSortOrder? = null
     private var searchType: SearchType? = null
 
@@ -269,11 +271,11 @@ class FileListAdapter(
         user: User,
         directory: OCFile,
         storageManager: FileDataStorageManager,
-        onlyOnDevice: Boolean,
+        scope: FileListScope,
         mLimitToMimeType: String,
         onSwapped: () -> Unit
     ) {
-        this.onlyOnDevice = onlyOnDevice
+        this.scope = scope
 
         if (storageManager != this.storageManager) {
             this.storageManager = storageManager
@@ -287,7 +289,7 @@ class FileListAdapter(
         helper.prepareFileList(
             directory,
             adapterDataProvider,
-            onlyOnDevice,
+            scope,
             mLimitToMimeType,
             preferences,
             accountUserId
@@ -377,7 +379,7 @@ class FileListAdapter(
 
     fun shouldShowHeader(): Boolean {
         val directory = currentDirectory
-        return !(directory == null || MainApp.isOnlyOnDevice) && (
+        return !(directory == null || isOnlyOnDevice) && (
             shouldShowRecommendedFiles() ||
                 headerBinder.shouldShowOpenInNotes(directory) ||
                 headerBinder.hasRichWorkspace(directory)
@@ -617,7 +619,7 @@ class FileListAdapter(
 
         when (holder) {
             is FileItemViewHolder -> {
-                fileItemBinder.bind(holder, file, user, storageManager, shouldShowItemOptions(), onlyOnDevice)
+                fileItemBinder.bind(holder, file, user, storageManager, shouldShowItemOptions(), isOnlyOnDevice)
             }
 
             is FileGridItemViewHolder -> fileGridItemBinder.bind(holder, file, shouldShowMoreOptions())
@@ -627,7 +629,7 @@ class FileListAdapter(
     private fun bindCommon(holder: FileViewHolder, file: OCFile) {
         fileListDelegate.bindViewHolder(holder, file, currentDirectory, thumbnailGenerator, gridView)
 
-        val filename = storageManager.getFilenameConsideringOfflineOperation(file).orEmpty()
+        val filename = storageManager.getFilenameConsideringOfflineOperation(file)
 
         holder.filename.setFilename(filename, file.isFolder)
     }
