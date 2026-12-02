@@ -349,7 +349,7 @@ class BackupFragment :
                     false,
                     storageManager,
                     user,
-                    context
+                    requireContext()
                 ).execute(user, context)
                 if (result.isSuccess) storageManager.getFolderContent(folder, false) else emptyList()
             } catch (e: Exception) {

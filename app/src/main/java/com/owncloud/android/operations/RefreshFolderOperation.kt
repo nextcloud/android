@@ -1,923 +1,731 @@
 /*
  * Nextcloud - Android Client
  *
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
  * SPDX-FileCopyrightText: 2019-2023 Tobias Kaminsky <tobias@kaminsky.me>
  * SPDX-FileCopyrightText: 2015 ownCloud Inc.
  * SPDX-FileCopyrightText: 2013 David A. Velasco <dvelasco@solidgear.es>
  * SPDX-License-Identifier: GPL-2.0-only AND (AGPL-3.0-or-later OR GPL-2.0-only)
  */
-package com.owncloud.android.operations;
+package com.owncloud.android.operations
 
-import android.content.Context;
-import android.content.Intent;
+import android.content.Context
+import android.content.Intent
+import androidx.localbroadcastmanager.content.LocalBroadcastManager
+import com.google.common.collect.Maps
+import com.google.gson.Gson
+import com.nextcloud.android.lib.resources.directediting.DirectEditingObtainRemoteOperation
+import com.nextcloud.client.account.User
+import com.nextcloud.utils.ResultParser.list
+import com.nextcloud.utils.e2ee.E2EVersionHelper.isV1
+import com.nextcloud.utils.e2ee.E2EVersionHelper.isV2Plus
+import com.nextcloud.utils.extensions.eTagChanged
+import com.nextcloud.utils.extensions.isDownloadedFileChanged
+import com.nextcloud.utils.extensions.matchesMimeType
+import com.nextcloud.utils.share.UnifiedShareSharees
+import com.owncloud.android.datamodel.ArbitraryDataProvider
+import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
+import com.owncloud.android.datamodel.FileDataStorageManager
+import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFolderMetadataFileV1
+import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedFolderMetadataFile
+import com.owncloud.android.lib.common.OwnCloudClient
+import com.owncloud.android.lib.common.OwnCloudClientFactory
+import com.owncloud.android.lib.common.accounts.AccountUtils.AccountNotFoundException
+import com.owncloud.android.lib.common.operations.OperationCancelledException
+import com.owncloud.android.lib.common.operations.RemoteOperation
+import com.owncloud.android.lib.common.operations.RemoteOperationResult
+import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
+import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation
+import com.owncloud.android.lib.resources.files.ReadFolderRemoteOperation
+import com.owncloud.android.lib.resources.files.model.RemoteFile
+import com.owncloud.android.lib.resources.status.E2EVersion
+import com.owncloud.android.lib.resources.users.GetPredefinedStatusesRemoteOperation
+import com.owncloud.android.syncadapter.FileSyncAdapter
+import com.owncloud.android.utils.DataHolderUtil
+import com.owncloud.android.utils.EncryptionUtils
+import com.owncloud.android.utils.FileStorageUtils
+import com.owncloud.android.utils.MimeType
+import com.owncloud.android.utils.MimeTypeUtil
+import com.owncloud.android.utils.theme.CapabilityUtils
+import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
-import com.google.common.collect.Maps;
-import com.google.gson.Gson;
-import com.nextcloud.android.lib.resources.directediting.DirectEditingObtainRemoteOperation;
-import com.nextcloud.client.account.User;
-import com.nextcloud.common.NextcloudClient;
-import com.nextcloud.utils.ResultParser;
-import com.nextcloud.utils.e2ee.E2EVersionHelper;
-import com.nextcloud.utils.extensions.MimeTypeExtensionsKt;
-import com.nextcloud.utils.extensions.OCFileExtensionsKt;
-import com.nextcloud.utils.extensions.StringExtensionsKt;
-import com.nextcloud.utils.share.UnifiedShareSharees;
-import com.owncloud.android.datamodel.ArbitraryDataProvider;
-import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
-import com.owncloud.android.datamodel.FileDataStorageManager;
-import com.owncloud.android.datamodel.OCFile;
-import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFolderMetadataFileV1;
-import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedFile;
-import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedFolderMetadataFile;
-import com.owncloud.android.lib.common.DirectEditing;
-import com.owncloud.android.lib.common.OwnCloudClient;
-import com.owncloud.android.lib.common.OwnCloudClientFactory;
-import com.owncloud.android.lib.common.UserInfo;
-import com.owncloud.android.lib.common.accounts.AccountUtils;
-import com.owncloud.android.lib.common.operations.OperationCancelledException;
-import com.owncloud.android.lib.common.operations.RemoteOperation;
-import com.owncloud.android.lib.common.operations.RemoteOperationResult;
-import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode;
-import com.owncloud.android.lib.common.utils.Log_OC;
-import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation;
-import com.owncloud.android.lib.resources.files.ReadFolderRemoteOperation;
-import com.owncloud.android.lib.resources.files.model.RemoteFile;
-import com.owncloud.android.lib.resources.status.E2EVersion;
-import com.owncloud.android.lib.resources.users.GetPredefinedStatusesRemoteOperation;
-import com.owncloud.android.lib.resources.users.PredefinedStatus;
-import com.owncloud.android.syncadapter.FileSyncAdapter;
-import com.owncloud.android.utils.DataHolderUtil;
-import com.owncloud.android.utils.EncryptionUtils;
-import com.owncloud.android.utils.FileStorageUtils;
-import com.owncloud.android.utils.MimeType;
-import com.owncloud.android.utils.MimeTypeUtil;
-import com.owncloud.android.utils.theme.CapabilityUtils;
+@Suppress("TooManyFunctions", "LongParameterList")
+class RefreshFolderOperation private constructor(
+    private var localFolder: OCFile?,
+    private val currentSyncTime: Long,
+    private val syncFullAccount: Boolean,
+    private val ignoreETag: Boolean,
+    private val onlyFileMetadata: Boolean,
+    private val storageManager: FileDataStorageManager,
+    private val user: User,
+    private val context: Context,
+    private val syncChangedDownloadedFiles: Boolean,
+    private val isMetadataSyncWorkerRunning: Boolean
+) : RemoteOperation<Any>() {
 
-import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Vector;
-import java.util.concurrent.atomic.AtomicBoolean;
-import java.util.concurrent.atomic.AtomicInteger;
+    @JvmOverloads
+    constructor(
+        folder: OCFile?,
+        currentSyncTime: Long,
+        syncFullAccount: Boolean,
+        ignoreETag: Boolean,
+        dataStorageManager: FileDataStorageManager,
+        user: User,
+        context: Context,
+        syncChangedDownloadedFiles: Boolean = false
+    ) : this(
+        folder,
+        currentSyncTime,
+        syncFullAccount,
+        ignoreETag,
+        false,
+        dataStorageManager,
+        user,
+        context,
+        syncChangedDownloadedFiles,
+        false
+    )
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.localbroadcastmanager.content.LocalBroadcastManager;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
+    constructor(
+        folder: OCFile?,
+        dataStorageManager: FileDataStorageManager,
+        user: User,
+        context: Context
+    ) : this(folder, System.currentTimeMillis(), false, false, true, dataStorageManager, user, context, false, true)
 
-import static com.owncloud.android.datamodel.OCFile.PATH_SEPARATOR;
+    constructor(
+        folder: OCFile?,
+        currentSyncTime: Long,
+        syncFullAccount: Boolean,
+        ignoreETag: Boolean,
+        onlyFileMetadata: Boolean,
+        dataStorageManager: FileDataStorageManager,
+        user: User,
+        context: Context
+    ) : this(
+        folder,
+        currentSyncTime,
+        syncFullAccount,
+        ignoreETag,
+        onlyFileMetadata,
+        dataStorageManager,
+        user,
+        context,
+        false,
+        false
+    )
 
-/**
- * Remote operation performing the synchronization of the list of files contained in a folder identified with its remote
- * path. Fetches the list and properties of the files contained in the given folder, including their properties, and
- * updates the local database with them. Does NOT enter in the child folders to synchronize their contents also.
- */
-@SuppressWarnings("PMD.AvoidDuplicateLiterals")
-public class RefreshFolderOperation extends RemoteOperation {
+    var children: List<OCFile>? = null
+        private set
 
-    private static final String TAG = RefreshFolderOperation.class.getSimpleName();
+    val forgottenLocalFiles: MutableMap<String, String> = HashMap()
 
-    public static final String EVENT_SINGLE_FOLDER_CONTENTS_SYNCED =
-        RefreshFolderOperation.class.getName() + ".EVENT_SINGLE_FOLDER_CONTENTS_SYNCED";
-    public static final String EVENT_SINGLE_FOLDER_SHARES_SYNCED =
-        RefreshFolderOperation.class.getName() + ".EVENT_SINGLE_FOLDER_SHARES_SYNCED";
+    private val conflictsCounter = AtomicInteger()
+    private val failsInKeptInSyncCounter = AtomicInteger()
+    private val cancellationRequested = AtomicBoolean(false)
+    private val filesToSyncContents = mutableListOf<SynchronizeFileOperation>()
 
-    private boolean isMetadataSyncWorkerRunning = false;
+    @Volatile
+    private var remoteFolderChanged = false
+    private var sharesChanged = false
 
-    /**
-     * Time stamp for the synchronization process in progress
-     */
-    private final long mCurrentSyncTime;
+    val conflictsFound: Int
+        get() = conflictsCounter.get()
 
-    /**
-     * Remote folder to synchronize
-     */
-    private OCFile mLocalFolder;
+    val failsInKeptInSyncFound: Int
+        get() = failsInKeptInSyncCounter.get()
 
-    /**
-     * Access to the local database
-     */
-    private final FileDataStorageManager fileDataStorageManager;
+    @Deprecated("Deprecated in Java")
+    override fun run(client: OwnCloudClient): RemoteOperationResult<Any> {
+        failsInKeptInSyncCounter.set(0)
+        conflictsCounter.set(0)
+        forgottenLocalFiles.clear()
 
-    /**
-     * Account where the file to synchronize belongs
-     */
-    private final User user;
-
-    /**
-     * Android context; necessary to send requests to the download service
-     */
-    private final Context mContext;
-
-    /**
-     * Files and folders contained in the synchronized folder after a successful operation
-     */
-    private List<OCFile> mChildren;
-
-    /**
-     * Counter of conflicts found between local and remote files
-     */
-    private final AtomicInteger mConflictsFound = new AtomicInteger();
-
-    /**
-     * Counter of failed operations in synchronization of kept-in-sync files
-     */
-    private final AtomicInteger mFailsInKeptInSyncFound = new AtomicInteger();
-
-    private final AtomicBoolean cancellationRequested = new AtomicBoolean(false);
-
-    /**
-     * Map of remote and local paths to files that where locally stored in a location out of the ownCloud folder and
-     * couldn't be copied automatically into it
-     **/
-    private final Map<String, String> mForgottenLocalFiles;
-
-    /**
-     * 'True' means that this operation is part of a full account synchronization
-     */
-    private final boolean mSyncFullAccount;
-
-    /**
-     * 'True' means that the remote folder changed and should be fetched
-     */
-    private volatile boolean mRemoteFolderChanged;
-
-    /**
-     * 'True' means that the sharees of at least one child of the folder changed
-     */
-    private boolean sharesChanged;
-
-    /**
-     * 'True' means that Etag will be ignored
-     */
-    private final boolean mIgnoreETag;
-
-    /**
-     * 'True' means that no share and no capabilities will be updated
-     */
-    private final boolean mOnlyFileMetadata;
-
-    private final List<SynchronizeFileOperation> mFilesToSyncContents;
-    // this will be used for every file when 'folder synchronization' replaces 'folder download'
-
-    private final boolean syncChangedDownloadedFiles;
-
-
-    /**
-     * Creates a new instance of {@link RefreshFolderOperation}.
-     *
-     * @param folder             Folder to synchronize.
-     * @param currentSyncTime    Time stamp for the synchronization process in progress.
-     * @param syncFullAccount    'True' means that this operation is part of a full account synchronization.
-     * @param ignoreETag         'True' means that the content of the remote folder should be fetched and updated even
-     *                           though the 'eTag' did not change.
-     * @param dataStorageManager Interface with the local database.
-     * @param user               ownCloud account where the folder is located.
-     * @param context            Application context.
-     */
-    public RefreshFolderOperation(OCFile folder,
-                                  long currentSyncTime,
-                                  boolean syncFullAccount,
-                                  boolean ignoreETag,
-                                  FileDataStorageManager dataStorageManager,
-                                  User user,
-                                  Context context) {
-        this(folder, currentSyncTime, syncFullAccount, ignoreETag, dataStorageManager, user, context, false);
-    }
-
-    public RefreshFolderOperation(OCFile folder,
-                                  long currentSyncTime,
-                                  boolean syncFullAccount,
-                                  boolean ignoreETag,
-                                  FileDataStorageManager dataStorageManager,
-                                  User user,
-                                  Context context,
-                                  boolean syncChangedDownloadedFiles) {
-        mLocalFolder = folder;
-        mCurrentSyncTime = currentSyncTime;
-        mSyncFullAccount = syncFullAccount;
-        fileDataStorageManager = dataStorageManager;
-        this.user = user;
-        mContext = context;
-        mForgottenLocalFiles = new HashMap<>();
-        mRemoteFolderChanged = false;
-        mIgnoreETag = ignoreETag;
-        mOnlyFileMetadata = false;
-        mFilesToSyncContents = new Vector<>();
-        this.syncChangedDownloadedFiles = syncChangedDownloadedFiles;
-    }
-
-    /**
-     * Returns RefreshFolderOperation for metadata sync worker
-     */
-    public RefreshFolderOperation(OCFile folder,
-                                  FileDataStorageManager dataStorageManager,
-                                  User user,
-                                  Context context) {
-        mLocalFolder = folder;
-        mCurrentSyncTime = System.currentTimeMillis();
-        mSyncFullAccount = false;
-        fileDataStorageManager = dataStorageManager;
-        this.user = user;
-        mContext = context;
-        mForgottenLocalFiles = new HashMap<>();
-        mRemoteFolderChanged = false;
-        mIgnoreETag = false;
-        mOnlyFileMetadata = true;
-        mFilesToSyncContents = new Vector<>();
-        syncChangedDownloadedFiles = false;
-
-        // since metadata worker working in background for sub-folders no need send folder refresh event
-        isMetadataSyncWorkerRunning = true;
-    }
-
-    public RefreshFolderOperation(OCFile folder,
-                                  long currentSyncTime,
-                                  boolean syncFullAccount,
-                                  boolean ignoreETag,
-                                  boolean onlyFileMetadata,
-                                  FileDataStorageManager dataStorageManager,
-                                  User user,
-                                  Context context) {
-        mLocalFolder = folder;
-        mCurrentSyncTime = currentSyncTime;
-        mSyncFullAccount = syncFullAccount;
-        fileDataStorageManager = dataStorageManager;
-        this.user = user;
-        mContext = context;
-        mForgottenLocalFiles = new HashMap<>();
-        mRemoteFolderChanged = false;
-        mIgnoreETag = ignoreETag;
-        mOnlyFileMetadata = onlyFileMetadata;
-        mFilesToSyncContents = new Vector<>();
-        syncChangedDownloadedFiles = false;
-    }
-
-    public int getConflictsFound() {
-        return mConflictsFound.get();
-    }
-
-    public int getFailsInKeptInSyncFound() {
-        return mFailsInKeptInSyncFound.get();
-    }
-
-    public Map<String, String> getForgottenLocalFiles() {
-        return mForgottenLocalFiles;
-    }
-
-    /**
-     * Returns the list of files and folders contained in the synchronized folder, if called after synchronization is
-     * complete.
-     *
-     * @return List of files and folders contained in the synchronized folder.
-     */
-    public List<OCFile> getChildren() {
-        return mChildren;
-    }
-
-    /**
-     * Performs the synchronization.
-     * <p>
-     * {@inheritDoc}
-     */
-    @Override
-    protected RemoteOperationResult run(OwnCloudClient client) {
-        RemoteOperationResult result;
-        mFailsInKeptInSyncFound.set(0);
-        mConflictsFound.set(0);
-        mForgottenLocalFiles.clear();
-
-        if (mLocalFolder == null) {
-            Log_OC.e(TAG, "Local folder is null, cannot run refresh folder operation");
-            return new RemoteOperationResult<>(ResultCode.FILE_NOT_FOUND);
+        val folder = localFolder
+        if (folder == null) {
+            Log_OC.e(TAG, "Local folder is null, cannot run refresh folder operation")
+            return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
         }
 
-        // Account metadata is refreshed after the folder listing so that it never delays the file list. It is not
-        // needed to render the folder, and blocking on it adds several sequential requests before the first PROPFIND.
-        final boolean updateAccountMetadata =
-            OCFile.ROOT_PATH.equals(mLocalFolder.getRemotePath()) && !mSyncFullAccount && !mOnlyFileMetadata;
+        val updateAccountMetadata = OCFile.ROOT_PATH == folder.remotePath && !syncFullAccount && !onlyFileMetadata
 
-        result = checkForChanges(client);
-
-        if (result.isSuccess()) {
-            if (mRemoteFolderChanged) {
-                result = fetchAndSyncRemoteFolder(client);
-            } else {
-                Log_OC.d(TAG, "💾 Remote folder is not changed, getting folder content from database");
-                mChildren = fileDataStorageManager.getFolderContent(mLocalFolder, false);
-            }
-
-            if (result.isSuccess()) {
-                // request for the synchronization of KEPT-IN-SYNC file contents
-                startContentSynchronizations(mFilesToSyncContents);
-            } else {
-                mLocalFolder.setEtag("");
-            }
-
-            if (mLocalFolder != null) {
-                mLocalFolder.setLastSyncDateForData(System.currentTimeMillis());
-                fileDataStorageManager.saveFile(mLocalFolder);
-            } else {
-                Log_OC.e(TAG, "Local folder is null, cannot set last sync date nor save file");
-                result = new RemoteOperationResult<>(ResultCode.FILE_NOT_FOUND);
-            }
+        var result = checkForChanges(client, folder)
+        if (result.isSuccess) {
+            result = refreshFolderContent(client, folder, result)
         }
 
-        if (!mSyncFullAccount && mRemoteFolderChanged && mLocalFolder != null && !isMetadataSyncWorkerRunning) {
-            sendLocalBroadcast(EVENT_SINGLE_FOLDER_CONTENTS_SYNCED, mLocalFolder.getRemotePath(), result);
+        if (remoteFolderChanged) {
+            sendForegroundBroadcast(EVENT_SINGLE_FOLDER_CONTENTS_SYNCED, result)
         }
 
-        final var remoteFiles = ResultParser.list(result, RemoteFile.class);
-        if (!remoteFiles.isEmpty() && !mSyncFullAccount && !mOnlyFileMetadata) {
-            // this needed because if file has new share or share is removed, eTag is not changing.
-            // that's why another separate EVENT_SINGLE_FOLDER_SHARES_SYNCED introduced before.
-            sharesChanged = fileDataStorageManager.saveSharesFromRemoteFile(remoteFiles);
+        val remoteFiles = result.list<RemoteFile>()
+        if (remoteFiles.isNotEmpty() && !syncFullAccount && !onlyFileMetadata) {
+            sharesChanged = storageManager.saveSharesFromRemoteFile(remoteFiles)
         }
 
-        if (!mSyncFullAccount && sharesChanged && mLocalFolder != null && !isMetadataSyncWorkerRunning) {
-            sendLocalBroadcast(EVENT_SINGLE_FOLDER_SHARES_SYNCED, mLocalFolder.getRemotePath(), result);
+        if (sharesChanged) {
+            sendForegroundBroadcast(EVENT_SINGLE_FOLDER_SHARES_SYNCED, result)
         }
 
         if (updateAccountMetadata) {
-            updateOCVersion(client);
-            updateUserProfile();
+            updateOCVersion(client)
+            updateUserProfile()
         }
 
-        return result;
+        return result
     }
 
-    public void cancel() {
-        cancellationRequested.set(true);
+    fun cancel() {
+        cancellationRequested.set(true)
     }
 
-    private void updateOCVersion(OwnCloudClient client) {
-        UpdateOCVersionOperation update = new UpdateOCVersionOperation(user, mContext);
-        RemoteOperationResult result = update.execute(client);
-        if (result.isSuccess()) {
-            // Update Capabilities for this account
-            updateCapabilities();
+    private fun refreshFolderContent(
+        client: OwnCloudClient,
+        folder: OCFile,
+        checkResult: RemoteOperationResult<Any>
+    ): RemoteOperationResult<Any> {
+        val result = if (remoteFolderChanged) {
+            fetchAndSyncRemoteFolder(client, folder)
+        } else {
+            Log_OC.d(TAG, "💾 Remote folder is not changed, getting folder content from database")
+            children = storageManager.getFolderContent(folder, false)
+            checkResult
+        }
+
+        if (result.isSuccess) {
+            startContentSynchronizations()
+        } else {
+            localFolder!!.etag = ""
+        }
+
+        val syncedFolder = localFolder
+        if (syncedFolder == null) {
+            Log_OC.e(TAG, "Local folder is null, cannot set last sync date nor save file")
+            return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
+        }
+
+        syncedFolder.lastSyncDateForData = System.currentTimeMillis()
+        storageManager.saveFile(syncedFolder)
+
+        return result
+    }
+
+    private fun sendForegroundBroadcast(event: String, result: RemoteOperationResult<Any>) {
+        if (syncFullAccount || isMetadataSyncWorkerRunning) return
+        val folder = localFolder ?: return
+
+        sendLocalBroadcast(event, folder.remotePath, result)
+    }
+
+    private fun updateOCVersion(client: OwnCloudClient) {
+        if (UpdateOCVersionOperation(user, context).execute(client).isSuccess) {
+            updateCapabilities()
         }
     }
 
-    private void updateUserProfile() {
+    private fun updateUserProfile() {
         try {
-            NextcloudClient nextcloudClient = OwnCloudClientFactory.createNextcloudClient(user, mContext);
-
-            RemoteOperationResult<UserInfo> result = new GetUserProfileOperation(fileDataStorageManager).execute(nextcloudClient);
-            if (!result.isSuccess()) {
-                Log_OC.w(TAG, "Couldn't update user profile from server");
+            val nextcloudClient = OwnCloudClientFactory.createNextcloudClient(user, context)
+            val result = GetUserProfileOperation(storageManager).execute(nextcloudClient)
+            if (result.isSuccess) {
+                Log_OC.i(TAG, "Got display name: ${result.resultData}")
             } else {
-                Log_OC.i(TAG, "Got display name: " + result.getResultData());
+                Log_OC.w(TAG, "Couldn't update user profile from server")
             }
-        } catch (AccountUtils.AccountNotFoundException | NullPointerException e) {
-            Log_OC.e(this, "Error updating profile", e);
+        } catch (e: AccountNotFoundException) {
+            Log_OC.e(this, "Error updating profile", e)
+        } catch (e: NullPointerException) {
+            Log_OC.e(this, "Error updating profile", e)
         }
     }
 
-    private void updateCapabilities() {
-        ArbitraryDataProvider arbitraryDataProvider = new ArbitraryDataProviderImpl(mContext);
-        String oldDirectEditingEtag = arbitraryDataProvider.getValue(user,
-                                                                     ArbitraryDataProvider.DIRECT_EDITING_ETAG);
+    private fun updateCapabilities() {
+        val arbitraryDataProvider = ArbitraryDataProviderImpl(context)
+        val oldDirectEditingEtag = arbitraryDataProvider.getValue(user, ArbitraryDataProvider.DIRECT_EDITING_ETAG)
 
-        RemoteOperationResult result = new GetCapabilitiesOperation(fileDataStorageManager).execute(mContext);
-        if (result.isSuccess()) {
-            String newDirectEditingEtag = fileDataStorageManager.getCapability(user.getAccountName()).getDirectEditingEtag();
+        if (!GetCapabilitiesOperation(storageManager).execute(context).isSuccess) {
+            Log_OC.w(TAG, "Update Capabilities unsuccessfully")
+            return
+        }
 
-            if (!oldDirectEditingEtag.equalsIgnoreCase(newDirectEditingEtag)) {
-                updateDirectEditing(arbitraryDataProvider, newDirectEditingEtag);
-            }
+        val newDirectEditingEtag = storageManager.getCapability(user.accountName).directEditingEtag
+        if (!oldDirectEditingEtag.equals(newDirectEditingEtag, ignoreCase = true)) {
+            updateDirectEditing(arbitraryDataProvider, newDirectEditingEtag)
+        }
 
-            updatePredefinedStatus(arbitraryDataProvider);
+        updatePredefinedStatus(arbitraryDataProvider)
+    }
+
+    private fun updateDirectEditing(arbitraryDataProvider: ArbitraryDataProviderImpl, newDirectEditingEtag: String?) {
+        val result = DirectEditingObtainRemoteOperation().executeNextcloudClient(user, context)
+        storeJsonOrDelete(arbitraryDataProvider, ArbitraryDataProvider.DIRECT_EDITING, result)
+        arbitraryDataProvider.storeOrUpdateKeyValue(
+            user.accountName,
+            ArbitraryDataProvider.DIRECT_EDITING_ETAG,
+            newDirectEditingEtag
+        )
+    }
+
+    private fun updatePredefinedStatus(arbitraryDataProvider: ArbitraryDataProviderImpl) {
+        val client = try {
+            OwnCloudClientFactory.createNextcloudClient(user, context)
+        } catch (_: AccountNotFoundException) {
+            Log_OC.e(this, "Update of predefined status not possible!")
+            return
+        } catch (_: NullPointerException) {
+            Log_OC.e(this, "Update of predefined status not possible!")
+            return
+        }
+
+        val result = GetPredefinedStatusesRemoteOperation().execute(client)
+        storeJsonOrDelete(arbitraryDataProvider, ArbitraryDataProvider.PREDEFINED_STATUS, result)
+    }
+
+    private fun storeJsonOrDelete(
+        arbitraryDataProvider: ArbitraryDataProviderImpl,
+        key: String,
+        result: RemoteOperationResult<*>
+    ) {
+        if (!result.isSuccess) {
+            arbitraryDataProvider.deleteKeyForAccount(user.accountName, key)
+            return
+        }
+
+        arbitraryDataProvider.storeOrUpdateKeyValue(user.accountName, key, GSON.toJson(result.resultData))
+    }
+
+    private fun checkForChanges(client: OwnCloudClient, folder: OCFile): RemoteOperationResult<Any> {
+        remoteFolderChanged = true
+
+        if (ignoreETag) {
+            return RemoteOperationResult(ResultCode.OK)
+        }
+
+        val remotePath = folder.remotePath
+        Log_OC.d(TAG, "Checking changes in ${user.accountName}$remotePath")
+
+        val result = ReadFileRemoteOperation(remotePath).execute(client)
+        if (!result.isSuccess) {
+            onCheckForChangesFailed(result, folder)
+            return result
+        }
+
+        @Suppress("DEPRECATION")
+        val remoteFolder = FileStorageUtils.fillOCFile(result.data[0] as RemoteFile?)
+        val remoteFolderETag = remoteFolder.etag
+        if (remoteFolderETag != null) {
+            val localFolderEtag = folder.etag
+            remoteFolderChanged = remoteFolderETag.eTagChanged(localFolderEtag)
+            Log_OC.d(
+                TAG,
+                "📂 eTag check\n" +
+                    "  Path:        ${remoteFolder.remotePath}\n" +
+                    "  Local eTag:  $localFolderEtag\n" +
+                    "  Remote eTag: $remoteFolderETag\n" +
+                    "  Changed:     $remoteFolderChanged"
+            )
         } else {
-            Log_OC.w(TAG, "Update Capabilities unsuccessfully");
+            Log_OC.e(TAG, "Checked ${user.accountName}$remotePath: No ETag received from server")
         }
+
+        Log_OC.i(
+            TAG,
+            "Checked ${user.accountName}$remotePath : ${if (remoteFolderChanged) "changed" else "not changed"}"
+        )
+
+        return RemoteOperationResult(ResultCode.OK)
     }
 
-    private void updateDirectEditing(ArbitraryDataProvider arbitraryDataProvider, String newDirectEditingEtag) {
-        RemoteOperationResult<DirectEditing> result =
-            new DirectEditingObtainRemoteOperation().executeNextcloudClient(user, mContext);
+    private fun onCheckForChangesFailed(result: RemoteOperationResult<Any>, folder: OCFile) {
+        if (result.code == ResultCode.FILE_NOT_FOUND) {
+            removeLocalFolder(folder)
+        }
 
-        if (result.isSuccess()) {
-            DirectEditing directEditing = result.getResultData();
-            String json = new Gson().toJson(directEditing);
-            arbitraryDataProvider.storeOrUpdateKeyValue(user.getAccountName(), ArbitraryDataProvider.DIRECT_EDITING, json);
+        val message = "Checked ${user.accountName}${folder.remotePath} : ${result.logMessage}"
+        if (result.isException) {
+            Log_OC.e(TAG, message, result.exception)
         } else {
-            arbitraryDataProvider.deleteKeyForAccount(user.getAccountName(), ArbitraryDataProvider.DIRECT_EDITING);
-        }
-
-        arbitraryDataProvider.storeOrUpdateKeyValue(user.getAccountName(),
-                                                    ArbitraryDataProvider.DIRECT_EDITING_ETAG,
-                                                    newDirectEditingEtag);
-    }
-
-    private void updatePredefinedStatus(ArbitraryDataProvider arbitraryDataProvider) {
-        NextcloudClient client;
-
-        try {
-            client = OwnCloudClientFactory.createNextcloudClient(user, mContext);
-        } catch (AccountUtils.AccountNotFoundException | NullPointerException e) {
-            Log_OC.e(this, "Update of predefined status not possible!");
-            return;
-        }
-
-        RemoteOperationResult<ArrayList<PredefinedStatus>> result =
-            new GetPredefinedStatusesRemoteOperation().execute(client);
-
-        if (result.isSuccess()) {
-            ArrayList<PredefinedStatus> predefinedStatuses = result.getResultData();
-            String json = new Gson().toJson(predefinedStatuses);
-            arbitraryDataProvider.storeOrUpdateKeyValue(user.getAccountName(), ArbitraryDataProvider.PREDEFINED_STATUS, json);
-        } else {
-            arbitraryDataProvider.deleteKeyForAccount(user.getAccountName(), ArbitraryDataProvider.PREDEFINED_STATUS);
+            Log_OC.e(TAG, message)
         }
     }
 
-    private RemoteOperationResult checkForChanges(OwnCloudClient client) {
-        mRemoteFolderChanged = true;
+    private fun fetchAndSyncRemoteFolder(client: OwnCloudClient, folder: OCFile): RemoteOperationResult<Any> {
+        val remotePath = folder.remotePath
+        val result = ReadFolderRemoteOperation(remotePath).execute(client)
+        Log_OC.d(TAG, "⬇ eTag is changed or ignored, fetching folder: ${user.accountName}$remotePath")
 
-        if (mIgnoreETag) {
-            return new RemoteOperationResult<>(ResultCode.OK);
+        if (!result.isSuccess) {
+            if (result.code == ResultCode.FILE_NOT_FOUND) {
+                removeLocalFolder(folder)
+            }
+            return result
         }
 
-        RemoteOperationResult<?> result;
-        String remotePath = mLocalFolder.getRemotePath();
-
-        Log_OC.d(TAG, "Checking changes in " + user.getAccountName() + remotePath);
-
-        // remote request
-        result = new ReadFileRemoteOperation(remotePath).execute(client);
-
-        if (result.isSuccess()) {
-            OCFile remoteFolder = FileStorageUtils.fillOCFile((RemoteFile) result.getData().get(0));
-
-            // check if remote and local folder are different
-            String remoteFolderETag = remoteFolder.getEtag();
-            if (remoteFolderETag != null) {
-                String localFolderEtag = mLocalFolder.getEtag();
-                mRemoteFolderChanged = StringExtensionsKt.eTagChanged(remoteFolderETag, localFolderEtag);
-                Log_OC.d(
-                    TAG,
-                    "📂 eTag check\n" +
-                        "  Path:        " + remoteFolder.getRemotePath() + "\n" +
-                        "  Local eTag:  " + localFolderEtag + "\n" +
-                        "  Remote eTag: " + remoteFolderETag + "\n" +
-                        "  Changed:     " + mRemoteFolderChanged
-                        );
-            } else {
-                Log_OC.e(TAG, "Checked " + user.getAccountName() + remotePath + ": No ETag received from server");
-            }
-
-            result = new RemoteOperationResult<>(ResultCode.OK);
-
-            Log_OC.i(TAG, "Checked " + user.getAccountName() + remotePath + " : " +
-                (mRemoteFolderChanged ? "changed" : "not changed"));
-
-        } else {
-            // check failed
-            if (result.getCode() == ResultCode.FILE_NOT_FOUND) {
-                removeLocalFolder();
-            }
-            if (result.isException()) {
-                Log_OC.e(TAG, "Checked " + user.getAccountName() + remotePath + " : " +
-                    result.getLogMessage(), result.getException());
-            } else {
-                Log_OC.e(TAG, "Checked " + user.getAccountName() + remotePath + " : " +
-                    result.getLogMessage());
-            }
-        }
-
-        return result;
-    }
-
-    private RemoteOperationResult fetchAndSyncRemoteFolder(OwnCloudClient client) {
-        String remotePath = mLocalFolder.getRemotePath();
-        RemoteOperationResult result = new ReadFolderRemoteOperation(remotePath).execute(client);
-        Log_OC.d(TAG, "⬇ eTag is changed or ignored, fetching folder: " + user.getAccountName() + remotePath);
-
-        if (result.isSuccess()) {
-            synchronizeData(result.getData());
-
-            if (cancellationRequested.get()) {
-                return new RemoteOperationResult<>(new OperationCancelledException());
-            }
-
-            if (mConflictsFound.get() > 0 || mFailsInKeptInSyncFound.get() > 0) {
-                result = new RemoteOperationResult(ResultCode.SYNC_CONFLICT);
-                // should be a different result code, but will do the job
-            }
-        } else {
-            if (result.getCode() == ResultCode.FILE_NOT_FOUND) {
-                removeLocalFolder();
-            }
-        }
-
-        return result;
-    }
-
-    private void removeLocalFolder() {
-        if (fileDataStorageManager.isPendingOfflineCreation(mLocalFolder)) {
-            Log_OC.d(TAG, "Keeping " + mLocalFolder.getRemotePath() + ", it is not created on the server yet");
-            return;
-        }
-
-        if (fileDataStorageManager.fileExists(mLocalFolder.getFileId())) {
-            String currentSavePath = FileStorageUtils.getSavePath(user.getAccountName());
-            fileDataStorageManager.removeFolder(
-                mLocalFolder,
-                true,
-                mLocalFolder.isDown() && mLocalFolder.getStoragePath().startsWith(currentSavePath)
-                                               );
-        }
-    }
-
-
-    /**
-     * Synchronizes the data retrieved from the server about the contents of the target folder with the current data in
-     * the local database.
-     * <p>
-     * Grants that mChildren is updated with fresh data after execution.
-     *
-     * @param folderAndFiles Remote folder and children files in Folder
-     */
-    private void synchronizeData(List<Object> folderAndFiles) {
-        // get 'fresh data' from the database
-        mLocalFolder = fileDataStorageManager.getFileByPath(mLocalFolder.getRemotePath());
-
-        if (mLocalFolder == null) {
-            Log_OC.e(TAG,"mLocalFolder cannot be null");
-            return;
-        }
-
-        // parse data from remote folder
-        OCFile remoteFolder = FileStorageUtils.fillOCFile((RemoteFile) folderAndFiles.get(0));
-        remoteFolder.setParentId(mLocalFolder.getParentId());
-        remoteFolder.setFileId(mLocalFolder.getFileId());
-
-        Log_OC.d(TAG, "Remote folder path: " + mLocalFolder.getRemotePath() + " changed - starting update of local data ");
-
-        List<OCFile> updatedFiles = new ArrayList<>(folderAndFiles.size() - 1);
-        mFilesToSyncContents.clear();
-
-        // if local folder is encrypted, download fresh metadata
-        boolean encryptedAncestor = FileStorageUtils.checkEncryptionStatus(mLocalFolder, fileDataStorageManager);
-        mLocalFolder.setEncrypted(encryptedAncestor);
-
-        // update permission
-        mLocalFolder.setPermissions(remoteFolder.getPermissions());
-
-        // update richWorkspace
-        mLocalFolder.setRichWorkspace(remoteFolder.getRichWorkspace());
-
-        // update eTag
-        mLocalFolder.setEtag(remoteFolder.getEtag());
-
-        // update size
-        mLocalFolder.setFileLength(remoteFolder.getFileLength());
-
-        Object object = null;
-        if (mLocalFolder.isEncrypted()) {
-            object = getDecryptedFolderMetadata(encryptedAncestor,
-                                                mLocalFolder,
-                                                getClient(),
-                                                user,
-                                                mContext);
-        }
-
-        final var capability = CapabilityUtils.getCapability(mContext);
-
-        if (E2EVersionHelper.INSTANCE.isV2Plus(capability)) {
-            if (encryptedAncestor && object == null) {
-                throw new IllegalStateException("metadata is null!");
-            }
-        }
-
-        // get current data about local contents of the folder to synchronize
-        Map<String, OCFile> localFilesMap;
-        E2EVersion e2EVersion = fileDataStorageManager.getE2EEVersionObject(user);
-        if (object instanceof DecryptedFolderMetadataFileV1 metadataFileV1) {
-            localFilesMap = prefillLocalFilesMap(metadataFileV1, fileDataStorageManager.getFolderContent(mLocalFolder, false));
-        } else {
-            localFilesMap = prefillLocalFilesMap(object, fileDataStorageManager.getFolderContent(mLocalFolder, false));
-            if (object instanceof DecryptedFolderMetadataFile metadataFile) {
-                mLocalFolder.setE2eCounter(metadataFile.getMetadata().getCounter());
-            }
-        }
-
-        // loop to update every child
-        OCFile remoteFile;
-        OCFile localFile;
-        OCFile updatedFile;
-        RemoteFile remote;
-
-        for (int i = 1; i < folderAndFiles.size(); i++) {
-            /// new OCFile instance with the data from the server
-            remote = (RemoteFile) folderAndFiles.get(i);
-            remoteFile = FileStorageUtils.fillOCFile(remote);
-
-            // new OCFile instance to merge fresh data from server with local state
-            updatedFile = FileStorageUtils.fillOCFile(remote);
-            updatedFile.setParentId(mLocalFolder.getFileId());
-
-            // retrieve local data for the read file
-            localFile = localFilesMap.remove(remoteFile.getRemotePath());
-
-            // TODO better implementation is needed
-            if (localFile == null) {
-                localFile = fileDataStorageManager.getFileByPath(updatedFile.getRemotePath());
-            }
-
-            // add to updatedFile data about LOCAL STATE (not existing in server)
-            updatedFile.setLastSyncDateForProperties(mCurrentSyncTime);
-
-            // keep thumbnail info
-            if (!updatedFile.isUpdateThumbnailNeeded() && localFile != null && localFile.getImageDimension() != null) {
-                updatedFile.setImageDimension(localFile.getImageDimension());
-            }
-
-            // add to updatedFile data from local and remote file
-            setLocalFileDataOnUpdatedFile(remoteFile, localFile, updatedFile, mRemoteFolderChanged);
-
-            // check and fix, if needed, local storage path
-            FileStorageUtils.searchForLocalFileInDefaultPath(updatedFile, user.getAccountName());
-
-            // update file name for encrypted files
-            if (E2EVersionHelper.INSTANCE.isV1(e2EVersion) && object instanceof DecryptedFolderMetadataFileV1 metadata) {
-                updateFileNameForEncryptedFileV1(fileDataStorageManager, metadata, updatedFile);
-            } else if (object instanceof DecryptedFolderMetadataFile metadata) {
-                updateFileNameForEncryptedFile(fileDataStorageManager, metadata, updatedFile);
-                if (localFile != null) {
-                    updatedFile.setE2eCounter(localFile.getE2eCounter());
-                }
-            }
-
-            // we parse content, so either the folder itself or its direct parent (which we check) must be encrypted
-            boolean encrypted = updatedFile.isEncrypted() || mLocalFolder.isEncrypted();
-            updatedFile.setEncrypted(encrypted);
-            updatedFile.setReadOnly(localFile != null && localFile.isReadOnly());
-
-            if (syncChangedDownloadedFiles && !encrypted &&
-                OCFileExtensionsKt.isDownloadedFileChanged(localFile, remoteFile)) {
-                mFilesToSyncContents.add(new SynchronizeFileOperation(updatedFile, remoteFile, user, true, mContext,
-                                                                      fileDataStorageManager, true));
-            }
-
-            updatedFiles.add(updatedFile);
-        }
-
-
-        // save updated contents in local database
-        // update file name for encrypted files
-        if (E2EVersionHelper.INSTANCE.isV1(e2EVersion) && object instanceof DecryptedFolderMetadataFileV1 metadata) {
-            updateFileNameForEncryptedFileV1(fileDataStorageManager, metadata, mLocalFolder);
-        } else if (object instanceof DecryptedFolderMetadataFile metadata) {
-            updateFileNameForEncryptedFile(fileDataStorageManager, metadata, mLocalFolder);
-        }
-
-        UnifiedShareSharees.fillBlocking(user, updatedFiles);
+        synchronizeData(client, remotePath, result)
 
         if (cancellationRequested.get()) {
-            Log_OC.d(TAG, "Refresh of " + mLocalFolder.getRemotePath() + " cancelled, local data is not updated");
-            return;
+            return RemoteOperationResult(OperationCancelledException())
         }
 
-        fileDataStorageManager.saveFolder(remoteFolder, updatedFiles, localFilesMap.values());
+        if (conflictsCounter.get() > 0 || failsInKeptInSyncCounter.get() > 0) {
+            return RemoteOperationResult(ResultCode.SYNC_CONFLICT)
+        }
 
-        mChildren = updatedFiles;
+        return result
     }
 
-    @Nullable
-    public static Object getDecryptedFolderMetadata(boolean encryptedAncestor,
-                                                    OCFile localFolder,
-                                                    OwnCloudClient client,
-                                                    User user,
-                                                    Context context) {
-        Object metadata;
-        if (encryptedAncestor) {
-            metadata = EncryptionUtils.downloadFolderMetadata(localFolder, client, context, user);
-        } else {
-            metadata = null;
+    private fun removeLocalFolder(folder: OCFile) {
+        if (storageManager.isPendingOfflineCreation(folder)) {
+            Log_OC.d(TAG, "Keeping ${folder.remotePath}, it is not created on the server yet")
+            return
         }
-        return metadata;
+
+        if (!storageManager.fileExists(folder.fileId)) return
+
+        val currentSavePath = FileStorageUtils.getSavePath(user.accountName)
+        storageManager.removeFolder(
+            folder,
+            true,
+            folder.isDown && folder.storagePath.startsWith(currentSavePath)
+        )
     }
 
-    @SuppressFBWarnings("CE")
-    private static void setMimeTypeAndDecryptedRemotePath(OCFile updatedFile, FileDataStorageManager storageManager, String decryptedFileName, String mimetype) {
-        OCFile parentFile = storageManager.getFileById(updatedFile.getParentId());
-
-        if (parentFile == null) {
-            throw new NullPointerException("parentFile cannot be null");
+    private fun synchronizeData(client: OwnCloudClient, remotePath: String, result: RemoteOperationResult<Any>) {
+        val folder = storageManager.getFileByPath(remotePath)
+        localFolder = folder
+        if (folder == null) {
+            Log_OC.e(TAG, "mLocalFolder cannot be null")
+            return
         }
 
-        String decryptedRemotePath;
-        if (decryptedFileName != null) {
-            decryptedRemotePath = parentFile.getDecryptedRemotePath() + decryptedFileName;
+        @Suppress("DEPRECATION")
+        val folderAndFiles = result.data
+        val remoteFolder = FileStorageUtils.fillOCFile(folderAndFiles[0] as RemoteFile?).apply {
+            parentId = folder.parentId
+            fileId = folder.fileId
+        }
+
+        Log_OC.d(TAG, "Remote folder path: ${folder.remotePath} changed - starting update of local data ")
+
+        filesToSyncContents.clear()
+
+        val encryptedAncestor = FileStorageUtils.checkEncryptionStatus(folder, storageManager)
+        folder.apply {
+            isEncrypted = encryptedAncestor
+            permissions = remoteFolder.permissions
+            richWorkspace = remoteFolder.richWorkspace
+            etag = remoteFolder.etag
+            fileLength = remoteFolder.fileLength
+        }
+
+        val metadata = if (folder.isEncrypted) {
+            getDecryptedFolderMetadata(encryptedAncestor, folder, client, user, context)
         } else {
-            decryptedRemotePath = parentFile.getRemotePath() + updatedFile.getFileName();
+            null
         }
 
-        if (updatedFile.isFolder()) {
-            decryptedRemotePath += "/";
-        }
-        updatedFile.setDecryptedRemotePath(decryptedRemotePath);
+        val capability = CapabilityUtils.getCapability(context)
+        check(!isV2Plus(capability) || !encryptedAncestor || metadata != null) { "metadata is null!" }
 
-        if (mimetype == null || mimetype.isEmpty()) {
-            if (updatedFile.isFolder()) {
-                updatedFile.setMimeType(MimeType.DIRECTORY);
-            } else {
-                updatedFile.setMimeType("application/octet-stream");
-            }
-        } else {
-            updatedFile.setMimeType(mimetype);
+        val e2EVersion = storageManager.getE2EEVersionObject(user)
+        val localFilesMap = prefillLocalFilesMap(metadata, storageManager.getFolderContent(folder, false))
+        if (metadata is DecryptedFolderMetadataFile) {
+            folder.setE2eCounter(metadata.metadata.counter)
+        }
+
+        val updatedFiles = (1 until folderAndFiles.size).mapTo(ArrayList(folderAndFiles.size - 1)) { index ->
+            mergeRemoteChild(folderAndFiles[index] as RemoteFile?, folder, localFilesMap, metadata, e2EVersion)
+        }
+
+        updateDecryptedFileName(folder, metadata, e2EVersion)
+
+        UnifiedShareSharees.fillBlocking(user, updatedFiles)
+
+        if (cancellationRequested.get()) {
+            Log_OC.d(TAG, "Refresh of ${folder.remotePath} cancelled, local data is not updated")
+            return
+        }
+
+        storageManager.saveFolder(remoteFolder, updatedFiles, localFilesMap.values)
+        children = updatedFiles
+    }
+
+    private fun mergeRemoteChild(
+        remote: RemoteFile?,
+        folder: OCFile,
+        localFilesMap: MutableMap<String, OCFile>,
+        metadata: Any?,
+        e2EVersion: E2EVersion
+    ): OCFile {
+        val remoteFile = FileStorageUtils.fillOCFile(remote)
+        val updatedFile = FileStorageUtils.fillOCFile(remote).apply { parentId = folder.fileId }
+        val localFile = localFilesMap.remove(remoteFile.remotePath)
+            ?: storageManager.getFileByPath(updatedFile.remotePath)
+
+        updatedFile.lastSyncDateForProperties = currentSyncTime
+
+        val localImageDimension = localFile?.imageDimension
+        if (!updatedFile.isUpdateThumbnailNeeded && localImageDimension != null) {
+            updatedFile.imageDimension = localImageDimension
+        }
+
+        applyLocalState(remoteFile, localFile, updatedFile, folder)
+        FileStorageUtils.searchForLocalFileInDefaultPath(updatedFile, user.accountName)
+
+        updateDecryptedFileName(updatedFile, metadata, e2EVersion)
+        if (metadata is DecryptedFolderMetadataFile && localFile != null) {
+            updatedFile.setE2eCounter(localFile.e2eCounter)
+        }
+
+        val encrypted = updatedFile.isEncrypted || folder.isEncrypted
+        updatedFile.isEncrypted = encrypted
+        updatedFile.isReadOnly = localFile?.isReadOnly == true
+
+        if (syncChangedDownloadedFiles && !encrypted && localFile.isDownloadedFileChanged(remoteFile)) {
+            filesToSyncContents.add(
+                SynchronizeFileOperation(updatedFile, remoteFile, user, true, context, storageManager, true)
+            )
+        }
+
+        return updatedFile
+    }
+
+    private fun updateDecryptedFileName(file: OCFile, metadata: Any?, e2EVersion: E2EVersion) {
+        if (isV1(e2EVersion) && metadata is DecryptedFolderMetadataFileV1) {
+            updateFileNameForEncryptedFileV1(storageManager, metadata, file)
+        } else if (metadata is DecryptedFolderMetadataFile) {
+            updateFileNameForEncryptedFile(storageManager, metadata, file)
         }
     }
 
-    public static void updateFileNameForEncryptedFileV1(FileDataStorageManager storageManager,
-                                                        @NonNull DecryptedFolderMetadataFileV1 metadata,
-                                                        OCFile updatedFile) {
-        try {
-            String decryptedFileName;
-            String mimetype;
+    private fun applyLocalState(remoteFile: OCFile, localFile: OCFile?, updatedFile: OCFile, folder: OCFile) {
+        if (localFile == null) {
+            updatedFile.etag = ""
+        } else {
+            copyLocalState(remoteFile, localFile, updatedFile, folder)
+        }
 
-            if (updatedFile.isFolder()) {
-                decryptedFileName = metadata.getFiles().get(updatedFile.getFileName()).getEncrypted().getFilename();
-                mimetype = MimeType.DIRECTORY;
-            } else {
-                com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFile decryptedFile =
-                    metadata.getFiles().get(updatedFile.getFileName());
+        updatedFile.etagOnServer = remoteFile.etag
+    }
 
-                if (decryptedFile == null) {
-                    throw new NullPointerException("decryptedFile cannot be null");
+    @Suppress("ReplaceCallWithBinaryOperator")
+    private fun copyLocalState(remoteFile: OCFile, localFile: OCFile, updatedFile: OCFile, folder: OCFile) {
+        updatedFile.fileId = localFile.fileId
+        updatedFile.lastSyncDateForData = localFile.lastSyncDateForData
+        updatedFile.internalFolderSyncTimestamp = localFile.internalFolderSyncTimestamp
+        updatedFile.modificationTimestampAtLastSyncForData = localFile.modificationTimestampAtLastSyncForData
+        updatedFile.storagePath = localStoragePath(localFile, folder)
+
+        if (!updatedFile.isFolder && localFile.isDown && !updatedFile.etag.equals(localFile.etag)) {
+            updatedFile.etagInConflict = updatedFile.etag
+        }
+
+        updatedFile.etag = localFile.etag
+
+        if (updatedFile.isFolder) {
+            updatedFile.fileLength = remoteFile.fileLength
+            updatedFile.mountType = remoteFile.mountType
+        } else if (remoteFolderChanged &&
+            remoteFile.matchesMimeType(MimeTypeUtil::isImage) &&
+            remoteFile.modificationTimestamp != localFile.modificationTimestamp
+        ) {
+            updatedFile.isUpdateThumbnailNeeded = true
+            Log_OC.d(TAG, "Image ${remoteFile.fileName} updated on the server")
+        }
+
+        updatedFile.isSharedViaLink = localFile.isSharedViaLink
+        updatedFile.isSharedWithSharee = localFile.isSharedWithSharee
+    }
+
+    private fun localStoragePath(localFile: OCFile, folder: OCFile): String? {
+        if (!localFile.isEncrypted) return localFile.storagePath
+
+        val folderStoragePath = folder.storagePath
+            ?: return FileStorageUtils.getDefaultSavePathFor(user.accountName, folder) + localFile.fileName
+
+        return folderStoragePath + OCFile.PATH_SEPARATOR + localFile.fileName
+    }
+
+    private fun startContentSynchronizations() {
+        for (operation in filesToSyncContents) {
+            val result = operation.execute(context)
+            when {
+                result.isSuccess -> operation.printSuccess()
+
+                result.code == ResultCode.SYNC_CONFLICT -> {
+                    operation.printConflict()
+                    conflictsCounter.incrementAndGet()
                 }
 
-                decryptedFileName = decryptedFile.getEncrypted().getFilename();
-                mimetype = decryptedFile.getEncrypted().getMimetype();
-            }
-
-            setMimeTypeAndDecryptedRemotePath(updatedFile, storageManager, decryptedFileName, mimetype);
-        } catch (NullPointerException e) {
-            Log_OC.e(TAG, "DecryptedMetadata for file " + updatedFile.getFileId() + " not found!");
-        }
-    }
-
-    public static void updateFileNameForEncryptedFile(FileDataStorageManager storageManager,
-                                                      @NonNull DecryptedFolderMetadataFile metadata,
-                                                      OCFile updatedFile) {
-        try {
-            String decryptedFileName;
-            String mimetype;
-
-            if (updatedFile.isFolder()) {
-                decryptedFileName = metadata.getMetadata().getFolders().get(updatedFile.getFileName());
-                mimetype = MimeType.DIRECTORY;
-            } else {
-                DecryptedFile decryptedFile = metadata.getMetadata().getFiles().get(updatedFile.getFileName());
-
-                if (decryptedFile == null) {
-                    throw new NullPointerException("decryptedFile cannot be null");
-                }
-
-                decryptedFileName = decryptedFile.getFilename();
-                mimetype = decryptedFile.getMimetype();
-            }
-
-            setMimeTypeAndDecryptedRemotePath(updatedFile, storageManager, decryptedFileName, mimetype);
-        } catch (NullPointerException e) {
-            Log_OC.e(TAG, "DecryptedMetadata for file " + updatedFile.getFileId() + " not found!");
-        }
-    }
-
-    private void setLocalFileDataOnUpdatedFile(OCFile remoteFile, OCFile localFile, OCFile updatedFile, boolean remoteFolderChanged) {
-        if (localFile != null) {
-            updatedFile.setFileId(localFile.getFileId());
-            updatedFile.setLastSyncDateForData(localFile.getLastSyncDateForData());
-            updatedFile.setInternalFolderSyncTimestamp(localFile.getInternalFolderSyncTimestamp());
-            updatedFile.setModificationTimestampAtLastSyncForData(
-                localFile.getModificationTimestampAtLastSyncForData()
-                                                                 );
-            if (localFile.isEncrypted()) {
-                if (mLocalFolder.getStoragePath() == null) {
-                    updatedFile.setStoragePath(FileStorageUtils.getDefaultSavePathFor(user.getAccountName(), mLocalFolder) +
-                                                   localFile.getFileName());
-                } else {
-                    updatedFile.setStoragePath(mLocalFolder.getStoragePath() +
-                                                   PATH_SEPARATOR +
-                                                   localFile.getFileName());
-                }
-            } else {
-                updatedFile.setStoragePath(localFile.getStoragePath());
-            }
-
-            // eTag will not be updated unless file CONTENTS are synchronized
-            if (!updatedFile.isFolder() && localFile.isDown() &&
-                !updatedFile.getEtag().equals(localFile.getEtag())) {
-                updatedFile.setEtagInConflict(updatedFile.getEtag());
-            }
-
-            updatedFile.setEtag(localFile.getEtag());
-
-            if (updatedFile.isFolder()) {
-                updatedFile.setFileLength(remoteFile.getFileLength());
-                updatedFile.setMountType(remoteFile.getMountType());
-            } else if (remoteFolderChanged && MimeTypeExtensionsKt.matchesMimeType(remoteFile, MimeTypeUtil::isImage) &&
-                remoteFile.getModificationTimestamp() !=
-                    localFile.getModificationTimestamp()) {
-                updatedFile.setUpdateThumbnailNeeded(true);
-                Log_OC.d(TAG, "Image " + remoteFile.getFileName() + " updated on the server");
-            }
-
-            updatedFile.setSharedViaLink(localFile.isSharedViaLink());
-            updatedFile.setSharedWithSharee(localFile.isSharedWithSharee());
-        } else {
-            // remote eTag will not be updated unless file CONTENTS are synchronized
-            updatedFile.setEtag("");
-        }
-
-        // eTag on Server is used for thumbnail validation
-        updatedFile.setEtagOnServer(remoteFile.getEtag());
-    }
-
-    @NonNull
-    @SuppressFBWarnings("OCP")
-    public static Map<String, OCFile> prefillLocalFilesMap(Object metadata, List<OCFile> localFiles) {
-        Map<String, OCFile> localFilesMap = Maps.newHashMapWithExpectedSize(localFiles.size());
-
-        for (OCFile file : localFiles) {
-            String remotePath = file.getRemotePath();
-
-            if (metadata != null) {
-                remotePath = file.getParentRemotePath() + file.getEncryptedFileName();
-                if (file.isFolder() && !remotePath.endsWith(PATH_SEPARATOR)) {
-                    remotePath = remotePath + PATH_SEPARATOR;
+                else -> {
+                    operation.printFailure()
+                    failsInKeptInSyncCounter.incrementAndGet()
+                    logContentSynchronizationFailure(result)
                 }
             }
-            localFilesMap.put(remotePath, file);
-        }
-        return localFilesMap;
-    }
-
-    /**
-     * Performs a list of synchronization operations, determining if a download or upload is needed or if exists
-     * conflict due to changes both in local and remote contents of the each file.
-     * <p>
-     * If download or upload is needed, request the operation to the corresponding service and goes on.
-     *
-     * @param filesToSyncContents Synchronization operations to execute.
-     */
-    private void startContentSynchronizations(List<SynchronizeFileOperation> filesToSyncContents) {
-        // won't let these fails break the synchronization process
-        for (SynchronizeFileOperation operation : filesToSyncContents) {
-            final RemoteOperationResult<?> result = operation.execute(mContext);
-            if (result.isSuccess()) {
-                operation.printSuccess();
-                continue;
-            }
-
-            if (result.getCode() == ResultCode.SYNC_CONFLICT) {
-                operation.printConflict();
-                mConflictsFound.incrementAndGet();
-                continue;
-            }
-
-            operation.printFailure();
-            mFailsInKeptInSyncFound.incrementAndGet();
-            logContentSynchronizationFailure(result);
         }
     }
 
-    private void logContentSynchronizationFailure(RemoteOperationResult<?> result) {
-        final String message = "Error while synchronizing favourites : " + result.getLogMessage(mContext);
-        final Exception exception = result.getException();
+    private fun logContentSynchronizationFailure(result: RemoteOperationResult<*>) {
+        val message = "Error while synchronizing favourites : ${result.getLogMessage(context)}"
+        val exception = result.exception
         if (exception == null) {
-            Log_OC.e(TAG, message);
-            return;
+            Log_OC.e(TAG, message)
+            return
         }
 
-        Log_OC.e(TAG, message, exception);
+        Log_OC.e(TAG, message, exception)
     }
 
-    /**
-     * Sends a message to any application component interested in the progress of the synchronization.
-     *
-     * @param event         broadcast event (Intent Action)
-     * @param dirRemotePath Remote path of a folder that was just synchronized (with or without success)
-     * @param result        remote operation result
-     */
-    private void sendLocalBroadcast(String event, String dirRemotePath, RemoteOperationResult result) {
-        Log_OC.d(TAG, "Send broadcast " + event);
-        Intent intent = new Intent(event);
-        intent.putExtra(FileSyncAdapter.EXTRA_ACCOUNT_NAME, user.getAccountName());
+    private fun sendLocalBroadcast(event: String, dirRemotePath: String?, result: RemoteOperationResult<Any>) {
+        Log_OC.d(TAG, "Send broadcast $event")
 
-        if (dirRemotePath != null) {
-            intent.putExtra(FileSyncAdapter.EXTRA_FOLDER_PATH, dirRemotePath);
+        val dataHolderUtil = DataHolderUtil.getInstance()
+        val dataHolderItemId = dataHolderUtil.nextItemId()
+        dataHolderUtil.save(dataHolderItemId, result)
+
+        val intent = Intent(event).apply {
+            putExtra(FileSyncAdapter.EXTRA_ACCOUNT_NAME, user.accountName)
+            dirRemotePath?.let { putExtra(FileSyncAdapter.EXTRA_FOLDER_PATH, it) }
+            putExtra(FileSyncAdapter.EXTRA_RESULT, dataHolderItemId)
+            setPackage(context.packageName)
         }
 
-        DataHolderUtil dataHolderUtil = DataHolderUtil.getInstance();
-        String dataHolderItemId = dataHolderUtil.nextItemId();
-        dataHolderUtil.save(dataHolderItemId, result);
-        intent.putExtra(FileSyncAdapter.EXTRA_RESULT, dataHolderItemId);
+        LocalBroadcastManager.getInstance(context.applicationContext).sendBroadcast(intent)
+    }
 
-        intent.setPackage(mContext.getPackageName());
-        LocalBroadcastManager.getInstance(mContext.getApplicationContext()).sendBroadcast(intent);
+    companion object {
+        private val TAG: String = RefreshFolderOperation::class.java.simpleName
+        private val GSON = Gson()
+
+        @JvmField
+        val EVENT_SINGLE_FOLDER_CONTENTS_SYNCED: String =
+            RefreshFolderOperation::class.java.name + ".EVENT_SINGLE_FOLDER_CONTENTS_SYNCED"
+
+        @JvmField
+        val EVENT_SINGLE_FOLDER_SHARES_SYNCED: String =
+            RefreshFolderOperation::class.java.name + ".EVENT_SINGLE_FOLDER_SHARES_SYNCED"
+
+        @JvmStatic
+        fun getDecryptedFolderMetadata(
+            encryptedAncestor: Boolean,
+            localFolder: OCFile,
+            client: OwnCloudClient?,
+            user: User?,
+            context: Context?
+        ): Any? = if (encryptedAncestor) {
+            EncryptionUtils.downloadFolderMetadata(localFolder, client, context, user)
+        } else {
+            null
+        }
+
+        @JvmStatic
+        fun updateFileNameForEncryptedFileV1(
+            storageManager: FileDataStorageManager,
+            metadata: DecryptedFolderMetadataFileV1,
+            updatedFile: OCFile
+        ) {
+            try {
+                val decryptedFile = metadata.files[updatedFile.fileName]
+                if (decryptedFile == null) {
+                    logMissingDecryptedMetadata(updatedFile)
+                    return
+                }
+
+                val encrypted = decryptedFile.encrypted
+                val mimetype = if (updatedFile.isFolder) MimeType.DIRECTORY else encrypted.mimetype
+                setMimeTypeAndDecryptedRemotePath(updatedFile, storageManager, encrypted.filename, mimetype)
+            } catch (_: NullPointerException) {
+                logMissingDecryptedMetadata(updatedFile)
+            }
+        }
+
+        @JvmStatic
+        fun updateFileNameForEncryptedFile(
+            storageManager: FileDataStorageManager,
+            metadata: DecryptedFolderMetadataFile,
+            updatedFile: OCFile
+        ) {
+            try {
+                if (updatedFile.isFolder) {
+                    val decryptedFileName = metadata.metadata.folders[updatedFile.fileName]
+                    setMimeTypeAndDecryptedRemotePath(updatedFile, storageManager, decryptedFileName, MimeType.DIRECTORY)
+                    return
+                }
+
+                val decryptedFile = metadata.metadata.files[updatedFile.fileName]
+                if (decryptedFile == null) {
+                    logMissingDecryptedMetadata(updatedFile)
+                    return
+                }
+
+                setMimeTypeAndDecryptedRemotePath(
+                    updatedFile,
+                    storageManager,
+                    decryptedFile.filename,
+                    decryptedFile.mimetype
+                )
+            } catch (_: NullPointerException) {
+                logMissingDecryptedMetadata(updatedFile)
+            }
+        }
+
+        @JvmStatic
+        @SuppressFBWarnings("OCP")
+        fun prefillLocalFilesMap(metadata: Any?, localFiles: List<OCFile>): MutableMap<String, OCFile> =
+            localFiles.associateByTo(Maps.newHashMapWithExpectedSize(localFiles.size)) { file ->
+                localFilesMapKey(file, metadata != null)
+            }
+
+        private fun localFilesMapKey(file: OCFile, hasMetadata: Boolean): String {
+            if (!hasMetadata) return file.remotePath
+
+            val remotePath = file.parentRemotePath + file.encryptedFileName
+            return if (file.isFolder && !remotePath.endsWith(OCFile.PATH_SEPARATOR)) {
+                remotePath + OCFile.PATH_SEPARATOR
+            } else {
+                remotePath
+            }
+        }
+
+        @SuppressFBWarnings("CE")
+        private fun setMimeTypeAndDecryptedRemotePath(
+            updatedFile: OCFile,
+            storageManager: FileDataStorageManager,
+            decryptedFileName: String?,
+            mimetype: String?
+        ) {
+            val parentFile = storageManager.getFileById(updatedFile.parentId)
+            if (parentFile == null) {
+                logMissingDecryptedMetadata(updatedFile)
+                return
+            }
+
+            val decryptedRemotePath = if (decryptedFileName != null) {
+                parentFile.decryptedRemotePath + decryptedFileName
+            } else {
+                parentFile.remotePath + updatedFile.fileName
+            }
+
+            updatedFile.decryptedRemotePath = if (updatedFile.isFolder) {
+                decryptedRemotePath + OCFile.PATH_SEPARATOR
+            } else {
+                decryptedRemotePath
+            }
+
+            updatedFile.mimeType = when {
+                !mimetype.isNullOrEmpty() -> mimetype
+                updatedFile.isFolder -> MimeType.DIRECTORY
+                else -> MimeType.FILE
+            }
+        }
+
+        private fun logMissingDecryptedMetadata(file: OCFile) {
+            Log_OC.e(TAG, "DecryptedMetadata for file ${file.fileId} not found!")
+        }
     }
 }
