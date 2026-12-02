@@ -34,6 +34,7 @@ import com.nextcloud.client.core.AsyncRunner
 import com.nextcloud.client.core.Clock
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.di.ViewModelFactory
+import com.nextcloud.client.files.DeepLinkHandler
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.common.NextcloudClient
@@ -353,8 +354,37 @@ class UnifiedSearchFragment :
             }
         }
         vm.browserUri.observe(viewLifecycleOwner) { uri ->
-            val browserIntent = Intent(Intent.ACTION_VIEW, uri)
-            startActivity(browserIntent)
+            // Layer 1 patch: same-server /f/ search results stay in-app.
+            //
+            // Unified search classifies some file results as non-files, so
+            // the ViewModel puts their /f/<id> URL on browserUri and this
+            // observer used to fire it as a bare ACTION_VIEW intent, which
+            // the system resolved to the browser (no app session, hence a
+            // login page). If the URL matches the app's existing deep-link
+            // pattern AND its base URL is the current account's server,
+            // fire the same intent at this app instead. That reuses the
+            // existing FileDisplayActivity deep-link chain (fileId -> DAV
+            // -> showFile -> existing video player). Everything else is
+            // untouched: non-/f/ results, and /f/ links for other servers,
+            // still go to the browser exactly as before.
+            val match = DeepLinkHandler.DEEP_LINK_PATTERN.matchEntire(uri.toString())
+            val baseUrl = match?.groupValues?.getOrNull(DeepLinkHandler.BASE_URL_GROUP_INDEX)
+            val serverUrl = currentAccountProvider.user.server.uri.toString()
+            val isOwnServerDeepLink =
+                match != null && baseUrl?.trimEnd('/') == serverUrl.trimEnd('/')
+
+            val intent = Intent(Intent.ACTION_VIEW, uri)
+            if (isOwnServerDeepLink) {
+                intent.setPackage(requireContext().packageName)
+            }
+            try {
+                startActivity(intent)
+            } catch (e: android.content.ActivityNotFoundException) {
+                // Self-intent could not be handled (should not happen for
+                // FileDisplayActivity): fall back to the old browser path
+                // rather than crashing.
+                startActivity(Intent(Intent.ACTION_VIEW, uri))
+            }
         }
         vm.file.observe(viewLifecycleOwner) {
             showFile(it, showMoreActions)
