@@ -49,11 +49,10 @@ import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.CapabilityUtils
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 
-@Suppress("TooManyFunctions", "LongParameterList")
+@Suppress("DEPRECATION")
 class RefreshFolderOperation private constructor(
     private var localFolder: OCFile?,
     private val currentSyncTime: Long,
@@ -199,7 +198,7 @@ class RefreshFolderOperation private constructor(
         if (result.isSuccess) {
             runContentSynchronizations()
         } else {
-            localFolder!!.etag = ""
+            localFolder?.etag = ""
         }
 
         val latestLocalFolder = localFolder
@@ -317,7 +316,6 @@ class RefreshFolderOperation private constructor(
             return result
         }
 
-        @Suppress("DEPRECATION")
         val remoteFolder = FileStorageUtils.fillOCFile(result.data[0] as RemoteFile?)
         val remoteFolderETag = remoteFolder.etag
         if (remoteFolderETag != null) {
@@ -409,7 +407,6 @@ class RefreshFolderOperation private constructor(
             return
         }
 
-        @Suppress("DEPRECATION")
         val remoteFolderAndChildren = result.data
         val remoteFolder = FileStorageUtils.fillOCFile(remoteFolderAndChildren[0] as RemoteFile?).apply {
             parentId = folder.parentId
@@ -526,33 +523,34 @@ class RefreshFolderOperation private constructor(
         updatedFile.etagOnServer = remoteFile.etag
     }
 
-    @Suppress("ReplaceCallWithBinaryOperator")
     private fun copyLocalState(remoteFile: OCFile, localFile: OCFile, updatedFile: OCFile, folder: OCFile) {
-        updatedFile.fileId = localFile.fileId
-        updatedFile.lastSyncDateForData = localFile.lastSyncDateForData
-        updatedFile.internalFolderSyncTimestamp = localFile.internalFolderSyncTimestamp
-        updatedFile.modificationTimestampAtLastSyncForData = localFile.modificationTimestampAtLastSyncForData
-        updatedFile.storagePath = storagePathFor(localFile, folder)
+        updatedFile.apply {
+            fileId = localFile.fileId
+            lastSyncDateForData = localFile.lastSyncDateForData
+            internalFolderSyncTimestamp = localFile.internalFolderSyncTimestamp
+            modificationTimestampAtLastSyncForData = localFile.modificationTimestampAtLastSyncForData
+            storagePath = storagePathFor(localFile, folder)
 
-        if (!updatedFile.isFolder && localFile.isDown && !updatedFile.etag.equals(localFile.etag)) {
-            updatedFile.etagInConflict = updatedFile.etag
+            if (!isFolder && localFile.isDown && !etag.equals(localFile.etag)) {
+                etagInConflict = etag
+            }
+
+            etag = localFile.etag
+
+            if (isFolder) {
+                fileLength = remoteFile.fileLength
+                mountType = remoteFile.mountType
+            } else if (remoteFolderChanged &&
+                remoteFile.matchesMimeType(MimeTypeUtil::isImage) &&
+                remoteFile.modificationTimestamp != localFile.modificationTimestamp
+            ) {
+                isUpdateThumbnailNeeded = true
+                Log_OC.d(TAG, "Image ${remoteFile.fileName} updated on the server")
+            }
+
+            isSharedViaLink = localFile.isSharedViaLink
+            isSharedWithSharee = localFile.isSharedWithSharee
         }
-
-        updatedFile.etag = localFile.etag
-
-        if (updatedFile.isFolder) {
-            updatedFile.fileLength = remoteFile.fileLength
-            updatedFile.mountType = remoteFile.mountType
-        } else if (remoteFolderChanged &&
-            remoteFile.matchesMimeType(MimeTypeUtil::isImage) &&
-            remoteFile.modificationTimestamp != localFile.modificationTimestamp
-        ) {
-            updatedFile.isUpdateThumbnailNeeded = true
-            Log_OC.d(TAG, "Image ${remoteFile.fileName} updated on the server")
-        }
-
-        updatedFile.isSharedViaLink = localFile.isSharedViaLink
-        updatedFile.isSharedWithSharee = localFile.isSharedWithSharee
     }
 
     private fun storagePathFor(localFile: OCFile, folder: OCFile): String? {
@@ -624,7 +622,6 @@ class RefreshFolderOperation private constructor(
         val EVENT_SINGLE_FOLDER_SHARES_SYNCED: String =
             RefreshFolderOperation::class.java.name + ".EVENT_SINGLE_FOLDER_SHARES_SYNCED"
 
-        @JvmStatic
         fun getDecryptedFolderMetadata(
             encryptedAncestor: Boolean,
             localFolder: OCFile,
@@ -637,7 +634,6 @@ class RefreshFolderOperation private constructor(
             null
         }
 
-        @JvmStatic
         fun updateFileNameForEncryptedFileV1(
             storageManager: FileDataStorageManager,
             metadata: DecryptedFolderMetadataFileV1,
@@ -658,7 +654,6 @@ class RefreshFolderOperation private constructor(
             }
         }
 
-        @JvmStatic
         fun updateFileNameForEncryptedFile(
             storageManager: FileDataStorageManager,
             metadata: DecryptedFolderMetadataFile,
@@ -693,8 +688,6 @@ class RefreshFolderOperation private constructor(
             }
         }
 
-        @JvmStatic
-        @SuppressFBWarnings("OCP")
         fun prefillLocalFilesMap(metadata: Any?, localFiles: List<OCFile>): MutableMap<String, OCFile> =
             localFiles.associateByTo(Maps.newHashMapWithExpectedSize(localFiles.size)) { file ->
                 localFilesMapKey(file, metadata != null)
@@ -711,7 +704,6 @@ class RefreshFolderOperation private constructor(
             }
         }
 
-        @SuppressFBWarnings("CE")
         private fun setMimeTypeAndDecryptedRemotePath(
             updatedFile: OCFile,
             storageManager: FileDataStorageManager,
