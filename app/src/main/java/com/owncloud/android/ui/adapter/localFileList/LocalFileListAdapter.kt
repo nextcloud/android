@@ -232,9 +232,9 @@ class LocalFileListAdapter(
         }
 
         val pageEntries = if (preferences.isShowHiddenFilesEnabled) {
-            page.toMutableList()
+            page
         } else {
-            page.filterNotTo(mutableListOf()) { it.isHidden }
+            page.filterNot { it.isHidden }
         }
 
         val sortOrder = preferences.getSortOrderByType(FileSortOrder.Type.localFileListView)

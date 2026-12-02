@@ -28,7 +28,7 @@ class PreviewMediaFilesLoader(
             ?: storageManager.getFileByEncryptedRemotePath(OCFile.ROOT_PATH)
             ?: return@withContext emptyList()
 
-        val mediaFiles = storageManager.getFolderImagesAndVideos(parentFolder, onlyOnDevice).toMutableList()
+        val mediaFiles = storageManager.getFolderImagesAndVideos(parentFolder, onlyOnDevice)
 
         preferences.getSortOrderByFolder(parentFolder).sortCloudFiles(
             mediaFiles,
@@ -52,7 +52,7 @@ class PreviewMediaFilesLoader(
             )
         }
 
-    private fun readVirtualFolder(type: VirtualFolderType, mediaState: MediaState?): MutableList<OCFile> {
+    private fun readVirtualFolder(type: VirtualFolderType, mediaState: MediaState?): List<OCFile> {
         val source = if (type == VirtualFolderType.GALLERY) {
             val mediaFolderPath = preferences.getLastSelectedMediaFolder()
             storageManager.allGalleryItems.filter { it.remotePath.startsWith(mediaFolderPath) }
@@ -68,6 +68,5 @@ class PreviewMediaFilesLoader(
                     else -> it.matchesMimeType(MimeTypeUtil::isImage) || MimeTypeUtil.isVideo(it.mimeType)
                 }
             }
-            .toMutableList()
     }
 }

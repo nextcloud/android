@@ -308,7 +308,7 @@ class FileListAdapter(
         }
 
         val sortedFiles = sortOrder.sortCloudFiles(
-            differ.latestFiles.toMutableList(),
+            differ.latestFiles,
             preferences.isSortFoldersBeforeFiles,
             preferences.isSortFavoritesFirst
         )
@@ -518,7 +518,7 @@ class FileListAdapter(
 
         mainHandler.post {
             val sortedFiles = differ.sortForCurrentView(
-                differ.latestFiles.toMutableList(),
+                differ.latestFiles,
                 searchType,
                 currentDirectory
             )

@@ -101,13 +101,12 @@ class FileListDiffer(
     }
 
     fun sortForCurrentView(
-        files: MutableList<OCFile>,
+        files: List<OCFile>,
         searchType: SearchType?,
         currentDirectory: OCFile?
     ): MutableList<OCFile> {
         if (searchType == SearchType.SHARED_FILTER) {
-            files.sortByDescending { it.firstShareTimestamp }
-            return files
+            return files.toMutableList().apply { sortByDescending { it.firstShareTimestamp } }
         }
 
         val sortOrder = preferences.getSortOrderByFolder(currentDirectory)

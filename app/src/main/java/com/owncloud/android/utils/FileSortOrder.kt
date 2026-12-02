@@ -39,34 +39,31 @@ enum class FileSortOrder(val id: String, val type: SortType, val isAscending: Bo
     }
 
     fun sortCloudFiles(
-        files: MutableList<OCFile>,
+        files: List<OCFile>,
         foldersBeforeFiles: Boolean,
         favoritesFirst: Boolean
     ): MutableList<OCFile> {
         val comparator = compareByDescending<OCFile> { favoritesFirst && it.isFavorite }
             .thenByDescending { foldersBeforeFiles && it.isFolder }
             .then(byType(serverFileNameComparator(), { it.fileLength }, { it.modificationTimestamp }))
-        files.sortWith(comparator)
 
-        return files
+        return files.toMutableList().apply { sortWith(comparator) }
     }
 
-    fun sortTrashbinFiles(files: MutableList<TrashbinFile>): List<TrashbinFile> {
+    fun sortTrashbinFiles(files: List<TrashbinFile>): MutableList<TrashbinFile> {
         val comparator = compareByDescending<TrashbinFile> { it.isFolder }
             .then(byType(serverFileNameComparator(), { it.fileLength }, { it.deletionTimestamp }))
-        files.sortWith(comparator)
 
-        return files
+        return files.toMutableList().apply { sortWith(comparator) }
     }
 
-    fun sortLocalFiles(files: MutableList<File>): List<File> {
+    fun sortLocalFiles(files: List<File>): List<File> {
         val sizes = if (type == SortType.SIZE) files.associateWith(::localFileSize) else emptyMap()
         val byName = Comparator<File> { o1, o2 -> AlphanumericComparator.compare(o1.name, o2.name) }
         val comparator = compareByDescending<File> { it.isDirectory }
             .then(byType(byName, { sizes.getValue(it) }, { it.lastModified() }))
-        files.sortWith(comparator)
 
-        return files
+        return files.sortedWith(comparator)
     }
 
     private fun <T> byType(byName: Comparator<T>, size: (T) -> Long, timestamp: (T) -> Long): Comparator<T> {
