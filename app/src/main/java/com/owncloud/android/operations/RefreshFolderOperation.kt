@@ -11,6 +11,7 @@ package com.owncloud.android.operations
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.google.common.collect.Maps
 import com.google.gson.Gson
@@ -123,6 +124,8 @@ class RefreshFolderOperation private constructor(
 
     val forgottenLocalFiles: MutableMap<String, String> = HashMap()
 
+    private val folderPath = localFolder?.remotePath
+
     private val contentSyncConflicts = AtomicInteger()
     private val contentSyncFailures = AtomicInteger()
     private val cancellationRequested = AtomicBoolean(false)
@@ -140,17 +143,21 @@ class RefreshFolderOperation private constructor(
 
     @Deprecated("Deprecated in Java")
     override fun run(client: OwnCloudClient): RemoteOperationResult<Any> {
+        val startTime = SystemClock.elapsedRealtime()
         contentSyncFailures.set(0)
         contentSyncConflicts.set(0)
         forgottenLocalFiles.clear()
 
         val folder = localFolder
         if (folder == null) {
-            Log_OC.e(TAG, "Local folder is null, cannot run refresh folder operation")
+            Log_OC.e(TAG, "Refresh skipped: local folder is null")
             return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
         }
 
-        val shouldUpdateAccountMetadata = OCFile.ROOT_PATH == folder.remotePath && !syncFullAccount && !onlyFileMetadata
+        Log_OC.d(TAG, "[$folderPath] refresh started")
+
+        val shouldUpdateAccountMetadata =
+            OCFile.ROOT_PATH == folder.remotePath && !syncFullAccount && !onlyFileMetadata
 
         var result = checkForChanges(client, folder)
         if (result.isSuccess) {
@@ -171,11 +178,38 @@ class RefreshFolderOperation private constructor(
         }
 
         if (shouldUpdateAccountMetadata) {
+            Log_OC.d(TAG, "[$folderPath] updating account metadata")
             updateServerVersionAndCapabilities(client)
             updateUserProfile()
         }
 
+        logRefreshFinished(result, startTime)
+
         return result
+    }
+
+    private fun logRefreshFinished(result: RemoteOperationResult<Any>, startTime: Long) {
+        val duration = SystemClock.elapsedRealtime() - startTime
+        val state = if (remoteFolderChanged) "changed" else "unchanged"
+        val message = "[$folderPath] refresh finished: ${result.code} in ${duration}ms, $state, " +
+            "${children?.size ?: 0} children"
+
+        if (result.isSuccess) {
+            Log_OC.i(TAG, message)
+        } else {
+            Log_OC.w(TAG, message)
+        }
+    }
+
+    private fun logFailure(step: String, result: RemoteOperationResult<*>) {
+        val message = "[$folderPath] $step failed: ${result.code}"
+        val exception = result.exception
+        if (exception == null) {
+            Log_OC.e(TAG, message)
+            return
+        }
+
+        Log_OC.e(TAG, message, exception)
     }
 
     fun cancel() {
@@ -190,8 +224,9 @@ class RefreshFolderOperation private constructor(
         val result = if (remoteFolderChanged) {
             fetchAndSyncRemoteFolder(client, folder)
         } else {
-            Log_OC.d(TAG, "💾 Remote folder is not changed, getting folder content from database")
-            children = storageManager.getFolderContent(folder, false)
+            val databaseChildren = storageManager.getFolderContent(folder, false)
+            children = databaseChildren
+            Log_OC.d(TAG, "[$folderPath] loaded ${databaseChildren.size} children from database")
             checkResult
         }
 
@@ -203,7 +238,7 @@ class RefreshFolderOperation private constructor(
 
         val latestLocalFolder = localFolder
         if (latestLocalFolder == null) {
-            Log_OC.e(TAG, "Local folder is null, cannot set last sync date nor save file")
+            Log_OC.e(TAG, "[$folderPath] missing in database, last sync date not saved")
             return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
         }
 
@@ -221,9 +256,13 @@ class RefreshFolderOperation private constructor(
     }
 
     private fun updateServerVersionAndCapabilities(client: OwnCloudClient) {
-        if (UpdateOCVersionOperation(user, context).execute(client).isSuccess) {
-            updateCapabilities()
+        val result = UpdateOCVersionOperation(user, context).execute(client)
+        if (!result.isSuccess) {
+            logFailure("server version update", result)
+            return
         }
+
+        updateCapabilities()
     }
 
     private fun updateUserProfile() {
@@ -231,14 +270,14 @@ class RefreshFolderOperation private constructor(
             val nextcloudClient = OwnCloudClientFactory.createNextcloudClient(user, context)
             val result = GetUserProfileOperation(storageManager).execute(nextcloudClient)
             if (result.isSuccess) {
-                Log_OC.i(TAG, "Got display name: ${result.resultData}")
+                Log_OC.d(TAG, "[$folderPath] user profile updated")
             } else {
-                Log_OC.w(TAG, "Couldn't update user profile from server")
+                logFailure("user profile update", result)
             }
         } catch (e: AccountNotFoundException) {
-            Log_OC.e(this, "Error updating profile", e)
+            Log_OC.e(TAG, "[$folderPath] user profile update failed", e)
         } catch (e: NullPointerException) {
-            Log_OC.e(this, "Error updating profile", e)
+            Log_OC.e(TAG, "[$folderPath] user profile update failed", e)
         }
     }
 
@@ -246,13 +285,15 @@ class RefreshFolderOperation private constructor(
         val arbitraryDataProvider = ArbitraryDataProviderImpl(context)
         val storedDirectEditingEtag = arbitraryDataProvider.getValue(user, ArbitraryDataProvider.DIRECT_EDITING_ETAG)
 
-        if (!GetCapabilitiesOperation(storageManager).execute(context).isSuccess) {
-            Log_OC.w(TAG, "Update Capabilities unsuccessfully")
+        val result = GetCapabilitiesOperation(storageManager).execute(context)
+        if (!result.isSuccess) {
+            logFailure("capabilities update", result)
             return
         }
 
         val serverDirectEditingEtag = storageManager.getCapability(user.accountName).directEditingEtag
         if (!storedDirectEditingEtag.equals(serverDirectEditingEtag, ignoreCase = true)) {
+            Log_OC.d(TAG, "[$folderPath] direct editing eTag changed, updating editors")
             updateDirectEditing(arbitraryDataProvider, serverDirectEditingEtag)
         }
 
@@ -275,11 +316,11 @@ class RefreshFolderOperation private constructor(
     private fun updatePredefinedStatuses(arbitraryDataProvider: ArbitraryDataProviderImpl) {
         val client = try {
             OwnCloudClientFactory.createNextcloudClient(user, context)
-        } catch (_: AccountNotFoundException) {
-            Log_OC.e(this, "Update of predefined status not possible!")
+        } catch (e: AccountNotFoundException) {
+            Log_OC.e(TAG, "[$folderPath] predefined statuses update failed", e)
             return
-        } catch (_: NullPointerException) {
-            Log_OC.e(this, "Update of predefined status not possible!")
+        } catch (e: NullPointerException) {
+            Log_OC.e(TAG, "[$folderPath] predefined statuses update failed", e)
             return
         }
 
@@ -304,13 +345,11 @@ class RefreshFolderOperation private constructor(
         remoteFolderChanged = true
 
         if (ignoreETag) {
+            Log_OC.d(TAG, "[$folderPath] eTag check skipped, fetching folder")
             return RemoteOperationResult(ResultCode.OK)
         }
 
-        val remotePath = folder.remotePath
-        Log_OC.d(TAG, "Checking changes in ${user.accountName}$remotePath")
-
-        val result = ReadFileRemoteOperation(remotePath).execute(client)
+        val result = ReadFileRemoteOperation(folder.remotePath).execute(client)
         if (!result.isSuccess) {
             onCheckForChangesFailed(result, folder)
             return result
@@ -318,48 +357,32 @@ class RefreshFolderOperation private constructor(
 
         val remoteFolder = FileStorageUtils.fillOCFile(result.data[0] as RemoteFile?)
         val remoteFolderETag = remoteFolder.etag
-        if (remoteFolderETag != null) {
-            val localFolderEtag = folder.etag
-            remoteFolderChanged = remoteFolderETag.eTagChanged(localFolderEtag)
-            Log_OC.d(
-                TAG,
-                "📂 eTag check\n" +
-                    "  Path:        ${remoteFolder.remotePath}\n" +
-                    "  Local eTag:  $localFolderEtag\n" +
-                    "  Remote eTag: $remoteFolderETag\n" +
-                    "  Changed:     $remoteFolderChanged"
-            )
-        } else {
-            Log_OC.e(TAG, "Checked ${user.accountName}$remotePath: No ETag received from server")
+        if (remoteFolderETag == null) {
+            Log_OC.w(TAG, "[$folderPath] eTag missing in server response, treating folder as changed")
+            return RemoteOperationResult(ResultCode.OK)
         }
 
-        Log_OC.i(
-            TAG,
-            "Checked ${user.accountName}$remotePath : ${if (remoteFolderChanged) "changed" else "not changed"}"
-        )
+        val localFolderEtag = folder.etag
+        remoteFolderChanged = remoteFolderETag.eTagChanged(localFolderEtag)
+        val state = if (remoteFolderChanged) "changed" else "unchanged"
+        Log_OC.d(TAG, "[$folderPath] eTag $state (local: $localFolderEtag, remote: $remoteFolderETag)")
 
         return RemoteOperationResult(ResultCode.OK)
     }
 
     private fun onCheckForChangesFailed(result: RemoteOperationResult<Any>, folder: OCFile) {
+        logFailure("eTag check", result)
+
         if (result.code == ResultCode.FILE_NOT_FOUND) {
             removeLocalFolder(folder)
-        }
-
-        val message = "Checked ${user.accountName}${folder.remotePath} : ${result.logMessage}"
-        if (result.isException) {
-            Log_OC.e(TAG, message, result.exception)
-        } else {
-            Log_OC.e(TAG, message)
         }
     }
 
     private fun fetchAndSyncRemoteFolder(client: OwnCloudClient, folder: OCFile): RemoteOperationResult<Any> {
         val remotePath = folder.remotePath
         val result = ReadFolderRemoteOperation(remotePath).execute(client)
-        Log_OC.d(TAG, "⬇ eTag is changed or ignored, fetching folder: ${user.accountName}$remotePath")
-
         if (!result.isSuccess) {
+            logFailure("folder fetch", result)
             if (result.code == ResultCode.FILE_NOT_FOUND) {
                 removeLocalFolder(folder)
             }
@@ -381,7 +404,7 @@ class RefreshFolderOperation private constructor(
 
     private fun removeLocalFolder(folder: OCFile) {
         if (storageManager.isPendingOfflineCreation(folder)) {
-            Log_OC.d(TAG, "Keeping ${folder.remotePath}, it is not created on the server yet")
+            Log_OC.d(TAG, "[$folderPath] not on server, kept locally: pending offline creation")
             return
         }
 
@@ -393,6 +416,7 @@ class RefreshFolderOperation private constructor(
             true,
             folder.isDown && folder.storagePath.startsWith(accountSavePath)
         )
+        Log_OC.d(TAG, "[$folderPath] not on server, removed locally")
     }
 
     private fun syncLocalFolderWithRemote(
@@ -403,7 +427,7 @@ class RefreshFolderOperation private constructor(
         val folder = storageManager.getFileByPath(remotePath)
         localFolder = folder
         if (folder == null) {
-            Log_OC.e(TAG, "Local folder cannot be null")
+            Log_OC.e(TAG, "[$folderPath] missing in database, sync aborted")
             return
         }
 
@@ -412,8 +436,6 @@ class RefreshFolderOperation private constructor(
             parentId = folder.parentId
             fileId = folder.fileId
         }
-
-        Log_OC.d(TAG, "Remote folder path: ${folder.remotePath} changed - starting update of local data ")
 
         contentSyncOperations.clear()
 
@@ -430,6 +452,11 @@ class RefreshFolderOperation private constructor(
             getDecryptedFolderMetadata(encryptedAncestor, folder, client, user, context)
         } else {
             null
+        }
+
+        if (folder.isEncrypted) {
+            val metadataState = if (metadata == null) "unavailable" else "downloaded"
+            Log_OC.d(TAG, "[$folderPath] encrypted folder, metadata $metadataState")
         }
 
         val capability = CapabilityUtils.getCapability(context)
@@ -457,12 +484,19 @@ class RefreshFolderOperation private constructor(
         UnifiedShareSharees.fillBlocking(user, updatedFiles)
 
         if (cancellationRequested.get()) {
-            Log_OC.d(TAG, "Refresh of ${folder.remotePath} cancelled, local data is not updated")
+            Log_OC.d(TAG, "[$folderPath] cancelled, database not updated")
             return
         }
 
         storageManager.saveFolder(remoteFolder, updatedFiles, localFilesByRemotePath.values)
         children = updatedFiles
+
+        val outdatedThumbnails = updatedFiles.count { it.isUpdateThumbnailNeeded }
+        Log_OC.d(
+            TAG,
+            "[$folderPath] saved ${updatedFiles.size} children, ${localFilesByRemotePath.size} missing on server, " +
+                "$outdatedThumbnails thumbnails outdated, ${contentSyncOperations.size} queued for content sync"
+        )
     }
 
     private fun mergeRemoteChild(
@@ -545,7 +579,6 @@ class RefreshFolderOperation private constructor(
                 remoteFile.modificationTimestamp != localFile.modificationTimestamp
             ) {
                 isUpdateThumbnailNeeded = true
-                Log_OC.d(TAG, "Image ${remoteFile.fileName} updated on the server")
             }
 
             isSharedViaLink = localFile.isSharedViaLink
@@ -576,25 +609,22 @@ class RefreshFolderOperation private constructor(
                 else -> {
                     operation.printFailure()
                     contentSyncFailures.incrementAndGet()
-                    logContentSynchronizationFailure(result)
+                    logFailure("content sync", result)
                 }
             }
         }
-    }
 
-    private fun logContentSynchronizationFailure(result: RemoteOperationResult<*>) {
-        val message = "Error while synchronizing favourites : ${result.getLogMessage(context)}"
-        val exception = result.exception
-        if (exception == null) {
-            Log_OC.e(TAG, message)
-            return
-        }
+        if (contentSyncOperations.isEmpty()) return
 
-        Log_OC.e(TAG, message, exception)
+        Log_OC.d(
+            TAG,
+            "[$folderPath] content sync done: ${contentSyncOperations.size} files, " +
+                "${contentSyncConflicts.get()} conflicts, ${contentSyncFailures.get()} failed"
+        )
     }
 
     private fun sendLocalBroadcast(event: String, folderRemotePath: String?, result: RemoteOperationResult<Any>) {
-        Log_OC.d(TAG, "Send broadcast $event")
+        Log_OC.d(TAG, "[$folderRemotePath] broadcast ${event.substringAfterLast('.')}")
 
         val dataHolderUtil = DataHolderUtil.getInstance()
         val dataHolderItemId = dataHolderUtil.nextItemId()
@@ -736,7 +766,7 @@ class RefreshFolderOperation private constructor(
         }
 
         private fun logMissingDecryptedMetadata(file: OCFile) {
-            Log_OC.e(TAG, "DecryptedMetadata for file ${file.fileId} not found!")
+            Log_OC.e(TAG, "E2E metadata missing for file ${file.fileId}, decrypted name not set")
         }
     }
 }
