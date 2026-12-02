@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">behålls i originalmappen, eftersom den är skrivskyddad</string>
     <string name="auto_upload_low_battery_warning_info">Låg batterinivå, uppladdningen kan ta längre tid</string>
     <string name="auto_upload_on_wifi">Ladda endast upp via Wi-Fi utan datatak</string>
+    <string name="auto_upload_overview_empty_folder">Mappen är tom</string>
     <string name="auto_upload_path">/AutomatiskUppladdning</string>
     <string name="auto_upload_sub_folder_warning">Denna mapp ingår redan i synkroniseringen av den överordnade mappen, vilket kan orsaka dubbla uppladdningar</string>
     <string name="auto_upload_sync_now_action">Synkronisera nu</string>
@@ -168,8 +169,10 @@
     <string name="backup_list_adapter_local_contacts">Lokala kontakter</string>
     <string name="backup_settings">Inställningar för säkerhetskopiering</string>
     <string name="backup_title">Säkerhetskopiering av kontakter och kalender</string>
+    <string name="battery_optimization_banner_message">Nextclouds batterianvändning är begränsad, så Android kan fördröja automatisk uppladdning. Med obegränsad batterianvändning fortsätter den automatiska uppladdningen även i batterisparläge.</string>
     <string name="battery_optimization_close">Stäng</string>
     <string name="battery_optimization_disable">Inaktivera</string>
+    <string name="battery_optimization_exempt_action">Tillåt obegränsad batterianvändning</string>
     <string name="battery_optimization_message">Din enhet kan ha batterioptimering aktiverad. För att automatisk uppladdning ska fungera måste du utesluta denna app från batterioptimering.</string>
     <string name="battery_optimization_title">Batterioptimering</string>
     <string name="bottom_navigation_menu_assistant_label">Assistent</string>
@@ -225,9 +228,11 @@
     <string name="community_beta_headline">Prova utvecklingsversionen</string>
     <string name="community_beta_text">Den här versionen innehåller alla kommande funktioner och den allra senaste koden. Fel kan förekomma. Rapportera problem som du hittar så att vi kan åtgärda dem.</string>
     <string name="community_contribute_forum_forum">forum</string>
+    <string name="community_contribute_forum_help">Hjälp andra på %1$s</string>
     <string name="community_contribute_forum_text">Hjälp andra på</string>
     <string name="community_contribute_github_text">Granska, ändra och skriv kod, se %1$s för detaljer.</string>
     <string name="community_contribute_headline">Bidra aktivt</string>
+    <string name="community_contribute_translate_app">%1$s appen</string>
     <string name="community_contribute_translate_text">appen</string>
     <string name="community_contribute_translate_translate">Översätt</string>
     <string name="community_dev_direct_download">Hämta utvecklingsversionen direkt</string>
@@ -398,6 +403,7 @@
     <string name="encryption_key_checking_keys">Kontrollerar nycklar…</string>
     <string name="encryption_key_handle_folder_read_only_description">Krypteringsnycklarna för det här kontot har tagits bort eller ersatts, så innehållet i den här mappen kan inte längre dekrypteras.\n\nMappen är skrivskyddad från och med nu. Säkerhetskopiera mappen och konfigurera din nya krypteringsnyckel i inställningarna för att använda krypterade mappar igen.</string>
     <string name="encryption_key_handle_key_removed_title">Krypteringsnycklar ändrades</string>
+    <string name="encryption_key_handle_keys_changed_on_server_description">Krypteringsnycklarna på servern har tagits bort eller ersatts, så krypterade mappar är skrivskyddade på den här enheten.\n\nFör att fortsätta använda end-to-end-kryptering, säkerhetskopiera dina krypterade filer, ta bort kryptering lokalt i inställningarna och ställ in den igen.</string>
     <string name="encryption_key_handle_no_keys_description">Den här mappen kan inte öppnas eftersom dess krypteringsnycklar inte längre finns på den här enheten eller på servern.</string>
     <string name="encryption_new_folder_check_failed">Det gick inte att kontrollera dina krypteringsnycklar. Försök skapa mappen igen.</string>
     <string name="encryption_new_folder_no_network">Det går inte att nå servern. Försök skapa mappen igen senare.</string>
@@ -408,6 +414,7 @@
     <string name="encryption_open_unavailable">Det går inte att öppna den här mappen. End-to-end-kryptering är inte konfigurerad på den här servern.</string>
     <string name="end_to_end_encryption_certificate_unavailable">Kunde inte hämta servercertifikatet</string>
     <string name="end_to_end_encryption_confirm_button">Aktivera kryptering</string>
+    <string name="end_to_end_encryption_could_not_verify_certificate">Kunde inte verifiera krypteringscertifikatet</string>
     <string name="end_to_end_encryption_decrypting">Dekrypterar…</string>
     <string name="end_to_end_encryption_dialog_close">Stäng</string>
     <string name="end_to_end_encryption_enter_passphrase_to_access_files">Ange din lösenfras för att komma åt dina filer</string>
@@ -441,6 +448,7 @@
     <string name="error_report_issue_action">Rapportera</string>
     <string name="error_report_issue_text">Rapportera problemet i problemspåraren? (kräver ett GitHub-konto)</string>
     <string name="error_retrieving_file">Fel när filen hämtades</string>
+    <string name="error_retrieving_mnemonic">Fel vid hämtning av mnemonisk fras!</string>
     <string name="error_retrieving_templates">Fel vid hämtning av mallar</string>
     <string name="error_saving_local_file">Det gick inte att spara den lokala filen</string>
     <string name="error_setting_status_message">Ett fel uppstod när statusmeddelandet skapades!</string>
@@ -668,16 +676,19 @@
     <string name="log_send_no_mail_app">Ingen app för att skicka loggar hittades. Installera en e-postklient.</string>
     <string name="login">Logga in</string>
     <string name="login_url_helper_text">Länken till webbgränssnittet för %1$s när du öppnar det i webbläsaren.</string>
+    <string name="logs_exported">Loggar exporterade</string>
     <string name="logs_menu_delete">Ta bort loggar</string>
     <string name="logs_menu_export">Exportera loggar</string>
     <string name="logs_menu_refresh">Uppdatera</string>
     <string name="logs_menu_search">Sök i loggar</string>
     <string name="logs_menu_send">Skicka loggar via e-post</string>
     <string name="logs_menu_share">Resurs</string>
+    <string name="logs_no_files_app">Ingen app hittades som kan öppna mappen Hämtade filer</string>
     <string name="logs_open_in_files">Öppna i Filer</string>
     <string name="logs_status_filtered">Loggar: %1$d kB, frågan matchade %2$d / %3$d på %4$d ms</string>
     <string name="logs_status_loading">Läser in…</string>
     <string name="logs_status_not_filtered">Loggar: %1$d kB, inget filter</string>
+    <string name="logs_summary">Dela den här informationen för att få support för appen</string>
     <string name="logs_title">Loggar</string>
     <string name="maintenance_mode">Server i underhållsläge</string>
     <string name="manage_space_auto_upload_clear_data">Ta bort automatiskt uppladdade filer lokalt</string>
@@ -784,6 +795,7 @@
     <string name="pin_shortcut_label">Öppna %1$s</string>
     <string name="player_audio_title_with_artist">%1$s • %2$s</string>
     <string name="player_control_view_next_button_content_description">Knappen Nästa</string>
+    <string name="player_control_view_play_mode_button_content_description">Knapp för uppspelningsläge</string>
     <string name="player_control_view_play_pause_button_content_description">Knappen Spela upp/pausa</string>
     <string name="player_control_view_previous_button_content_description">Knappen Föregående</string>
     <string name="player_control_view_random_button_content_description">Knappen Slumpvis</string>
@@ -793,6 +805,9 @@
     <string name="player_media_controls_close_action_title">Stäng</string>
     <string name="please_select_a_server">Välj en server…</string>
     <string name="power_save_check_dialog_message">Att inaktivera strömsparningskontrollen kan leda till att filer laddas upp trots låg batterinivå.</string>
+    <string name="power_saving_banner_ignored_by_app_message">Batterisparläge är aktivt, men Nextcloud har obegränsad batterianvändning, så automatisk uppladdning fortsätter att köras.</string>
+    <string name="power_saving_banner_restricting_app_message">Batterisparläge är aktivt, så automatisk uppladdning är pausad tills du stänger av det.</string>
+    <string name="power_saving_settings_action">Öppna inställningar för batterisparläge</string>
     <string name="pref_behaviour_entries_delete_file">raderas</string>
     <string name="pref_behaviour_entries_keep_file">behålls i originalmappen</string>
     <string name="pref_behaviour_entries_move">flyttas till Nextcloud-mappen</string>
@@ -837,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">Använd undermappar</string>
     <string name="prefs_instant_upload_subfolder_rule_title">Alternativ för undermapp</string>
     <string name="prefs_keys_exist">Lägg till ände-till-ände-kryptering för denna klient</string>
+    <string name="prefs_keys_exist_summary">End-to-end-kryptering har redan ställts in på en annan klient. Ange din mnemoniska fras för att låta den här klienten synkronisera och dekryptera filerna.</string>
     <string name="prefs_license">Licens</string>
     <string name="prefs_lock">Lösenkod för appen</string>
     <string name="prefs_lock_device_credentials_enabled">Enhetens inloggningsuppgifter aktiverade</string>
@@ -1141,6 +1157,7 @@
     <string name="two_way_sync_activity_empty_list_desc">För att ställa in en mapp för tvåvägssynkronisering, aktivera den på informationsfliken för den aktuella mappen.</string>
     <string name="two_way_sync_activity_empty_list_title">Tvåvägssynkronisering är inte inställd</string>
     <string name="two_way_sync_activity_title">Intern tvåvägssynk</string>
+    <string name="two_way_sync_file_details_enable">Aktivera intern tvåvägssynkronisering</string>
     <string name="unexpected_error_occurred">Ett oväntat fel inträffade</string>
     <string name="unified_search_fragment_calendar_event_not_found">Händelsen hittades inte. Du kan synkronisera för att uppdatera. Omdirigerar till webben…</string>
     <string name="unified_search_fragment_contact_not_found">Kontakten hittades inte. Du kan synkronisera för att uppdatera. Omdirigerar till webben…</string>
