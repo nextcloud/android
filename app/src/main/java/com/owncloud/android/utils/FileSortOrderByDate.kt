@@ -39,9 +39,11 @@ class FileSortOrderByDate(name: String, ascending: Boolean) : FileSortOrder(name
      */
     override fun sortTrashbinFiles(files: MutableList<TrashbinFile>): List<TrashbinFile> {
         val multiplier = if (isAscending) 1 else -1
-        files.sortWith { o1: TrashbinFile, o2: TrashbinFile ->
-            multiplier * o1.deletionTimestamp.compareTo(o2.deletionTimestamp)
-        }
+        files.sortWith(
+            compareByDescending<TrashbinFile> { it.isFolder }
+                .thenComparator { o1, o2 -> multiplier * o1.deletionTimestamp.compareTo(o2.deletionTimestamp) }
+        )
+
         return super.sortTrashbinFiles(files)
     }
 
@@ -52,9 +54,11 @@ class FileSortOrderByDate(name: String, ascending: Boolean) : FileSortOrder(name
      */
     override fun sortLocalFiles(files: MutableList<File>): List<File> {
         val multiplier = if (isAscending) 1 else -1
-        files.sortWith { o1: File, o2: File ->
-            multiplier * o1.lastModified().compareTo(o2.lastModified())
-        }
+        files.sortWith(
+            compareByDescending<File> { it.isDirectory }
+                .thenComparator { o1, o2 -> multiplier * o1.lastModified().compareTo(o2.lastModified()) }
+        )
+
         return files
     }
 }
