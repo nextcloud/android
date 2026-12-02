@@ -41,7 +41,6 @@ import com.nextcloud.client.database.entity.toEntity
 import com.nextcloud.client.database.entity.toOCCapability
 import com.nextcloud.client.jobs.offlineOperations.repository.OfflineOperationsRepository
 import com.nextcloud.client.jobs.offlineOperations.repository.OfflineOperationsRepositoryType
-import com.nextcloud.model.HTTPStatusCodes
 import com.nextcloud.model.OfflineOperationRawType
 import com.nextcloud.model.OfflineOperationType
 import com.nextcloud.model.ShareeEntry
@@ -61,7 +60,6 @@ import com.owncloud.android.db.ProviderMeta.ProviderTableMeta
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.network.WebdavEntry.MountType
 import com.owncloud.android.lib.common.utils.Log_OC
-import com.owncloud.android.lib.resources.files.ExistenceCheckRemoteOperation
 import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation
 import com.owncloud.android.lib.resources.files.model.FileLockType
 import com.owncloud.android.lib.resources.files.model.GeoLocation
@@ -75,7 +73,7 @@ import com.owncloud.android.lib.resources.status.E2EVersion
 import com.owncloud.android.lib.resources.status.OCCapability
 import com.owncloud.android.lib.resources.tags.Tag
 import com.owncloud.android.operations.RemoteOperationFailedException
-import com.owncloud.android.operations.upload.RemoteFileExistence
+import com.owncloud.android.operations.upload.UploadFileChecker
 import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.MimeTypeUtil
@@ -1993,22 +1991,11 @@ class FileDataStorageManager private constructor(
         // region Conflict resolution
         @JvmStatic
         fun getRemotePathForConflictResolution(client: OwnCloudClient, remotePath: String, fileName: String): String? {
-            var name = fileName
-            repeat(MAX_CONFLICT_RESOLUTION_ATTEMPTS) {
-                name = generateFileNameForConflictResolution(name)
-                val newPath = "$remotePath$name"
+            val candidates = generateSequence(generateFileNameForConflictResolution(fileName)) {
+                generateFileNameForConflictResolution(it)
+            }.take(MAX_CONFLICT_RESOLUTION_ATTEMPTS).map { "$remotePath$it" }
 
-                val result = ExistenceCheckRemoteOperation(newPath, false).execute(client)
-                if (!result.isSuccess && result.httpCode != HTTPStatusCodes.NOT_FOUND.code) return null
-
-                when (RemoteFileExistence.fromExistenceCheck(result)) {
-                    RemoteFileExistence.DOES_NOT_EXIST -> return newPath
-                    RemoteFileExistence.UNAUTHORIZED -> return null
-                    else -> Unit
-                }
-            }
-
-            return null
+            return UploadFileChecker.findFirstAvailablePath(client, candidates, null, false)
         }
 
         @JvmStatic
