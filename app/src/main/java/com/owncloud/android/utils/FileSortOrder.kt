@@ -91,7 +91,6 @@ enum class FileSortOrder(val id: String, val type: SortType, val isAscending: Bo
         fun fromId(id: String?, fallback: FileSortOrder): FileSortOrder =
             entries.firstOrNull { it.id == id } ?: fallback
 
-        @JvmStatic
         fun sortCloudFilesByFavourite(files: MutableList<OCFile>): MutableList<OCFile> {
             files.sortByDescending { it.isFavorite }
 
