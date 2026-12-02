@@ -15,7 +15,6 @@ import com.nextcloud.client.network.ConnectivityService
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
-import com.owncloud.android.files.services.NameCollisionPolicy
 import com.owncloud.android.lib.common.network.OnDatatransferProgressListener
 import com.owncloud.android.operations.UploadFileOperation
 import javax.inject.Inject
@@ -40,7 +39,7 @@ class UploadFileOperationFactory @Inject constructor(
         user,
         null,
         upload,
-        upload.nameCollisionPolicy ?: NameCollisionPolicy.ASK_USER,
+        upload.nameCollisionPolicy,
         upload.localAction,
         context,
         upload.isUseWifiOnly,
