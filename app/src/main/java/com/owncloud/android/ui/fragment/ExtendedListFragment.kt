@@ -44,6 +44,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -109,6 +110,8 @@ open class ExtendedListFragment :
     private var mEmptyListMessage: TextView? = null
     private var mEmptyListHeadline: TextView? = null
     private var mEmptyListIcon: ImageView? = null
+    private var mEmptyListContent: View? = null
+    private var mEmptyListSkeleton: View? = null
 
     // Save the state of the scroll in browsing
     private var mIndexes = arrayListOf<Int?>()
@@ -389,6 +392,8 @@ open class ExtendedListFragment :
             mEmptyListMessage = emptyListViewText
             mEmptyListHeadline = emptyListViewHeadline
             mEmptyListIcon = emptyListIcon
+            mEmptyListContent = emptyLinearLayout
+            mEmptyListSkeleton = emptyListSkeleton
         }
     }
 
@@ -576,7 +581,14 @@ open class ExtendedListFragment :
         previousEmptyListData = newData
         Log_OC.d(TAG, "Updating setMessageForEmptyList")
 
+        // On the main thread switch right away, else the default loading text shows until the post runs
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            updateEmptyListSkeleton(headline)
+        }
+
         Handler(Looper.getMainLooper()).post {
+            updateEmptyListSkeleton(headline)
+
             mEmptyListHeadline?.setText(headline)
             mEmptyListMessage?.setText(message)
 
@@ -597,6 +609,13 @@ open class ExtendedListFragment :
 
             mEmptyListMessage?.visibility = View.VISIBLE
         }
+    }
+
+    // Skeleton rows only fit the list view, grid view keeps the loading text
+    private fun updateEmptyListSkeleton(@StringRes headline: Int) {
+        val showSkeleton = headline == R.string.file_list_loading && !isGridEnabled
+        mEmptyListSkeleton?.isVisible = showSkeleton
+        mEmptyListContent?.isVisible = !showSkeleton
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod")
