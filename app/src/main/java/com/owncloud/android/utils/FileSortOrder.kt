@@ -2,9 +2,7 @@
  * Nextcloud - Android Client
  *
  * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
- * SPDX-FileCopyrightText: 2022 Álvaro Brey <alvaro@alvarobrey.com>
- * SPDX-FileCopyrightText: 2017 Sven R. Kunze <srkunze@mail.de>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package com.owncloud.android.utils
 
@@ -14,13 +12,13 @@ import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
 import com.owncloud.android.utils.sort.AlphanumericComparator
 import java.io.File
 
-enum class FileSortOrder(val id: String, val type: SortType, val isAscending: Boolean) {
-    SORT_A_TO_Z("sort_a_to_z", SortType.ALPHABET, true),
-    SORT_Z_TO_A("sort_z_to_a", SortType.ALPHABET, false),
-    SORT_OLD_TO_NEW("sort_old_to_new", SortType.DATE, true),
-    SORT_NEW_TO_OLD("sort_new_to_old", SortType.DATE, false),
-    SORT_SMALL_TO_BIG("sort_small_to_big", SortType.SIZE, true),
-    SORT_BIG_TO_SMALL("sort_big_to_small", SortType.SIZE, false);
+enum class FileSortOrder(val id: String) {
+    SORT_A_TO_Z("sort_a_to_z"),
+    SORT_Z_TO_A("sort_z_to_a"),
+    SORT_OLD_TO_NEW("sort_old_to_new"),
+    SORT_NEW_TO_OLD("sort_new_to_old"),
+    SORT_SMALL_TO_BIG("sort_small_to_big"),
+    SORT_BIG_TO_SMALL("sort_big_to_small");
 
     @Suppress("EnumNaming", "EnumEntryName")
     enum class Type {
@@ -32,49 +30,41 @@ enum class FileSortOrder(val id: String, val type: SortType, val isAscending: Bo
         favoritesListView
     }
 
-    enum class SortType {
-        SIZE,
-        ALPHABET,
-        DATE
-    }
-
-    fun sortCloudFiles(
-        files: List<OCFile>,
-        foldersBeforeFiles: Boolean,
-        favoritesFirst: Boolean
-    ): MutableList<OCFile> {
+    fun sortCloudFiles(files: List<OCFile>, foldersBeforeFiles: Boolean, favoritesFirst: Boolean): MutableList<OCFile> {
         val comparator = compareByDescending<OCFile> { favoritesFirst && it.isFavorite }
             .thenByDescending { foldersBeforeFiles && it.isFolder }
-            .then(byType(serverFileNameComparator(), { it.fileLength }, { it.modificationTimestamp }))
+            .then(comparator(serverFileNameComparator(), { it.fileLength }, { it.modificationTimestamp }))
 
         return files.toMutableList().apply { sortWith(comparator) }
     }
 
     fun sortTrashbinFiles(files: List<TrashbinFile>): MutableList<TrashbinFile> {
         val comparator = compareByDescending<TrashbinFile> { it.isFolder }
-            .then(byType(serverFileNameComparator(), { it.fileLength }, { it.deletionTimestamp }))
+            .then(comparator(serverFileNameComparator(), { it.fileLength }, { it.deletionTimestamp }))
 
         return files.toMutableList().apply { sortWith(comparator) }
     }
 
     fun sortLocalFiles(files: List<File>): List<File> {
-        val sizes = if (type == SortType.SIZE) files.associateWith(::localFileSize) else emptyMap()
+        val sizes by lazy { files.associateWith(::localFileSize) }
         val byName = Comparator<File> { o1, o2 -> AlphanumericComparator.compare(o1.name, o2.name) }
         val comparator = compareByDescending<File> { it.isDirectory }
-            .then(byType(byName, { sizes.getValue(it) }, { it.lastModified() }))
+            .then(comparator(byName, { sizes.getValue(it) }, { it.lastModified() }))
 
         return files.sortedWith(comparator)
     }
 
-    private fun <T> byType(byName: Comparator<T>, size: (T) -> Long, timestamp: (T) -> Long): Comparator<T> {
-        val byType = when (type) {
-            SortType.ALPHABET -> byName
-            SortType.SIZE -> compareBy(size)
-            SortType.DATE -> compareBy(timestamp)
+    fun <T> comparator(byName: Comparator<T>, size: (T) -> Long, date: (T) -> Long): Comparator<T> {
+        val byOrder = when (this) {
+            SORT_A_TO_Z -> byName
+            SORT_Z_TO_A -> byName.reversed()
+            SORT_OLD_TO_NEW -> compareBy(date)
+            SORT_NEW_TO_OLD -> compareByDescending(date)
+            SORT_SMALL_TO_BIG -> compareBy(size)
+            SORT_BIG_TO_SMALL -> compareByDescending(size)
         }
-        val directed = if (isAscending) byType else byType.reversed()
 
-        return directed.then(byName)
+        return byOrder.then(byName)
     }
 
     private fun <T : ServerFileInterface> serverFileNameComparator(): Comparator<T> =
