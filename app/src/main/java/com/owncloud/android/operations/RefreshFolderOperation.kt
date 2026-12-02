@@ -64,7 +64,7 @@ class RefreshFolderOperation private constructor(
     private val user: User,
     private val context: Context,
     private val syncChangedDownloadedFiles: Boolean,
-    private val isMetadataSyncWorkerRunning: Boolean
+    private val isMetadataWorkerRefresh: Boolean
 ) : RemoteOperation<Any>() {
 
     @JvmOverloads
@@ -124,25 +124,25 @@ class RefreshFolderOperation private constructor(
 
     val forgottenLocalFiles: MutableMap<String, String> = HashMap()
 
-    private val conflictsCounter = AtomicInteger()
-    private val failsInKeptInSyncCounter = AtomicInteger()
+    private val contentSyncConflicts = AtomicInteger()
+    private val contentSyncFailures = AtomicInteger()
     private val cancellationRequested = AtomicBoolean(false)
-    private val filesToSyncContents = mutableListOf<SynchronizeFileOperation>()
+    private val contentSyncOperations = mutableListOf<SynchronizeFileOperation>()
 
     @Volatile
     private var remoteFolderChanged = false
     private var sharesChanged = false
 
     val conflictsFound: Int
-        get() = conflictsCounter.get()
+        get() = contentSyncConflicts.get()
 
     val failsInKeptInSyncFound: Int
-        get() = failsInKeptInSyncCounter.get()
+        get() = contentSyncFailures.get()
 
     @Deprecated("Deprecated in Java")
     override fun run(client: OwnCloudClient): RemoteOperationResult<Any> {
-        failsInKeptInSyncCounter.set(0)
-        conflictsCounter.set(0)
+        contentSyncFailures.set(0)
+        contentSyncConflicts.set(0)
         forgottenLocalFiles.clear()
 
         val folder = localFolder
@@ -151,7 +151,7 @@ class RefreshFolderOperation private constructor(
             return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
         }
 
-        val updateAccountMetadata = OCFile.ROOT_PATH == folder.remotePath && !syncFullAccount && !onlyFileMetadata
+        val shouldUpdateAccountMetadata = OCFile.ROOT_PATH == folder.remotePath && !syncFullAccount && !onlyFileMetadata
 
         var result = checkForChanges(client, folder)
         if (result.isSuccess) {
@@ -159,20 +159,20 @@ class RefreshFolderOperation private constructor(
         }
 
         if (remoteFolderChanged) {
-            sendForegroundBroadcast(EVENT_SINGLE_FOLDER_CONTENTS_SYNCED, result)
+            broadcastSingleFolderEvent(EVENT_SINGLE_FOLDER_CONTENTS_SYNCED, result)
         }
 
-        val remoteFiles = result.list<RemoteFile>()
-        if (remoteFiles.isNotEmpty() && !syncFullAccount && !onlyFileMetadata) {
-            sharesChanged = storageManager.saveSharesFromRemoteFile(remoteFiles)
+        val remoteFolderAndChildren = result.list<RemoteFile>()
+        if (remoteFolderAndChildren.isNotEmpty() && !syncFullAccount && !onlyFileMetadata) {
+            sharesChanged = storageManager.saveSharesFromRemoteFile(remoteFolderAndChildren)
         }
 
         if (sharesChanged) {
-            sendForegroundBroadcast(EVENT_SINGLE_FOLDER_SHARES_SYNCED, result)
+            broadcastSingleFolderEvent(EVENT_SINGLE_FOLDER_SHARES_SYNCED, result)
         }
 
-        if (updateAccountMetadata) {
-            updateOCVersion(client)
+        if (shouldUpdateAccountMetadata) {
+            updateServerVersionAndCapabilities(client)
             updateUserProfile()
         }
 
@@ -197,31 +197,31 @@ class RefreshFolderOperation private constructor(
         }
 
         if (result.isSuccess) {
-            startContentSynchronizations()
+            runContentSynchronizations()
         } else {
             localFolder!!.etag = ""
         }
 
-        val syncedFolder = localFolder
-        if (syncedFolder == null) {
+        val latestLocalFolder = localFolder
+        if (latestLocalFolder == null) {
             Log_OC.e(TAG, "Local folder is null, cannot set last sync date nor save file")
             return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
         }
 
-        syncedFolder.lastSyncDateForData = System.currentTimeMillis()
-        storageManager.saveFile(syncedFolder)
+        latestLocalFolder.lastSyncDateForData = System.currentTimeMillis()
+        storageManager.saveFile(latestLocalFolder)
 
         return result
     }
 
-    private fun sendForegroundBroadcast(event: String, result: RemoteOperationResult<Any>) {
-        if (syncFullAccount || isMetadataSyncWorkerRunning) return
+    private fun broadcastSingleFolderEvent(event: String, result: RemoteOperationResult<Any>) {
+        if (syncFullAccount || isMetadataWorkerRefresh) return
         val folder = localFolder ?: return
 
         sendLocalBroadcast(event, folder.remotePath, result)
     }
 
-    private fun updateOCVersion(client: OwnCloudClient) {
+    private fun updateServerVersionAndCapabilities(client: OwnCloudClient) {
         if (UpdateOCVersionOperation(user, context).execute(client).isSuccess) {
             updateCapabilities()
         }
@@ -245,32 +245,35 @@ class RefreshFolderOperation private constructor(
 
     private fun updateCapabilities() {
         val arbitraryDataProvider = ArbitraryDataProviderImpl(context)
-        val oldDirectEditingEtag = arbitraryDataProvider.getValue(user, ArbitraryDataProvider.DIRECT_EDITING_ETAG)
+        val storedDirectEditingEtag = arbitraryDataProvider.getValue(user, ArbitraryDataProvider.DIRECT_EDITING_ETAG)
 
         if (!GetCapabilitiesOperation(storageManager).execute(context).isSuccess) {
             Log_OC.w(TAG, "Update Capabilities unsuccessfully")
             return
         }
 
-        val newDirectEditingEtag = storageManager.getCapability(user.accountName).directEditingEtag
-        if (!oldDirectEditingEtag.equals(newDirectEditingEtag, ignoreCase = true)) {
-            updateDirectEditing(arbitraryDataProvider, newDirectEditingEtag)
+        val serverDirectEditingEtag = storageManager.getCapability(user.accountName).directEditingEtag
+        if (!storedDirectEditingEtag.equals(serverDirectEditingEtag, ignoreCase = true)) {
+            updateDirectEditing(arbitraryDataProvider, serverDirectEditingEtag)
         }
 
-        updatePredefinedStatus(arbitraryDataProvider)
+        updatePredefinedStatuses(arbitraryDataProvider)
     }
 
-    private fun updateDirectEditing(arbitraryDataProvider: ArbitraryDataProviderImpl, newDirectEditingEtag: String?) {
+    private fun updateDirectEditing(
+        arbitraryDataProvider: ArbitraryDataProviderImpl,
+        serverDirectEditingEtag: String?
+    ) {
         val result = DirectEditingObtainRemoteOperation().executeNextcloudClient(user, context)
-        storeJsonOrDelete(arbitraryDataProvider, ArbitraryDataProvider.DIRECT_EDITING, result)
+        storeResultAsJsonOrDelete(arbitraryDataProvider, ArbitraryDataProvider.DIRECT_EDITING, result)
         arbitraryDataProvider.storeOrUpdateKeyValue(
             user.accountName,
             ArbitraryDataProvider.DIRECT_EDITING_ETAG,
-            newDirectEditingEtag
+            serverDirectEditingEtag
         )
     }
 
-    private fun updatePredefinedStatus(arbitraryDataProvider: ArbitraryDataProviderImpl) {
+    private fun updatePredefinedStatuses(arbitraryDataProvider: ArbitraryDataProviderImpl) {
         val client = try {
             OwnCloudClientFactory.createNextcloudClient(user, context)
         } catch (_: AccountNotFoundException) {
@@ -282,10 +285,10 @@ class RefreshFolderOperation private constructor(
         }
 
         val result = GetPredefinedStatusesRemoteOperation().execute(client)
-        storeJsonOrDelete(arbitraryDataProvider, ArbitraryDataProvider.PREDEFINED_STATUS, result)
+        storeResultAsJsonOrDelete(arbitraryDataProvider, ArbitraryDataProvider.PREDEFINED_STATUS, result)
     }
 
-    private fun storeJsonOrDelete(
+    private fun storeResultAsJsonOrDelete(
         arbitraryDataProvider: ArbitraryDataProviderImpl,
         key: String,
         result: RemoteOperationResult<*>
@@ -365,13 +368,13 @@ class RefreshFolderOperation private constructor(
             return result
         }
 
-        synchronizeData(client, remotePath, result)
+        syncLocalFolderWithRemote(client, remotePath, result)
 
         if (cancellationRequested.get()) {
             return RemoteOperationResult(OperationCancelledException())
         }
 
-        if (conflictsCounter.get() > 0 || failsInKeptInSyncCounter.get() > 0) {
+        if (contentSyncConflicts.get() > 0 || contentSyncFailures.get() > 0) {
             return RemoteOperationResult(ResultCode.SYNC_CONFLICT)
         }
 
@@ -386,32 +389,36 @@ class RefreshFolderOperation private constructor(
 
         if (!storageManager.fileExists(folder.fileId)) return
 
-        val currentSavePath = FileStorageUtils.getSavePath(user.accountName)
+        val accountSavePath = FileStorageUtils.getSavePath(user.accountName)
         storageManager.removeFolder(
             folder,
             true,
-            folder.isDown && folder.storagePath.startsWith(currentSavePath)
+            folder.isDown && folder.storagePath.startsWith(accountSavePath)
         )
     }
 
-    private fun synchronizeData(client: OwnCloudClient, remotePath: String, result: RemoteOperationResult<Any>) {
+    private fun syncLocalFolderWithRemote(
+        client: OwnCloudClient,
+        remotePath: String,
+        result: RemoteOperationResult<Any>
+    ) {
         val folder = storageManager.getFileByPath(remotePath)
         localFolder = folder
         if (folder == null) {
-            Log_OC.e(TAG, "mLocalFolder cannot be null")
+            Log_OC.e(TAG, "Local folder cannot be null")
             return
         }
 
         @Suppress("DEPRECATION")
-        val folderAndFiles = result.data
-        val remoteFolder = FileStorageUtils.fillOCFile(folderAndFiles[0] as RemoteFile?).apply {
+        val remoteFolderAndChildren = result.data
+        val remoteFolder = FileStorageUtils.fillOCFile(remoteFolderAndChildren[0] as RemoteFile?).apply {
             parentId = folder.parentId
             fileId = folder.fileId
         }
 
         Log_OC.d(TAG, "Remote folder path: ${folder.remotePath} changed - starting update of local data ")
 
-        filesToSyncContents.clear()
+        contentSyncOperations.clear()
 
         val encryptedAncestor = FileStorageUtils.checkEncryptionStatus(folder, storageManager)
         folder.apply {
@@ -431,17 +438,24 @@ class RefreshFolderOperation private constructor(
         val capability = CapabilityUtils.getCapability(context)
         check(!isV2Plus(capability) || !encryptedAncestor || metadata != null) { "metadata is null!" }
 
-        val e2EVersion = storageManager.getE2EEVersionObject(user)
-        val localFilesMap = prefillLocalFilesMap(metadata, storageManager.getFolderContent(folder, false))
+        val e2eVersion = storageManager.getE2EEVersionObject(user)
+        val localFilesByRemotePath = prefillLocalFilesMap(metadata, storageManager.getFolderContent(folder, false))
         if (metadata is DecryptedFolderMetadataFile) {
             folder.setE2eCounter(metadata.metadata.counter)
         }
 
-        val updatedFiles = (1 until folderAndFiles.size).mapTo(ArrayList(folderAndFiles.size - 1)) { index ->
-            mergeRemoteChild(folderAndFiles[index] as RemoteFile?, folder, localFilesMap, metadata, e2EVersion)
+        val childCount = remoteFolderAndChildren.size - 1
+        val updatedFiles = (1..childCount).mapTo(ArrayList(childCount)) { index ->
+            mergeRemoteChild(
+                remoteFolderAndChildren[index] as RemoteFile?,
+                folder,
+                localFilesByRemotePath,
+                metadata,
+                e2eVersion
+            )
         }
 
-        updateDecryptedFileName(folder, metadata, e2EVersion)
+        applyDecryptedMetadata(folder, metadata, e2eVersion)
 
         UnifiedShareSharees.fillBlocking(user, updatedFiles)
 
@@ -450,20 +464,20 @@ class RefreshFolderOperation private constructor(
             return
         }
 
-        storageManager.saveFolder(remoteFolder, updatedFiles, localFilesMap.values)
+        storageManager.saveFolder(remoteFolder, updatedFiles, localFilesByRemotePath.values)
         children = updatedFiles
     }
 
     private fun mergeRemoteChild(
-        remote: RemoteFile?,
+        remoteChild: RemoteFile?,
         folder: OCFile,
-        localFilesMap: MutableMap<String, OCFile>,
+        localFilesByRemotePath: MutableMap<String, OCFile>,
         metadata: Any?,
-        e2EVersion: E2EVersion
+        e2eVersion: E2EVersion
     ): OCFile {
-        val remoteFile = FileStorageUtils.fillOCFile(remote)
-        val updatedFile = FileStorageUtils.fillOCFile(remote).apply { parentId = folder.fileId }
-        val localFile = localFilesMap.remove(remoteFile.remotePath)
+        val remoteFile = FileStorageUtils.fillOCFile(remoteChild)
+        val updatedFile = FileStorageUtils.fillOCFile(remoteChild).apply { parentId = folder.fileId }
+        val localFile = localFilesByRemotePath.remove(remoteFile.remotePath)
             ?: storageManager.getFileByPath(updatedFile.remotePath)
 
         updatedFile.lastSyncDateForProperties = currentSyncTime
@@ -476,17 +490,17 @@ class RefreshFolderOperation private constructor(
         applyLocalState(remoteFile, localFile, updatedFile, folder)
         FileStorageUtils.searchForLocalFileInDefaultPath(updatedFile, user.accountName)
 
-        updateDecryptedFileName(updatedFile, metadata, e2EVersion)
+        applyDecryptedMetadata(updatedFile, metadata, e2eVersion)
         if (metadata is DecryptedFolderMetadataFile && localFile != null) {
             updatedFile.setE2eCounter(localFile.e2eCounter)
         }
 
-        val encrypted = updatedFile.isEncrypted || folder.isEncrypted
-        updatedFile.isEncrypted = encrypted
+        val isEncrypted = updatedFile.isEncrypted || folder.isEncrypted
+        updatedFile.isEncrypted = isEncrypted
         updatedFile.isReadOnly = localFile?.isReadOnly == true
 
-        if (syncChangedDownloadedFiles && !encrypted && localFile.isDownloadedFileChanged(remoteFile)) {
-            filesToSyncContents.add(
+        if (syncChangedDownloadedFiles && !isEncrypted && localFile.isDownloadedFileChanged(remoteFile)) {
+            contentSyncOperations.add(
                 SynchronizeFileOperation(updatedFile, remoteFile, user, true, context, storageManager, true)
             )
         }
@@ -494,8 +508,8 @@ class RefreshFolderOperation private constructor(
         return updatedFile
     }
 
-    private fun updateDecryptedFileName(file: OCFile, metadata: Any?, e2EVersion: E2EVersion) {
-        if (isV1(e2EVersion) && metadata is DecryptedFolderMetadataFileV1) {
+    private fun applyDecryptedMetadata(file: OCFile, metadata: Any?, e2eVersion: E2EVersion) {
+        if (isV1(e2eVersion) && metadata is DecryptedFolderMetadataFileV1) {
             updateFileNameForEncryptedFileV1(storageManager, metadata, file)
         } else if (metadata is DecryptedFolderMetadataFile) {
             updateFileNameForEncryptedFile(storageManager, metadata, file)
@@ -518,7 +532,7 @@ class RefreshFolderOperation private constructor(
         updatedFile.lastSyncDateForData = localFile.lastSyncDateForData
         updatedFile.internalFolderSyncTimestamp = localFile.internalFolderSyncTimestamp
         updatedFile.modificationTimestampAtLastSyncForData = localFile.modificationTimestampAtLastSyncForData
-        updatedFile.storagePath = localStoragePath(localFile, folder)
+        updatedFile.storagePath = storagePathFor(localFile, folder)
 
         if (!updatedFile.isFolder && localFile.isDown && !updatedFile.etag.equals(localFile.etag)) {
             updatedFile.etagInConflict = updatedFile.etag
@@ -541,7 +555,7 @@ class RefreshFolderOperation private constructor(
         updatedFile.isSharedWithSharee = localFile.isSharedWithSharee
     }
 
-    private fun localStoragePath(localFile: OCFile, folder: OCFile): String? {
+    private fun storagePathFor(localFile: OCFile, folder: OCFile): String? {
         if (!localFile.isEncrypted) return localFile.storagePath
 
         val folderStoragePath = folder.storagePath
@@ -550,20 +564,20 @@ class RefreshFolderOperation private constructor(
         return folderStoragePath + OCFile.PATH_SEPARATOR + localFile.fileName
     }
 
-    private fun startContentSynchronizations() {
-        for (operation in filesToSyncContents) {
+    private fun runContentSynchronizations() {
+        for (operation in contentSyncOperations) {
             val result = operation.execute(context)
             when {
                 result.isSuccess -> operation.printSuccess()
 
                 result.code == ResultCode.SYNC_CONFLICT -> {
                     operation.printConflict()
-                    conflictsCounter.incrementAndGet()
+                    contentSyncConflicts.incrementAndGet()
                 }
 
                 else -> {
                     operation.printFailure()
-                    failsInKeptInSyncCounter.incrementAndGet()
+                    contentSyncFailures.incrementAndGet()
                     logContentSynchronizationFailure(result)
                 }
             }
@@ -581,7 +595,7 @@ class RefreshFolderOperation private constructor(
         Log_OC.e(TAG, message, exception)
     }
 
-    private fun sendLocalBroadcast(event: String, dirRemotePath: String?, result: RemoteOperationResult<Any>) {
+    private fun sendLocalBroadcast(event: String, folderRemotePath: String?, result: RemoteOperationResult<Any>) {
         Log_OC.d(TAG, "Send broadcast $event")
 
         val dataHolderUtil = DataHolderUtil.getInstance()
@@ -590,7 +604,7 @@ class RefreshFolderOperation private constructor(
 
         val intent = Intent(event).apply {
             putExtra(FileSyncAdapter.EXTRA_ACCOUNT_NAME, user.accountName)
-            dirRemotePath?.let { putExtra(FileSyncAdapter.EXTRA_FOLDER_PATH, it) }
+            folderRemotePath?.let { putExtra(FileSyncAdapter.EXTRA_FOLDER_PATH, it) }
             putExtra(FileSyncAdapter.EXTRA_RESULT, dataHolderItemId)
             setPackage(context.packageName)
         }
@@ -653,7 +667,12 @@ class RefreshFolderOperation private constructor(
             try {
                 if (updatedFile.isFolder) {
                     val decryptedFileName = metadata.metadata.folders[updatedFile.fileName]
-                    setMimeTypeAndDecryptedRemotePath(updatedFile, storageManager, decryptedFileName, MimeType.DIRECTORY)
+                    setMimeTypeAndDecryptedRemotePath(
+                        updatedFile,
+                        storageManager,
+                        decryptedFileName,
+                        MimeType.DIRECTORY
+                    )
                     return
                 }
 
