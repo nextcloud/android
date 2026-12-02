@@ -1162,10 +1162,14 @@ class FileDisplayActivity :
                 nextcloudPassword
             )
             when (result) {
-                ExternalStorageAuthResult.Success ->
-                    startSyncFolderOperation(request.folder, ignoreETag = true, ignoreFocus = true)
+                ExternalStorageAuthResult.Success -> {
+                    if (isShowingFolder(request.folder)) {
+                        startSyncFolderOperation(request.folder, ignoreETag = true, ignoreFocus = true)
+                    }
+                }
 
                 ExternalStorageAuthResult.PasswordConfirmationRequired -> {
+                    if (!isShowingFolder(request.folder)) return@launch
                     if (nextcloudPassword != null) {
                         SnackbarUtil.show(
                             this@FileDisplayActivity,
@@ -1662,8 +1666,11 @@ class FileDisplayActivity :
         fetchRecommendedFilesIfNeeded(ignoreETag, folder)
     }
 
+    private fun isShowingFolder(folder: OCFile): Boolean =
+        listOfFilesFragment?.currentFile?.remotePath == folder.remotePath
+
     private fun showExternalStorageAuthDialog(folder: OCFile, mountId: Long) {
-        if (listOfFilesFragment?.currentFile?.remotePath != folder.remotePath) return
+        if (!isShowingFolder(folder)) return
         if (supportFragmentManager.isStateSaved) return
         if (supportFragmentManager.findFragmentByTag(ExternalStorageAuthDialogFragment.TAG) != null) return
         if (supportFragmentManager.findFragmentByTag(ExternalStoragePasswordConfirmationDialogFragment.TAG) != null) {
