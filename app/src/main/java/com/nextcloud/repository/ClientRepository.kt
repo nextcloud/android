@@ -44,5 +44,11 @@ interface ClientRepository {
      */
     suspend fun getOwncloudClient(): OwnCloudClient?
 
+    /**
+     * Drops the session cookies of the [OwnCloudClient], including the persisted ones, so that its next request
+     * starts a new server session.
+     */
+    suspend fun startNewOwncloudSession()
+
     fun getPlainClient(): PlainClient
 }

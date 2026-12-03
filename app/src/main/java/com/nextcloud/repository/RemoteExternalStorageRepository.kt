@@ -57,7 +57,12 @@ class RemoteExternalStorageRepository @Inject constructor(
 
             !result.isSuccess -> ExternalStorageAuthResult.Failure
 
-            result.resultData?.status == StorageStatus.Success -> ExternalStorageAuthResult.Success
+            result.resultData?.status == StorageStatus.Success -> {
+                // The server keeps reporting the storage as missing for the rest of any session that saw it
+                // unavailable, so the folder can only be listed from a new session
+                clientRepository.startNewOwncloudSession()
+                ExternalStorageAuthResult.Success
+            }
 
             else -> ExternalStorageAuthResult.InvalidCredentials
         }
