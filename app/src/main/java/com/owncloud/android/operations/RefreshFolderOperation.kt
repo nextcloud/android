@@ -164,7 +164,7 @@ class RefreshFolderOperation private constructor(
             result = refreshFolderContent(client, folder, result)
         }
 
-        if (remoteFolderChanged) {
+        if (remoteFolderChanged && !cancellationRequested.get()) {
             broadcastSingleFolderEvent(EVENT_SINGLE_FOLDER_CONTENTS_SYNCED, result)
         }
 
