@@ -71,14 +71,17 @@ class FileListDiffer(
     val files: List<OCFile>
         get() = differ.currentList
 
-    fun submit(newFiles: List<OCFile>) {
+    fun submit(newFiles: List<OCFile>, onCommitted: () -> Unit = {}) {
         latestFiles = newFiles
-        differ.submitList(newFiles) { onListCommitted() }
+        differ.submitList(newFiles) {
+            onListCommitted()
+            onCommitted()
+        }
     }
 
-    fun submitAndRebind(newFiles: List<OCFile>) {
+    fun submitAndRebind(newFiles: List<OCFile>, onCommitted: () -> Unit) {
         isRebindPending = true
-        submit(newFiles)
+        submit(newFiles, onCommitted)
     }
 
     @SuppressLint("NotifyDataSetChanged")
