@@ -107,6 +107,7 @@ internal class BackgroundJobManagerImpl(
         const val JOB_DOWNLOAD_FOLDER = "download_folder"
         const val JOB_METADATA_SYNC = "metadata_sync"
         const val JOB_INTERNAL_TWO_WAY_SYNC = "internal_two_way_sync"
+        const val JOB_IMMEDIATE_INTERNAL_TWO_WAY_SYNC = "immediate_internal_two_way_sync"
         const val JOB_AUTO_UPLOAD_LOCAL_DELETION = "auto_upload_local_deletion"
 
         const val JOB_TEST = "test_job"
@@ -909,7 +910,7 @@ internal class BackgroundJobManagerImpl(
         )
             .build()
 
-        workManager.enqueueUniqueWork(JOB_INTERNAL_TWO_WAY_SYNC, ExistingWorkPolicy.REPLACE, request)
+        workManager.enqueueUniqueWork(JOB_IMMEDIATE_INTERNAL_TWO_WAY_SYNC, ExistingWorkPolicy.REPLACE, request)
     }
 
     override fun downloadFolder(folder: OCFile, accountName: String) {
