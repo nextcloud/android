@@ -439,7 +439,7 @@
     <string name="error_choosing_date">Fout bij het kiezen van de datum</string>
     <string name="error_comment_file">Fout bij plaatsen commentaar</string>
     <string name="error_crash_title">%1$s gecrasht</string>
-    <string name="error_creating_file">Fout bij aanmaken van bestand</string>
+    <string name="error_creating_file">Fout bij het maken van het bestand</string>
     <string name="error_creating_file_from_template">Fout bij creëren bestand vanaf sjabloon</string>
     <string name="error_fetching_sharees">Kon ontvangers van het gedeelde niet ophalen.</string>
     <string name="error_file_actions">Fout bij tonen bestandacties</string>
@@ -953,7 +953,7 @@
     <string name="screenshot_06_davdroid_heading">Agenda en contactpersonen</string>
     <string name="screenshot_06_davdroid_subline">Synchronisatie met DAVx⁵</string>
     <string name="search_error">Fout bij het ophalen van de zoekresultaten</string>
-    <string name="search_tags">Zoek in labels</string>
+    <string name="search_tags">Labels zoeken</string>
     <string name="secure_share_not_set_up">Veilig delen is niet ingesteld voor deze gebruiker</string>
     <string name="secure_share_search">Veilig delen…</string>
     <string name="select_all">Alles selecteren</string>
