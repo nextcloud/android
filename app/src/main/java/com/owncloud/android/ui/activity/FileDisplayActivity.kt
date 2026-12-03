@@ -34,6 +34,7 @@ import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.os.Parcelable
+import android.os.SystemClock
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -167,6 +168,7 @@ import com.owncloud.android.utils.PermissionUtil.requestStoragePermissionIfNeede
 import com.owncloud.android.utils.PushUtils
 import com.owncloud.android.utils.theme.CapabilityUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
@@ -246,6 +248,9 @@ class FileDisplayActivity :
         }
 
     private var pendingSyncFolderOperation: Runnable? = null
+
+    private var externalStorageAuthJob: Job? = null
+    private var externalStorageAuthenticatedAt = 0L
 
     private var drawerMenuItemsToShowHide: List<MenuItem> = emptyList()
     private var searchView: SearchView? = null
@@ -1155,7 +1160,7 @@ class FileDisplayActivity :
     private fun authenticateExternalStorage(request: ExternalStorageAuthRequest, nextcloudPassword: String? = null) {
         viewModel.pendingExternalStorageAuth = null
 
-        lifecycleScope.launch {
+        externalStorageAuthJob = lifecycleScope.launch {
             val result = externalStorageRepository.authenticateMount(
                 request.mountId,
                 request.credentials,
@@ -1163,6 +1168,7 @@ class FileDisplayActivity :
             )
             when (result) {
                 ExternalStorageAuthResult.Success -> {
+                    externalStorageAuthenticatedAt = SystemClock.elapsedRealtime()
                     if (isShowingFolder(request.folder)) {
                         startSyncFolderOperation(request.folder, ignoreETag = true, ignoreFocus = true)
                     }
@@ -1631,6 +1637,7 @@ class FileDisplayActivity :
         val currentUser = user.orElse(null) ?: return
 
         syncState = EmptyListState.LOADING
+        val syncStartedAt = SystemClock.elapsedRealtime()
 
         RefreshFolderOperation(
             folder,
@@ -1649,7 +1656,7 @@ class FileDisplayActivity :
                     // May be an external folder: check if user needs authentication
                     lifecycleScope.launch {
                         val mount = folder.findMountRequiringCredentials()
-                        if (mount == null) {
+                        if (mount == null || isOutdatedByExternalStorageAuth(syncStartedAt)) {
                             onSyncFinished()
                             return@launch
                         }
@@ -1665,6 +1672,10 @@ class FileDisplayActivity :
 
         fetchRecommendedFilesIfNeeded(ignoreETag, folder)
     }
+
+    // A sync that overlaps the credentials being saved fails without them, so its failure must not ask for them again
+    private fun isOutdatedByExternalStorageAuth(syncStartedAt: Long): Boolean =
+        externalStorageAuthJob?.isActive == true || syncStartedAt < externalStorageAuthenticatedAt
 
     private fun isShowingFolder(folder: OCFile): Boolean =
         listOfFilesFragment?.currentFile?.remotePath == folder.remotePath
