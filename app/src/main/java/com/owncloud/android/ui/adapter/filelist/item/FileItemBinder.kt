@@ -55,7 +55,7 @@ internal class FileItemBinder(
         bindOverflowMenu(binding, file, showItemOptions)
         bindLivePhotoIndicator(binding, file)
 
-        binding.playerProgressIndicator.setFile(file)
+        holder.playerProgressIndicator.bind(file)
     }
     // endregion
 
