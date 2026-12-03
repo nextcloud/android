@@ -157,8 +157,7 @@ class FileListAdapterHelper {
         val sortOrder = preferences.getSortOrderByFolder(directory)
         val foldersBeforeFiles: Boolean = preferences.isSortFoldersBeforeFiles()
         val favoritesFirst: Boolean = preferences.isSortFavoritesFirst()
-        return@withContext sortOrder.sortCloudFiles(files.toMutableList(), foldersBeforeFiles, favoritesFirst)
-            .toList() to sortOrder
+        return@withContext sortOrder.sortCloudFiles(files, foldersBeforeFiles, favoritesFirst) to sortOrder
     }
 
     private suspend fun getFolderContent(

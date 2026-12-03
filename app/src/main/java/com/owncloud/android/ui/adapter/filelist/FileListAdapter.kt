@@ -69,7 +69,6 @@ import com.owncloud.android.ui.fragment.SearchType
 import com.owncloud.android.ui.interfaces.FileListAdapterListener
 import com.owncloud.android.utils.EncryptionUtils
 import com.owncloud.android.utils.FileSortOrder
-import com.owncloud.android.utils.FileSortOrder.SortType
 import com.owncloud.android.utils.theme.CapabilityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import me.zhanghai.android.fastscroll.PopupTextProvider
@@ -308,7 +307,7 @@ class FileListAdapter(
         }
 
         val sortedFiles = sortOrder.sortCloudFiles(
-            differ.latestFiles.toMutableList(),
+            differ.latestFiles,
             preferences.isSortFoldersBeforeFiles,
             preferences.isSortFavoritesFirst
         )
@@ -360,10 +359,15 @@ class FileListAdapter(
             return ""
         }
 
-        return when (sortOrder.getType()) {
-            SortType.ALPHABET -> file.fileName.take(1).uppercase(Locale.getDefault())
-            SortType.DATE -> popupDateFormat.format(Date(file.modificationTimestamp))
-            SortType.SIZE -> HumanReadableFormatter.formatBytes(file.fileLength)
+        return when (sortOrder) {
+            FileSortOrder.SORT_A_TO_Z,
+            FileSortOrder.SORT_Z_TO_A -> file.fileName.take(1).uppercase(Locale.getDefault())
+
+            FileSortOrder.SORT_OLD_TO_NEW,
+            FileSortOrder.SORT_NEW_TO_OLD -> popupDateFormat.format(Date(file.modificationTimestamp))
+
+            FileSortOrder.SORT_SMALL_TO_BIG,
+            FileSortOrder.SORT_BIG_TO_SMALL -> HumanReadableFormatter.formatBytes(file.fileLength)
         }
     }
     // endregion
@@ -518,7 +522,7 @@ class FileListAdapter(
 
         mainHandler.post {
             val sortedFiles = differ.sortForCurrentView(
-                differ.latestFiles.toMutableList(),
+                differ.latestFiles,
                 searchType,
                 currentDirectory
             )

@@ -394,9 +394,7 @@ open class OCFileListFragment :
         applySearchEvent(searchEvent)
         showEmptyStateForSearch(searchEvent)
 
-        mSortButton?.setOnClickListener {
-            SortOrderUi.showDialog(parentFragmentManager, preferences.getSortOrderByFolder(currentFile))
-        }
+        mSortButton?.setOnClickListener { SortOrderUi.showDialog(parentFragmentManager) }
         mSwitchGridViewButton?.setOnClickListener { toggleGridAndListLayout() }
 
         (activity as? FileDisplayActivity)?.let { it.updateActionBarTitleAndHomeButton(it.getCurrentDir()) }

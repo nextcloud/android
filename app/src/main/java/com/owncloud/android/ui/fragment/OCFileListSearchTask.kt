@@ -192,7 +192,7 @@ class OCFileListSearchTask(
         }
 
         fragment.adapter?.setDisplayedSortOrder(sortOrder)
-        return sortOrder.sortCloudFiles(list.toMutableList(), foldersBeforeFiles, favoritesFirst)
+        return sortOrder.sortCloudFiles(list, foldersBeforeFiles, favoritesFirst)
     }
 
     @Suppress("DEPRECATION", "CyclomaticComplexMethod")
