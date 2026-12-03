@@ -145,7 +145,12 @@ object UploadErrorNotificationManager {
 
             setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText(context.getString(R.string.upload_notification_manager_content_intent_description))
+                    .bigText(
+                        context.getString(
+                            R.string.uploader_upload_failed_sync_conflict_error_content_expanded,
+                            operation.fileName
+                        )
+                    )
             )
 
             // actions for all error types
