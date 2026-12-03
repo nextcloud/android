@@ -15,6 +15,7 @@ import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import com.owncloud.android.AbstractIT
+import com.owncloud.android.ui.adapter.localFileList.LocalFileListAdapter
 import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.ScreenshotTest
 import org.junit.After
@@ -97,7 +98,7 @@ class UploadFilesActivityIT : AbstractIT() {
     fun search() {
         launchActivity<UploadFilesActivity>().use { scenario ->
             scenario.onActivity { sut ->
-                sut.fileListFragment.performSearch("1.txt", arrayListOf(), false)
+                (sut.fileListFragment.recyclerView?.adapter as? LocalFileListAdapter)?.filter("1.txt")
                 sut.fileListFragment.setFiles(
                     directories +
                         listOf(

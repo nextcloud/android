@@ -23,7 +23,7 @@ class FileListLayoutManager(private val fragment: OCFileListFragment, private va
 
     fun sortFiles(sortOrder: FileSortOrder?) {
         sortOrder ?: return
-        fragment.mSortButton?.setText(SortOrderUi.labelRes(sortOrder))
+        fragment.sortButton?.setText(SortOrderUi.labelRes(sortOrder))
         fragment.adapter?.setSortOrder(fragment.currentFile, sortOrder)
     }
 

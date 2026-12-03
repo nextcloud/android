@@ -286,6 +286,7 @@ open class OCFileListFragment :
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        addSearchMenuProvider()
         listenEncryptionDialogResult()
     }
 
@@ -394,8 +395,8 @@ open class OCFileListFragment :
         applySearchEvent(searchEvent)
         showEmptyStateForSearch(searchEvent)
 
-        mSortButton?.setOnClickListener { SortOrderUi.showDialog(parentFragmentManager) }
-        mSwitchGridViewButton?.setOnClickListener { toggleGridAndListLayout() }
+        sortButton?.setOnClickListener { SortOrderUi.showDialog(parentFragmentManager) }
+        switchGridViewButton?.setOnClickListener { toggleGridAndListLayout() }
 
         (activity as? FileDisplayActivity)?.let { it.updateActionBarTitleAndHomeButton(it.getCurrentDir()) }
     }
@@ -720,7 +721,7 @@ open class OCFileListFragment :
         val commonAdapter = commonAdapter
         when {
             commonAdapter?.isMultiSelect() == true -> toggleFileSelection(file)
-            commonAdapter != null && file.isFolder -> onFolderClicked(file, commonAdapter.getItemPosition(file))
+            commonAdapter != null && file.isFolder -> onFolderClicked(file)
             fileSelectable -> finishWithSelectedFile(file)
             !onlyFoldersClickable -> onFileClicked(file, sourceView)
         }
@@ -736,7 +737,7 @@ open class OCFileListFragment :
         }
     }
 
-    private fun onFolderClicked(folder: OCFile, position: Int) {
+    private fun onFolderClicked(folder: OCFile) {
         val folderPickerActivity = requireActivity() as? FolderPickerActivity
         if (folderPickerActivity != null) {
             val filenameErrorMessage = FileNameValidator.checkFileName(folder.fileName, capabilities, requireContext())
@@ -747,13 +748,13 @@ open class OCFileListFragment :
         }
 
         if (folder.isEncrypted) {
-            encryptedClickHandler.onEncryptedFolderClick(folder, position)
+            encryptedClickHandler.onEncryptedFolderClick(folder)
             return
         }
 
         isSearchFragment = false
         setEmptyListMessage(EmptyListState.LOADING)
-        browseToFolder(folder, position)
+        browseToFolder(folder)
     }
 
     private fun onFileClicked(file: OCFile, sourceView: View?) {
@@ -1062,10 +1063,11 @@ open class OCFileListFragment :
     private fun reloadAndRestorePosition() {
         listDirectory(currentFile)
         onRefresh(false)
-        restoreIndexAndTopPosition()
+        currentFile?.let { restoreScrollPosition(it.remotePath) }
     }
 
-    fun browseToFolder(folder: OCFile?, position: Int) {
+    fun browseToFolder(folder: OCFile?) {
+        currentFile?.let { saveScrollPosition(it.remotePath) }
         setFileDepth(folder)
 
         if (currentSearchType == SearchType.FAVORITE_SEARCH) {
@@ -1074,12 +1076,11 @@ open class OCFileListFragment :
 
         listDirectory(folder)
         containerActivity?.onBrowsedDownTo(folder)
-        saveIndexAndTopPosition(position)
     }
 
     private fun browseToRoot() {
         val root = requireContainerActivity().storageManager.getFileByEncryptedRemotePath(OCFile.ROOT_PATH)
-        browseToFolder(root, FIRST_POSITION)
+        browseToFolder(root)
     }
 
     fun setFileDepth(file: OCFile?) {
@@ -1096,7 +1097,7 @@ open class OCFileListFragment :
         if (isSearchFragment) {
             activeSearchEvent?.let {
                 startSearch(it)
-                mRefreshListLayout?.isRefreshing = false
+                swipeRefreshLayout?.isRefreshing = false
             }
             return
         }
@@ -1195,7 +1196,7 @@ open class OCFileListFragment :
     }
 
     private fun updateSortButtonLabel() {
-        val sortButton = mSortButton ?: return
+        val sortButton = sortButton ?: return
         val sortOrder = if (currentSearchType == SearchType.FAVORITE_SEARCH) {
             preferences.getSortOrderByType(FileSortOrder.Type.favoritesListView, FileSortOrder.SORT_A_TO_Z)
         } else {
@@ -1220,8 +1221,8 @@ open class OCFileListFragment :
     }
 
     private fun updateSortAndGridButtons() {
-        val switchGridViewButton = mSwitchGridViewButton ?: return
-        val sortButton = mSortButton ?: return
+        val switchGridViewButton = switchGridViewButton ?: return
+        val sortButton = sortButton ?: return
 
         when (menuItemAddRemoveValue) {
             MenuItemAddRemove.ADD_GRID_AND_SORT_WITH_SEARCH -> {
@@ -1381,7 +1382,7 @@ open class OCFileListFragment :
         val event = activeSearchEvent
         if (isSearchFragment && event != null) {
             startSearch(event)
-            mRefreshListLayout?.isRefreshing = false
+            swipeRefreshLayout?.isRefreshing = false
             return
         }
 

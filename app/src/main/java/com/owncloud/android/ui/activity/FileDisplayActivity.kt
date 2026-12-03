@@ -33,7 +33,6 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
-import android.os.Parcelable
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -123,6 +122,7 @@ import com.owncloud.android.ui.dialog.StoragePermissionDialogFragment
 import com.owncloud.android.ui.events.SearchEvent
 import com.owncloud.android.ui.events.SyncEventFinished
 import com.owncloud.android.ui.events.TokenPushEvent
+import com.owncloud.android.ui.fragment.EmptyListContent
 import com.owncloud.android.ui.fragment.EmptyListState
 import com.owncloud.android.ui.fragment.FileDetailFragment
 import com.owncloud.android.ui.fragment.FileFragment
@@ -227,7 +227,7 @@ class FileDisplayActivity :
     private var waitingToPreview: OCFile? = null
     private var waitingToSend: OCFile? = null
 
-    private var syncState: Parcelable = EmptyListState.LOADING
+    private var syncState: EmptyListContent = EmptyListState.LOADING
         set(value) {
             field = value
             listOfFilesFragment?.setEmptyListMessage(value)
@@ -424,7 +424,7 @@ class FileDisplayActivity :
 
         savedInstanceState.run {
             waitingToPreview = getParcelableArgument(KEY_WAITING_TO_PREVIEW, OCFile::class.java)
-            syncState = getParcelableArgument(KEY_SYNC_STATE, Parcelable::class.java) ?: EmptyListState.LOADING
+            syncState = getParcelableArgument(KEY_SYNC_STATE, EmptyListContent::class.java) ?: EmptyListState.LOADING
             waitingToSend = getParcelableArgument(KEY_WAITING_TO_SEND, OCFile::class.java)
             searchQuery = getString(KEY_SEARCH_QUERY, "")
             wasSearchOpen = getBoolean(KEY_IS_SEARCH_OPEN, false)

@@ -108,7 +108,7 @@ class LocalFileListFragment :
     }
 
     private fun setupSortButton() {
-        val button = mSortButton ?: return
+        val button = sortButton ?: return
 
         button.setOnClickListener { SortOrderUi.showDialog(parentFragmentManager) }
 
@@ -119,7 +119,7 @@ class LocalFileListFragment :
     private fun setupGridViewButton() {
         setLayoutSwitchButton()
 
-        mSwitchGridViewButton?.setOnClickListener {
+        switchGridViewButton?.setOnClickListener {
             if (isGridEnabled) {
                 switchToListView()
             } else {
@@ -135,9 +135,9 @@ class LocalFileListFragment :
         val file = file ?: return
 
         if (file.isDirectory()) {
+            currentDirectory?.let { saveScrollPosition(it.absolutePath) }
             listDirectory(file)
             listener.onDirectoryClick(file)
-            saveIndexAndTopPosition(adapter.getItemPosition(file))
             return
         }
 
@@ -155,7 +155,7 @@ class LocalFileListFragment :
     fun onNavigateUp() {
         val parentDir = currentDirectory?.getParentFile()
         listDirectory(parentDir)
-        restoreIndexAndTopPosition()
+        currentDirectory?.let { restoreScrollPosition(it.absolutePath) }
     }
 
     @JvmOverloads
@@ -214,7 +214,7 @@ class LocalFileListFragment :
 
     //region View options
     fun sortFiles(sortOrder: FileSortOrder) {
-        mSortButton?.setText(SortOrderUi.labelRes(sortOrder))
+        sortButton?.setText(SortOrderUi.labelRes(sortOrder))
         adapter.setSortOrder(sortOrder)
     }
 
