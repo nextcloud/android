@@ -235,6 +235,8 @@ class FileDisplayActivity :
 
     private var pendingSyncFolderOperation: Runnable? = null
 
+    private var folderSyncOperation: RefreshFolderOperation? = null
+
     private var drawerMenuItemsToShowHide: List<MenuItem> = emptyList()
     private var searchView: SearchView? = null
     private var searchQuery = ""
@@ -1469,6 +1471,9 @@ class FileDisplayActivity :
 
     private fun isCurrentAccount(accountName: String?): Boolean = accountName != null && accountName == account?.name
 
+    private fun isCurrentDir(remotePath: String?): Boolean =
+        remotePath != null && remotePath == getCurrentDir()?.remotePath
+
     private fun isInCurrentDir(remotePath: String?): Boolean {
         val currentDirRemotePath = getCurrentDir()?.remotePath ?: return false
         return remotePath?.startsWith(currentDirRemotePath) == true
@@ -1495,7 +1500,10 @@ class FileDisplayActivity :
 
         if (searchQuery.isNotEmpty() || user.isEmpty) return
 
-        val syncFolder = Runnable { executeSyncFolderOperation(folder, ignoreETag, syncChangedDownloadedFiles) }
+        val syncFolder = Runnable {
+            syncState = EmptyListState.LOADING
+            executeSyncFolderOperation(folder, ignoreETag, syncChangedDownloadedFiles)
+        }
 
         // The refresh must not run while another window floats over the activity, e.g. a dialog that is being
         // dismissed or a rotation. Rather than waiting a fixed delay run right away when it already has focus
@@ -1508,13 +1516,19 @@ class FileDisplayActivity :
         }
     }
 
+    fun refreshFolderSilently(folder: OCFile) {
+        if (searchQuery.isNotEmpty() || !hasWindowFocus()) return
+
+        executeSyncFolderOperation(folder, ignoreETag = true, syncChangedDownloadedFiles = false)
+    }
+
     private fun executeSyncFolderOperation(folder: OCFile?, ignoreETag: Boolean, syncChangedDownloadedFiles: Boolean) {
         val folder = folder ?: return
         val currentUser = user.orElse(null) ?: return
 
-        syncState = EmptyListState.LOADING
+        folderSyncOperation?.cancel()
 
-        RefreshFolderOperation(
+        val operation = RefreshFolderOperation(
             folder,
             System.currentTimeMillis(),
             false,
@@ -1523,15 +1537,24 @@ class FileDisplayActivity :
             currentUser,
             applicationContext,
             syncChangedDownloadedFiles
-        ).execute(
+        )
+        folderSyncOperation = operation
+        operation.execute(
             account,
             this,
-            { _, _ -> onSyncFinished() },
+            { finishedOperation, _ -> onFolderSyncOperationFinished(finishedOperation) },
             handler,
             null
         )
 
         fetchRecommendedFilesIfNeeded(ignoreETag, folder)
+    }
+
+    private fun onFolderSyncOperationFinished(operation: RemoteOperation<*>) {
+        if (operation !== folderSyncOperation) return
+
+        folderSyncOperation = null
+        onSyncFinished()
     }
 
     private fun syncCurrentFolder(ignoreETag: Boolean, ignoreFocus: Boolean) {
@@ -1556,15 +1579,15 @@ class FileDisplayActivity :
 
     @SuppressLint("VisibleForTests")
     private fun onSyncBroadcastReceived(intent: Intent) {
+        val isSameAccount = isCurrentAccount(intent.getStringExtra(FileSyncAdapter.EXTRA_ACCOUNT_NAME))
+        val syncFolderRemotePath = intent.getStringExtra(FileSyncAdapter.EXTRA_FOLDER_PATH)
+
         try {
             val event = intent.action
             Log_OC.d(TAG, "Received broadcast $event")
 
-            val accountName = intent.getStringExtra(FileSyncAdapter.EXTRA_ACCOUNT_NAME)
-            val syncFolderRemotePath = intent.getStringExtra(FileSyncAdapter.EXTRA_FOLDER_PATH)
             val syncResultId = intent.getStringExtra(FileSyncAdapter.EXTRA_RESULT)
             val syncResult = DataHolderUtil.getInstance().retrieve(syncResultId)
-            val isSameAccount = isCurrentAccount(accountName)
             val fileList = listOfFilesFragment
 
             if (isSameAccount) {
@@ -1579,7 +1602,9 @@ class FileDisplayActivity :
         } catch (_: RuntimeException) {
             deleteSyncResultSafely(intent)
         } finally {
-            onSyncFinished()
+            if (isSameAccount && isCurrentDir(syncFolderRemotePath)) {
+                onSyncFinished()
+            }
         }
     }
 
