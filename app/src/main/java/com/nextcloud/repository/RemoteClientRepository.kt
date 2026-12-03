@@ -7,6 +7,7 @@
 
 package com.nextcloud.repository
 
+import android.accounts.AccountManager
 import android.content.Context
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.ApplicationScope
@@ -14,6 +15,7 @@ import com.nextcloud.common.NextcloudClient
 import com.nextcloud.common.PlainClient
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
+import com.owncloud.android.lib.common.accounts.AccountUtils
 import com.owncloud.android.lib.common.utils.Log_OC
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -70,6 +72,14 @@ class RemoteClientRepository @Inject constructor(
         } catch (e: Exception) {
             Log_OC.d(TAG, "Exception caught getOwncloudClient(): $e")
             null
+        }
+    }
+
+    override suspend fun startNewOwncloudSession() {
+        getOwncloudClient()?.state?.clearCookies()
+        withContext(Dispatchers.IO) {
+            AccountManager.get(context)
+                .setUserData(accountManager.user.toPlatformAccount(), AccountUtils.Constants.KEY_COOKIES, null)
         }
     }
 
