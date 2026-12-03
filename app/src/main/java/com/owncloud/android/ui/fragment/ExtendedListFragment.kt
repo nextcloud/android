@@ -44,6 +44,7 @@ import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.ContextCompat
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -109,6 +110,8 @@ open class ExtendedListFragment :
     private var mEmptyListMessage: TextView? = null
     private var mEmptyListHeadline: TextView? = null
     private var mEmptyListIcon: ImageView? = null
+    private var emptyListContent: View? = null
+    private var emptyListSkeleton: View? = null
 
     // Save the state of the scroll in browsing
     private var mIndexes = arrayListOf<Int?>()
@@ -389,6 +392,8 @@ open class ExtendedListFragment :
             mEmptyListMessage = emptyListViewText
             mEmptyListHeadline = emptyListViewHeadline
             mEmptyListIcon = emptyListIcon
+            emptyListContent = emptyLinearLayout
+            this@ExtendedListFragment.emptyListSkeleton = emptyListSkeleton
         }
     }
 
@@ -577,26 +582,33 @@ open class ExtendedListFragment :
         Log_OC.d(TAG, "Updating setMessageForEmptyList")
 
         Handler(Looper.getMainLooper()).post {
+            updateEmptyListSkeleton(headline)
             mEmptyListHeadline?.setText(headline)
             mEmptyListMessage?.setText(message)
+            mEmptyListMessage?.isVisible = true
 
-            if (icon != null) {
-                if (tintIcon) {
-                    context?.let { context ->
-                        val drawable = viewThemeUtils.platform.tintDrawable(context, icon, ColorRole.PRIMARY)
-                        mEmptyListIcon?.setImageDrawable(drawable)
-                    }
-                } else {
-                    mEmptyListIcon?.setImageResource(icon)
-                }
-
-                mEmptyListIcon?.visibility = View.VISIBLE
-            } else {
-                mEmptyListIcon?.visibility = View.GONE
-            }
-
-            mEmptyListMessage?.visibility = View.VISIBLE
+            updateEmptyListIcon(icon, tintIcon)
         }
+    }
+
+    private fun updateEmptyListIcon(@DrawableRes icon: Int?, tintIcon: Boolean) {
+        val iconView = mEmptyListIcon ?: return
+        iconView.isVisible = icon != null
+        if (icon == null) return
+
+        if (!tintIcon) {
+            iconView.setImageResource(icon)
+            return
+        }
+
+        val context = context ?: return
+        iconView.setImageDrawable(viewThemeUtils.platform.tintDrawable(context, icon, ColorRole.PRIMARY))
+    }
+
+    private fun updateEmptyListSkeleton(@StringRes headline: Int) {
+        val showSkeleton = headline == R.string.file_list_loading && !isGridEnabled
+        emptyListSkeleton?.isVisible = showSkeleton
+        emptyListContent?.isVisible = !showSkeleton
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod")
