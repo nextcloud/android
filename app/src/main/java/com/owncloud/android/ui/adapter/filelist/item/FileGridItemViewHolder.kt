@@ -12,6 +12,7 @@ import android.view.View
 import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
 import com.elyeproj.loaderviewlibrary.LoaderImageView
+import com.nextcloud.client.player.ui.PlayerProgressIndicatorStub
 import com.nextcloud.ui.component.filename.FilenameView
 import com.owncloud.android.databinding.GridItemBinding
 
@@ -28,6 +29,7 @@ class FileGridItemViewHolder(val binding: GridItemBinding) :
     override val shared: ImageView = binding.sharedIcon
     override val unreadComments: ImageView = binding.unreadComments
     override val filename: FilenameView = binding.Filename
+    val playerProgressIndicator = PlayerProgressIndicatorStub(binding.playerProgressIndicatorStub)
 
     init {
         binding.favoriteAction.drawable.mutate()

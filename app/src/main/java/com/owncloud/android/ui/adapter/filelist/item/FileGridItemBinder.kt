@@ -20,7 +20,7 @@ internal class FileGridItemBinder(private val listener: FileListAdapterListener)
         bindIndicators(holder, file, binding.gridLivePhotoIndicator, binding.fileFeaturesLayout)
         bindMoreButton(binding.more, file, showMoreOptions)
 
-        binding.playerProgressIndicator.setFile(file)
+        holder.playerProgressIndicator.bind(file)
     }
 
     fun bind(holder: RecommendedFilesViewHolder, file: OCFile, showMoreOptions: Boolean) {
