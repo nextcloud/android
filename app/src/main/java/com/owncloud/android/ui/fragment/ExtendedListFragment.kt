@@ -110,8 +110,8 @@ open class ExtendedListFragment :
     private var mEmptyListMessage: TextView? = null
     private var mEmptyListHeadline: TextView? = null
     private var mEmptyListIcon: ImageView? = null
-    private var mEmptyListContent: View? = null
-    private var mEmptyListSkeleton: View? = null
+    private var emptyListContent: View? = null
+    private var emptyListSkeleton: View? = null
 
     // Save the state of the scroll in browsing
     private var mIndexes = arrayListOf<Int?>()
@@ -392,8 +392,8 @@ open class ExtendedListFragment :
             mEmptyListMessage = emptyListViewText
             mEmptyListHeadline = emptyListViewHeadline
             mEmptyListIcon = emptyListIcon
-            mEmptyListContent = emptyLinearLayout
-            mEmptyListSkeleton = emptyListSkeleton
+            emptyListContent = emptyLinearLayout
+            this@ExtendedListFragment.emptyListSkeleton = emptyListSkeleton
         }
     }
 
@@ -581,41 +581,34 @@ open class ExtendedListFragment :
         previousEmptyListData = newData
         Log_OC.d(TAG, "Updating setMessageForEmptyList")
 
-        // On the main thread switch right away, else the default loading text shows until the post runs
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            updateEmptyListSkeleton(headline)
-        }
-
         Handler(Looper.getMainLooper()).post {
             updateEmptyListSkeleton(headline)
-
             mEmptyListHeadline?.setText(headline)
             mEmptyListMessage?.setText(message)
+            mEmptyListMessage?.isVisible = true
 
-            if (icon != null) {
-                if (tintIcon) {
-                    context?.let { context ->
-                        val drawable = viewThemeUtils.platform.tintDrawable(context, icon, ColorRole.PRIMARY)
-                        mEmptyListIcon?.setImageDrawable(drawable)
-                    }
-                } else {
-                    mEmptyListIcon?.setImageResource(icon)
-                }
-
-                mEmptyListIcon?.visibility = View.VISIBLE
-            } else {
-                mEmptyListIcon?.visibility = View.GONE
-            }
-
-            mEmptyListMessage?.visibility = View.VISIBLE
+            updateEmptyListIcon(icon, tintIcon)
         }
     }
 
-    // Skeleton rows only fit the list view, grid view keeps the loading text
+    private fun updateEmptyListIcon(@DrawableRes icon: Int?, tintIcon: Boolean) {
+        val iconView = mEmptyListIcon ?: return
+        iconView.isVisible = icon != null
+        if (icon == null) return
+
+        if (!tintIcon) {
+            iconView.setImageResource(icon)
+            return
+        }
+
+        val context = context ?: return
+        iconView.setImageDrawable(viewThemeUtils.platform.tintDrawable(context, icon, ColorRole.PRIMARY))
+    }
+
     private fun updateEmptyListSkeleton(@StringRes headline: Int) {
         val showSkeleton = headline == R.string.file_list_loading && !isGridEnabled
-        mEmptyListSkeleton?.isVisible = showSkeleton
-        mEmptyListContent?.isVisible = !showSkeleton
+        emptyListSkeleton?.isVisible = showSkeleton
+        emptyListContent?.isVisible = !showSkeleton
     }
 
     @Suppress("LongMethod", "CyclomaticComplexMethod")
