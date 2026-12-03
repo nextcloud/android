@@ -407,8 +407,7 @@ class FileListAdapter(
             differ.updateHeader()
 
             val files = newFiles.toList()
-            // An empty list is replaced at once, a diff would add the files only after onUpdated
-            if (isSameDirectoryRefresh && differ.files.isNotEmpty()) {
+            if (isSameDirectoryRefresh) {
                 differ.submitAndRebind(files)
             } else {
                 differ.replaceWithoutAnimation(files)

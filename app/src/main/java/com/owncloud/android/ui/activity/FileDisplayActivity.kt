@@ -227,12 +227,11 @@ class FileDisplayActivity :
     private var waitingToPreview: OCFile? = null
     private var waitingToSend: OCFile? = null
 
-    /**
-     * State of the shown folder's sync. The file list reads it when its list is updated, so the empty state only
-     * shows once the list holds the synced files.
-     */
-    var syncState: Parcelable = EmptyListState.LOADING
-        private set
+    private var syncState: Parcelable = EmptyListState.LOADING
+        set(value) {
+            field = value
+            listOfFilesFragment?.setEmptyListMessage(value)
+        }
 
     private var pendingSyncFolderOperation: Runnable? = null
 
@@ -1514,7 +1513,6 @@ class FileDisplayActivity :
         val currentUser = user.orElse(null) ?: return
 
         syncState = EmptyListState.LOADING
-        listOfFilesFragment?.setEmptyListMessage(syncState)
 
         RefreshFolderOperation(
             folder,
@@ -1528,7 +1526,7 @@ class FileDisplayActivity :
         ).execute(
             account,
             this,
-            { _, _ -> onSyncFinished(folder.remotePath) },
+            { _, _ -> onSyncFinished() },
             handler,
             null
         )
@@ -1581,9 +1579,7 @@ class FileDisplayActivity :
         } catch (_: RuntimeException) {
             deleteSyncResultSafely(intent)
         } finally {
-            if (intent.action != FileSyncAdapter.EVENT_FULL_SYNC_START) {
-                onSyncFinished(intent.getStringExtra(FileSyncAdapter.EXTRA_FOLDER_PATH))
-            }
+            onSyncFinished()
         }
     }
 
@@ -1682,33 +1678,17 @@ class FileDisplayActivity :
     private fun showSyncError(syncResult: RemoteOperationResult<*>) {
         when (syncResult.code) {
             RemoteOperationResult.ResultCode.SSL_RECOVERABLE_PEER_UNVERIFIED -> showUntrustedCertDialog(syncResult)
-
             RemoteOperationResult.ResultCode.MAINTENANCE_MODE -> showInfoBox(R.string.maintenance_mode)
-
             RemoteOperationResult.ResultCode.NO_NETWORK_CONNECTION -> showInfoBox(R.string.offline_mode)
-
             RemoteOperationResult.ResultCode.HOST_NOT_AVAILABLE -> showInfoBox(R.string.host_not_available)
-
             RemoteOperationResult.ResultCode.SIGNING_TOS_NEEDED -> dialogs.showTermsOfServiceIfNotShown()
-
-            RemoteOperationResult.ResultCode.OUT_OF_MEMORY -> {
-                syncState = EmptyListState.OUT_OF_MEMORY
-                listOfFilesFragment?.setEmptyListMessage(syncState)
-            }
-
+            RemoteOperationResult.ResultCode.OUT_OF_MEMORY -> syncState = EmptyListState.OUT_OF_MEMORY
             else -> Unit
         }
     }
 
-    /**
-     * Ends the loading state, but only for the shown folder. A late sync of another folder must not show the
-     * empty list of a folder that is still loading.
-     */
-    private fun onSyncFinished(syncedRemotePath: String?) {
+    private fun onSyncFinished() {
         if (syncState != EmptyListState.LOADING) return
-
-        val currentRemotePath = getCurrentDir()?.remotePath
-        if (syncedRemotePath != null && currentRemotePath != null && syncedRemotePath != currentRemotePath) return
 
         syncState = when {
             listOfFilesFragment?.scope == FileListScope.ON_DEVICE -> EmptyListState.ONLY_ON_DEVICE
@@ -1717,14 +1697,6 @@ class FileDisplayActivity :
                 SearchType.FAVORITE_SEARCH
 
             else -> SearchType.NO_SEARCH
-        }
-
-        // A search result list is not reloaded, it would run the search again
-        val fileList = listOfFilesFragment ?: return
-        if (fileList.isSearchFragment) {
-            fileList.setEmptyListMessage(syncState)
-        } else {
-            fileList.listDirectory()
         }
     }
 
