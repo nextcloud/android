@@ -7,7 +7,7 @@
 package com.owncloud.android.providers.documentstorage.modify
 
 import android.content.Context
-import com.nextcloud.utils.extensions.showToast
+import com.nextcloud.utils.ToastUtil
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.operations.CopyFileOperation
@@ -36,14 +36,14 @@ internal class DocumentEditor(
     fun rename(documentId: String, displayName: String) {
         val errorMessage = nameValidator.fileNameError(displayName)
         if (errorMessage != null) {
-            context.showToast(errorMessage)
+            ToastUtil.show(context, errorMessage)
             return
         }
 
         val document = resolver.toDocument(documentId)
         val file = document.requireFile()
         if (!file.canRename()) {
-            context.showToast(R.string.document_storage_provider_cannot_rename)
+            ToastUtil.show(context, R.string.document_storage_provider_cannot_rename)
             return
         }
 
@@ -94,7 +94,7 @@ internal class DocumentEditor(
         val document = resolver.toDocument(sourceDocumentId)
         val sourceFile = document.requireFile()
         if (!sourceFile.canMove()) {
-            context.showToast(R.string.document_storage_provider_cannot_move)
+            ToastUtil.show(context, R.string.document_storage_provider_cannot_move)
             return null
         }
 
@@ -112,7 +112,7 @@ internal class DocumentEditor(
     private fun isValidTargetFolder(targetFolder: OCFile): Boolean {
         isFolderPathValid = nameValidator.isValidFolderPath(targetFolder.fileName)
         if (!isFolderPathValid) {
-            context.showToast(R.string.file_name_validator_error_contains_reserved_names_or_invalid_characters)
+            ToastUtil.show(context, R.string.file_name_validator_error_contains_reserved_names_or_invalid_characters)
         }
         return isFolderPathValid
     }

@@ -12,7 +12,7 @@ import android.net.Uri
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.model.OCUploadLocalPathData
-import com.nextcloud.utils.extensions.showToast
+import com.nextcloud.utils.ToastUtil
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -145,7 +145,7 @@ class CopyAndUploadContentUrisTask(
                 ResultCode.FORBIDDEN -> R.string.uploader_error_message_read_permission_not_granted
                 else -> R.string.common_error_unknown
             }
-            appContext.showToast(appContext.getString(messageResId, appContext.getString(R.string.app_name)))
+            ToastUtil.show(appContext, messageResId, appContext.getString(R.string.app_name))
         }
     }
 

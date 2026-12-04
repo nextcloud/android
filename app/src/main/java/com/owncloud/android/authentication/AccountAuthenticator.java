@@ -19,8 +19,8 @@ import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
 
+import com.nextcloud.utils.ToastUtil;
 import com.nextcloud.utils.extensions.BundleExtensionsKt;
-import com.nextcloud.utils.extensions.ContextExtensionsKt;
 import com.nextcloud.utils.mdm.MDMConfig;
 import com.owncloud.android.MainApp;
 import com.owncloud.android.R;
@@ -93,7 +93,7 @@ public class AccountAuthenticator extends AbstractAccountAuthenticator {
             final String message = String.format(mContext.getString(R.string.auth_unsupported_multiaccount), mContext.getString(R.string.app_name));
             bundle.putString(AccountManager.KEY_ERROR_MESSAGE, message);
 
-            ContextExtensionsKt.showToast(mContext, message);
+            ToastUtil.show(mContext, message);
         }
 
         return bundle;
