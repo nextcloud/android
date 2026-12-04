@@ -328,21 +328,31 @@ class ConflictsResolveActivity :
     }
 
     private fun showFileConflictDialog() {
-        val (ft, user) = prepareDialogTransaction()
-        if (existingFile != null && newFile != null) {
-            ConflictResolveDialogFactory.forNormal(
-                // the server file of an upload conflict is often not synced to the local database yet
-                title = storageManager.getDecryptedPath(existingFile!!)
-                    .ifEmpty { existingFile!!.decryptedRemotePath.removePrefix(OCFile.PATH_SEPARATOR) },
-                context = this,
-                leftFile = newFile!!,
-                rightFile = existingFile!!,
-                user = user
-            ).show(ft, "conflictDialog")
-        } else {
+        val existingFile = existingFile
+        val newFile = newFile
+
+        if (existingFile == null || newFile == null) {
             Log_OC.e(TAG, "Conflicting files not available, finishing")
             showErrorAndFinish()
+            return
         }
+
+        val (ft, user) = prepareDialogTransaction()
+
+        // The server file of an upload conflict is often not synced
+        // to the local database yet.
+        val title = storageManager.getDecryptedPath(existingFile)
+            .ifEmpty {
+                existingFile.decryptedRemotePath.removePrefix(OCFile.PATH_SEPARATOR)
+            }
+
+        ConflictResolveDialogFactory.forNormal(
+            title = title,
+            context = this,
+            leftFile = newFile,
+            rightFile = existingFile,
+            user = user
+        ).show(ft, "conflictDialog")
     }
 
     @SuppressLint("CommitTransaction")
