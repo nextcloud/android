@@ -85,6 +85,7 @@ class OperationsService : Service() {
 
     private lateinit var operationsHandler: ServiceHandler
     private lateinit var syncFolderHandler: SyncFolderHandler
+    @Volatile
     private var operationsBinder: OperationsServiceBinder? = null
 
     private val undispatchedFinishedOperations =
@@ -118,13 +119,13 @@ class OperationsService : Service() {
     }
 
     private fun queueFolderSync(intent: Intent, startId: Int) {
-        if (!intent.hasExtra(EXTRA_ACCOUNT) || !intent.hasExtra(EXTRA_REMOTE_PATH)) {
+        val account = intent.getParcelableArgument(EXTRA_ACCOUNT, Account::class.java)
+        val remotePath = intent.getStringExtra(EXTRA_REMOTE_PATH)
+        if (account == null || remotePath == null) {
             Log_OC.e(TAG, "Not enough information provided in intent")
             return
         }
 
-        val account = intent.getParcelableArgument(EXTRA_ACCOUNT, Account::class.java)
-        val remotePath = intent.getStringExtra(EXTRA_REMOTE_PATH)
         val (_, operation) = newOperation(intent) ?: return
         syncFolderHandler.add(account, remotePath, operation as SynchronizeFolderOperation)
         val message = syncFolderHandler.obtainMessage().apply {
@@ -248,7 +249,7 @@ class OperationsService : Service() {
 
         private fun execute(operation: RemoteOperation<*>, account: OwnCloudAccount?): RemoteOperationResult<*> = try {
             operation.execute(client).also {
-                if (!it.isSuccess) Log_OC.e(TAG, "Operation failed code: ${it.code}HTTP_CODE: ${it.httpCode}")
+                if (!it.isSuccess) Log_OC.e(TAG, "Operation failed, code: ${it.code}, HTTP code: ${it.httpCode}")
             }
         } catch (e: UnsupportedOperationException) {
             if (account == null) throw e
