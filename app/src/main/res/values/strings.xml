@@ -905,14 +905,17 @@
     <!-- Auto upload -->
     <string name="autoupload_delete_uploaded_all_dialog_button_all_users">From all users</string>
     <string name="autoupload_delete_uploaded_all_dialog_button_current_user">From current user</string>
+    <!-- TRANSLATORS Inserted as %2$s into autoupload_delete_uploaded_notif_ended_content, e.g. "3 files". Use the grammatical case that sentence needs. -->
     <plurals name="autoupload_delete_uploaded_notif_ended_content_files">
         <item quantity="one">%d file</item>
         <item quantity="other">%d files</item>
     </plurals>
+    <!-- TRANSLATORS Inserted as %3$s into autoupload_delete_uploaded_notif_ended_content, e.g. "2 folders". Use the grammatical case that sentence needs. -->
     <plurals name="autoupload_delete_uploaded_notif_ended_content_folders">
         <item quantity="one">%d folder</item>
         <item quantity="other">%d folders</item>
     </plurals>
+    <!-- TRANSLATORS Inserted as %4$s into autoupload_delete_uploaded_notif_ended_content, e.g. "1 user". Use the grammatical case that sentence needs. -->
     <plurals name="autoupload_delete_uploaded_notif_ended_content_users">
         <item quantity="one">%d user</item>
         <item quantity="other">%d users</item>
@@ -926,6 +929,7 @@
     <string name="autoupload_delete_uploaded_notif_started_title">Started to locally delete already uploaded files in background</string>
     <string name="autoupload_delete_uploaded_notif_ended_title">Locally deleted already uploaded files</string>
     <string name="autoupload_delete_uploaded_notif_error_title">Unable to locally delete already uploaded files</string>
+    <!-- TRANSLATORS Notification text after uploaded files were deleted locally. %1$s is the freed space (e.g. "1.2 GB"), %2$s the number of files (e.g. "3 files"), %3$s the number of folders (e.g. "2 folders"), %4$s the number of users (e.g. "1 user"). %2$s to %4$s already contain the number and the translated plural noun. -->
     <string name="autoupload_delete_uploaded_notif_ended_content">Freed up %1$s removing %2$s across %3$s from %4$s.</string>
     <string name="synced_folders_configure_folders">Configure folders</string>
 
