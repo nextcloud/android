@@ -18,9 +18,8 @@ import android.accounts.NetworkErrorException;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.widget.Toast;
 
+import com.nextcloud.utils.ToastUtil;
 import com.nextcloud.utils.extensions.BundleExtensionsKt;
 import com.nextcloud.utils.mdm.MDMConfig;
 import com.owncloud.android.MainApp;
@@ -50,12 +49,9 @@ public class AccountAuthenticator extends AbstractAccountAuthenticator {
 
     private Context mContext;
 
-    private Handler mHandler;
-
     public AccountAuthenticator(Context context) {
         super(context);
         mContext = context;
-        mHandler = new Handler();
     }
 
     /**
@@ -97,7 +93,7 @@ public class AccountAuthenticator extends AbstractAccountAuthenticator {
             final String message = String.format(mContext.getString(R.string.auth_unsupported_multiaccount), mContext.getString(R.string.app_name));
             bundle.putString(AccountManager.KEY_ERROR_MESSAGE, message);
 
-            mHandler.post(() -> Toast.makeText(mContext, message, Toast.LENGTH_SHORT).show());
+            ToastUtil.show(mContext, message);
         }
 
         return bundle;

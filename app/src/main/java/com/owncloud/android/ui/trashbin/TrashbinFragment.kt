@@ -32,7 +32,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
@@ -343,8 +342,7 @@ class TrashbinFragment :
         if (active) {
             val binding = binding ?: return
             binding.swipeContainingList.isRefreshing = false
-            Snackbar.make(binding.list, String.format(getString(message), file?.fileName), Snackbar.LENGTH_LONG)
-                .show()
+            SnackbarUtil.show(binding.list, message, file?.fileName)
         }
     }
 

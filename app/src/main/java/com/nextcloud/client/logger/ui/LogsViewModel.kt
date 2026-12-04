@@ -48,9 +48,12 @@ class LogsViewModel @Inject constructor(
     private val logsExportedChannel = Channel<Unit>(Channel.BUFFERED)
     val logsExported: Flow<Unit> = logsExportedChannel.receiveAsFlow()
 
+    private val noMailAppChannel = Channel<Unit>(Channel.BUFFERED)
+    val noMailApp: Flow<Unit> = noMailAppChannel.receiveAsFlow()
+
     fun send() {
         entries.value?.let {
-            sender.send(it)
+            sender.send(it) { noMailAppChannel.trySend(Unit) }
         }
     }
 

@@ -23,8 +23,8 @@ import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.preferences.AppLock
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.utils.HashUtil
+import com.nextcloud.utils.ToastUtil
 import com.nextcloud.utils.extensions.getSmallThumbnailKey
-import com.nextcloud.utils.extensions.showToast
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
@@ -226,7 +226,7 @@ class DocumentsStorageProvider : DocumentsProvider() {
         val document = resolver.toDocument(documentId)
         val file = document.requireFile()
         if (!file.canDeleteOrLeaveShare()) {
-            appContext.showToast(R.string.document_storage_provider_cannot_delete)
+            ToastUtil.show(appContext, R.string.document_storage_provider_cannot_delete)
             return
         }
 

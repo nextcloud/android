@@ -693,11 +693,11 @@ class PreviewMediaFragment :
     fun handleUnsupportedImage() {
         try {
             (activity as? PreviewMediaActivity)?.requestForDownload(file) ?: context?.let {
-                Snackbar.make(
+                SnackbarUtil.create(
                     binding.emptyListView,
-                    resources.getString(R.string.could_not_download_image),
+                    R.string.could_not_download_image,
                     Snackbar.LENGTH_INDEFINITE
-                ).show()
+                )?.show()
             }
         } catch (e: IllegalArgumentException) {
             Log_OC.d(TAG, e.message)
@@ -706,7 +706,7 @@ class PreviewMediaFragment :
 
     fun setNoConnectionErrorMessage() {
         try {
-            Snackbar.make(binding.emptyListView, R.string.auth_no_net_conn_title, Snackbar.LENGTH_LONG).show()
+            SnackbarUtil.show(binding.emptyListView, R.string.auth_no_net_conn_title)
         } catch (e: IllegalArgumentException) {
             Log_OC.d(TAG, e.message)
         }

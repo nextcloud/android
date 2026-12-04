@@ -10,7 +10,6 @@ import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Resources
-import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.client.utils.IntentUtil
 import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
@@ -61,16 +60,11 @@ object DevVersionChecker {
             return
         }
 
-        Snackbar
-            .make(
-                activity.findViewById(android.R.id.content),
-                R.string.dev_version_new_version_available,
-                Snackbar.LENGTH_LONG
-            )
-            .setAction(activity.getString(R.string.version_dev_download)) {
-                IntentUtil.startLinkIntent(activity, devApkLink)
-            }
-            .show()
+        SnackbarUtil.showViaAction(
+            activity,
+            R.string.dev_version_new_version_available,
+            R.string.version_dev_download
+        ) { IntentUtil.startLinkIntent(activity, devApkLink) }
     }
 
     @Suppress("DEPRECATION")

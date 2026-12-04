@@ -42,7 +42,6 @@ import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.client.systembars.SystemBarBackgroundCallbacks
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
 import com.nextcloud.utils.extensions.registerBroadcastReceiver
-import com.nextcloud.utils.extensions.showToast
 import com.nextcloud.utils.mdm.MDMConfig
 import com.owncloud.android.authentication.GlobalPassCodeProtectionCallbacks
 import com.owncloud.android.authentication.PassCodeManager
@@ -492,11 +491,6 @@ open class MainApp :
         @JvmStatic
         val userAgent: String
             get() = buildUserAgent(R.string.nextcloud_user_agent)
-
-        @JvmStatic
-        fun showMessage(@StringRes messageId: Int) {
-            getAppContext().showToast(messageId)
-        }
 
         private fun buildUserAgent(@StringRes agentFormat: Int): String {
             val appString = string(agentFormat)
