@@ -24,13 +24,11 @@ import thirdparties.sufficientlysecure.AndroidCalendar;
 class CalendarItemViewHolder extends SectionedViewHolder {
     public CalendarlistListItemBinding binding;
     private final ArrayAdapter<AndroidCalendar> adapter;
-    private final Context context;
 
     CalendarItemViewHolder(CalendarlistListItemBinding binding, Context context) {
         super(binding.getRoot());
 
         this.binding = binding;
-        this.context = context;
 
         adapter = new ArrayAdapter<>(context,
                                      android.R.layout.simple_spinner_dropdown_item,
