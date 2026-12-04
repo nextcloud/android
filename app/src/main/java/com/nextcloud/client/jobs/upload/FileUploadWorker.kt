@@ -328,7 +328,7 @@ class FileUploadWorker(
             }
 
             fileUploadEventBroadcaster.sendUploadEnqueued(context)
-            val operation = uploadFileOperationFactory.create(context, upload, this@FileUploadWorker)
+            val operation = uploadFileOperationFactory.create(context, upload, this@FileUploadWorker, user = user)
             activeOperations[upload.uploadId] = operation
 
             val currentIndex = (index + 1)

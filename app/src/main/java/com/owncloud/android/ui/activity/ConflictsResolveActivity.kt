@@ -29,6 +29,7 @@ import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.logFileSize
 import com.owncloud.android.R
+import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.datamodel.UploadsStorageManager
@@ -44,6 +45,7 @@ import com.owncloud.android.utils.FileStorageUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.Optional
 import javax.inject.Inject
 
 class ConflictsResolveActivity :
@@ -68,8 +70,16 @@ class ConflictsResolveActivity :
     @JvmField
     var listener: OnConflictDecisionMadeListener? = null
 
+    /**
+     * The account the conflict belongs to, which is not necessarily the current account of the app.
+     * Use it instead of [user] and [account] for anything concerning the conflicting files.
+     */
+    private val conflictUser: Optional<User>
+        get() = intent.getParcelableArgument(EXTRA_CONFLICT_USER, User::class.java)?.let { Optional.of(it) } ?: user
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        bindStorageManagerToConflictUser()
         restoreState(savedInstanceState)
 
         val upload = uploadsStorageManager.getUploadById(conflictUploadId)
@@ -82,10 +92,19 @@ class ConflictsResolveActivity :
         offlineOperationNotificationManager = OfflineOperationsNotificationManager(this, viewThemeUtils)
     }
 
+    /**
+     * The injected storage manager belongs to the current account; this activity's own instance is
+     * rebound so that the conflict can be resolved without switching the account of the whole app.
+     */
+    private fun bindStorageManagerToConflictUser() {
+        conflictUser.ifPresent { fileDataStorageManager = FileDataStorageManager(it, contentResolver) }
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
 
         setIntent(intent)
+        bindStorageManagerToConflictUser()
 
         // re-read extras from new intent
         restoreState(null)
@@ -127,7 +146,7 @@ class ConflictsResolveActivity :
     private fun setupDecisionListener(upload: OCUpload?) {
         listener = OnConflictDecisionMadeListener { decision ->
             val file = newFile
-            val optionalUser = user
+            val optionalUser = conflictUser
             if (optionalUser.isEmpty) {
                 Log_OC.e(TAG, "user not available")
                 finish()
@@ -259,13 +278,10 @@ class ConflictsResolveActivity :
             return
         }
 
-        val currentExistingFile = existingFile
-        if (currentExistingFile == null) {
+        if (existingFile == null) {
             fetchRemoteFileAndShowDialog()
         } else {
-            val remotePath =
-                fileDataStorageManager.retrieveRemotePathConsideringEncryption(currentExistingFile) ?: return
-            showFileConflictDialog(remotePath)
+            showFileConflictDialog()
         }
     }
 
@@ -288,17 +304,18 @@ class ConflictsResolveActivity :
     @Suppress("DEPRECATION")
     private fun fetchRemoteFileAndShowDialog() {
         val file = newFile ?: return
+        val user = conflictUser.getOrNull() ?: return
         val remotePath = fileDataStorageManager.retrieveRemotePathConsideringEncryption(file) ?: return
         val operation = ReadFileRemoteOperation(remotePath)
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                val result = operation.execute(account, this@ConflictsResolveActivity)
+                val result = operation.execute(user, this@ConflictsResolveActivity)
                 if (result.isSuccess) {
                     existingFile = FileStorageUtils.fillOCFile(result.data[0] as RemoteFile).also {
                         it.lastSyncDateForProperties = System.currentTimeMillis()
                     }
-                    showFileConflictDialog(remotePath)
+                    showFileConflictDialog()
                 } else {
                     Log_OC.e(TAG, "ReadFileRemoteOp returned failure with code: ${result.httpCode}")
                     showErrorAndFinish(result.httpCode)
@@ -310,25 +327,37 @@ class ConflictsResolveActivity :
         }
     }
 
-    private fun showFileConflictDialog(remotePath: String) {
-        val (ft, user) = prepareDialogTransaction()
-        if (existingFile != null && storageManager.fileExists(remotePath) && newFile != null) {
-            ConflictResolveDialogFactory.forNormal(
-                title = storageManager.getDecryptedPath(existingFile!!),
-                context = this,
-                leftFile = newFile!!,
-                rightFile = existingFile!!,
-                user = user
-            ).show(ft, "conflictDialog")
-        } else {
-            Log_OC.e(TAG, "Account was changed, finishing")
+    private fun showFileConflictDialog() {
+        val existingFile = existingFile
+        val newFile = newFile
+
+        if (existingFile == null || newFile == null) {
+            Log_OC.e(TAG, "Conflicting files not available, finishing")
             showErrorAndFinish()
+            return
         }
+
+        val (ft, user) = prepareDialogTransaction()
+
+        // The server file of an upload conflict is often not synced
+        // to the local database yet.
+        val title = storageManager.getDecryptedPath(existingFile)
+            .ifEmpty {
+                existingFile.decryptedRemotePath.removePrefix(OCFile.PATH_SEPARATOR)
+            }
+
+        ConflictResolveDialogFactory.forNormal(
+            title = title,
+            context = this,
+            leftFile = newFile,
+            rightFile = existingFile,
+            user = user
+        ).show(ft, "conflictDialog")
     }
 
     @SuppressLint("CommitTransaction")
     private fun prepareDialogTransaction(): Pair<FragmentTransaction, User> {
-        val userOptional = user
+        val userOptional = conflictUser
         if (!userOptional.isPresent) {
             Log_OC.e(TAG, "User not present")
             showErrorAndFinish()
@@ -339,7 +368,7 @@ class ConflictsResolveActivity :
             fragmentTransaction.remove(it)
         }
 
-        return fragmentTransaction to user.get()
+        return fragmentTransaction to userOptional.get()
     }
 
     override fun conflictDecisionMade(decision: Decision?) {
@@ -379,6 +408,8 @@ class ConflictsResolveActivity :
         const val EXTRA_LOCAL_BEHAVIOUR = "LOCAL_BEHAVIOUR"
         const val EXTRA_EXISTING_FILE = "EXISTING_FILE"
         private const val EXTRA_OFFLINE_OPERATION_PATH = "EXTRA_OFFLINE_OPERATION_PATH"
+
+        private const val EXTRA_CONFLICT_USER = "EXTRA_CONFLICT_USER"
         private val TAG = ConflictsResolveActivity::class.java.simpleName
 
         @JvmStatic
@@ -386,7 +417,7 @@ class ConflictsResolveActivity :
             Intent(context, ConflictsResolveActivity::class.java).apply {
                 if (flag != null) flags = flags or flag
                 putExtra(EXTRA_FILE, file)
-                putExtra(EXTRA_USER, user)
+                putExtra(EXTRA_CONFLICT_USER, user)
                 putExtra(EXTRA_CONFLICT_UPLOAD_ID, conflictUploadId)
             }
 
