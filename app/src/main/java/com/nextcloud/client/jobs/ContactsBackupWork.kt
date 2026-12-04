@@ -96,7 +96,7 @@ class ContactsBackupWork(
             applicationContext.bindService(
                 Intent(applicationContext, OperationsService::class.java),
                 operationsServiceConnection as OperationsServiceConnection,
-                OperationsService.BIND_AUTO_CREATE
+                Context.BIND_AUTO_CREATE
             )
             // store execution date
             arbitraryDataProvider.storeOrUpdateKeyValue(
