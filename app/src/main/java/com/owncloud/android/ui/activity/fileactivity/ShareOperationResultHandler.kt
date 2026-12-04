@@ -89,7 +89,7 @@ class ShareOperationResultHandler(private val activity: FileActivity) {
             return
         }
 
-        Snackbar.make(sharingFragmentView, message, Snackbar.LENGTH_LONG).showThemed()
+        SnackbarUtil.create(sharingFragmentView, message, Snackbar.LENGTH_LONG)?.showThemed()
     }
 
     private fun onCreateShareViaLinkOperationFinish(
@@ -135,9 +135,9 @@ class ShareOperationResultHandler(private val activity: FileActivity) {
         if (!isForbiddenWithoutPassword) {
             sharingFragment?.refreshSharesFromDB()
             val errorMessage = ErrorMessageAdapter.getErrorCauseMessage(result, operation, activity.resources)
-            Snackbar
-                .make(activity.findViewById(android.R.id.content), errorMessage, Snackbar.LENGTH_LONG)
-                .showThemed()
+            SnackbarUtil
+                .create(activity.findViewById(android.R.id.content), errorMessage, Snackbar.LENGTH_LONG)
+                ?.showThemed()
             return
         }
 

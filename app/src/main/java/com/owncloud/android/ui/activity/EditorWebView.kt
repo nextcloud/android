@@ -103,16 +103,13 @@ abstract class EditorWebView : ExternalSiteWebView() {
     }
 
     private fun showLoadingTimeoutSnackbar() {
-        val snackbar = SnackbarUtil.create(
-            findViewById(android.R.id.content),
+        loadingSnackbar = SnackbarUtil.showViaAction(
+            this,
             R.string.timeout_richDocuments,
+            R.string.common_cancel,
+            viewThemeUtils,
             Snackbar.LENGTH_INDEFINITE
-        ) ?: return
-
-        snackbar.setAction(R.string.common_cancel) { closeView() }
-        viewThemeUtils.material.themeSnackbar(snackbar)
-        loadingSnackbar = snackbar
-        snackbar.show()
+        ) { closeView() }
     }
 
     private fun closeView() {

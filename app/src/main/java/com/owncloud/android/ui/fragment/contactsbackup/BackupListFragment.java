@@ -19,7 +19,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 
-import com.google.android.material.snackbar.Snackbar;
 import com.nextcloud.client.account.User;
 import com.nextcloud.client.account.UserAccountManager;
 import com.nextcloud.client.di.Injectable;
@@ -231,13 +230,7 @@ public class BackupListFragment extends FileFragment implements Injectable {
                 return;
             }
 
-            Snackbar
-                .make(
-                    binding.list,
-                    R.string.contacts_preferences_import_scheduled,
-                    Snackbar.LENGTH_LONG
-                     )
-                .show();
+            SnackbarUtil.show(binding.list, R.string.contacts_preferences_import_scheduled);
 
             closeFragment();
         });
@@ -345,7 +338,7 @@ public class BackupListFragment extends FileFragment implements Injectable {
     private void importContacts(ContactsAccount account) {
         final var selectedContractsFilePath = writeCheckedContractsInCacheDir();
         if (selectedContractsFilePath == null) {
-            Snackbar.make(binding.list, R.string.contacts_preferences_import_scheduled_fail, Snackbar.LENGTH_LONG).show();
+            SnackbarUtil.show(binding.list, R.string.contacts_preferences_import_scheduled_fail);
             return;
         }
 
@@ -361,7 +354,7 @@ public class BackupListFragment extends FileFragment implements Injectable {
                                                           getFile().getStoragePath(),
                                                           selectedContractsFilePath);
 
-        Snackbar.make(binding.list, R.string.contacts_preferences_import_scheduled, Snackbar.LENGTH_LONG).show();
+        SnackbarUtil.show(binding.list, R.string.contacts_preferences_import_scheduled);
         closeFragment();
     }
 
@@ -393,13 +386,7 @@ public class BackupListFragment extends FileFragment implements Injectable {
     private void importCalendar() {
         backgroundJobManager.startImmediateCalendarImport(listAdapter.getCheckedCalendarPathsArray());
 
-        Snackbar
-            .make(
-                binding.list,
-                R.string.contacts_preferences_import_scheduled,
-                Snackbar.LENGTH_LONG
-                 )
-            .show();
+        SnackbarUtil.show(binding.list, R.string.contacts_preferences_import_scheduled);
 
         closeFragment();
     }
