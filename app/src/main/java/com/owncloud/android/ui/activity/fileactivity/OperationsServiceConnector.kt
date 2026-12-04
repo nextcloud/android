@@ -15,7 +15,7 @@ import android.os.IBinder
 import com.owncloud.android.lib.common.operations.OnRemoteOperationListener
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.services.OperationsService
-import com.owncloud.android.services.OperationsService.OperationsServiceBinder
+import com.owncloud.android.services.OperationsServiceBinder
 
 class OperationsServiceConnector(
     private val activity: Activity,

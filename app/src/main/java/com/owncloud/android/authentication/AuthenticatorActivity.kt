@@ -103,7 +103,7 @@ import com.owncloud.android.operations.GetServerInfoOperation
 import com.owncloud.android.operations.GetServerInfoOperation.ServerInfo
 import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.services.OperationsService
-import com.owncloud.android.services.OperationsService.OperationsServiceBinder
+import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.SettingsActivity
 import com.owncloud.android.ui.dialog.SslUntrustedCertDialog

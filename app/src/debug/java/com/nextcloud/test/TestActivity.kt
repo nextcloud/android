@@ -22,7 +22,7 @@ import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.status.OCCapability
 import com.owncloud.android.lib.resources.status.OwnCloudVersion
-import com.owncloud.android.services.OperationsService
+import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.activity.FileActivity
 import com.owncloud.android.ui.activity.OnEnforceableRefreshListener
 import com.owncloud.android.ui.fragment.FileFragment
@@ -83,7 +83,7 @@ class TestActivity :
         TODO("Not yet implemented")
     }
 
-    override fun getOperationsServiceBinder(): OperationsService.OperationsServiceBinder? = null
+    override fun getOperationsServiceBinder(): OperationsServiceBinder? = null
 
     override fun showSortListGroup(show: Boolean) {
         // not needed
