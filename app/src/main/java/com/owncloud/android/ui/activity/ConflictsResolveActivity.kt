@@ -399,7 +399,6 @@ class ConflictsResolveActivity :
         const val EXTRA_EXISTING_FILE = "EXISTING_FILE"
         private const val EXTRA_OFFLINE_OPERATION_PATH = "EXTRA_OFFLINE_OPERATION_PATH"
 
-        // not FileActivity.EXTRA_USER, which would make the conflict's account the current account of the app
         private const val EXTRA_CONFLICT_USER = "EXTRA_CONFLICT_USER"
         private val TAG = ConflictsResolveActivity::class.java.simpleName
 
