@@ -14,16 +14,11 @@
 package com.owncloud.android.services
 
 import android.accounts.Account
-import android.accounts.AccountsException
 import android.app.Service
 import android.content.Intent
-import android.net.Uri
-import android.os.Binder
-import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
 import android.os.Looper
-import android.os.Message
 import android.os.Process
 import androidx.core.net.toUri
 import com.nextcloud.client.account.User
@@ -34,10 +29,7 @@ import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.lib.common.OwnCloudAccount
-import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
-import com.owncloud.android.lib.common.operations.OnRemoteOperationListener
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -69,9 +61,7 @@ import com.owncloud.android.operations.UpdateSharePermissionsOperation
 import com.owncloud.android.operations.UpdateShareViaLinkOperation
 import com.owncloud.android.operations.albums.CopyFileToAlbumOperation
 import dagger.android.AndroidInjection
-import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.ConcurrentLinkedQueue
 import javax.inject.Inject
 import android.util.Pair as AndroidPair
 
@@ -85,13 +75,12 @@ class OperationsService : Service() {
 
     private lateinit var operationsHandler: OperationsHandler
     private lateinit var syncFolderHandler: SyncFolderHandler
+
     @Volatile
     private var operationsBinder: OperationsServiceBinder? = null
 
     private val undeliveredResults =
         ConcurrentHashMap<Int, Pair<RemoteOperation<*>, RemoteOperationResult<*>>>()
-
-    private class OperationTarget(val account: Account?, val serverUrl: Uri?)
 
     override fun onCreate() {
         super.onCreate()
@@ -99,7 +88,7 @@ class OperationsService : Service() {
         Log_OC.d(TAG, "Service created")
 
         operationsHandler = OperationsHandler(startBackgroundLooper("Operations thread"), this)
-        operationsBinder = OperationsServiceBinder()
+        operationsBinder = OperationsServiceBinder(this)
         syncFolderHandler = SyncFolderHandler(startBackgroundLooper("Syncfolder thread"), this)
     }
 
@@ -156,121 +145,25 @@ class OperationsService : Service() {
         return false
     }
 
-    inner class OperationsServiceBinder : Binder() {
-        private val boundListeners = ConcurrentHashMap<OnRemoteOperationListener, Handler>()
+    internal fun queueOperation(intent: Intent): Long {
+        val pendingOperation = createPendingOperation(intent) ?: return Long.MAX_VALUE
+        operationsHandler.pendingOperations.add(pendingOperation)
+        startService(Intent(this, OperationsService::class.java))
 
-        val isPerformingBlockingOperation: Boolean
-            get() = operationsHandler.pendingOperations.isNotEmpty()
-
-        fun cancel(account: Account, file: OCFile) {
-            syncFolderHandler.cancel(account, file)
-        }
-
-        fun clearListeners() {
-            boundListeners.clear()
-        }
-
-        fun addOperationListener(listener: OnRemoteOperationListener, callbackHandler: Handler) {
-            boundListeners[listener] = callbackHandler
-        }
-
-        fun removeOperationListener(listener: OnRemoteOperationListener) {
-            boundListeners.remove(listener)
-        }
-
-        fun queueNewOperation(operationIntent: Intent): Long {
-            val pendingOperation = createPendingOperation(operationIntent) ?: return Long.MAX_VALUE
-            operationsHandler.pendingOperations.add(pendingOperation)
-            startService(Intent(this@OperationsService, OperationsService::class.java))
-
-            return pendingOperation.second.hashCode().toLong()
-        }
-
-        fun dispatchResultIfFinished(operationId: Int, listener: OnRemoteOperationListener): Boolean {
-            val (operation, result) = undeliveredResults.remove(operationId)
-                ?: return operationsHandler.pendingOperations.isNotEmpty()
-            listener.onRemoteOperationFinish(operation, result)
-
-            return true
-        }
-
-        fun isSynchronizing(user: User, file: OCFile): Boolean =
-            syncFolderHandler.isSynchronizing(user, file.remotePath)
-
-        internal fun postResultToListeners(operation: RemoteOperation<*>, result: RemoteOperationResult<*>): Int {
-            var listenerCount = 0
-            for ((listener, handler) in boundListeners) {
-                handler.post { listener.onRemoteOperationFinish(operation, result) }
-                listenerCount++
-            }
-
-            return listenerCount
-        }
+        return pendingOperation.second.hashCode().toLong()
     }
 
-    private class OperationsHandler(looper: Looper, private val service: OperationsService) : Handler(looper) {
-        val pendingOperations = ConcurrentLinkedQueue<Pair<OperationTarget, RemoteOperation<*>>>()
-        private var clientTarget: OperationTarget? = null
-        private lateinit var ownCloudClient: OwnCloudClient
+    internal fun hasPendingOperations(): Boolean = operationsHandler.pendingOperations.isNotEmpty()
 
-        override fun handleMessage(msg: Message) {
-            runNextOperation()
-            Log_OC.d(TAG, "Command ${msg.arg1} done, requesting stop")
+    internal fun takeUndeliveredResult(operationId: Int): Pair<RemoteOperation<*>, RemoteOperationResult<*>>? =
+        undeliveredResults.remove(operationId)
 
-            service.stopSelf(msg.arg1)
-        }
-
-        private fun runNextOperation() {
-            val (target, operation) = pendingOperations.peek() ?: return
-            val result = try {
-                val ownCloudAccount = updateClientIfTargetChanged(target)
-                executeWithFallback(operation, ownCloudAccount)
-            } catch (e: Exception) {
-                logFailure(target, operation, e)
-                RemoteOperationResult<Any>(e)
-            } finally {
-                pendingOperations.poll()
-            }
-
-            service.dispatchResultToOperationListeners(operation, result)
-        }
-
-        private fun updateClientIfTargetChanged(target: OperationTarget): OwnCloudAccount? {
-            if (target == clientTarget) return null
-
-            clientTarget = target
-            val ownCloudAccount = target.account
-                ?.let { OwnCloudAccount(it, service) }
-                ?: OwnCloudAccount(target.serverUrl, null)
-            ownCloudClient = OwnCloudClientManagerFactory.getDefaultSingleton().getClientFor(ownCloudAccount, service)
-
-            return ownCloudAccount
-        }
-
-        private fun executeWithFallback(
-            operation: RemoteOperation<*>,
-            ownCloudAccount: OwnCloudAccount?
-        ): RemoteOperationResult<*> = try {
-            operation.execute(ownCloudClient).also {
-                if (!it.isSuccess) Log_OC.e(TAG, "${operation.logName} failed: ${it.code}, HTTP ${it.httpCode}")
-            }
-        } catch (e: UnsupportedOperationException) {
-            if (ownCloudAccount == null) throw e
-            val nextcloudClient = OwnCloudClientManagerFactory.getDefaultSingleton()
-                .getNextcloudClientFor(ownCloudAccount, service.baseContext)
-
-            operation.run(nextcloudClient)
-        }
-
-        private fun logFailure(target: OperationTarget, operation: RemoteOperation<*>, e: Exception) {
-            val targetName = target.account?.name ?: target.serverUrl
-            if (e is AccountsException || e is IOException) {
-                Log_OC.e(TAG, "Cannot create client for $targetName", e)
-            } else {
-                Log_OC.e(TAG, "${operation.logName} failed unexpectedly for $targetName", e)
-            }
-        }
+    internal fun cancelFolderSync(account: Account, file: OCFile) {
+        syncFolderHandler.cancel(account, file)
     }
+
+    internal fun isSynchronizingFolder(user: User, remotePath: String): Boolean =
+        syncFolderHandler.isSynchronizing(user, remotePath)
 
     private fun createPendingOperation(intent: Intent): Pair<OperationTarget, RemoteOperation<*>>? {
         if (!intent.hasExtra(EXTRA_ACCOUNT) && !intent.hasExtra(EXTRA_SERVER_URL)) {
@@ -528,8 +421,7 @@ class OperationsService : Service() {
 
     private fun Intent.shareIdOrNull(): Long? = getLongExtra(EXTRA_SHARE_ID, -1).takeIf { it > 0 }
 
-    private fun Intent.requireStringExtra(key: String): String =
-        requireNotNull(getStringExtra(key)) { "missing $key" }
+    private fun Intent.requireStringExtra(key: String): String = requireNotNull(getStringExtra(key)) { "missing $key" }
 
     private fun toUser(account: Account?): User =
         accountManager.getUser(account?.name.orEmpty()).orElseGet(accountManager::getAnonymousUser)
@@ -538,18 +430,15 @@ class OperationsService : Service() {
         val listenerCount = operationsBinder?.postResultToListeners(operation, result) ?: 0
         if (listenerCount == 0) {
             undeliveredResults[operation.hashCode()] = operation to result
-            Log_OC.d(TAG, "${operation.logName} done, no listener, result kept")
+            Log_OC.d(TAG, "${operation.javaClass.simpleName} done, no listener, result kept")
             return
         }
 
-        Log_OC.d(TAG, "${operation.logName} done, result sent to $listenerCount listeners")
+        Log_OC.d(TAG, "${operation.javaClass.simpleName} done, result sent to $listenerCount listeners")
     }
 
     companion object {
         private val TAG = OperationsService::class.java.simpleName
-
-        private val RemoteOperation<*>.logName: String
-            get() = javaClass.simpleName
 
         const val EXTRA_ENCRYPTED = "ENCRYPTED"
         const val EXTRA_ACCOUNT = "ACCOUNT"

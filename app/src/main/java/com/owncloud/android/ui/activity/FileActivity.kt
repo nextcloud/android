@@ -34,7 +34,7 @@ import com.owncloud.android.lib.resources.shares.OCShare
 import com.owncloud.android.lib.resources.shares.ShareType
 import com.owncloud.android.providers.UsersAndGroupsSearchConfig
 import com.owncloud.android.providers.UsersAndGroupsSearchProvider
-import com.owncloud.android.services.OperationsService.OperationsServiceBinder
+import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.activity.fileactivity.DevVersionChecker
 import com.owncloud.android.ui.activity.fileactivity.FileOperationResultHandler
