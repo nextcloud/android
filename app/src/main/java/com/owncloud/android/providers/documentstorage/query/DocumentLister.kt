@@ -9,7 +9,7 @@ package com.owncloud.android.providers.documentstorage.query
 import android.content.Context
 import android.provider.DocumentsContract
 import androidx.core.os.bundleOf
-import com.nextcloud.utils.extensions.showToast
+import com.nextcloud.utils.ToastUtil
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -59,12 +59,12 @@ internal class DocumentLister(
 
     private fun canListChildren(folder: Document, folderFile: OCFile): Boolean {
         if (!folderFile.canRead()) {
-            context.showToast(R.string.document_storage_provider_cannot_read)
+            ToastUtil.show(context, R.string.document_storage_provider_cannot_read)
             return false
         }
 
         if (folderFile.isEncrypted && !FileOperationsHelper.isEndToEndEncryptionSetup(context, folder.user)) {
-            context.showToast(R.string.e2e_not_yet_setup)
+            ToastUtil.show(context, R.string.e2e_not_yet_setup)
             return false
         }
 

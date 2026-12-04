@@ -27,7 +27,7 @@ import android.util.Log;
 import com.nextcloud.android.common.core.utils.AccountNameUtils;
 import com.nextcloud.client.account.User;
 import com.nextcloud.client.account.UserAccountManager;
-import com.nextcloud.utils.extensions.ContextExtensionsKt;
+import com.nextcloud.utils.ToastUtil;
 import com.owncloud.android.R;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
@@ -468,6 +468,6 @@ public class UsersAndGroupsSearchProvider extends ContentProvider {
         }
 
         String message = ErrorMessageAdapter.getErrorCauseMessage(result, null, context.getResources());
-        ContextExtensionsKt.showToast(context.getApplicationContext(), message);
+        ToastUtil.show(context.getApplicationContext(), message);
     }
 }
