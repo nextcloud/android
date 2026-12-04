@@ -157,7 +157,7 @@
     <string name="autoupload_delete_uploaded_all_dialog_title">Hochgeladene Dateien aus allen Ordnern für automatisches Hochladen lokal löschen</string>
     <string name="autoupload_delete_uploaded_dialog_description">Alle bereits in die Cloud hochgeladenen Dateien werden vom aktuellen Gerät entfernt</string>
     <string name="autoupload_delete_uploaded_dialog_title">Hochgeladene Dateien lokal löschen</string>
-    <string name="autoupload_delete_uploaded_notif_ended_content">Durch das Entfernen von%2$s aus %3$s von %4$s wurde %1$s frei.</string>
+    <string name="autoupload_delete_uploaded_notif_ended_content">Durch das Entfernen von %2$s aus %3$s von %4$s wurden %1$s freigegeben.</string>
     <string name="autoupload_delete_uploaded_notif_ended_title">Bereits hochgeladene Dateien wurden lokal gelöscht</string>
     <string name="autoupload_delete_uploaded_notif_error_title">Bereits hochgeladene Dateien können nicht lokal gelöscht werden</string>
     <string name="autoupload_delete_uploaded_notif_started_title">Es wurde begonnen, bereits hochgeladene Dateien im Hintergrund lokal zu löschen</string>
@@ -1409,11 +1409,11 @@
     </plurals>
     <plurals name="autoupload_delete_uploaded_notif_ended_content_folders">
         <item quantity="one">%d Ordner</item>
-        <item quantity="other">%d Ordner</item>
+        <item quantity="other">%d Ordnern</item>
     </plurals>
     <plurals name="autoupload_delete_uploaded_notif_ended_content_users">
         <item quantity="one">%d Benutzer</item>
-        <item quantity="other">%d Benutzer</item>
+        <item quantity="other">%d Benutzern</item>
     </plurals>
     <plurals name="passcode_delay_seconds">
         <item quantity="one">In %d Sekunde erneut versuchen, da zu viele Fehlversuche erfolgt sind</item>
