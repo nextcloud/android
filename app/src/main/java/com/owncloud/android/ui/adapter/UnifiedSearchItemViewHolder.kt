@@ -53,8 +53,8 @@ class UnifiedSearchItemViewHolder(
         fun loadFileThumbnail(searchResultEntry: SearchResultEntry, onClientReady: (NextcloudClient) -> Unit)
     }
 
-    private val contactManager = ContactManager(context)
-    private val calendarEventManager = CalendarEventManager(context)
+    private val contactManager = ContactManager(binding.root)
+    private val calendarEventManager = CalendarEventManager(binding.root)
 
     fun bind(unifiedSearchEntry: UnifiedSearchEntry) {
         val entry = unifiedSearchEntry.searchResult

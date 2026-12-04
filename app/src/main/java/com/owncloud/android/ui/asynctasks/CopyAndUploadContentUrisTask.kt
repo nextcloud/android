@@ -9,10 +9,10 @@ package com.owncloud.android.ui.asynctasks
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import android.widget.Toast
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.model.OCUploadLocalPathData
+import com.nextcloud.utils.extensions.showToast
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -145,11 +145,7 @@ class CopyAndUploadContentUrisTask(
                 ResultCode.FORBIDDEN -> R.string.uploader_error_message_read_permission_not_granted
                 else -> R.string.common_error_unknown
             }
-            Toast.makeText(
-                appContext,
-                appContext.getString(messageResId, appContext.getString(R.string.app_name)),
-                Toast.LENGTH_LONG
-            ).show()
+            appContext.showToast(appContext.getString(messageResId, appContext.getString(R.string.app_name)))
         }
     }
 
