@@ -408,10 +408,11 @@ class FileListAdapter(
 
             val files = newFiles.toList()
             if (isSameDirectoryRefresh) {
-                differ.submitAndRebind(files)
-            } else {
-                differ.replaceWithoutAnimation(files)
+                differ.submitAndRebind(files, onUpdated)
+                return@runOnUiThread
             }
+
+            differ.replaceWithoutAnimation(files)
 
             onUpdated()
         }

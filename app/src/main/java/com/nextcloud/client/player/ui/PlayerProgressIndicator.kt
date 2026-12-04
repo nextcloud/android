@@ -70,6 +70,11 @@ class PlayerProgressIndicator @JvmOverloads constructor(
         renderCurrentState()
     }
 
+    fun clearFile() {
+        playbackFile = null
+        renderCurrentState()
+    }
+
     private fun renderCurrentState() {
         if (playbackFile == null) {
             visibility = GONE
