@@ -304,7 +304,7 @@ class ConflictsResolveActivity :
     @Suppress("DEPRECATION")
     private fun fetchRemoteFileAndShowDialog() {
         val file = newFile ?: return
-        val user = conflictUser.orElse(null) ?: return
+        val user = conflictUser.getOrNull() ?: return
         val remotePath = fileDataStorageManager.retrieveRemotePathConsideringEncryption(file) ?: return
         val operation = ReadFileRemoteOperation(remotePath)
 
