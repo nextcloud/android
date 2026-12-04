@@ -83,22 +83,22 @@ class OperationsService : Service() {
     @Inject
     lateinit var arbitraryDataProvider: ArbitraryDataProvider
 
-    private lateinit var operationsHandler: ServiceHandler
+    private lateinit var operationsHandler: OperationsHandler
     private lateinit var syncFolderHandler: SyncFolderHandler
     @Volatile
     private var operationsBinder: OperationsServiceBinder? = null
 
-    private val undispatchedFinishedOperations =
+    private val undeliveredResults =
         ConcurrentHashMap<Int, Pair<RemoteOperation<*>, RemoteOperationResult<*>>>()
 
-    private class Target(val account: Account?, val serverUrl: Uri?)
+    private class OperationTarget(val account: Account?, val serverUrl: Uri?)
 
     override fun onCreate() {
         super.onCreate()
         AndroidInjection.inject(this)
-        Log_OC.d(TAG, "Creating service")
+        Log_OC.d(TAG, "Service created")
 
-        operationsHandler = ServiceHandler(startBackgroundLooper("Operations thread"), this)
+        operationsHandler = OperationsHandler(startBackgroundLooper("Operations thread"), this)
         operationsBinder = OperationsServiceBinder()
         syncFolderHandler = SyncFolderHandler(startBackgroundLooper("Syncfolder thread"), this)
     }
@@ -107,7 +107,7 @@ class OperationsService : Service() {
         HandlerThread(threadName, Process.THREAD_PRIORITY_BACKGROUND).apply { start() }.looper
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        Log_OC.d(TAG, "Starting command with id $startId")
+        Log_OC.d(TAG, "Start command $startId: ${intent?.action}")
 
         if (intent != null && intent.action == ACTION_SYNC_FOLDER) {
             queueFolderSync(intent, startId)
@@ -122,11 +122,11 @@ class OperationsService : Service() {
         val account = intent.getParcelableArgument(EXTRA_ACCOUNT, Account::class.java)
         val remotePath = intent.getStringExtra(EXTRA_REMOTE_PATH)
         if (account == null || remotePath == null) {
-            Log_OC.e(TAG, "Not enough information provided in intent")
+            Log_OC.e(TAG, "Folder sync skipped: missing account or remote path")
             return
         }
 
-        val (_, operation) = newOperation(intent) ?: return
+        val (_, operation) = createPendingOperation(intent) ?: return
         syncFolderHandler.add(account, remotePath, operation as SynchronizeFolderOperation)
         val message = syncFolderHandler.obtainMessage().apply {
             arg1 = startId
@@ -137,10 +137,10 @@ class OperationsService : Service() {
     }
 
     override fun onDestroy() {
-        Log_OC.v(TAG, "Destroying service")
+        Log_OC.v(TAG, "Service destroyed")
         OwnCloudClientManagerFactory.getDefaultSingleton()
             .saveAllClients(this, MainApp.getAccountType(applicationContext))
-        undispatchedFinishedOperations.clear()
+        undeliveredResults.clear()
         operationsBinder = null
         operationsHandler.looper.quit()
         syncFolderHandler.looper.quit()
@@ -179,15 +179,15 @@ class OperationsService : Service() {
         }
 
         fun queueNewOperation(operationIntent: Intent): Long {
-            val item = newOperation(operationIntent) ?: return Long.MAX_VALUE
-            operationsHandler.pendingOperations.add(item)
+            val pendingOperation = createPendingOperation(operationIntent) ?: return Long.MAX_VALUE
+            operationsHandler.pendingOperations.add(pendingOperation)
             startService(Intent(this@OperationsService, OperationsService::class.java))
 
-            return item.second.hashCode().toLong()
+            return pendingOperation.second.hashCode().toLong()
         }
 
         fun dispatchResultIfFinished(operationId: Int, listener: OnRemoteOperationListener): Boolean {
-            val (operation, result) = undispatchedFinishedOperations.remove(operationId)
+            val (operation, result) = undeliveredResults.remove(operationId)
                 ?: return operationsHandler.pendingOperations.isNotEmpty()
             listener.onRemoteOperationFinish(operation, result)
 
@@ -198,24 +198,24 @@ class OperationsService : Service() {
             syncFolderHandler.isSynchronizing(user, file.remotePath)
 
         internal fun postResultToListeners(operation: RemoteOperation<*>, result: RemoteOperationResult<*>): Int {
-            var count = 0
+            var listenerCount = 0
             for ((listener, handler) in boundListeners) {
                 handler.post { listener.onRemoteOperationFinish(operation, result) }
-                count++
+                listenerCount++
             }
 
-            return count
+            return listenerCount
         }
     }
 
-    private class ServiceHandler(looper: Looper, private val service: OperationsService) : Handler(looper) {
-        val pendingOperations = ConcurrentLinkedQueue<Pair<Target, RemoteOperation<*>>>()
-        private var lastTarget: Target? = null
-        private lateinit var client: OwnCloudClient
+    private class OperationsHandler(looper: Looper, private val service: OperationsService) : Handler(looper) {
+        val pendingOperations = ConcurrentLinkedQueue<Pair<OperationTarget, RemoteOperation<*>>>()
+        private var clientTarget: OperationTarget? = null
+        private lateinit var ownCloudClient: OwnCloudClient
 
         override fun handleMessage(msg: Message) {
             runNextOperation()
-            Log_OC.d(TAG, "Stopping after command with id ${msg.arg1}")
+            Log_OC.d(TAG, "Command ${msg.arg1} done, requesting stop")
 
             service.stopSelf(msg.arg1)
         }
@@ -223,10 +223,10 @@ class OperationsService : Service() {
         private fun runNextOperation() {
             val (target, operation) = pendingOperations.peek() ?: return
             val result = try {
-                val account = switchClientIfTargetChanged(target)
-                execute(operation, account)
+                val ownCloudAccount = updateClientIfTargetChanged(target)
+                executeWithFallback(operation, ownCloudAccount)
             } catch (e: Exception) {
-                logFailure(e)
+                logFailure(target, operation, e)
                 RemoteOperationResult<Any>(e)
             } finally {
                 pendingOperations.poll()
@@ -235,43 +235,46 @@ class OperationsService : Service() {
             service.dispatchResultToOperationListeners(operation, result)
         }
 
-        private fun switchClientIfTargetChanged(target: Target): OwnCloudAccount? {
-            if (target == lastTarget) return null
+        private fun updateClientIfTargetChanged(target: OperationTarget): OwnCloudAccount? {
+            if (target == clientTarget) return null
 
-            lastTarget = target
-            val account = target.account
+            clientTarget = target
+            val ownCloudAccount = target.account
                 ?.let { OwnCloudAccount(it, service) }
                 ?: OwnCloudAccount(target.serverUrl, null)
-            client = OwnCloudClientManagerFactory.getDefaultSingleton().getClientFor(account, service)
+            ownCloudClient = OwnCloudClientManagerFactory.getDefaultSingleton().getClientFor(ownCloudAccount, service)
 
-            return account
+            return ownCloudAccount
         }
 
-        private fun execute(operation: RemoteOperation<*>, account: OwnCloudAccount?): RemoteOperationResult<*> = try {
-            operation.execute(client).also {
-                if (!it.isSuccess) Log_OC.e(TAG, "Operation failed, code: ${it.code}, HTTP code: ${it.httpCode}")
+        private fun executeWithFallback(
+            operation: RemoteOperation<*>,
+            ownCloudAccount: OwnCloudAccount?
+        ): RemoteOperationResult<*> = try {
+            operation.execute(ownCloudClient).also {
+                if (!it.isSuccess) Log_OC.e(TAG, "${operation.logName} failed: ${it.code}, HTTP ${it.httpCode}")
             }
         } catch (e: UnsupportedOperationException) {
-            if (account == null) throw e
+            if (ownCloudAccount == null) throw e
             val nextcloudClient = OwnCloudClientManagerFactory.getDefaultSingleton()
-                .getNextcloudClientFor(account, service.baseContext)
+                .getNextcloudClientFor(ownCloudAccount, service.baseContext)
 
             operation.run(nextcloudClient)
         }
 
-        private fun logFailure(e: Exception) {
-            val accountName = lastTarget?.account?.name ?: "a NULL account"
+        private fun logFailure(target: OperationTarget, operation: RemoteOperation<*>, e: Exception) {
+            val targetName = target.account?.name ?: target.serverUrl
             if (e is AccountsException || e is IOException) {
-                Log_OC.e(TAG, "Error while trying to get authorization for $accountName", e)
+                Log_OC.e(TAG, "Cannot create client for $targetName", e)
             } else {
-                Log_OC.e(TAG, "Unexpected error for $accountName", e)
+                Log_OC.e(TAG, "${operation.logName} failed unexpectedly for $targetName", e)
             }
         }
     }
 
-    private fun newOperation(intent: Intent): Pair<Target, RemoteOperation<*>>? {
+    private fun createPendingOperation(intent: Intent): Pair<OperationTarget, RemoteOperation<*>>? {
         if (!intent.hasExtra(EXTRA_ACCOUNT) && !intent.hasExtra(EXTRA_SERVER_URL)) {
-            Log_OC.e(TAG, "Not enough information provided in intent")
+            Log_OC.e(TAG, "Cannot create ${intent.action}: missing account and server URL")
             return null
         }
 
@@ -279,18 +282,18 @@ class OperationsService : Service() {
             val account = intent.getParcelableArgument(EXTRA_ACCOUNT, Account::class.java)
             val user = toUser(account)
             val serverUrl = intent.getStringExtra(EXTRA_SERVER_URL)
-            val target = Target(account, serverUrl?.toUri())
+            val target = OperationTarget(account, serverUrl?.toUri())
             val storageManager = FileDataStorageManager(user, contentResolver)
 
-            createOperation(intent, user, serverUrl, storageManager)?.let { target to it }
+            createRemoteOperation(intent, user, serverUrl, storageManager)?.let { target to it }
         } catch (e: IllegalArgumentException) {
-            Log_OC.e(TAG, "Bad information provided in intent: ${e.message}")
+            Log_OC.e(TAG, "Cannot create ${intent.action}: ${e.message}")
             null
         }
     }
 
     @Suppress("CyclomaticComplexMethod")
-    private fun createOperation(
+    private fun createRemoteOperation(
         intent: Intent,
         user: User,
         serverUrl: String?,
@@ -306,17 +309,17 @@ class OperationsService : Service() {
             OCShare.CREATE_PERMISSION_FLAG
         )
 
-        ACTION_UPDATE_PUBLIC_SHARE -> updatePublicShare(intent, storageManager)
+        ACTION_UPDATE_PUBLIC_SHARE -> createUpdatePublicShareOperation(intent, storageManager)
 
-        ACTION_UPDATE_USER_SHARE -> updateUserShare(intent, storageManager)
+        ACTION_UPDATE_USER_SHARE -> createUpdateUserShareOperation(intent, storageManager)
 
         ACTION_UPDATE_SHARE_NOTE -> intent.shareIdOrNull()?.let {
             UpdateNoteForShareOperation(it, intent.getStringExtra(EXTRA_SHARE_NOTE), storageManager)
         }
 
-        ACTION_CREATE_SHARE_WITH_SHAREE -> createShareWithSharee(intent, user, storageManager)
+        ACTION_CREATE_SHARE_WITH_SHAREE -> createShareWithShareeOperation(intent, user, storageManager)
 
-        ACTION_UPDATE_SHARE_INFO -> updateShareInfo(intent, storageManager)
+        ACTION_UPDATE_SHARE_INFO -> createUpdateShareInfoOperation(intent, storageManager)
 
         ACTION_UNSHARE -> intent.shareIdOrNull()?.let {
             UnshareOperation(intent.getStringExtra(EXTRA_REMOTE_PATH), it, storageManager, user, applicationContext)
@@ -332,7 +335,7 @@ class OperationsService : Service() {
             storageManager
         )
 
-        ACTION_REMOVE -> removeFile(intent, user, storageManager)
+        ACTION_REMOVE -> createRemoveFileOperation(intent, user, storageManager)
 
         ACTION_CREATE_FOLDER -> CreateFolderOperation(
             intent.getStringExtra(EXTRA_REMOTE_PATH),
@@ -351,7 +354,7 @@ class OperationsService : Service() {
             intent.getBooleanExtra(EXTRA_POST_DIALOG_EVENT, true)
         )
 
-        ACTION_SYNC_FOLDER -> syncFolder(intent, user, storageManager)
+        ACTION_SYNC_FOLDER -> createSyncFolderOperation(intent, user, storageManager)
 
         ACTION_MOVE_FILE -> MoveFileOperation(
             intent.getStringExtra(EXTRA_REMOTE_PATH),
@@ -367,7 +370,7 @@ class OperationsService : Service() {
 
         ACTION_CHECK_CURRENT_CREDENTIALS -> CheckCurrentCredentialsOperation(user, storageManager)
 
-        ACTION_RESTORE_VERSION -> restoreVersion(intent)
+        ACTION_RESTORE_VERSION -> createRestoreVersionOperation(intent)
 
         ACTION_UPDATE_FILES_DOWNLOAD_LIMIT -> intent.shareIdOrNull()?.let {
             val newLimit = intent.getIntExtra(EXTRA_FILES_DOWNLOAD_LIMIT, -1)
@@ -397,7 +400,10 @@ class OperationsService : Service() {
         else -> null
     }
 
-    private fun updatePublicShare(intent: Intent, storageManager: FileDataStorageManager): RemoteOperation<*>? {
+    private fun createUpdatePublicShareOperation(
+        intent: Intent,
+        storageManager: FileDataStorageManager
+    ): RemoteOperation<*>? {
         val shareId = intent.shareIdOrNull() ?: return null
 
         return UpdateShareViaLinkOperation(shareId, storageManager).apply {
@@ -410,7 +416,10 @@ class OperationsService : Service() {
         }
     }
 
-    private fun updateUserShare(intent: Intent, storageManager: FileDataStorageManager): RemoteOperation<*>? {
+    private fun createUpdateUserShareOperation(
+        intent: Intent,
+        storageManager: FileDataStorageManager
+    ): RemoteOperation<*>? {
         val shareId = intent.shareIdOrNull() ?: return null
 
         return UpdateSharePermissionsOperation(shareId, storageManager).apply {
@@ -420,7 +429,7 @@ class OperationsService : Service() {
         }
     }
 
-    private fun createShareWithSharee(
+    private fun createShareWithShareeOperation(
         intent: Intent,
         user: User,
         storageManager: FileDataStorageManager
@@ -449,7 +458,10 @@ class OperationsService : Service() {
         }
     }
 
-    private fun updateShareInfo(intent: Intent, storageManager: FileDataStorageManager): RemoteOperation<*>? {
+    private fun createUpdateShareInfoOperation(
+        intent: Intent,
+        storageManager: FileDataStorageManager
+    ): RemoteOperation<*>? {
         val shareId = intent.getLongExtra(EXTRA_SHARE_ID, -1)
         val shareRemoteId = intent.getLongExtra(EXTRA_SHARE_REMOTE_ID, -1)
         if (shareId <= 0 && shareRemoteId <= 0) return null
@@ -466,10 +478,14 @@ class OperationsService : Service() {
         }
     }
 
-    private fun removeFile(intent: Intent, user: User, storageManager: FileDataStorageManager): RemoteOperation<*>? {
+    private fun createRemoveFileOperation(
+        intent: Intent,
+        user: User,
+        storageManager: FileDataStorageManager
+    ): RemoteOperation<*>? {
         val file = intent.getParcelableArgument(EXTRA_FILE, OCFile::class.java)
         if (file == null) {
-            Log_OC.w(TAG, "file is null cannot remove file")
+            Log_OC.w(TAG, "Cannot remove file: no file in intent")
             return null
         }
 
@@ -483,7 +499,11 @@ class OperationsService : Service() {
         )
     }
 
-    private fun syncFolder(intent: Intent, user: User, storageManager: FileDataStorageManager): RemoteOperation<*> {
+    private fun createSyncFolderOperation(
+        intent: Intent,
+        user: User,
+        storageManager: FileDataStorageManager
+    ): RemoteOperation<*> {
         val syncAll = intent.getBooleanExtra(EXTRA_SYNC_ALL, false)
 
         return SynchronizeFolderOperation(
@@ -496,10 +516,10 @@ class OperationsService : Service() {
         )
     }
 
-    private fun restoreVersion(intent: Intent): RemoteOperation<*>? {
+    private fun createRestoreVersionOperation(intent: Intent): RemoteOperation<*>? {
         val fileVersion = intent.getParcelableArgument(EXTRA_FILE_VERSION, FileVersion::class.java)
         if (fileVersion == null) {
-            Log_OC.w(TAG, "file version is null cannot restore file")
+            Log_OC.w(TAG, "Cannot restore version: no file version in intent")
             return null
         }
 
@@ -509,22 +529,27 @@ class OperationsService : Service() {
     private fun Intent.shareIdOrNull(): Long? = getLongExtra(EXTRA_SHARE_ID, -1).takeIf { it > 0 }
 
     private fun Intent.requireStringExtra(key: String): String =
-        requireNotNull(getStringExtra(key)) { "Missing $key" }
+        requireNotNull(getStringExtra(key)) { "missing $key" }
 
     private fun toUser(account: Account?): User =
         accountManager.getUser(account?.name.orEmpty()).orElseGet(accountManager::getAnonymousUser)
 
     fun dispatchResultToOperationListeners(operation: RemoteOperation<*>, result: RemoteOperationResult<*>) {
-        val count = operationsBinder?.postResultToListeners(operation, result) ?: 0
-        if (count == 0) {
-            undispatchedFinishedOperations[operation.hashCode()] = operation to result
+        val listenerCount = operationsBinder?.postResultToListeners(operation, result) ?: 0
+        if (listenerCount == 0) {
+            undeliveredResults[operation.hashCode()] = operation to result
+            Log_OC.d(TAG, "${operation.logName} done, no listener, result kept")
+            return
         }
 
-        Log_OC.d(TAG, "Called $count listeners")
+        Log_OC.d(TAG, "${operation.logName} done, result sent to $listenerCount listeners")
     }
 
     companion object {
         private val TAG = OperationsService::class.java.simpleName
+
+        private val RemoteOperation<*>.logName: String
+            get() = javaClass.simpleName
 
         const val EXTRA_ENCRYPTED = "ENCRYPTED"
         const val EXTRA_ACCOUNT = "ACCOUNT"
