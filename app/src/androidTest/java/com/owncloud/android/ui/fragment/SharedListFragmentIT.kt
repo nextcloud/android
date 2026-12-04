@@ -158,7 +158,7 @@ internal class SharedListFragmentIT : AbstractIT() {
                     sut.addFragment(fragment)
 
                     fragment.setLoading(false)
-                    fragment.mEmptyListContainer?.visibility = View.GONE
+                    fragment.binding?.emptyList?.emptyListView?.visibility = View.GONE
 
                     val newList = runBlocking {
                         OCShareToOCFileConverter
