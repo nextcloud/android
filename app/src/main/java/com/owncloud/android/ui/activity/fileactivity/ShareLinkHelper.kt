@@ -7,7 +7,7 @@
 package com.owncloud.android.ui.activity.fileactivity
 
 import android.content.Intent
-import com.google.android.material.snackbar.Snackbar
+import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.mdm.MDMConfig
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
@@ -28,11 +28,12 @@ object ShareLinkHelper {
         if (!MDMConfig.shareViaLink(activity) || !MDMConfig.clipBoardSupport(activity)) return
 
         ClipboardUtil.copyToClipboard(activity, link, false)
-        Snackbar
-            .make(activity.findViewById(android.R.id.content), R.string.clipboard_text_copied, Snackbar.LENGTH_LONG)
-            .setAction(R.string.share) { showShareLinkDialog(activity, file, link) }
-            .also { activity.viewThemeUtils.material.themeSnackbar(it) }
-            .show()
+        SnackbarUtil.showViaAction(
+            activity,
+            R.string.clipboard_text_copied,
+            R.string.share,
+            activity.viewThemeUtils
+        ) { showShareLinkDialog(activity, file, link) }
     }
 
     fun showShareLinkDialog(activity: FileActivity, file: ServerFileInterface, link: String?) {

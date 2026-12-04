@@ -38,7 +38,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.android.lib.resources.files.ToggleFileLockRemoteOperation
 import com.nextcloud.client.account.User
 import com.nextcloud.client.device.DeviceInfo
@@ -760,7 +759,7 @@ open class OCFileListFragment :
         val restrictionMessage = getOpenRestrictionMessage(file)
         val recyclerView = recyclerView
         if (recyclerView != null && restrictionMessage != null) {
-            Snackbar.make(recyclerView, restrictionMessage, Snackbar.LENGTH_LONG).show()
+            SnackbarUtil.show(recyclerView, restrictionMessage)
             return
         }
 
@@ -1499,7 +1498,7 @@ open class OCFileListFragment :
 
     private fun showFileLockError() {
         val recyclerView = recyclerView ?: return
-        Snackbar.make(recyclerView, R.string.error_file_lock, Snackbar.LENGTH_LONG).show()
+        SnackbarUtil.show(recyclerView, R.string.error_file_lock)
     }
     //endregion
 

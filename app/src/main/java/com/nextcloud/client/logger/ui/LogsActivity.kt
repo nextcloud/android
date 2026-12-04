@@ -17,7 +17,6 @@ import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.LinearLayoutManager
-import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.client.di.ViewModelFactory
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.collectWhenStarted
@@ -100,10 +99,9 @@ class LogsActivity : ToolbarActivity() {
     }
 
     private fun showLogsExportedSnackbar() {
-        Snackbar.make(binding.root, R.string.logs_exported, Snackbar.LENGTH_LONG)
-            .setAction(R.string.logs_open_in_files) { openDownloadsFolder() }
-            .also { viewThemeUtils.material.themeSnackbar(it) }
-            .show()
+        SnackbarUtil.showViaAction(binding.root, R.string.logs_exported, R.string.logs_open_in_files, viewThemeUtils) {
+            openDownloadsFolder()
+        }
     }
 
     private fun openDownloadsFolder() {

@@ -19,6 +19,7 @@ import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.preferences.AppLock
 import com.nextcloud.client.preferences.AppPreferences
+import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
 import com.owncloud.android.databinding.ActivityManageSpaceBinding
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
@@ -118,11 +119,7 @@ class ManageSpaceActivity :
                     finishAndRemoveTask()
                     exitProcess(0)
                 } else {
-                    Snackbar.make(
-                        findViewById(android.R.id.content),
-                        R.string.manage_space_clear_data,
-                        Snackbar.LENGTH_LONG
-                    ).show()
+                    SnackbarUtil.show(this@ManageSpaceActivity, R.string.manage_space_clear_data)
                 }
             }
         }
@@ -168,9 +165,9 @@ class ManageSpaceActivity :
 
     private fun clearAutoUploadData() {
         FilesSyncHelper.startLocalDeletionForEnabledSyncedFolders(syncedFolderProvider, backgroundJobManager)
-        Snackbar
-            .make(binding.root, R.string.autoupload_delete_uploaded_notif_started_title, Snackbar.LENGTH_SHORT)
-            .show()
+        SnackbarUtil
+            .create(binding.root, R.string.autoupload_delete_uploaded_notif_started_title, Snackbar.LENGTH_SHORT)
+            ?.show()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
