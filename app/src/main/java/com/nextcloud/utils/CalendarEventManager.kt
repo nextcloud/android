@@ -13,14 +13,16 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.CalendarContract
-import com.nextcloud.utils.extensions.showToast
+import android.view.View
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.SearchResultEntry
 import com.owncloud.android.ui.interfaces.UnifiedSearchListInterface
 import com.owncloud.android.utils.PermissionUtil.checkSelfPermission
 import com.nextcloud.utils.AppConstants.MILLIS_PER_SECOND
 
-class CalendarEventManager(private val context: Context) {
+class CalendarEventManager(private val view: View) {
+
+    private val context: Context = view.context
 
     fun openCalendarEvent(searchResult: SearchResultEntry, listInterface: UnifiedSearchListInterface) {
         val havePermission = checkSelfPermission(context, Manifest.permission.READ_CALENDAR)
@@ -37,7 +39,7 @@ class CalendarEventManager(private val context: Context) {
             } else {
                 R.string.unified_search_fragment_permission_needed
             }
-            context.showToast(messageId)
+            SnackbarUtil.show(view, messageId)
             listInterface.onSearchResultClicked(searchResult)
         } else {
             val uri: Uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId)

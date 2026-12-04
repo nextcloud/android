@@ -24,7 +24,7 @@ sealed class ScreenOverlayState {
             R.drawable.ic_content_copy,
             R.string.common_copy
         ) {
-            ClipboardUtil.copyToClipboard(activity, getInputAndOutput(), showToast = false)
+            ClipboardUtil.copyToClipboard(activity, getInputAndOutput(), showSnackbar = false)
         }
 
         private fun getShareAction(activity: Activity): Triple<Int, Int, () -> Unit> = Triple(

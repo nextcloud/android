@@ -65,6 +65,7 @@ class LogsActivity : ToolbarActivity() {
         }
         vm.status.observe(this) { binding.logsStatus.text = it }
         collectWhenStarted(vm.logsExported) { showLogsExportedSnackbar() }
+        collectWhenStarted(vm.noMailApp) { SnackbarUtil.show(binding.root, R.string.log_send_no_mail_app) }
         vm.load()
 
         showActionBar(ActionBarStyle.Plain)
