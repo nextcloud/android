@@ -33,7 +33,6 @@ import com.owncloud.android.operations.RemoveFileOperation
 import com.owncloud.android.operations.RenameFileOperation
 import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.FileUtil
-import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -54,6 +53,8 @@ class OfflineOperationsWorker(
     companion object {
         private val TAG = OfflineOperationsWorker::class.java.simpleName
         const val JOB_NAME = "JOB_NAME"
+
+        internal fun isFolderPath(remotePath: String): Boolean = remotePath.endsWith(OCFile.PATH_SEPARATOR)
     }
 
     private val fileDataStorageManager = FileDataStorageManager(user, context.contentResolver)
@@ -355,16 +356,14 @@ class OfflineOperationsWorker(
 
     @Suppress("DEPRECATION")
     private fun getRemoteFile(remotePath: String, client: OwnCloudClient): RemoteFile? {
-        val mimeType = MimeTypeUtil.getMimeTypeFromPath(remotePath)
-        val isFolder = MimeTypeUtil.isFolder(mimeType)
-        val result = if (isFolder) {
+        val result = if (isFolderPath(remotePath)) {
             ReadFolderRemoteOperation(remotePath).execute(client)
         } else {
             ReadFileRemoteOperation(remotePath).execute(client)
         }
 
         return if (result.isSuccess) {
-            result.data[0] as? RemoteFile
+            result.data?.firstOrNull() as? RemoteFile
         } else {
             null
         }
