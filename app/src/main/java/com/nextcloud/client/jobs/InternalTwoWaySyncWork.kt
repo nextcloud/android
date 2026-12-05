@@ -10,6 +10,7 @@ package com.nextcloud.client.jobs
 import android.content.Context
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.device.PowerManagementService
 import com.nextcloud.client.network.ConnectivityService
@@ -17,6 +18,7 @@ import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.SynchronizeFolderOperation
 import com.owncloud.android.utils.FileStorageUtils
@@ -62,38 +64,9 @@ class InternalTwoWaySyncWork(
                     return Result.failure()
                 }
 
-                checkFreeSpace(folder)?.let { checkFreeSpaceResult ->
-                    return checkFreeSpaceResult
-                }
-
-                Log_OC.d(TAG, "Folder ${folder.remotePath}: started!")
-                operation =
-                    SynchronizeFolderOperation(
-                        context,
-                        folder.remotePath,
-                        user,
-                        fileDataStorageManager,
-                        false,
-                        true
-                    )
-                val operationResult = operation?.execute(context)
-
-                if (operationResult?.isSuccess == true) {
-                    Log_OC.d(TAG, "Folder ${folder.remotePath}: finished!")
-                } else {
-                    Log_OC.d(TAG, "Folder ${folder.remotePath} failed!")
+                if (!syncFolder(folder, user, fileDataStorageManager)) {
                     result = false
                 }
-
-                folder.apply {
-                    operationResult?.let {
-                        internalFolderSyncResult = it.code.toString()
-                    }
-
-                    internalFolderSyncTimestamp = System.currentTimeMillis()
-                }
-
-                fileDataStorageManager.saveFile(folder)
             }
         }
 
@@ -106,6 +79,48 @@ class InternalTwoWaySyncWork(
         }
     }
 
+    private fun syncFolder(folder: OCFile, user: User, fileDataStorageManager: FileDataStorageManager): Boolean {
+        if (!hasEnoughFreeSpace(folder, user)) {
+            Log_OC.d(TAG, "Folder ${folder.remotePath}: not enough space left!")
+            folder.apply {
+                internalFolderSyncResult = ResultCode.LOCAL_STORAGE_FULL.toString()
+                internalFolderSyncTimestamp = System.currentTimeMillis()
+            }
+            fileDataStorageManager.saveFile(folder)
+            return false
+        }
+
+        Log_OC.d(TAG, "Folder ${folder.remotePath}: started!")
+        operation =
+            SynchronizeFolderOperation(
+                context,
+                folder.remotePath,
+                user,
+                fileDataStorageManager,
+                false,
+                true
+            )
+        val operationResult = operation?.execute(context)
+        val isSuccess = operationResult?.isSuccess == true
+
+        if (isSuccess) {
+            Log_OC.d(TAG, "Folder ${folder.remotePath}: finished!")
+        } else {
+            Log_OC.d(TAG, "Folder ${folder.remotePath} failed!")
+        }
+
+        folder.apply {
+            operationResult?.let {
+                internalFolderSyncResult = it.code.toString()
+            }
+
+            internalFolderSyncTimestamp = System.currentTimeMillis()
+        }
+
+        fileDataStorageManager.saveFile(folder)
+        return isSuccess
+    }
+
     override fun onStopped() {
         Log_OC.d(TAG, "OnStopped of worker called!")
         operation?.cancel()
@@ -113,31 +128,39 @@ class InternalTwoWaySyncWork(
         super.onStopped()
     }
 
-    private fun checkFreeSpace(folder: OCFile): Result? {
-        val storagePath = folder.storagePath ?: MainApp.getStoragePath()
-        val file = File(storagePath)
-
-        if (!file.exists()) return null
+    private fun hasEnoughFreeSpace(folder: OCFile, user: User): Boolean {
+        val localFolder = resolveLocalFolder(folder, user.accountName)
+        val probeFile = if (localFolder.exists()) localFolder else File(MainApp.getStoragePath())
+        if (!probeFile.exists()) return true
 
         return try {
-            val freeSpaceLeft = file.freeSpace
-            val localFolder = File(storagePath, MainApp.dataFolder)
-            val localFolderSize = FileStorageUtils.getFolderSize(localFolder)
+            val freeSpaceLeft = probeFile.freeSpace
+            val localFolderSize = if (localFolder.exists()) FileStorageUtils.getFolderSize(localFolder) else 0L
             val remoteFolderSize = folder.fileLength
 
-            if (freeSpaceLeft < (remoteFolderSize - localFolderSize)) {
-                Log_OC.d(TAG, "Not enough space left!")
-                Result.failure()
-            } else {
-                null
-            }
+            isFreeSpaceSufficient(freeSpaceLeft, remoteFolderSize, localFolderSize)
         } catch (e: Exception) {
-            Log_OC.d(TAG, "Error caught at checkFreeSpace: $e")
-            null
+            Log_OC.d(TAG, "Error caught at hasEnoughFreeSpace: $e")
+            true
         }
     }
 
     companion object {
         const val TAG = "InternalTwoWaySyncWork"
+
+        internal fun resolveLocalFolder(folder: OCFile, accountName: String): File {
+            val storagePath = folder.storagePath
+            return if (!storagePath.isNullOrEmpty()) {
+                File(storagePath)
+            } else {
+                File(FileStorageUtils.getDefaultSavePathFor(accountName, folder))
+            }
+        }
+
+        internal fun isFreeSpaceSufficient(
+            freeSpaceLeft: Long,
+            remoteFolderSize: Long,
+            localFolderSize: Long
+        ): Boolean = freeSpaceLeft >= (remoteFolderSize - localFolderSize)
     }
 }
