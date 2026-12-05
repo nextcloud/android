@@ -17,6 +17,8 @@ import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.lib.common.operations.RemoteOperationResult
+import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.SynchronizeFolderOperation
 import com.owncloud.android.utils.FileStorageUtils
@@ -31,7 +33,8 @@ class InternalTwoWaySyncWork(
     private val connectivityService: ConnectivityService,
     private val appPreferences: AppPreferences
 ) : Worker(context, params) {
-    private var shouldRun = true
+
+    @Volatile
     private var operation: SynchronizeFolderOperation? = null
 
     override fun doWork(): Result {
@@ -50,50 +53,25 @@ class InternalTwoWaySyncWork(
             return Result.success()
         }
 
-        val users = userAccountManager.allUsers
-
-        for (user in users) {
+        for (user in userAccountManager.allUsers) {
             val fileDataStorageManager = FileDataStorageManager(user, context.contentResolver)
-            val folders = fileDataStorageManager.getInternalTwoWaySyncFolders(user)
 
-            for (folder in folders) {
-                if (!shouldRun) {
+            for (folder in fileDataStorageManager.getInternalTwoWaySyncFolders(user)) {
+                val folderOperation =
+                    SynchronizeFolderOperation(context, folder.remotePath, user, fileDataStorageManager, false, true)
+                operation = folderOperation
+
+                if (isStopped) {
                     Log_OC.d(TAG, "Worker was stopped!")
                     return Result.failure()
                 }
 
-                checkFreeSpace(folder)?.let { checkFreeSpaceResult ->
-                    return checkFreeSpaceResult
-                }
-
-                Log_OC.d(TAG, "Folder ${folder.remotePath}: started!")
-                operation =
-                    SynchronizeFolderOperation(
-                        context,
-                        folder.remotePath,
-                        user,
-                        fileDataStorageManager,
-                        false,
-                        true
-                    )
-                val operationResult = operation?.execute(context)
-
-                if (operationResult?.isSuccess == true) {
-                    Log_OC.d(TAG, "Folder ${folder.remotePath}: finished!")
-                } else {
-                    Log_OC.d(TAG, "Folder ${folder.remotePath} failed!")
+                val operationResult = syncFolder(folder, folderOperation)
+                if (!operationResult.isSuccess) {
                     result = false
                 }
 
-                folder.apply {
-                    operationResult?.let {
-                        internalFolderSyncResult = it.code.toString()
-                    }
-
-                    internalFolderSyncTimestamp = System.currentTimeMillis()
-                }
-
-                fileDataStorageManager.saveFile(folder)
+                saveSyncResult(folder.remotePath, operationResult.code, fileDataStorageManager)
             }
         }
 
@@ -109,31 +87,48 @@ class InternalTwoWaySyncWork(
     override fun onStopped() {
         Log_OC.d(TAG, "OnStopped of worker called!")
         operation?.cancel()
-        shouldRun = false
         super.onStopped()
     }
 
-    private fun checkFreeSpace(folder: OCFile): Result? {
-        val storagePath = folder.storagePath ?: MainApp.getStoragePath()
-        val file = File(storagePath)
+    private fun syncFolder(folder: OCFile, folderOperation: SynchronizeFolderOperation): RemoteOperationResult<*> {
+        if (!hasEnoughFreeSpace(folder)) {
+            Log_OC.d(TAG, "Folder ${folder.remotePath}: not enough space left!")
+            return RemoteOperationResult<Any>(ResultCode.LOCAL_STORAGE_FULL)
+        }
 
-        if (!file.exists()) return null
+        Log_OC.d(TAG, "Folder ${folder.remotePath}: started!")
+        val operationResult = folderOperation.execute(context)
+        if (operationResult.isSuccess) {
+            Log_OC.d(TAG, "Folder ${folder.remotePath}: finished!")
+        } else {
+            Log_OC.d(TAG, "Folder ${folder.remotePath} failed!")
+        }
+
+        return operationResult
+    }
+
+    private fun saveSyncResult(remotePath: String, code: ResultCode, fileDataStorageManager: FileDataStorageManager) {
+        val folder = fileDataStorageManager.getFileByPath(remotePath) ?: return
+        folder.internalFolderSyncResult = code.toString()
+        folder.internalFolderSyncTimestamp = System.currentTimeMillis()
+
+        fileDataStorageManager.saveFile(folder)
+    }
+
+    private fun hasEnoughFreeSpace(folder: OCFile): Boolean {
+        val appDownloadFolder = MainApp.getStoragePath()?.let(::File) ?: return true
+        if (!appDownloadFolder.exists()) return true
 
         return try {
-            val freeSpaceLeft = file.freeSpace
-            val localFolder = File(storagePath, MainApp.dataFolder)
-            val localFolderSize = FileStorageUtils.getFolderSize(localFolder)
-            val remoteFolderSize = folder.fileLength
+            val freeBytesOnStorageVolume = appDownloadFolder.freeSpace
+            val folderBytesOnServer = folder.fileLength
+            val folderBytesOnDevice = folder.storagePath?.let { FileStorageUtils.getFolderSize(File(it)) } ?: 0L
+            val bytesLeftToDownload = folderBytesOnServer - folderBytesOnDevice
 
-            if (freeSpaceLeft < (remoteFolderSize - localFolderSize)) {
-                Log_OC.d(TAG, "Not enough space left!")
-                Result.failure()
-            } else {
-                null
-            }
-        } catch (e: Exception) {
-            Log_OC.d(TAG, "Error caught at checkFreeSpace: $e")
-            null
+            freeBytesOnStorageVolume >= bytesLeftToDownload
+        } catch (e: SecurityException) {
+            Log_OC.e(TAG, "Free space check failed for ${folder.remotePath}", e)
+            true
         }
     }
 
