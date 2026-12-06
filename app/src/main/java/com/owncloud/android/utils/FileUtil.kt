@@ -9,10 +9,12 @@ package com.owncloud.android.utils
 import android.os.Environment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.coroutineScope
+import com.owncloud.android.MainApp
 import com.owncloud.android.lib.common.utils.Log_OC
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.apache.commons.io.FileUtils
 import java.io.File
 import java.io.IOException
 import java.nio.file.Files
@@ -26,6 +28,30 @@ object FileUtil {
     private const val TAG = "FileUtil"
     private const val WRITE_PROBE_PREFIX = ".nc_write_probe_"
     private const val WRITE_PROBE_FILE_NAME = "probe"
+
+    private val initializedTmpRoots = mutableSetOf<Path>()
+
+    internal fun <T> withDownloadTmpFolder(download: (File) -> T): T {
+        val tmpFolder = createDownloadTmpFolder()
+        return try {
+            download(tmpFolder)
+        } finally {
+            runCatchingLogged("delete download folder", tmpFolder.toPath()) { FileUtils.deleteDirectory(tmpFolder) }
+        }
+    }
+
+    @Synchronized
+    private fun createDownloadTmpFolder(): File {
+        val storagePath = MainApp.getStoragePath() ?: throw IOException("Download storage is unavailable")
+        val root = File(storagePath, MainApp.dataFolder).canonicalFile.toPath().resolve("tmp-downloads")
+        if (Files.isSymbolicLink(root)) throw IOException("Download folder is a symbolic link: $root")
+        // All downloads share a process. Only the first one on a volume can safely clear leftovers.
+        if (initializedTmpRoots.add(root)) {
+            runCatchingLogged("clear abandoned downloads in", root) { FileUtils.deleteDirectory(root.toFile()) }
+        }
+        Files.createDirectories(root)
+        return Files.createTempDirectory(root, null).toFile()
+    }
 
     @JvmStatic
     fun getCreationTimestamp(file: File): Long? {
@@ -132,7 +158,7 @@ object FileUtil {
         action()
         true
     } catch (e: Exception) {
-        Log_OC.e(TAG, "isFolderWritable: cannot $step $target: $e")
+        Log_OC.e(TAG, "Cannot $step $target", e)
         false
     }
 }
