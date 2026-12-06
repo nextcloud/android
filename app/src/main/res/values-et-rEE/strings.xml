@@ -1246,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Üleslaadimine ei õnnestunud, palun logi uuesti sisse</string>
     <string name="uploader_upload_failed_sync_conflict_error">Faili üleslaadimiskonflikt</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Palun vali missuguse „%1$s“ versiooni soovid säilitada</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Vali, missuguse „%1$s“ versiooni tahad säilitada. Sa saad ta eemaldada või jätkata Üleslaadimist uuesti</string>
     <string name="uploader_upload_failed_ticker">Üleslaadimine ei õnnestunud</string>
     <string name="uploader_upload_files_behaviour">Üleslaadimise valikud:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Liiguta fail kausta %1$s</string>
