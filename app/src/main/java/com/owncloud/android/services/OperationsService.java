@@ -93,6 +93,7 @@ public class OperationsService extends Service {
     public static final String EXTRA_REMOTE_PATH = "REMOTE_PATH";
     public static final String EXTRA_SYNC_ALL = "SYNC_ALL";
     public static final String EXTRA_NEWNAME = "NEWNAME";
+    public static final String EXTRA_REQUIRE_TRASH = "REQUIRE_TRASH";
     public static final String EXTRA_REMOVE_ONLY_LOCAL = "REMOVE_LOCAL_COPY";
     public static final String EXTRA_SYNC_FILE_CONTENTS = "SYNC_FILE_CONTENTS";
     public static final String EXTRA_NEW_PARENT_PATH = "NEW_PARENT_PATH";
@@ -717,7 +718,8 @@ public class OperationsService extends Service {
                                                             user,
                                                             inBackground,
                                                             getApplicationContext(),
-                                                            fileDataStorageManager);
+                                                            fileDataStorageManager,
+                                                            operationIntent.getBooleanExtra(EXTRA_REQUIRE_TRASH, false));
                         break;
 
                     case ACTION_CREATE_FOLDER:

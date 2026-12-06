@@ -31,13 +31,14 @@ import com.owncloud.android.utils.MimeTypeUtil
  * @param context  Android context.
  * @param storageManager  Storage manager handling local file operations.
  */
-class RemoveFileOperation(
+class RemoveFileOperation @JvmOverloads constructor(
     val file: OCFile,
     val onlyLocalCopy: Boolean,
     private val user: User,
     val isInBackground: Boolean,
     private val context: Context,
-    storageManager: FileDataStorageManager
+    storageManager: FileDataStorageManager,
+    private val requireTrash: Boolean = false
 ) : SyncOperation(storageManager) {
 
     /**
@@ -84,10 +85,11 @@ class RemoveFileOperation(
             }
 
             val queuedResult = if (client != null && !file.isEncrypted) {
-                DavOperationQueue.tryExecute(client, "DELETE", file.remotePath, null, file)
+                DavOperationQueue.tryExecute(client, "DELETE", file.remotePath, null, file, requireTrash)
             } else {
                 null
             }
+            if (requireTrash && queuedResult == null) return RemoteOperationResult<Any?>(RemoteOperationResult.ResultCode.FORBIDDEN)
             result = queuedResult ?: FileOperationMonitor.executeLocal(client, "delete", file.fileName) { operation.execute(client) }
             if (result.isSuccess || result.code == RemoteOperationResult.ResultCode.FILE_NOT_FOUND) {
                 localRemovalFailed = !storageManager.removeFile(file, true, true)

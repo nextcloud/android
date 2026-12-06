@@ -22,6 +22,7 @@ import com.owncloud.android.ui.navigation.listener.NavigatorOnBackPressListener
 import dagger.android.support.AndroidSupportInjection
 
 class NavigatorActivity : DrawerActivity() {
+    internal val trashOperationAccent get() = viewThemeUtils.files.primaryForeground(this)
 
     private lateinit var binding: ActivityNavigatorBinding
     private lateinit var navigator: Navigator
@@ -47,7 +48,7 @@ class NavigatorActivity : DrawerActivity() {
     @Suppress("DEPRECATION")
     @Deprecated("Deprecated in Java")
     override fun onAttachFragment(fragment: Fragment) {
-        AndroidSupportInjection.inject(fragment)
+        if (fragment !is com.owncloud.android.ui.activity.FileOperationsSheet) AndroidSupportInjection.inject(fragment)
         super.onAttachFragment(fragment)
     }
 

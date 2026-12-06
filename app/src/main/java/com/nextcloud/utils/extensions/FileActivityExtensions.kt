@@ -17,7 +17,8 @@ fun FileActivity.removeFiles(
     offlineFiles: List<OCFile>,
     files: List<OCFile>,
     onlyLocalCopy: Boolean,
-    filesRemovedListener: OnFilesRemovedListener?
+    filesRemovedListener: OnFilesRemovedListener?,
+    requireTrash: Boolean = false
 ) {
     if (files.isEmpty()) {
         filesRemovedListener?.onFilesRemoved()
@@ -34,7 +35,7 @@ fun FileActivity.removeFiles(
 
             if (files.isNotEmpty()) {
                 val inBackground = (files.size != 1)
-                fileOperationsHelper?.removeFiles(files, onlyLocalCopy, inBackground)
+                fileOperationsHelper?.removeFiles(files, onlyLocalCopy, inBackground, requireTrash)
             }
 
             if (offlineFiles.isNotEmpty()) {
@@ -45,6 +46,8 @@ fun FileActivity.removeFiles(
         } else {
             if (onlyLocalCopy) {
                 fileOperationsHelper?.removeFiles(files, true, true)
+            } else if (requireTrash) {
+                android.widget.Toast.makeText(this, R.string.ops_trash_required, android.widget.Toast.LENGTH_LONG).show()
             } else {
                 files.forEach(storageManager::addRemoveFileOfflineOperation)
             }

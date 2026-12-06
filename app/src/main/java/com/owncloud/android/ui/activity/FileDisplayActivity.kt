@@ -157,6 +157,10 @@ import com.owncloud.android.utils.PermissionUtil.requestNotificationPermission
 import com.owncloud.android.utils.PermissionUtil.requestStoragePermissionIfNeeded
 import com.owncloud.android.utils.PushUtils
 import com.owncloud.android.utils.theme.CapabilityUtils
+import com.owncloud.android.operations.FileOperationMonitor
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -321,6 +325,111 @@ class FileDisplayActivity :
         initCurrentFileAndAccount()
     }
 
+    internal val operationAccent: Int
+        get() = viewThemeUtils.files.primaryForeground(this)
+
+    internal fun refreshAfterFileAction(account: String, batchId: String?) {
+        lifecycleScope.launch {
+            val client = clientRepository.getOwncloudClient() ?: return@launch
+            if (client.filesDavUri.toString() != account) return@launch
+            if (batchId != null) {
+                val complete = kotlinx.coroutines.withTimeoutOrNull(120_000L) {
+                    while (!withContext(Dispatchers.IO) { runCatching { FileOperationMonitor.isComplete(client, batchId) }.getOrDefault(false) }) delay(2000L)
+                    true
+                }
+                if (complete != true) return@launch
+            }
+            if (clientRepository.getOwncloudClient()?.filesDavUri?.toString() == account) topFileListFragment?.refreshDirectory()
+        }
+    }
+
+    override fun onKeyShortcut(keyCode: Int, event: android.view.KeyEvent): Boolean {
+        if (keyCode != android.view.KeyEvent.KEYCODE_Z || !event.isCtrlPressed ||
+            event.isAltPressed || currentFocus is android.widget.EditText) return super.onKeyShortcut(keyCode, event)
+        if (event.repeatCount == 0 && !supportFragmentManager.isStateSaved &&
+            supportFragmentManager.findFragmentByTag("fileOperations") == null) {
+            FileOperationsSheet().apply {
+                arguments = Bundle().apply { putString("shortcut", if (event.isShiftPressed) "redo" else "undo") }
+            }.show(supportFragmentManager, "fileOperations")
+        }
+        return true
+    }
+
+    private fun observeFileOperations() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                var account: String? = null
+                var previous: Map<String, String>? = null
+                var preferences = FileOperationMonitor.Preferences()
+                var nextPreferences = 0L
+                var notice: Snackbar? = null
+                try {
+                    while (isActive) {
+                        val revision = FileOperationMonitor.changes.value
+                        val client = clientRepository.getOwncloudClient()
+                        val key = client?.filesDavUri?.toString()
+                        if (key != account) {
+                            notice?.dismiss()
+                            account = key
+                            previous = null
+                            nextPreferences = 0
+                        }
+                        if (client != null) {
+                            val now = android.os.SystemClock.elapsedRealtime()
+                            if (now >= nextPreferences) {
+                                preferences = withContext(Dispatchers.IO) {
+                                    runCatching { FileOperationMonitor.preferences(client) }.getOrDefault(FileOperationMonitor.Preferences())
+                                }
+                                nextPreferences = now + 60_000
+                            }
+                            if (preferences.autoOpen) {
+                                val batches = withContext(Dispatchers.IO) {
+                                    runCatching {
+                                        val local = FileOperationMonitor.localBatches(client)
+                                        if (local.any { it.state == "preparing" }) local
+                                        else FileOperationMonitor.timeline(client).first
+                                    }.getOrNull()
+                                }
+                                if (batches != null && clientRepository.getOwncloudClient()?.filesDavUri?.toString() == key) {
+                                    val before = previous
+                                    previous = batches.associate { it.id to it.state }
+                                    val changed = if (before == null) batches.firstOrNull { FileOperationMonitor.isActive(it.state) }
+                                        else batches.firstOrNull { before[it.id] != it.state }
+                                    if (changed != null && supportFragmentManager.findFragmentByTag("fileOperations") == null) {
+                                        notice?.dismiss()
+                                        val msg = getString(FileOperationsSheet.operationLabel(changed.operation)) + " · " +
+                                            getString(FileOperationsSheet.stateLabel(changed.state))
+                                        val active = FileOperationMonitor.isActive(changed.state)
+                                        notice = Snackbar.make(binding.root, msg, if (active) Snackbar.LENGTH_INDEFINITE else Snackbar.LENGTH_LONG)
+                                            .setAnchorView(binding.fabOperations)
+                                            .setAction(R.string.player_media_controls_close_action_title) { notice?.dismiss() }
+                                            .setActionTextColor(operationAccent)
+                                            .also { snack ->
+                                                snack.view.setOnClickListener {
+                                                    snack.dismiss()
+                                                    if (supportFragmentManager.findFragmentByTag("fileOperations") == null) {
+                                                        FileOperationsSheet().apply {
+                                                            arguments = Bundle().apply { putInt("filter", if (active) 1 else 0) }
+                                                        }.show(supportFragmentManager, "fileOperations")
+                                                    }
+                                                }
+                                                snack.show()
+                                            }
+                                    }
+                                }
+                            } else previous = null
+                        }
+                        kotlinx.coroutines.withTimeoutOrNull(if (preferences.autoOpen) 4000L else 15000L) {
+                            FileOperationMonitor.changes.first { it != revision }
+                        }
+                    }
+                } finally {
+                    notice?.dismiss()
+                }
+            }
+        }
+    }
+
     override fun onResume() {
         Log_OC.v(TAG, "onResume() start")
 
@@ -432,6 +541,13 @@ class FileDisplayActivity :
     private fun inflateLayout() {
         binding = FilesBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        viewThemeUtils.material.themeFAB(binding.fabOperations)
+        binding.fabOperations.setOnClickListener {
+            if (supportFragmentManager.findFragmentByTag("fileOperations") == null) {
+                FileOperationsSheet().show(supportFragmentManager, "fileOperations")
+            }
+        }
+        observeFileOperations()
     }
 
     private fun setupViews() {
@@ -1226,10 +1342,7 @@ class FileDisplayActivity :
             true
         }
 
-        R.id.action_file_operations -> {
-            FileOperationsSheet().show(supportFragmentManager, "fileOperations")
-            true
-        }
+
 
         R.id.action_current_folder_actions -> {
             openCurrentFolderActions()

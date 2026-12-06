@@ -158,6 +158,50 @@ class DavOperationQueueTest {
     }
 
     @Test
+    fun consecutiveShortcutsRespectPartialSuccessOrderAndAccount() {
+        val history = FileOperationMonitor.ShortcutHistory()
+        val a = FileOperationMonitor.Batch("a", "move", "failed", 2, 2, "one", createdAt = 2, succeeded = 1)
+        val b = a.copy(id = "b", createdAt = 1)
+        val ua = a.copy(id = "undo-a", action = "undo", state = "succeeded", createdAt = 3)
+        val ub = ua.copy(id = "undo-b")
+        val batches = listOf(ua, ub, a, b)
+        assertEquals(a, history.next("user", batches, "undo"))
+        history.applied("user", a.id, null, ua.id)
+        assertEquals(b, history.next("user", batches, "undo"))
+        assertEquals(a, history.next("other", batches, "undo"))
+        history.applied("user", b.id, null, ub.id)
+        assertNull(history.next("user", batches, "undo"))
+        assertEquals(ub, history.next("user", batches, "redo"))
+        history.applied("user", ub.id, null, "redo-b")
+        assertEquals(ua, history.next("user", batches, "redo"))
+        assertEquals(a, history.next("user", listOf(a, ua.copy(state = "failed", succeeded = 0)), "undo"))
+    }
+
+    @Test
+    fun fullHistoryRemovalPropagatesWithoutLosingSessionRecords() {
+        val removed = FileOperationMonitor.Batch("a".repeat(32), "move", "succeeded", 1, 1, "one")
+        val local = removed.copy(id = "local-test")
+        assertEquals(listOf(local), FileOperationMonitor.merge(listOf(local, removed), emptyList(), true))
+        val stale = removed.copy(state = "running", done = 0)
+        assertEquals(listOf(removed), FileOperationMonitor.merge(listOf(stale), listOf(removed), true))
+    }
+
+    @Test
+    fun preparationIsReplacedByAcceptanceAndClearedOnRejection() {
+        val history = FileOperationMonitor.History()
+        val starting = FileOperationMonitor.Batch("preparing-id", "empty-trash", "preparing", 0, null, null)
+        history.put("alice", "uuid", starting)
+        assertTrue(FileOperationMonitor.isActive(history.list("alice").single().state))
+        history.endPreparation("alice", "uuid")
+        assertTrue(history.list("alice").isEmpty())
+        val accepted = starting.copy(id = "a".repeat(32), state = "running", total = 28011, done = 0)
+        history.put("alice", "uuid", starting)
+        history.put("alice", "uuid", accepted)
+        history.endPreparation("alice", "uuid")
+        assertEquals(listOf(accepted), history.list("alice"))
+    }
+
+    @Test
     fun keepsActiveOperationsAndBoundsCompletedHistoryPerAccount() {
         val history = FileOperationMonitor.History()
         val running = FileOperationMonitor.Batch("local-active", "copy", "running", 1, 0, "file.txt")
@@ -326,11 +370,44 @@ class DavOperationQueueTest {
     }
 
     @Test
+    fun legacySettingsAndExplicitMissingRoutesKeepStockDav() {
+        assertFalse(FileOperationMonitor.decodePreferences(200, """{"data":{"show_dialog_deletion":true}}""").supported)
+        assertFalse(FileOperationMonitor.decodePreferences(404, null).supported)
+        assertFalse(FileOperationMonitor.decodePreferences(405, null).supported)
+        assertFalse(FileOperationMonitor.decodePreferences(200, """{"data":{"operation_auto_open":true,"trash_available":false,"show_dialog_deletion":false}}""").skipConfirmation)
+        for (code in listOf(401, 403, 429, 500, 503)) {
+            try {
+                FileOperationMonitor.decodePreferences(code, null)
+                org.junit.Assert.fail("Unexpected downgrade for HTTP $code")
+            } catch (error: FileOperationMonitor.HttpFailure) {
+                assertEquals(code, error.status)
+            }
+        }
+    }
+
+    @Test
+    fun largeTrashAggregateUsesBoundedMemoryAndRejectsMismatchedCounts() {
+        val id = "a".repeat(32)
+        val data = """{"ocs":{"data":{"id":"$id","total":28011,"status":"completed","entries":[],"counts":{"succeeded":28011}}}}"""
+        val result = DavOperationQueue.readTrashResult(data.reader(), compact = true, expectedBatch = id)
+        assertEquals(28011, result.total)
+        assertEquals(ResultCode.OK, result.result)
+        assertTrue(result.entries.isEmpty())
+        try {
+            DavOperationQueue.readTrashResult(data.replace("succeeded\":28011", "succeeded\":11").reader(), compact = true)
+            org.junit.Assert.fail("Expected inconsistent aggregate to fail")
+        } catch (_: JSONException) {
+            // Expected malformed receipt.
+        }
+    }
+
+    @Test
     fun nativeReceiptHeaderIsExplicitOnTheOcsRequest() {
         val request = org.apache.commons.httpclient.methods.GetMethod("https://example.test/receipt")
         DavOperationQueue.nativeTrashHeaders(request)
         assertEquals("true", request.getRequestHeader("OCS-APIRequest").value)
         assertEquals("1", request.getRequestHeader("X-NC-Operation-Queue").value)
         assertEquals("android", request.getRequestHeader("X-NC-Operation-Client").value)
+        assertEquals("full", request.getRequestHeader("X-NC-Operation-History").value)
     }
 }

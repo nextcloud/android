@@ -67,6 +67,19 @@
             android:visibility="gone"
             tools:visibility="visible" />
 
+        <com.google.android.material.floatingactionbutton.FloatingActionButton
+            android:id="@+id/fab_operations"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end|bottom"
+            android:layout_marginEnd="88dp"
+            android:layout_marginBottom="@dimen/floating_action_button_bottom_margin"
+            android:contentDescription="@string/notification_channel_background_operations_name"
+            app:srcCompat="@drawable/ic_history"
+            app:layout_behavior="com.nextcloud.ui.behavior.OnScrollBehavior"
+            android:visibility="visible"
+            tools:visibility="visible" />
+
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
     <include

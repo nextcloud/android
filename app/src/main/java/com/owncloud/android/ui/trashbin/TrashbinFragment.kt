@@ -29,6 +29,13 @@ import androidx.core.view.MenuHost
 import androidx.core.view.MenuProvider
 import androidx.drawerlayout.widget.DrawerLayout
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import com.owncloud.android.operations.FileOperationMonitor
+import com.owncloud.android.ui.activity.FileOperationsSheet
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.button.MaterialButton
@@ -131,6 +138,53 @@ class TrashbinFragment :
         active = true
         setupContent()
         addMenuProvider()
+        observeTrashOperations()
+    }
+
+    private fun observeTrashOperations() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                val user = accountProvider.user
+                val client = withContext(Dispatchers.IO) { runCatching { clientFactory.create(user) }.getOrNull() }
+                    ?: return@repeatOnLifecycle
+                val autoOpen = withContext(Dispatchers.IO) {
+                    runCatching { FileOperationMonitor.preferences(client).autoOpen }.getOrDefault(false)
+                }
+                if (!autoOpen) return@repeatOnLifecycle
+                var notice: Snackbar? = null
+                var last: Pair<String, String>? = null
+                try {
+                    FileOperationMonitor.changes.collect {
+                        val batch = FileOperationMonitor.localBatches(client).firstOrNull {
+                            it.operation in setOf("empty-trash", "purge") && FileOperationMonitor.isActive(it.state)
+                        }
+                        val key = batch?.let { it.id to it.state }
+                        if (key != last && accountProvider.user.accountName == user.accountName) {
+                            last = key
+                            notice?.dismiss()
+                            val anchor = binding?.list
+                            if (batch != null && anchor != null) {
+                                val message = getString(FileOperationsSheet.operationLabel(batch.operation)) +
+                                    " · " + getString(FileOperationsSheet.stateLabel(batch.state))
+                                notice = Snackbar.make(anchor, message, Snackbar.LENGTH_INDEFINITE)
+                                    .setAction(R.string.player_media_controls_close_action_title) { notice?.dismiss() }
+                                notice?.view?.setOnClickListener {
+                                    notice?.dismiss()
+                                    if (childFragmentManager.findFragmentByTag("fileOperations") == null) {
+                                        FileOperationsSheet().apply {
+                                            arguments = Bundle().apply { putInt("filter", 1) }
+                                        }.show(childFragmentManager, "fileOperations")
+                                    }
+                                }
+                                notice?.show()
+                            }
+                        }
+                    }
+                } finally {
+                    notice?.dismiss()
+                }
+            }
+        }
     }
 
     private fun setupContent() {
@@ -300,6 +354,11 @@ class TrashbinFragment :
             }
         }
         multiChoiceModeListener?.updateActionModeFile(file)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        active = true
     }
 
     override fun onPause() {

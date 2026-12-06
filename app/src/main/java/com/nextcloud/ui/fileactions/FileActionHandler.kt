@@ -7,6 +7,13 @@
 package com.nextcloud.ui.fileactions
 
 import androidx.annotation.IdRes
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.Lifecycle
+import com.owncloud.android.lib.common.network.WebdavEntry
+import com.owncloud.android.operations.FileOperationMonitor
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.editimage.EditImageActivity
 import com.nextcloud.client.jobs.BackgroundJobManager
@@ -76,8 +83,7 @@ class FileActionHandler @Inject constructor(
 
     private fun files(@IdRes itemId: Int, files: Collection<OCFile>, host: FileActionHost): Boolean {
         when (itemId) {
-            R.id.action_remove_file -> RemoveFilesDialogFragment.newInstance(ArrayList(files), host.actionMode)
-                .show(host.fragmentManager, ConfirmationDialogFragment.FTAG_CONFIRMATION)
+            R.id.action_remove_file -> remove(files, host)
 
             R.id.action_cancel_sync -> files.forEach {
                 host.fda?.cancelTransference(it) ?: host.helper?.cancelTransference(it)
@@ -91,6 +97,29 @@ class FileActionHandler @Inject constructor(
         }
 
         return true
+    }
+
+    private fun remove(files: Collection<OCFile>, host: FileActionHost) {
+        val selected = ArrayList(files)
+        val dialog = RemoveFilesDialogFragment.newInstance(selected, host.actionMode)
+        val activity = host.fda
+        if (activity == null || selected.any {
+                it.isSharedWithMe || it.isDown || it.isOfflineOperation || it.isEncrypted || it.mounted() || it.mountType != WebdavEntry.MountType.INTERNAL
+            }) {
+            dialog.show(host.fragmentManager, ConfirmationDialogFragment.FTAG_CONFIRMATION)
+            return
+        }
+        val account = accountManager.user.accountName
+        activity.lifecycleScope.launch {
+            val client = activity.clientRepository.getOwncloudClient()
+            val skip = client != null && withContext(Dispatchers.IO) {
+                runCatching { FileOperationMonitor.preferences(client).skipConfirmation }.getOrDefault(false)
+            }
+            if (accountManager.user.accountName != account || !activity.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) ||
+                host.fragmentManager.isStateSaved || host.fragmentManager.findFragmentByTag(ConfirmationDialogFragment.FTAG_CONFIRMATION) != null) return@launch
+            dialog.requireArguments().putBoolean(RemoveFilesDialogFragment.ARG_WITHOUT_CONFIRMATION, skip)
+            dialog.show(host.fragmentManager, ConfirmationDialogFragment.FTAG_CONFIRMATION)
+        }
     }
 
     private fun sendShareFile(file: OCFile, host: FileActionHost) {

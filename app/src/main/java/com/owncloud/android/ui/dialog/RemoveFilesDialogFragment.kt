@@ -52,6 +52,20 @@ class RemoveFilesDialogFragment :
     @Inject
     lateinit var userAccountManager: UserAccountManager
 
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (arguments?.getBoolean(ARG_WITHOUT_CONFIRMATION) == true) {
+            showsDialog = false
+            mTargetFiles = requireArguments().getParcelableArrayList(ARG_TARGET_FILES)
+            if (savedInstanceState == null) removeFiles(false)
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (!showsDialog) dismiss()
+    }
+
     override fun onStart() {
         super.onStart()
         dialog?.themeButtons(viewThemeUtils)
@@ -89,6 +103,7 @@ class RemoveFilesDialogFragment :
         val listener = getTypedActivity(OnFilesRemovedListener::class.java)
         val fileActivity = getTypedActivity(FileActivity::class.java)
 
+        val requireTrash = arguments?.getBoolean(ARG_WITHOUT_CONFIRMATION) == true
         fileActivity?.lifecycleScope?.launch(Dispatchers.IO) {
             offlineFiles.forEach { deleteOfflineOperation(it, fileActivity) }
 
@@ -103,7 +118,7 @@ class RemoveFilesDialogFragment :
                     )
                 }
 
-                fileActivity.removeFiles(offlineFiles, filesToRemove, onlyLocalCopy, listener)
+                fileActivity.removeFiles(offlineFiles, filesToRemove, onlyLocalCopy, listener, requireTrash = requireTrash)
                 finishActionMode()
             }
         } ?: run {
@@ -133,6 +148,7 @@ class RemoveFilesDialogFragment :
     }
 
     companion object {
+        const val ARG_WITHOUT_CONFIRMATION = "withoutConfirmation"
         private const val SINGLE_SELECTION = 1
         private const val ARG_TARGET_FILES = "TARGET_FILES"
 

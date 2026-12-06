@@ -715,14 +715,16 @@ class FileOperationsHelper(
         queueOperation(intent)
     }
 
-    fun removeFiles(files: Collection<OCFile?>, onlyLocalCopy: Boolean, inBackground: Boolean) {
-        files.forEach { removeFile(it, onlyLocalCopy, inBackground) }
+    @JvmOverloads
+    fun removeFiles(files: Collection<OCFile?>, onlyLocalCopy: Boolean, inBackground: Boolean, requireTrash: Boolean = false) {
+        files.forEach { removeFile(it, onlyLocalCopy, inBackground, requireTrash) }
     }
 
-    private fun removeFile(file: OCFile?, onlyLocalCopy: Boolean, inBackground: Boolean) {
+    private fun removeFile(file: OCFile?, onlyLocalCopy: Boolean, inBackground: Boolean, requireTrash: Boolean) {
         val intent = operationIntent(OperationsService.ACTION_REMOVE).apply {
             putExtra(OperationsService.EXTRA_FILE, file)
             putExtra(OperationsService.EXTRA_REMOVE_ONLY_LOCAL, onlyLocalCopy)
+            putExtra(OperationsService.EXTRA_REQUIRE_TRASH, requireTrash)
             putExtra(OperationsService.EXTRA_IN_BACKGROUND, inBackground)
         }
         queueOperation(intent)
