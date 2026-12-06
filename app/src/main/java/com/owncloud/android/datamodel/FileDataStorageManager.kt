@@ -1063,14 +1063,17 @@ class FileDataStorageManager private constructor(
         return true
     }
 
-    fun copyLocalFile(ocFile: OCFile, targetPath: String?) {
-        if (!ocFile.fileExists() || OCFile.ROOT_PATH == ocFile.fileName) return
+    fun copyLocalFile(ocFile: OCFile, targetPath: String?): Boolean {
+        if (!ocFile.fileExists() || OCFile.ROOT_PATH == ocFile.fileName) return false
 
         val localFile = File(FileStorageUtils.getDefaultSavePathFor(user.accountName, ocFile))
+        if (!localFile.exists()) return !ocFile.existsOnDevice()
+
         val defaultSavePath = FileStorageUtils.getSavePath(user.accountName)
-        val isCopied = localFile.exists() && copyToTarget(localFile, File(defaultSavePath + targetPath))
+        val isCopied = copyToTarget(localFile, File(defaultSavePath + targetPath))
 
         Log_OC.d(TAG, "Local file COPIED : $isCopied")
+        return isCopied
     }
 
     private fun copyToTarget(localFile: File, targetFile: File): Boolean {

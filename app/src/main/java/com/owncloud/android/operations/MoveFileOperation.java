@@ -63,11 +63,28 @@ public class MoveFileOperation extends SyncOperation {
         if (file.isFolder()) {
             targetPath += OCFile.PATH_SEPARATOR;
         }
-        RemoteOperationResult result = new MoveFileRemoteOperation(srcPath, targetPath, false).execute(client);
+        RemoteOperationResult<DavOperationQueue.Receipt> queuedResult = DavOperationQueue.tryExecute(
+            client, "MOVE", srcPath, targetPath, file
+        );
+        RemoteOperationResult<?> result = queuedResult == null
+            ? new MoveFileRemoteOperation(srcPath, targetPath, false).execute(client)
+            : queuedResult;
 
         /// 3. local move
         if (result.isSuccess()) {
+            boolean queued = queuedResult != null && queuedResult.getResultData() != null;
+            boolean hadLocalCopy = queued && file.existsOnDevice();
             getStorageManager().moveLocalFile(file, targetPath, targetParentPath);
+            if (queued) {
+                OCFile destination = getStorageManager().getFileByPath(targetPath);
+                boolean usableDestination = destination != null && (!hadLocalCopy || destination.existsOnDevice());
+                if (DavOperationQueue.isMoveLocallyReconciled(
+                    getStorageManager().fileExists(srcPath), file.getRemoteId(),
+                    usableDestination ? destination.getRemoteId() : null
+                )) {
+                    DavOperationQueue.markApplied(queuedResult);
+                }
+            }
         }
         // TODO handle ResultCode.PARTIAL_MOVE_DONE in client Activity, for the moment
 

@@ -82,13 +82,22 @@ public class RenameFileOperation extends SyncOperation {
                 return new RemoteOperationResult(ResultCode.INVALID_OVERWRITE);
             }
 
-            result = new RenameFileRemoteOperation(file.getFileName(),
-                                                   file.getRemotePath(),
-                                                   newName,
-                                                   file.isFolder())
-                .execute(client);
+            RemoteOperationResult<DavOperationQueue.Receipt> queuedResult = DavOperationQueue.tryExecute(
+                client, "MOVE", file.getRemotePath(), newRemotePath, file
+            );
+            if (queuedResult == null) {
+                result = new RenameFileRemoteOperation(file.getFileName(),
+                                                       file.getRemotePath(),
+                                                       newName,
+                                                       file.isFolder())
+                    .execute(client);
+            } else {
+                result = queuedResult;
+            }
 
             if (result.isSuccess()) {
+                boolean queued = queuedResult != null && queuedResult.getResultData() != null;
+                boolean hadLocalCopy = queued && file.existsOnDevice();
                 if (file.isFolder()) {
                     getStorageManager().moveLocalFile(file, newRemotePath, parent);
                     file.setFileName(newName);
@@ -97,6 +106,16 @@ public class RenameFileOperation extends SyncOperation {
                     }
                 } else {
                     saveLocalFile(newRemotePath);
+                }
+                if (queued) {
+                    OCFile destination = getStorageManager().getFileByPath(newRemotePath);
+                    boolean usableDestination = destination != null && (!hadLocalCopy || destination.existsOnDevice());
+                    if (DavOperationQueue.isMoveLocallyReconciled(
+                        getStorageManager().fileExists(remotePath), file.getRemoteId(),
+                        usableDestination ? destination.getRemoteId() : null
+                    )) {
+                        DavOperationQueue.markApplied(queuedResult);
+                    }
                 }
             }
 
