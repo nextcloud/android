@@ -11,6 +11,7 @@ import com.nextcloud.ui.composeActivity.ComposeActivity
 import com.nextcloud.utils.extensions.navigateToAllFiles
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.ui.activity.FileOperationsSheet
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.activity.drawer.externallinks.DrawerExternalLinksMenu
 import com.owncloud.android.ui.events.ChangeMenuEvent
@@ -35,6 +36,10 @@ class DrawerMenuItemClickHandler(
             R.id.nav_gallery -> navigator.openMediaTab()
             R.id.nav_album -> navigator.openAlbums()
             R.id.nav_on_device -> navigator.showOnDeviceFiles()
+            R.id.nav_file_operations -> {
+                FileOperationsSheet().show(activity.supportFragmentManager, "fileOperations")
+                return
+            }
             in navigatorScreensByMenuItemId -> navigatorScreensByMenuItemId[itemId]?.let(navigator::openNavigatorScreen)
             R.id.nav_settings -> navigator.openSettings()
             R.id.nav_logout -> navigator.openAccountRemovalDialog(menuItem)

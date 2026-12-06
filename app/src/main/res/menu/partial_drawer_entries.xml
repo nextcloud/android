@@ -69,6 +69,11 @@
             android:orderInCategory="1"
             android:title="@string/drawer_item_album" />
         <item
+            android:id="@+id/nav_file_operations"
+            android:icon="@drawable/ic_view_list"
+            android:orderInCategory="1"
+            android:title="@string/notification_channel_background_operations_name" />
+        <item
             android:id="@+id/nav_uploads"
             android:icon="@drawable/uploads"
             android:orderInCategory="1"

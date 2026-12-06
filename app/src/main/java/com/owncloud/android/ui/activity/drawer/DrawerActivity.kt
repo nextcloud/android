@@ -47,6 +47,7 @@ import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.ExternalLinksProvider
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.ManageAccountsActivity
 import com.owncloud.android.ui.activity.RequestCredentialsActivity
 import com.owncloud.android.ui.activity.ToolbarActivity
@@ -248,6 +249,7 @@ abstract class DrawerActivity :
             true
         }
         DrawerMenuFilter.filter(navigationView.menu, userAccountManager.user, capabilities.getOrNull(), resources)
+        navigationView.menu.findItem(R.id.nav_file_operations)?.isVisible = this is FileDisplayActivity
 
         quotaController.fetchAndDisplay()
         quotaController.setupViews(navigationView)

@@ -19,7 +19,7 @@ interface TrashbinContract {
         fun showSnackbarError(message: Int, file: TrashbinFile?)
         fun showError(message: Int)
         fun removeFile(file: TrashbinFile?)
-        fun removeAllFiles()
+        fun refreshAfterPurge()
         fun close()
         fun atRoot(isRoot: Boolean)
     }

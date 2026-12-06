@@ -86,11 +86,11 @@ public class RenameFileOperation extends SyncOperation {
                 client, "MOVE", file.getRemotePath(), newRemotePath, file
             );
             if (queuedResult == null) {
-                result = new RenameFileRemoteOperation(file.getFileName(),
+                result = FileOperationMonitor.executeLocal(client, "rename", file.getFileName(), () -> new RenameFileRemoteOperation(file.getFileName(),
                                                        file.getRemotePath(),
                                                        newName,
                                                        file.isFolder())
-                    .execute(client);
+                    .execute(client));
             } else {
                 result = queuedResult;
             }

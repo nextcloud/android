@@ -339,7 +339,7 @@ class FileListAdapter(
 
     override fun selectAll(value: Boolean) {
         if (value) {
-            fileListDelegate.addToCheckedFiles(files)
+            fileListDelegate.addToCheckedFiles(files.filterNot(::isBusy))
         } else {
             clearCheckedItems()
         }
@@ -373,6 +373,23 @@ class FileListAdapter(
     // endregion
 
     // region Public methods
+    private var busyPaths: Set<String> = emptySet()
+
+    fun isBusy(file: OCFile): Boolean = file.remotePath in busyPaths
+
+    fun updateBusyPaths(paths: Set<String>) {
+        if (paths == busyPaths) return
+
+        val changedPaths = (busyPaths - paths) + (paths - busyPaths)
+        busyPaths = paths
+        files.forEachIndexed { index, file ->
+            if (file.remotePath in changedPaths) {
+                if (isBusy(file)) removeCheckedFile(file)
+                notifyItemChanged(index + differ.headerOffset())
+            }
+        }
+    }
+
     fun getItem(position: Int): OCFile? = files.getOrNull(position - differ.headerOffset())
 
     fun bindRecommendedFilesHolder(holder: RecommendedFilesViewHolder, file: OCFile) {
@@ -636,6 +653,11 @@ class FileListAdapter(
         val filename = storageManager.getFilenameConsideringOfflineOperation(file)
 
         holder.filename.setFilename(filename, file.isFolder)
+        val busy = isBusy(file)
+        (holder as RecyclerView.ViewHolder).itemView.apply {
+            alpha = if (busy) BUSY_ALPHA else 1f
+            isEnabled = !busy
+        }
     }
 
     private fun shouldShowItemOptions(): Boolean = !(isMultiSelect() || gridView || hideItemOptions)
@@ -659,6 +681,7 @@ class FileListAdapter(
     companion object {
         private val TAG = FileListAdapter::class.java.simpleName
 
+        private const val BUSY_ALPHA = 0.5f
         private const val FOOTER_ITEM_COUNT = 1
     }
 }

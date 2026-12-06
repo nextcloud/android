@@ -88,7 +88,7 @@ class RemoveFileOperation(
             } else {
                 null
             }
-            result = queuedResult ?: operation.execute(client)
+            result = queuedResult ?: FileOperationMonitor.executeLocal(client, "delete", file.fileName) { operation.execute(client) }
             if (result.isSuccess || result.code == RemoteOperationResult.ResultCode.FILE_NOT_FOUND) {
                 localRemovalFailed = !storageManager.removeFile(file, true, true)
                 if (!localRemovalFailed) DavOperationQueue.markApplied(queuedResult)

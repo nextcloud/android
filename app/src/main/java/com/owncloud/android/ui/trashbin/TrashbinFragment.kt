@@ -32,6 +32,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.account.UserAccountManager
@@ -234,7 +235,15 @@ class TrashbinFragment :
                             navigatorActivity?.openDrawer()
                         }
                     } else if (itemId == R.id.action_empty_trashbin) {
-                        trashbinPresenter?.emptyTrashbin()
+                        val presenter = trashbinPresenter ?: return false
+                        MaterialAlertDialogBuilder(requireContext())
+                            .setTitle(R.string.action_empty_trashbin)
+                            .setNegativeButton(R.string.common_cancel, null)
+                            .setPositiveButton(R.string.trashbin_file_remove) { _, _ ->
+                                if (active && presenter === trashbinPresenter) presenter.emptyTrashbin()
+                            }
+                            .show()
+                        return true
                     }
 
                     return false
@@ -335,8 +344,8 @@ class TrashbinFragment :
         }
     }
 
-    override fun removeAllFiles() {
-        trashbinListAdapter?.removeAllFiles()
+    override fun refreshAfterPurge() {
+        if (active) loadFolder()
     }
 
     override fun showSnackbarError(message: Int, file: TrashbinFile?) {

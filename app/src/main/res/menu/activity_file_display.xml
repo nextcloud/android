@@ -32,4 +32,8 @@
         android:orderInCategory="1"
         android:title="@string/select_all"
         app:showAsAction="never" />
+    <item
+        android:id="@+id/action_file_operations"
+        android:title="@string/notification_channel_background_operations_name"
+        app:showAsAction="never" />
 </menu>

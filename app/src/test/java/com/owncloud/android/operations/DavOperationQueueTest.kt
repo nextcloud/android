@@ -20,6 +20,39 @@ class DavOperationQueueTest {
     private val path = "/nextcloud/ocs/v2.php/apps/files/api/v1/operation-batches/1234567890abcdef1234567890abcdef"
 
     @Test
+    fun longRunningOperationRetainsAFreshObservationWindowAfterEachServerConfirmation() {
+        var lastConfirmed = 0L
+        for (now in 5_000L..130_000L step 5_000L) {
+            assertTrue(DavOperationQueue.observationTimeLeft(lastConfirmed, now) > 0L)
+            assertNull(DavOperationQueue.queuedResult("running", ""))
+            lastConfirmed = now
+        }
+        assertEquals(0L, DavOperationQueue.observationTimeLeft(lastConfirmed, 190_000L))
+    }
+
+    @Test
+    fun negotiationKeepsTransportFailuresSeparateFromAConfirmedLegacyServer() {
+        assertEquals(DavOperationQueue.Mode.CLIENT, DavOperationQueue.classifyMode(200, null, null))
+        assertEquals(DavOperationQueue.Mode.CLIENT, DavOperationQueue.classifyMode(200, "1", "client"))
+        assertEquals(DavOperationQueue.Mode.CLIENT, DavOperationQueue.classifyMode(405, null, null))
+        assertEquals(DavOperationQueue.Mode.SERVER, DavOperationQueue.classifyMode(200, "1", "server"))
+        assertEquals(DavOperationQueue.Mode.INVALID, DavOperationQueue.classifyMode(200, "1", null))
+        assertEquals(DavOperationQueue.Mode.UNAUTHORIZED, DavOperationQueue.classifyMode(401, null, null))
+        assertEquals(DavOperationQueue.Mode.FORBIDDEN, DavOperationQueue.classifyMode(403, null, null))
+        for (status in listOf(302, 429, 502, 503)) {
+            assertEquals(DavOperationQueue.Mode.UNAVAILABLE, DavOperationQueue.classifyMode(status, null, null))
+        }
+    }
+
+    @Test
+    fun onlyTheExplicitMissingReceiptResponseAllowsAnotherUserAction() {
+        assertTrue(DavOperationQueue.isMissingReceipt("""{"ocs":{"data":{"code":"operation_batch_not_found"}}}"""))
+        assertFalse(DavOperationQueue.isMissingReceipt("""{"ocs":{"data":{"code":"operation_forbidden"}}}"""))
+        assertFalse(DavOperationQueue.isMissingReceipt("<html>404</html>"))
+        assertFalse(DavOperationQueue.isMissingReceipt(null))
+    }
+
+    @Test
     fun advertisesOnlyTheSupportedServerMode() {
         assertTrue(DavOperationQueue.recognizesServerMode("1", "server"))
         assertFalse(DavOperationQueue.recognizesServerMode("1", "client"))
@@ -73,11 +106,77 @@ class DavOperationQueueTest {
     }
 
     @Test
+    fun synchronousFallbackReadsEveryChildStatusIncludingPartialDelete() {
+        val mixed = listOf(listOf(204), listOf(200, 423))
+        assertEquals(ResultCode.UNKNOWN_ERROR, DavOperationQueue.multiStatusResult("DELETE", mixed))
+        assertEquals(ResultCode.PARTIAL_MOVE_DONE, DavOperationQueue.multiStatusResult("MOVE", mixed))
+        assertEquals(ResultCode.PARTIAL_COPY_DONE, DavOperationQueue.multiStatusResult("COPY", mixed))
+        assertEquals(ResultCode.WRONG_SERVER_RESPONSE, DavOperationQueue.multiStatusResult("DELETE", listOf(emptyList())))
+        assertEquals(ResultCode.WRONG_SERVER_RESPONSE, DavOperationQueue.multiStatusResult("DELETE", emptyList()))
+        assertEquals(ResultCode.OK, DavOperationQueue.multiStatusResult("DELETE", listOf(listOf(204))))
+        assertFalse(DavOperationQueue.canClearSynchronousReceipt(207, ResultCode.WRONG_SERVER_RESPONSE))
+        assertFalse(DavOperationQueue.canClearSynchronousReceipt(207, ResultCode.PARTIAL_MOVE_DONE))
+        assertFalse(DavOperationQueue.canClearSynchronousReceipt(207, ResultCode.UNKNOWN_ERROR))
+        assertFalse(DavOperationQueue.canClearSynchronousReceipt(206, ResultCode.WRONG_SERVER_RESPONSE))
+        assertTrue(DavOperationQueue.canClearSynchronousReceipt(403, ResultCode.FORBIDDEN))
+        assertTrue(DavOperationQueue.canClearSynchronousReceipt(207, ResultCode.OK))
+    }
+
+    @Test
     fun readsResultFromOcsEnvelope() {
-        val pending = """{"ocs":{"data":{"entries":[{"status":"running"}]}}}"""
-        val complete = """{"ocs":{"data":{"entries":[{"status":"succeeded"}]}}}"""
-        assertEquals("running" to null, DavOperationQueue.readQueueEntry(pending))
-        assertEquals("succeeded" to ResultCode.OK, DavOperationQueue.readQueueEntry(complete))
+        val id = "a".repeat(32)
+        val pending = """{"ocs":{"data":{"id":"$id","entries":[{"status":"running"}]}}}"""
+        val complete = """{"ocs":{"data":{"id":"$id","entries":[{"status":"succeeded"}]}}}"""
+        assertEquals(DavOperationQueue.QueueEntry(id, "running", null), DavOperationQueue.readQueueEntry(pending))
+        assertEquals(DavOperationQueue.QueueEntry(id, "succeeded", ResultCode.OK), DavOperationQueue.readQueueEntry(complete))
+    }
+
+    @Test(expected = JSONException::class)
+    fun refusesReceiptWithoutAValidBatchId() {
+        DavOperationQueue.readQueueEntry("""{"ocs":{"data":{"id":"wrong","entries":[{"status":"succeeded"}]}}}""")
+    }
+
+    @Test(expected = JSONException::class)
+    fun refusesAnotherBatchDuringReceiptRecovery() {
+        val another = "b".repeat(32)
+        DavOperationQueue.readQueueEntry("""{"ocs":{"data":{"id":"$another","entries":[{"status":"succeeded"}]}}}""", "a".repeat(32))
+    }
+
+    @Test
+    fun recoveredReceiptAppearsOnceAndOnlyForItsAccount() {
+        val history = FileOperationMonitor.History()
+        val batch = FileOperationMonitor.Batch("a".repeat(32), "rename", "running", 1, 0, "source.txt")
+        val uncertain = batch.copy(state = "uncertain", done = 1)
+        val success = batch.copy(state = "succeeded", done = 1)
+        val failure = batch.copy(state = "failed", done = 1, name = "other.txt")
+        history.put("alice", "same-request", uncertain)
+        history.put("bob", "same-request", failure)
+        history.put("alice", "same-request", success)
+        assertEquals(listOf(success), FileOperationMonitor.merge(history.list("alice"), listOf(batch)))
+        assertEquals(listOf(failure), history.list("bob"))
+        assertTrue(history.list("new-account").isEmpty())
+    }
+
+    @Test
+    fun keepsActiveOperationsAndBoundsCompletedHistoryPerAccount() {
+        val history = FileOperationMonitor.History()
+        val running = FileOperationMonitor.Batch("local-active", "copy", "running", 1, 0, "file.txt")
+        history.put("alice", running.id, running)
+        history.put("bob", "different", running.copy(id = "other", state = "failed", done = 1))
+        repeat(55) { i -> history.put("alice", "r$i", running.copy(id = "batch-$i", state = "failed", done = 1)) }
+        assertEquals(51, history.list("alice").size)
+        assertTrue(running in history.list("alice"))
+        assertEquals("other", history.list("bob").single().id)
+        assertFalse(history.list("alice").any { it.id == "batch-0" })
+    }
+
+    @Test
+    fun activeBatchesLeadCompletedHistoryWithoutReplacingConfirmedOutcomes() {
+        val completed = FileOperationMonitor.Batch("done", "delete", "succeeded", 1, 1, "one")
+        val queued = completed.copy(id = "waiting", state = "queued", done = 0)
+        val running = completed.copy(id = "active", state = "running", done = 0)
+        val stale = completed.copy(state = "running", done = 0)
+        assertEquals(listOf(queued, running, completed), FileOperationMonitor.merge(listOf(completed), listOf(queued, stale, running)))
     }
 
     @Test
@@ -125,5 +224,113 @@ class DavOperationQueueTest {
     @Test(expected = JSONException::class)
     fun refusesAnUnexpectedBatchShape() {
         DavOperationQueue.readQueueEntry("""{"ocs":{"data":{"entries":[]}}}""")
+    }
+    private fun trash(status: String, vararg entries: String): Pair<String, ResultCode?> {
+        val list = entries.joinToString(",") { """{"status":"$it"}""" }
+        val snapshot = DavOperationQueue.readTrashResult("""{"ocs":{"data":{"status":"$status","entries":[$list]}}}""".reader())
+        return snapshot.state to snapshot.result
+    }
+
+    @Test
+    fun acceptsAnEmptyOrFullyCompletedTrashSnapshot() {
+        assertEquals("succeeded" to ResultCode.OK, trash("completed"))
+        assertEquals("succeeded" to ResultCode.OK, trash("completed", "succeeded", "succeeded"))
+    }
+
+    @Test
+    fun reportsPendingAndPartialTrashOperations() {
+        assertEquals("queued" to null, trash("queued"))
+        assertEquals("running" to null, trash("running", "succeeded", "running"))
+        assertEquals("conflict" to ResultCode.CONFLICT, trash("completed", "succeeded", "conflict"))
+    }
+
+    @Test
+    fun retainsAnUncertainTrashSnapshotEvenWhenAnEarlierEntryFailed() {
+        assertEquals("uncertain" to ResultCode.UNKNOWN_ERROR, trash("completed", "failed", "uncertain"))
+        assertEquals("running" to ResultCode.WRONG_SERVER_RESPONSE, trash("completed", "running"))
+        assertEquals("unexpected" to ResultCode.WRONG_SERVER_RESPONSE, trash("unexpected"))
+    }
+    @Test
+    fun readsLargeTrashResultsAndIgnoresUnrelatedOcsFields() {
+        val longName = "q".repeat(4090)
+        val rows = List(48) { """{"source":"$longName","status":"succeeded","error":null}""" }.joinToString(",")
+        val response = """{"ocs":{"meta":{"status":"ok"},"data":{"entries":[$rows],"status":"completed"}}}"""
+        val snapshot = DavOperationQueue.readTrashResult(response.reader())
+        assertEquals("succeeded" to ResultCode.OK, snapshot.state to snapshot.result)
+    }
+
+    @Test
+    fun nativeTrashPreservesTheConfirmedOutcomeAndBoundedOrdinalDetails() {
+        val count = DavOperationQueue.MAX_TRASH_DETAILS + 2
+        val rows = (0 until count).joinToString(",") { n ->
+            val name = if (n == 0) "trashbin/u/trash/file%20A+.txt" else ""
+            val state = if (n == count - 1) "conflict" else "succeeded"
+            """{"status":"$state","ordinal":$n,"fileId":22,"source":"$name"}"""
+        }
+        val id = "b".repeat(32)
+        val body = """{"ocs":{"data":{"status":"completed","id":"$id","total":$count,"entries":[$rows]}}}"""
+        val result = DavOperationQueue.readTrashResult(
+            body.reader(), compact = true, knownNames = mapOf(0 to "earlier", 1 to "seen.txt"),
+            listedNames = mapOf(("trashbin/u/trash/file A+.txt" to 22L) to "original.d1234567890")
+        )
+        assertEquals(id, result.id)
+        assertEquals(count, result.total)
+        assertEquals("original.d1234567890", result.entries.getValue(0).name)
+        assertEquals("seen.txt", result.entries.getValue(1).name)
+        assertEquals("#3", result.entries.getValue(2).name)
+        assertEquals("conflict", result.entries.getValue(count - 1).state)
+        assertEquals(DavOperationQueue.MAX_TRASH_DETAILS, result.entries.size)
+        assertEquals(ResultCode.CONFLICT, result.result)
+    }
+
+    @Test
+    fun nativeTrashUsesAnOrdinalWhenTheDeletedObjectWasReplacedOrNotListed() {
+        val id = "a".repeat(32)
+        val rows = """{"ordinal":0,"source":"trashbin/u/trash/backend-key","fileId":2,"status":"succeeded"}"""
+        val body = """{"ocs":{"data":{"id":"$id","total":1,"status":"completed","entries":[$rows]}}}"""
+        val names = mapOf(("trashbin/u/trash/backend-key" to 1L) to "different.txt", ("trashbin/v/trash/backend-key" to 2L) to "wrong-owner")
+        val receipt = DavOperationQueue.readTrashResult(body.reader(), compact = true, listedNames = names)
+        assertEquals("#1", receipt.entries.getValue(0).name)
+    }
+
+    @Test(expected = JSONException::class)
+    fun invalidNativeTrashCountCannotBecomeSuccess() {
+        val id = "a".repeat(32)
+        val body = """{"ocs":{"data":{"id":"$id","total":1,"status":"completed","entries":[]}}}"""
+        DavOperationQueue.readTrashResult(body.reader(), compact = true)
+    }
+
+    @Test(expected = JSONException::class)
+    fun invalidNativeOrdinalCannotReuseAnotherFilesName() {
+        val id = "a".repeat(32)
+        val body = """{"ocs":{"data":{"id":"$id","total":1,"status":"completed","entries":[{"ordinal":1,"status":"succeeded"}]}}}"""
+        DavOperationQueue.readTrashResult(body.reader(), compact = true, knownNames = mapOf(0 to "other.txt"))
+    }
+
+    @Test(expected = JSONException::class)
+    fun nativeTrashFirstResponseMustMatchItsSavedAcceptance() {
+        val id = "a".repeat(32)
+        val body = """{"ocs":{"data":{"id":"$id","total":0,"status":"completed","entries":[]}}}"""
+        DavOperationQueue.readTrashResult(body.reader(), compact = true, expectedBatch = "b".repeat(32))
+    }
+
+    @Test
+    fun malformedCompletedTrashKeepsTheRequestForReconciliation() {
+        for (invalid in listOf("running", "queued", "unexpected")) {
+            val id = "a".repeat(32)
+            val body = """{"ocs":{"data":{"id":"$id","total":1,"status":"completed","entries":[{"ordinal":0,"status":"$invalid"}]}}}"""
+            val snapshot = DavOperationQueue.readTrashResult(body.reader(), compact = true)
+            assertEquals(ResultCode.WRONG_SERVER_RESPONSE, snapshot.result)
+            assertFalse(DavOperationQueue.canClearBeforeApply(snapshot.state, checkNotNull(snapshot.result)))
+        }
+    }
+
+    @Test
+    fun nativeReceiptHeaderIsExplicitOnTheOcsRequest() {
+        val request = org.apache.commons.httpclient.methods.GetMethod("https://example.test/receipt")
+        DavOperationQueue.nativeTrashHeaders(request)
+        assertEquals("true", request.getRequestHeader("OCS-APIRequest").value)
+        assertEquals("1", request.getRequestHeader("X-NC-Operation-Queue").value)
+        assertEquals("android", request.getRequestHeader("X-NC-Operation-Client").value)
     }
 }

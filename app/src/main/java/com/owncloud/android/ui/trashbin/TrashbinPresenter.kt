@@ -99,10 +99,9 @@ class TrashbinPresenter(
     override fun emptyTrashbin() {
         trashbinRepository.emptyTrashbin(object : TrashbinRepository.OperationCallback {
             override fun onResult(success: Boolean) {
-                if (success) {
-                    trashbinView.removeAllFiles()
-                } else {
-                    trashbinView.showError(R.string.trashbin_not_emptied)
+                trashbinView.refreshAfterPurge()
+                if (!success) {
+                    trashbinView.showSnackbarError(R.string.trashbin_not_emptied, null)
                 }
             }
         })

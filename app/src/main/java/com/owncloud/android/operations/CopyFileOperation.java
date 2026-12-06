@@ -84,8 +84,10 @@ public class CopyFileOperation extends SyncOperation {
         RemoteOperationResult<DavOperationQueue.Receipt> queuedResult = DavOperationQueue.tryExecute(
             client, "COPY", srcPath, targetPath, file
         );
+        final String targetForRequest = targetPath;
         RemoteOperationResult<?> result = queuedResult == null
-            ? new CopyFileRemoteOperation(srcPath, targetPath, false).execute(client)
+            ? FileOperationMonitor.executeLocal(client, "copy", file.getFileName(),
+                () -> new CopyFileRemoteOperation(srcPath, targetForRequest, false).execute(client))
             : queuedResult;
 
         /// 3. local copy

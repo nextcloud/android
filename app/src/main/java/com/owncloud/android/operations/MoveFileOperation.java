@@ -66,8 +66,10 @@ public class MoveFileOperation extends SyncOperation {
         RemoteOperationResult<DavOperationQueue.Receipt> queuedResult = DavOperationQueue.tryExecute(
             client, "MOVE", srcPath, targetPath, file
         );
+        final String targetForRequest = targetPath;
         RemoteOperationResult<?> result = queuedResult == null
-            ? new MoveFileRemoteOperation(srcPath, targetPath, false).execute(client)
+            ? FileOperationMonitor.executeLocal(client, "move", file.getFileName(),
+                () -> new MoveFileRemoteOperation(srcPath, targetForRequest, false).execute(client))
             : queuedResult;
 
         /// 3. local move
