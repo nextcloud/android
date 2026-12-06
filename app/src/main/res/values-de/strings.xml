@@ -1246,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Hochladen fehlgeschlagen, bitte erneut anmelden</string>
     <string name="uploader_upload_failed_sync_conflict_error">Dateikonflikt beim Hochladen</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Wählen Sie, welche Version von %1$s behalten werden soll</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Wählen Sie, welche Version von %1$s behalten werden soll. Sie können es entfernen oder aus den Uploads fortsetzen</string>
     <string name="uploader_upload_failed_ticker">Hochladen fehlgeschlagen</string>
     <string name="uploader_upload_files_behaviour">Upload Option:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Datei in Ordner %1$s verschieben</string>

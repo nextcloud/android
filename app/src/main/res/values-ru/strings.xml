@@ -1246,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Не удалось загрузить: войдите снова</string>
     <string name="uploader_upload_failed_sync_conflict_error">Конфликт при загрузке файла</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Выберите, какую версию %1$s сохранить</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Выберите, какую версию %1$s сохранить. Удалить или возобновить можно в разделе «Загрузки»</string>
     <string name="uploader_upload_failed_ticker">Ошибка загрузки</string>
     <string name="uploader_upload_files_behaviour">Способ загрузки:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Переместить файл в папку %1$s</string>

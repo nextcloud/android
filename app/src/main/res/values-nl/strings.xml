@@ -1246,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Uploaden mislukt, je moet opnieuw inloggen</string>
     <string name="uploader_upload_failed_sync_conflict_error">Bestandsupload-conflict</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Kies welke versie bewaard wordt van %1$s</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Kies welke versie van %1$s je wilt behouden. Je kunt de upload verwijderen of hervatten via Uploads</string>
     <string name="uploader_upload_failed_ticker">Uploaden mislukt</string>
     <string name="uploader_upload_files_behaviour">Uploadoptie:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Verplaats bestand naar %1$s-map</string>
