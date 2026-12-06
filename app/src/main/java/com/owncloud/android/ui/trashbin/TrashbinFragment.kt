@@ -44,7 +44,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
-import com.nextcloud.client.network.ClientFactory
+import com.nextcloud.repository.ClientRepository
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.systembars.SystemBarBackgroundCallbacks
@@ -87,7 +87,7 @@ class TrashbinFragment :
     lateinit var userAccountManager: UserAccountManager
 
     @Inject
-    lateinit var clientFactory: ClientFactory
+    lateinit var clientRepository: ClientRepository
 
     private val actionsMenuThrottle = Throttle()
 
@@ -133,7 +133,7 @@ class TrashbinFragment :
             }
         }
 
-        val trashRepository = RemoteTrashbinRepository(accountProvider.user, clientFactory)
+        val trashRepository = RemoteTrashbinRepository(accountProvider.user, clientRepository)
         trashbinPresenter = TrashbinPresenter(trashRepository, this)
         active = true
         setupContent()
@@ -145,8 +145,7 @@ class TrashbinFragment :
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 val user = accountProvider.user
-                val client = withContext(Dispatchers.IO) { runCatching { clientFactory.create(user) }.getOrNull() }
-                    ?: return@repeatOnLifecycle
+                val client = clientRepository.getOwncloudClient(user) ?: return@repeatOnLifecycle
                 val autoOpen = withContext(Dispatchers.IO) {
                     runCatching { FileOperationMonitor.preferences(client).autoOpen }.getOrDefault(false)
                 }

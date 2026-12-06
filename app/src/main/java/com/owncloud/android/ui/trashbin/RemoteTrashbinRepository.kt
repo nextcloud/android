@@ -15,43 +15,44 @@ package com.owncloud.android.ui.trashbin
 import android.os.AsyncTask
 import androidx.annotation.StringRes
 import com.nextcloud.client.account.User
-import com.nextcloud.client.network.ClientFactory
-import com.nextcloud.client.network.ClientFactory.CreationException
-import com.owncloud.android.operations.FileOperationMonitor
-import com.owncloud.android.operations.DavOperationQueue
+import com.nextcloud.repository.ClientRepository
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
-import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.trashbin.EmptyTrashbinRemoteOperation
 import com.owncloud.android.lib.resources.trashbin.ReadTrashbinFolderRemoteOperation
 import com.owncloud.android.lib.resources.trashbin.RemoveTrashbinFileRemoteOperation
 import com.owncloud.android.lib.resources.trashbin.RestoreTrashbinFileRemoteOperation
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
+import com.owncloud.android.operations.DavOperationQueue
+import com.owncloud.android.operations.FileOperationMonitor
 import com.owncloud.android.ui.trashbin.TrashbinRepository.LoadFolderCallback
 import com.owncloud.android.ui.trashbin.TrashbinRepository.OperationCallback
+import kotlinx.coroutines.runBlocking
 
-class RemoteTrashbinRepository internal constructor(private val user: User, private val clientFactory: ClientFactory) :
-    TrashbinRepository {
+class RemoteTrashbinRepository internal constructor(
+    private val user: User,
+    private val clientRepository: ClientRepository
+) : TrashbinRepository {
 
     private var listedRootNames = emptyMap<Pair<String, Long>, String>()
 
     override fun removeTrashbinFile(file: TrashbinFile?, callback: OperationCallback?) {
-        RemoveTrashbinFileTask(user, clientFactory, file, callback).execute()
+        RemoveTrashbinFileTask(file, callback).execute()
     }
 
-    private class RemoveTrashbinFileTask(
-        private val user: User,
-        private val clientFactory: ClientFactory,
+    private fun getOwncloudClient() = runBlocking { clientRepository.getOwncloudClient(user) }
+
+    private inner class RemoveTrashbinFileTask(
         private val file: TrashbinFile?,
         private val callback: OperationCallback?
     ) : AsyncTask<Void?, Void?, Boolean>() {
 
         @Deprecated("Deprecated in Java")
-        override fun doInBackground(vararg voids: Void?): Boolean = try {
-            val client = clientFactory.create(user)
-            val entry = requireNotNull(file)
+        override fun doInBackground(vararg voids: Void?): Boolean {
+            val entry = file ?: return false
+            val client = getOwncloudClient() ?: return false
             val queued = DavOperationQueue.tryTrash(client, entry.fullRemotePath, entry.remoteId, entry.fileName)
-            if (queued == null) {
+            return if (queued == null) {
                 FileOperationMonitor.executeLocal(client, "purge", entry.fileName) {
                     RemoveTrashbinFileRemoteOperation(entry.fullRemotePath).execute(client)
                 }.isSuccess
@@ -59,9 +60,6 @@ class RemoteTrashbinRepository internal constructor(private val user: User, priv
                 DavOperationQueue.markApplied(queued)
                 queued.isSuccess
             }
-        } catch (e: CreationException) {
-            Log_OC.e(this, "Cannot create client", e)
-            false
         }
 
         @Deprecated("Deprecated in Java")
@@ -72,31 +70,27 @@ class RemoteTrashbinRepository internal constructor(private val user: User, priv
     }
 
     override fun emptyTrashbin(callback: OperationCallback?) {
-        EmptyTrashbinTask(user, clientFactory, listedRootNames, callback).execute()
+        EmptyTrashbinTask(listedRootNames, callback).execute()
     }
 
-    private class EmptyTrashbinTask(
-        private val user: User,
-        private val clientFactory: ClientFactory,
+    private inner class EmptyTrashbinTask(
         private val listedNames: Map<Pair<String, Long>, String>,
         private val callback: OperationCallback?
     ) : AsyncTask<Void?, Void?, Boolean>() {
 
         @Deprecated("Deprecated in Java")
-        override fun doInBackground(vararg voids: Void?): Boolean = try {
-            val client = clientFactory.create(user)
+        override fun doInBackground(vararg voids: Void?): Boolean {
+            val client = getOwncloudClient() ?: return false
             val queued = DavOperationQueue.tryTrash(client, null, null, listedNames = listedNames)
-            if (queued == null) {
+            return if (queued == null) {
+                val nextcloudClient = runBlocking { clientRepository.getNextcloudClient(user) } ?: return false
                 FileOperationMonitor.executeLocal(client, "empty-trash", null) {
-                    EmptyTrashbinRemoteOperation().execute(clientFactory.createNextcloudClient(user))
+                    EmptyTrashbinRemoteOperation().execute(nextcloudClient)
                 }.isSuccess
             } else {
                 DavOperationQueue.markApplied(queued)
                 queued.isSuccess
             }
-        } catch (e: CreationException) {
-            Log_OC.e(this, "Cannot create client", e)
-            false
         }
 
         @Deprecated("Deprecated in Java")
@@ -107,27 +101,19 @@ class RemoteTrashbinRepository internal constructor(private val user: User, priv
     }
 
     override fun restoreFile(file: TrashbinFile?, callback: OperationCallback?) {
-        RestoreTrashbinFileTask(file, user, clientFactory, callback).execute()
+        RestoreTrashbinFileTask(file, callback).execute()
     }
 
-    private class RestoreTrashbinFileTask(
+    private inner class RestoreTrashbinFileTask(
         private val file: TrashbinFile?,
-        private val user: User,
-        private val clientFactory: ClientFactory,
         private val callback: OperationCallback?
     ) : AsyncTask<Void?, Void?, Boolean>() {
 
         @Deprecated("Deprecated in Java")
-        override fun doInBackground(vararg voids: Void?): Boolean = try {
-            val client = clientFactory.create(user)
-            val result = RestoreTrashbinFileRemoteOperation(
-                file!!.fullRemotePath,
-                file.fileName
-            ).execute(client)
-            result.isSuccess
-        } catch (e: CreationException) {
-            Log_OC.e(this, "Cannot create client", e)
-            false
+        override fun doInBackground(vararg voids: Void?): Boolean {
+            val entry = file ?: return false
+            val client = getOwncloudClient() ?: return false
+            return RestoreTrashbinFileRemoteOperation(entry.fullRemotePath, entry.fileName).execute(client).isSuccess
         }
 
         @Deprecated("Deprecated in Java")
@@ -153,10 +139,10 @@ class RemoteTrashbinRepository internal constructor(private val user: User, priv
         private var errorMessage: Int = R.string.trashbin_loading_failed
 
         @Deprecated("Deprecated in Java")
-        override fun doInBackground(vararg voids: Void?): Boolean = try {
-            val client = clientFactory.create(user)
+        override fun doInBackground(vararg voids: Void?): Boolean {
+            val client = getOwncloudClient() ?: return false
             val result = ReadTrashbinFolderRemoteOperation(remotePath).execute(client)
-            if (result.isSuccess) {
+            return if (result.isSuccess) {
                 trashbinFiles = result.resultData
                 true
             } else {
@@ -165,8 +151,6 @@ class RemoteTrashbinRepository internal constructor(private val user: User, priv
                 }
                 false
             }
-        } catch (e: CreationException) {
-            false
         }
 
         @Deprecated("Deprecated in Java")

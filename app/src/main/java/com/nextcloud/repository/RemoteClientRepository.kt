@@ -8,6 +8,7 @@
 package com.nextcloud.repository
 
 import android.content.Context
+import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.ApplicationScope
 import com.nextcloud.common.NextcloudClient
@@ -45,13 +46,20 @@ class RemoteClientRepository @Inject constructor(
     }
 
     override suspend fun getNextcloudClient(): NextcloudClient? = withContext(Dispatchers.IO) {
+        createNextcloudClient(accountManager.user)
+    }
+
+    override suspend fun getNextcloudClient(user: User): NextcloudClient? = withContext(Dispatchers.IO) {
+        createNextcloudClient(user)
+    }
+
+    private fun createNextcloudClient(user: User): NextcloudClient? =
         try {
-            clientFactory.getNextcloudClientFor(accountManager.user.toOwnCloudAccount(), context)
+            clientFactory.getNextcloudClientFor(user.toOwnCloudAccount(), context)
         } catch (e: Exception) {
             Log_OC.d(TAG, "Exception caught getNextcloudClient(): $e")
             null
         }
-    }
 
     override fun getOwncloudClient(onComplete: (OwnCloudClient) -> Unit) {
         scope.launch(Dispatchers.IO) {
@@ -65,13 +73,20 @@ class RemoteClientRepository @Inject constructor(
     }
 
     override suspend fun getOwncloudClient(): OwnCloudClient? = withContext(Dispatchers.IO) {
+        createOwncloudClient(accountManager.user)
+    }
+
+    override suspend fun getOwncloudClient(user: User): OwnCloudClient? = withContext(Dispatchers.IO) {
+        createOwncloudClient(user)
+    }
+
+    private fun createOwncloudClient(user: User): OwnCloudClient? =
         try {
-            clientFactory.getClientFor(accountManager.user.toOwnCloudAccount(), context)
+            clientFactory.getClientFor(user.toOwnCloudAccount(), context)
         } catch (e: Exception) {
             Log_OC.d(TAG, "Exception caught getOwncloudClient(): $e")
             null
         }
-    }
 
     override fun getPlainClient(): PlainClient = PlainClient(context)
 }

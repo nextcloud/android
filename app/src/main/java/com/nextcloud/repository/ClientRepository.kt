@@ -7,6 +7,7 @@
 
 package com.nextcloud.repository
 
+import com.nextcloud.client.account.User
 import com.nextcloud.common.NextcloudClient
 import com.nextcloud.common.PlainClient
 import com.owncloud.android.lib.common.OwnCloudClient
@@ -31,6 +32,11 @@ interface ClientRepository {
     suspend fun getNextcloudClient(): NextcloudClient?
 
     /**
+     * Retrieves a client for an operation already associated with [user].
+     */
+    suspend fun getNextcloudClient(user: User): NextcloudClient?
+
+    /**
      * Retrieves an instance of [OwnCloudClient] using a callback.
      *
      * @param onComplete A callback function that receives the [OwnCloudClient] instance once available.
@@ -43,6 +49,11 @@ interface ClientRepository {
      * @return The [OwnCloudClient] instance, or `null` if it cannot be retrieved.
      */
     suspend fun getOwncloudClient(): OwnCloudClient?
+
+    /**
+     * Retrieves a WebDAV client for an operation already associated with [user].
+     */
+    suspend fun getOwncloudClient(user: User): OwnCloudClient?
 
     fun getPlainClient(): PlainClient
 }
