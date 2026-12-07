@@ -119,6 +119,7 @@ class FileExportUtils {
     }
 
     @Throws(IllegalStateException::class)
+    @Suppress("NestedBlockDepth")
     private fun copy(ocFile: OCFile?, file: File?, contentResolver: ContentResolver, outputStream: FileOutputStream) {
         outputStream.use { fos ->
             try {

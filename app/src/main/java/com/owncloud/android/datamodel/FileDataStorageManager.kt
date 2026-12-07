@@ -640,6 +640,7 @@ class FileDataStorageManager private constructor(
     // endregion
 
     // region File instance mapping
+    @Suppress("CyclomaticComplexMethod")
     fun createFileInstance(fileEntity: FileEntity): OCFile = OCFile(fileEntity.path).apply {
         fileEntity.pathDecrypted?.let { decryptedRemotePath = it }
         fileId = fileEntity.id ?: 0
