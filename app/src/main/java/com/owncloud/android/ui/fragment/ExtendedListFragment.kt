@@ -1,8 +1,8 @@
 /*
  * Nextcloud - Android Client
  *
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
  * SPDX-FileCopyrightText: 2025 TSI-mc <surinder.kumar@t-systems.com>
- * SPDX-FileCopyrightText: 2025 Alper Ozturk <alper.ozturk@nextcloud.com>
  * SPDX-FileCopyrightText: 2022 Álvaro Brey <alvaro.brey@nextcloud.com>
  * SPDX-FileCopyrightText: 2018-2021 Tobias Kaminsky <tobias@kaminsky.me>
  * SPDX-FileCopyrightText: 2019 Chris Narkiewicz <hello@ezaquarii.com>
@@ -18,72 +18,59 @@
 package com.owncloud.android.ui.fragment
 
 import android.animation.LayoutTransition
-import android.annotation.SuppressLint
-import android.content.Context
 import android.content.res.Configuration
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
-import android.os.Parcelable
-import android.util.DisplayMetrics
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
+import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.ScaleGestureDetector
-import android.view.ScaleGestureDetector.SimpleOnScaleGestureListener
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
-import android.widget.AdapterView
-import android.widget.GridView
 import android.widget.ImageView
 import android.widget.LinearLayout
-import android.widget.TextView
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
+import androidx.annotation.IdRes
 import androidx.appcompat.widget.SearchView
-import androidx.core.content.ContextCompat
+import androidx.core.content.getSystemService
+import androidx.core.view.MenuProvider
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout.OnRefreshListener
 import com.google.android.material.button.MaterialButton
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.preferences.AppPreferencesImpl
+import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getTypedActivity
+import com.nextcloud.utils.extensions.isLandscape
 import com.nextcloud.utils.extensions.mainThread
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
+import com.owncloud.android.databinding.EmptyListBinding
 import com.owncloud.android.databinding.ListFragmentBinding
-import com.owncloud.android.lib.common.utils.Log_OC
-import com.owncloud.android.ui.EmptyRecyclerView
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.FolderPickerActivity
 import com.owncloud.android.ui.activity.OnEnforceableRefreshListener
-import com.owncloud.android.ui.activity.UploadFilesActivity
-import com.owncloud.android.ui.adapter.localFileList.LocalFileListAdapter
 import com.owncloud.android.ui.adapter.filelist.FileListAdapter
 import com.owncloud.android.utils.theme.ViewThemeUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import javax.inject.Inject
-import kotlin.math.max
-import kotlin.math.min
 import kotlin.math.roundToInt
 
-@Suppress("MagicNumber")
 open class ExtendedListFragment :
     Fragment(),
-    AdapterView.OnItemClickListener,
     OnEnforceableRefreshListener,
     SearchView.OnQueryTextListener,
-    SearchView.OnCloseListener,
     Injectable {
-    private var maxColumnSize = 5
 
     @Inject
     lateinit var preferences: AppPreferences
@@ -94,733 +81,375 @@ open class ExtendedListFragment :
     @Inject
     lateinit var viewThemeUtils: ViewThemeUtils
 
-    private var mScaleGestureDetector: ScaleGestureDetector? = null
-
-    @JvmField
-    protected var mRefreshListLayout: SwipeRefreshLayout? = null
-
-    @JvmField
-    public var mSortButton: MaterialButton? = null
-
-    @JvmField
-    protected var mSwitchGridViewButton: MaterialButton? = null
-
-    var mEmptyListContainer: ViewGroup? = null
-    private var mEmptyListMessage: TextView? = null
-    private var mEmptyListHeadline: TextView? = null
-    private var mEmptyListIcon: ImageView? = null
-
-    // Save the state of the scroll in browsing
-    private var mIndexes = arrayListOf<Int?>()
-    private var mFirstPositions = arrayListOf<Int?>()
-    private var mTops = arrayListOf<Int?>()
-    private var mHeightCell = 0
-
-    private var mOnRefreshListener: OnRefreshListener? = null
-
-    private var mRecyclerView: EmptyRecyclerView? = null
-
-    private var searchView: SearchView? = null
-    private var closeButton: ImageView? = null
-
-    private var mScale = AppPreferencesImpl.DEFAULT_GRID_COLUMN
-
     var binding: ListFragmentBinding? = null
         private set
 
-    private var previousEmptyListData: EmptyListData? = null
+    val recyclerView: RecyclerView?
+        get() = binding?.listRoot
 
-    protected fun setRecyclerViewAdapter(recyclerViewAdapter: RecyclerView.Adapter<*>?) {
-        mRecyclerView?.setAdapter(recyclerViewAdapter)
-    }
+    protected val swipeRefreshLayout: SwipeRefreshLayout?
+        get() = binding?.swipeContainingList
 
-    public val recyclerView: RecyclerView?
-        get() = mRecyclerView
+    var sortButton: MaterialButton? = null
+        private set
 
-    open fun setLoading(enabled: Boolean) {
-        mRefreshListLayout?.isRefreshing = enabled
-    }
+    protected var switchGridViewButton: MaterialButton? = null
+        private set
 
-    open fun switchToGridView() {
-        if (!isGridEnabled) {
-            recyclerView?.layoutManager = GridLayoutManager(context, columnsCount)
-        }
-    }
+    private var searchView: SearchView? = null
 
-    open fun switchToListView() {
-        if (isGridEnabled) {
-            recyclerView?.layoutManager = LinearLayoutManager(context)
-        }
-    }
+    private val searchCloseButton: ImageView?
+        get() = searchView?.findViewById(androidx.appcompat.R.id.search_close_btn)
+
+    private var refreshListener: OnEnforceableRefreshListener? = null
+    private var gridColumns = AppPreferencesImpl.DEFAULT_GRID_COLUMN
+    private var shownEmptyListContent: EmptyListContent? = null
+    private var folderScrollPositions = Bundle()
 
     val isGridEnabled: Boolean
+        get() = recyclerView?.layoutManager is GridLayoutManager
+
+    open val columnsCount: Int
+        get() = gridColumns.roundToInt()
+
+    private val maxGridColumns: Float
+        get() = if (resources.isLandscape()) MAX_GRID_COLUMNS_LANDSCAPE else MAX_GRID_COLUMNS_PORTRAIT
+
+    private val searchViewMaxWidth: Int
         get() {
-            return recyclerView?.layoutManager is GridLayoutManager
-        }
-
-    @Deprecated("Deprecated in Java")
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        // while picking Media files from Gallery Fragment through AlbumPickerActivity
-        // there will be no search option so it we have to return it
-        val item = menu.findItem(R.id.action_search) ?: return
-        searchView = item.actionView as SearchView?
-        viewThemeUtils.androidx.themeToolbarSearchView(searchView!!)
-        closeButton = searchView?.findViewById(androidx.appcompat.R.id.search_close_btn)
-        searchView?.setOnQueryTextListener(this)
-        searchView?.setOnCloseListener(this)
-
-        val displayMetrics = DisplayMetrics()
-        activity?.let { activity ->
-            activity.windowManager?.defaultDisplay?.getMetrics(displayMetrics)
-            val width = displayMetrics.widthPixels
-            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                searchView?.setMaxWidth((width * 0.4).toInt())
-            } else {
-                if (activity is FolderPickerActivity) {
-                    searchView?.setMaxWidth((width * 0.8).toInt())
-                } else {
-                    searchView?.setMaxWidth(width)
-                }
+            val screenWidth = resources.displayMetrics.widthPixels
+            return when {
+                resources.isLandscape() -> (screenWidth * SEARCH_WIDTH_RATIO_LANDSCAPE).toInt()
+                activity is FolderPickerActivity -> (screenWidth * SEARCH_WIDTH_RATIO_FOLDER_PICKER).toInt()
+                else -> screenWidth
             }
         }
 
-        searchView?.setOnQueryTextFocusChangeListener { _: View?, hasFocus: Boolean ->
-            Handler(Looper.getMainLooper()).post {
-                val activity = activity
+    private val isCurrentFolderReadOnly: Boolean
+        get() = getTypedActivity(FileDisplayActivity::class.java)?.getCurrentDir()?.canCreateFileAndFolder() == false
 
-                if (activity == null || (activity is FolderPickerActivity) || (activity is UploadFilesActivity)) {
-                    return@post
-                }
-
-                if (activity is FileDisplayActivity) {
-                    val fragment = activity.leftFragment
-                    if (fragment is OCFileListFragment) {
-                        if (hasFocus) fragment.setFabState(FabState.HIDDEN) else fragment.updateFabState()
-                    }
-                }
-
-                if (searchView?.query.isNullOrEmpty()) {
-                    closeButton?.visibility = View.INVISIBLE
-                }
-            }
+    private val searchMenuProvider = object : MenuProvider {
+        override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+            val searchView = menu.findItem(R.id.action_search)?.actionView as? SearchView ?: return
+            setupSearchView(searchView)
         }
 
-        // On close -> empty field, show keyboard and
-        closeButton?.setOnClickListener {
-            searchView?.setQuery("", true)
-            searchView?.requestFocus()
-            searchView?.onActionViewExpanded()
-
-            val inputMethodManager =
-                activity?.getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager?
-            inputMethodManager?.showSoftInput(searchView, InputMethodManager.SHOW_IMPLICIT)
-        }
-
-        val searchBar = searchView?.findViewById<LinearLayout>(androidx.appcompat.R.id.search_bar)
-        searchBar?.setLayoutTransition(LayoutTransition())
+        override fun onMenuItemSelected(menuItem: MenuItem): Boolean = false
     }
 
-    override fun onQueryTextChange(query: String): Boolean {
-        // After 300 ms, set the query
-
-        closeButton?.visibility = View.VISIBLE
-        if (query.isEmpty()) {
-            closeButton?.visibility = View.INVISIBLE
-        }
-        return false
+    //region Lifecycle
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        savedInstanceState?.getBundle(KEY_FOLDER_SCROLL_POSITIONS)?.let { folderScrollPositions = it }
     }
 
-    override fun onQueryTextSubmit(query: String): Boolean {
-        val adapter = recyclerView?.adapter
-        if (adapter is FileListAdapter) {
-            val listOfHiddenFiles = adapter.listOfHiddenFiles
-            performSearch(query, listOfHiddenFiles, false)
-            return true
-        }
-        if (adapter is LocalFileListAdapter) {
-            performSearch(query, ArrayList(), false)
-            return true
-        }
-        return false
-    }
-
-    fun performSearch(query: String, listOfHiddenFiles: ArrayList<String>?, isBackPressed: Boolean) {
-        val adapter = recyclerView?.adapter
-        val activity = activity ?: return
-
-        when (activity) {
-            is FileDisplayActivity -> {
-                if (isBackPressed && query.isEmpty()) {
-                    activity.resetSearchView()
-                    activity.updateListOfFilesFragment()
-                } else {
-                    Handler(Looper.getMainLooper()).post {
-                        if (adapter is FileListAdapter) {
-                            activity.performUnifiedSearch(query, listOfHiddenFiles)
-                        } else if (adapter is LocalFileListAdapter) {
-                            adapter.filter(query)
-                        }
-                    }
-                    searchView?.clearFocus()
-                }
-            }
-
-            is UploadFilesActivity -> {
-                val localFileListAdapter = adapter
-                if (adapter is LocalFileListAdapter) {
-                    localFileListAdapter.filter(query)
-                }
-            }
-
-            is FolderPickerActivity -> {
-                activity.search(query)
-            }
-        }
-    }
-
-    override fun onClose(): Boolean {
-        val adapter = recyclerView?.adapter
-        if (adapter is FileListAdapter) {
-            val listOfHiddenFiles = adapter.listOfHiddenFiles
-            performSearch("", listOfHiddenFiles, true)
-            return false
-        }
-        return true
-    }
-
-    @SuppressLint("ClickableViewAccessibility")
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
-        Log_OC.d(TAG, "onCreateView")
+        val binding = ListFragmentBinding.inflate(inflater, container, false)
+        this.binding = binding
 
-        binding = ListFragmentBinding.inflate(inflater, container, false)
-        val v = binding!!.getRoot()
+        gridColumns = limitToGridColumnRange(preferences.getGridColumns())
+        setupRecyclerView(binding)
+        setupSwipeRefreshLayout(binding.swipeContainingList)
+        sortButton = findAndThemeActivityButton(R.id.sort_button)
+        switchGridViewButton = findAndThemeActivityButton(R.id.switch_grid_view_button)
 
-        setupEmptyList()
+        return binding.root
+    }
 
-        mRecyclerView = binding?.listRoot
-        mRecyclerView?.setHasFooter(true)
-        mRecyclerView?.setEmptyView(binding?.emptyList?.emptyListView)
-        mRecyclerView?.setHasFixedSize(true)
-        mRecyclerView?.layoutManager = LinearLayoutManager(context)
-
-        mScale = preferences.getGridColumns()
-        setGridViewColumns(1f)
-
-        mScaleGestureDetector = ScaleGestureDetector(MainApp.getAppContext(), ScaleListener())
-
-        recyclerView?.setOnTouchListener { view: View, motionEvent: MotionEvent ->
-            mScaleGestureDetector?.onTouchEvent(motionEvent)
-            if (motionEvent.action == MotionEvent.ACTION_UP) {
-                view.performClick()
-            }
-            false
-        }
-
-        mRefreshListLayout = binding?.swipeContainingList
-        mRefreshListLayout?.let {
-            viewThemeUtils.androidx.themeSwipeRefreshLayout(it)
-            it.setOnRefreshListener(this)
-        }
-
-        mSortButton = requireActivity().findViewById(R.id.sort_button)
-        mSortButton?.let {
-            viewThemeUtils.material.colorMaterialTextButton(it)
-        }
-
-        mSwitchGridViewButton = requireActivity().findViewById(R.id.switch_grid_view_button)
-        mSwitchGridViewButton?.let {
-            viewThemeUtils.material.colorMaterialTextButton(it)
-        }
-
-        return v
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBundle(KEY_FOLDER_SCROLL_POSITIONS, folderScrollPositions)
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        binding?.listRoot?.adapter = null
         binding = null
-        mRecyclerView?.setOnTouchListener(null)
-        mRecyclerView?.adapter = null
-        mRecyclerView?.layoutManager = null
-        mRecyclerView = null
-        mRefreshListLayout?.setOnRefreshListener(null)
-        mRefreshListLayout = null
-        mSortButton = null
-        mSwitchGridViewButton = null
-        mEmptyListContainer = null
-        mEmptyListMessage = null
-        mEmptyListHeadline = null
-        mEmptyListIcon = null
-        closeButton = null
-        mScaleGestureDetector = null
-    }
-
-    private inner class ScaleListener : SimpleOnScaleGestureListener() {
-        @SuppressLint("NotifyDataSetChanged")
-        override fun onScale(detector: ScaleGestureDetector): Boolean {
-            setGridViewColumns(detector.getScaleFactor())
-
-            preferences.setGridColumns(mScale)
-
-            recyclerView?.adapter?.notifyDataSetChanged()
-
-            return true
-        }
-    }
-
-    @SuppressLint("NotifyDataSetChanged")
-    protected open fun setGridViewColumns(scaleFactor: Float) {
-        val gridLayoutManager = mRecyclerView?.layoutManager
-        if (gridLayoutManager is GridLayoutManager) {
-            if (mScale == -1f) {
-                gridLayoutManager.setSpanCount(GridView.AUTO_FIT)
-                mScale = gridLayoutManager.spanCount.toFloat()
-            }
-            mScale *= 2f - scaleFactor
-            mScale = max(MIN_COLUMN_SIZE, min(mScale, maxColumnSize.toFloat()))
-            val scaleInt = mScale.roundToInt()
-            gridLayoutManager.setSpanCount(scaleInt)
-            mRecyclerView?.adapter?.notifyDataSetChanged()
-        }
-    }
-
-    protected fun setupEmptyList() {
-        binding?.emptyList?.run {
-            mEmptyListContainer = emptyListView
-            mEmptyListMessage = emptyListViewText
-            mEmptyListHeadline = emptyListViewHeadline
-            mEmptyListIcon = emptyListIcon
-        }
-    }
-
-    private fun getEmptyListViewTextId(): Int {
-        val currentDir = getTypedActivity(FileDisplayActivity::class.java)?.getCurrentDir()
-        return if (currentDir?.canCreateFileAndFolder() == false) {
-            R.string.extented_list_fragment_empty_list_message_no_write_permission
-        } else {
-            R.string.file_list_empty
-        }
-    }
-
-    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        super.onViewCreated(view, savedInstanceState)
-        if (savedInstanceState == null) {
-            return
-        }
-
-        savedInstanceState.getIntegerArrayList(KEY_INDEXES)?.let { mIndexes = it }
-        savedInstanceState.getIntegerArrayList(KEY_FIRST_POSITIONS)?.let { mFirstPositions = it }
-        savedInstanceState.getIntegerArrayList(KEY_TOPS)?.let { mTops = it }
-        mHeightCell = savedInstanceState.getInt(KEY_HEIGHT_CELL)
-        setMessageForEmptyList(savedInstanceState.getString(KEY_EMPTY_LIST_MESSAGE))
-
-        if (savedInstanceState.getBoolean(KEY_IS_GRID_VISIBLE, false) && recyclerView?.adapter != null) {
-            switchToGridView()
-        }
-
-        val referencePosition = savedInstanceState.getInt(KEY_SAVED_LIST_POSITION)
-        Log_OC.v(TAG, "Setting grid position $referencePosition")
-        scrollToPosition(referencePosition)
-    }
-
-    override fun onSaveInstanceState(savedInstanceState: Bundle) {
-        super.onSaveInstanceState(savedInstanceState)
-        Log_OC.d(TAG, "onSaveInstanceState()")
-
-        savedInstanceState.run {
-            putBoolean(KEY_IS_GRID_VISIBLE, isGridEnabled)
-            putIntegerArrayList(KEY_INDEXES, mIndexes)
-            putIntegerArrayList(KEY_FIRST_POSITIONS, mFirstPositions)
-            putIntegerArrayList(KEY_TOPS, mTops)
-            putInt(KEY_HEIGHT_CELL, mHeightCell)
-            putString(KEY_EMPTY_LIST_MESSAGE, emptyViewText)
-        }
-
-        preferences.setGridColumns(mScale)
-    }
-
-    open val columnsCount: Int
-        get() {
-            if (mScale == -1f) {
-                return AppPreferencesImpl.DEFAULT_GRID_COLUMN.roundToInt()
-            }
-            return mScale.roundToInt()
-        }
-
-    /*
-     * Restore index and position
-     */
-    protected fun restoreIndexAndTopPosition() {
-        if (mIndexes.isEmpty()) {
-            Log_OC.d(TAG, "Indexes is null or empty")
-            return
-        }
-
-        // needs to be checked; not every browse-up had a browse-down before
-        val index = mIndexes.removeAt(mIndexes.size - 1)
-        val firstPosition = mFirstPositions.removeAt(mFirstPositions.size - 1)
-        val top = mTops.removeAt(mTops.size - 1)
-
-        Log_OC.v(
-            TAG,
-            (
-                "Setting selection to position: " + firstPosition + "; top: " +
-                    top + "; index: " + index
-                )
-        )
-
-        firstPosition?.let { scrollToPosition(it) }
-    }
-
-    private fun scrollToPosition(position: Int) {
-        val layoutManager = mRecyclerView?.layoutManager
-
-        if (layoutManager is LinearLayoutManager) {
-            val visibleItemCount = layoutManager.findLastCompletelyVisibleItemPosition() -
-                layoutManager.findFirstCompletelyVisibleItemPosition()
-            layoutManager.scrollToPositionWithOffset(position, (visibleItemCount / 2) * mHeightCell)
-        }
-    }
-
-    /*
-     * Save index and top position
-     */
-    protected fun saveIndexAndTopPosition(index: Int) {
-        mIndexes.add(index)
-
-        val layoutManager = mRecyclerView?.layoutManager
-        val firstPosition: Int = if (layoutManager is GridLayoutManager) {
-            layoutManager.findFirstCompletelyVisibleItemPosition()
-        } else {
-            (layoutManager as LinearLayoutManager).findFirstCompletelyVisibleItemPosition()
-        }
-
-        mFirstPositions.add(firstPosition)
-
-        val view = mRecyclerView?.getChildAt(0)
-        val top = view?.top ?: 0
-
-        mTops.add(top)
-
-        // Save the height of a cell
-        mHeightCell = if (view == null || mHeightCell != 0) mHeightCell else view.height
-    }
-
-    override fun onItemClick(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-        // to be @overridden
-    }
-
-    override fun onRefresh() {
-        if (searchView != null) {
-            searchView?.onActionViewCollapsed()
-
-            val activity = activity
-            if (activity is FileDisplayActivity) {
-                activity.setDrawerIndicatorEnabled(activity.isDrawerIndicatorAvailable)
-                activity.hideSearchView(activity.getCurrentDir())
-            }
-        }
-        mOnRefreshListener?.onRefresh()
-    }
-
-    fun setOnRefreshListener(listener: OnEnforceableRefreshListener?) {
-        mOnRefreshListener = listener
-    }
-
-    /**
-     * Disables swipe gesture.
-     *
-     *
-     * Sets the 'enabled' state of the refresh layouts contained in the fragment.
-     *
-     *
-     * When 'false' is set, prevents user gestures but keeps the option to refresh programmatically,
-     *
-     * @param enabled Desired state for capturing swipe gesture.
-     */
-    fun setSwipeEnabled(enabled: Boolean) {
-        mRefreshListLayout?.setEnabled(enabled)
-    }
-
-    /**
-     * / ** Set message for empty list view.
-     */
-    fun setMessageForEmptyList(message: String?) {
-        if (mEmptyListContainer != null && mEmptyListMessage != null) {
-            mEmptyListMessage?.text = message
-        }
-    }
-
-    /**
-     * displays an empty list information with a headline, a message and an icon.
-     *
-     * @param headline the headline
-     * @param message  the message
-     * @param icon     the icon to be shown
-     * @param tintIcon flag if the given icon should be tinted with primary color
-     */
-    private fun setMessageForEmptyList(
-        @StringRes headline: Int,
-        @StringRes message: Int,
-        @DrawableRes icon: Int?,
-        tintIcon: Boolean = false
-    ) {
-        if (mEmptyListContainer == null || mEmptyListMessage == null) {
-            return
-        }
-
-        val newData = EmptyListData(headline, message, icon, tintIcon)
-        if (previousEmptyListData == newData) {
-            Log_OC.d(TAG, "Skipping setMessageForEmptyList – same data as before")
-            return
-        }
-        previousEmptyListData = newData
-        Log_OC.d(TAG, "Updating setMessageForEmptyList")
-
-        Handler(Looper.getMainLooper()).post {
-            mEmptyListHeadline?.setText(headline)
-            mEmptyListMessage?.setText(message)
-
-            if (icon != null) {
-                if (tintIcon) {
-                    context?.let { context ->
-                        val drawable = viewThemeUtils.platform.tintDrawable(context, icon, ColorRole.PRIMARY)
-                        mEmptyListIcon?.setImageDrawable(drawable)
-                    }
-                } else {
-                    mEmptyListIcon?.setImageResource(icon)
-                }
-
-                mEmptyListIcon?.visibility = View.VISIBLE
-            } else {
-                mEmptyListIcon?.visibility = View.GONE
-            }
-
-            mEmptyListMessage?.visibility = View.VISIBLE
-        }
-    }
-
-    @Suppress("LongMethod", "CyclomaticComplexMethod")
-    fun setEmptyListMessage(state: Parcelable?) {
-        when (state) {
-            SearchType.NO_SEARCH -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_headline,
-                    getEmptyListViewTextId(),
-                    R.drawable.ic_list_empty_folder,
-                    true
-                )
-            }
-
-            SearchType.FILE_SEARCH -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_headline_server_search,
-                    R.string.file_list_empty,
-                    R.drawable.ic_search_light_grey
-                )
-            }
-
-            SearchType.FAVORITE_SEARCH -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_favorite_headline,
-                    R.string.file_list_empty_favorites_filter_list,
-                    R.drawable.ic_star_light_yellow
-                )
-            }
-
-            SearchType.RECENT_FILES_SEARCH -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_recent_files_headline,
-                    R.string.file_list_empty_recent_files_description,
-                    R.drawable.nav_recently_outline
-                )
-            }
-
-            SearchType.REGULAR_FILTER -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_headline_search,
-                    R.string.file_list_empty_search,
-                    R.drawable.ic_search_light_grey
-                )
-            }
-
-            SearchType.SHARED_FILTER -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_shared_headline,
-                    R.string.file_list_empty_shared,
-                    R.drawable.ic_list_empty_shared
-                )
-            }
-
-            SearchType.GALLERY_SEARCH -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_headline_server_search,
-                    R.string.file_list_empty_gallery,
-                    R.drawable.file_image
-                )
-            }
-
-            SearchType.LOCAL_SEARCH -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_headline_server_search,
-                    R.string.file_list_empty_local_search,
-                    R.drawable.ic_search_light_grey
-                )
-            }
-
-            EmptyListState.OFFLINE_MODE -> {
-                setMessageForEmptyList(
-                    R.string.offline_mode_info_title,
-                    R.string.offline_mode_info_description,
-                    R.drawable.ic_cloud_sync,
-                    true
-                )
-            }
-
-            EmptyListState.LOADING -> {
-                setMessageForEmptyList(
-                    R.string.file_list_loading,
-                    R.string.empty,
-                    null
-                )
-            }
-
-            EmptyListState.ADD_FOLDER -> {
-                setMessageForEmptyList(
-                    R.string.folder_list_empty_headline,
-                    R.string.file_list_empty_moving,
-                    R.drawable.ic_list_empty_create_folder,
-                    true
-                )
-            }
-
-            EmptyListState.ONLY_ON_DEVICE -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_headline,
-                    R.string.file_list_empty_on_device,
-                    R.drawable.ic_list_empty_folder,
-                    true
-                )
-            }
-
-            EmptyListState.LOCAL_FILE_LIST_EMPTY_FILE -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_headline,
-                    R.string.local_file_list_empty,
-                    R.drawable.ic_list_empty_folder,
-                    true
-                )
-            }
-
-            EmptyListState.LOCAL_FILE_LIST_EMPTY_FOLDER -> {
-                setMessageForEmptyList(
-                    R.string.folder_list_empty_headline,
-                    R.string.local_folder_list_empty,
-                    R.drawable.ic_list_empty_folder,
-                    true
-                )
-            }
-
-            EmptyListState.ERROR -> {
-                setMessageForEmptyList(
-                    R.string.file_list_error_headline,
-                    R.string.file_list_error_description,
-                    R.drawable.ic_no_internet,
-                    false
-                )
-            }
-
-            EmptyListState.OUT_OF_MEMORY -> {
-                setMessageForEmptyList(
-                    R.string.common_error_out_memory,
-                    R.string.file_list_out_of_memory_description,
-                    R.drawable.ic_list_empty_error,
-                    false
-                )
-            }
-
-            else -> {
-                setMessageForEmptyList(
-                    R.string.file_list_empty_headline,
-                    getEmptyListViewTextId(),
-                    R.drawable.ic_list_empty_folder,
-                    true
-                )
-            }
-        }.also {
-            mainThread {
-                mRefreshListLayout?.isRefreshing = false
-            }
-        }
-    }
-
-    /**
-     * Get the text of EmptyListMessage TextView.
-     *
-     * @return String empty text view text-value
-     */
-    val emptyViewText: String
-        get() = if (mEmptyListContainer != null && mEmptyListMessage != null) {
-            mEmptyListMessage?.getText()
-                .toString()
-        } else {
-            ""
-        }
-
-    override fun onRefresh(ignoreETag: Boolean) {
-        mOnRefreshListener?.let { listener ->
-            if (listener is FileDisplayActivity) {
-                listener.onRefresh(ignoreETag)
-            } else {
-                listener.onRefresh()
-            }
-        }
+        sortButton = null
+        switchGridViewButton = null
+        searchView = null
+        shownEmptyListContent = null
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
+        gridColumns = limitToGridColumnRange(gridColumns)
+        setGridViewColumns(scaleFactor = 1f)
+    }
+    //endregion
 
-        if (newConfig.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-            maxColumnSize = 10
-        } else if (newConfig.orientation == Configuration.ORIENTATION_PORTRAIT) {
-            maxColumnSize = 5
-        }
-
-        if (isGridEnabled && columnsCount > maxColumnSize) {
-            (recyclerView?.layoutManager as GridLayoutManager).spanCount = maxColumnSize
+    //region Setup
+    private fun setupRecyclerView(binding: ListFragmentBinding) {
+        binding.listRoot.run {
+            setHasFooter(true)
+            setEmptyView(binding.emptyList.emptyListView)
+            setHasFixedSize(true)
+            layoutManager = LinearLayoutManager(context)
+            addPinchToResizeGrid(this)
         }
     }
 
-    protected fun setLayoutSwitchButton() {
-        setLayoutSwitchButton(isGridEnabled)
-    }
-
-    fun setLayoutSwitchButton(isGrid: Boolean) {
-        mSwitchGridViewButton?.let {
-            if (isGrid) {
-                it.setContentDescription(getString(R.string.action_switch_list_view))
-                it.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_view_list)
-            } else {
-                it.setContentDescription(getString(R.string.action_switch_grid_view))
-                it.icon = ContextCompat.getDrawable(requireContext(), R.drawable.ic_view_module)
+    private fun addPinchToResizeGrid(recyclerView: RecyclerView) {
+        val detector = ScaleGestureDetector(recyclerView.context, GridScaleListener())
+        recyclerView.addOnItemTouchListener(object : RecyclerView.SimpleOnItemTouchListener() {
+            override fun onInterceptTouchEvent(rv: RecyclerView, e: MotionEvent): Boolean {
+                detector.onTouchEvent(e)
+                return false
             }
+        })
+    }
+
+    private fun setupSwipeRefreshLayout(layout: SwipeRefreshLayout) {
+        viewThemeUtils.androidx.themeSwipeRefreshLayout(layout)
+        layout.setOnRefreshListener(this)
+    }
+
+    private fun findAndThemeActivityButton(@IdRes id: Int): MaterialButton? =
+        requireActivity().findViewById<MaterialButton>(id)?.also {
+            viewThemeUtils.material.colorMaterialTextButton(it)
         }
+
+    protected fun setRecyclerViewAdapter(adapter: RecyclerView.Adapter<*>?) {
+        recyclerView?.adapter = adapter
     }
 
     protected fun isAccountManagerInitialized(): Boolean = ::accountManager.isInitialized
+    //endregion
 
-    private data class EmptyListData(val headline: Int, val message: Int, val icon: Int?, val tintIcon: Boolean)
+    //region Grid and list layout
+    open fun switchToGridView() {
+        if (isGridEnabled) return
+
+        recyclerView?.layoutManager = GridLayoutManager(context, columnsCount)
+    }
+
+    open fun switchToListView() {
+        if (!isGridEnabled) return
+
+        recyclerView?.layoutManager = LinearLayoutManager(context)
+    }
+
+    fun setLayoutSwitchButton(isGrid: Boolean = isGridEnabled) {
+        val button = switchGridViewButton ?: return
+
+        if (isGrid) {
+            button.contentDescription = getString(R.string.action_switch_list_view)
+            button.setIconResource(R.drawable.ic_view_list)
+        } else {
+            button.contentDescription = getString(R.string.action_switch_grid_view)
+            button.setIconResource(R.drawable.ic_view_module)
+        }
+    }
+
+    protected open fun setGridViewColumns(scaleFactor: Float) {
+        val layoutManager = recyclerView?.layoutManager as? GridLayoutManager ?: return
+        gridColumns = limitToGridColumnRange(gridColumns * (2f - scaleFactor))
+
+        layoutManager.spanCount = columnsCount
+    }
+
+    private fun limitToGridColumnRange(columns: Float): Float = columns.coerceIn(MIN_GRID_COLUMNS, maxGridColumns)
+
+    private inner class GridScaleListener : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+        override fun onScale(detector: ScaleGestureDetector): Boolean {
+            setGridViewColumns(detector.scaleFactor)
+            return true
+        }
+
+        override fun onScaleEnd(detector: ScaleGestureDetector) {
+            preferences.setGridColumns(gridColumns)
+        }
+    }
+    //endregion
+
+    //region Scroll position
+    protected fun saveScrollPosition(folderKey: String) {
+        val recyclerView = recyclerView ?: return
+        val layoutManager = recyclerView.layoutManager as? LinearLayoutManager ?: return
+        val position = layoutManager.findFirstVisibleItemPosition()
+        if (position == RecyclerView.NO_POSITION) return
+
+        val offset = layoutManager.findViewByPosition(position)?.top?.minus(recyclerView.paddingTop) ?: 0
+        folderScrollPositions.putParcelable(folderKey, ListScrollPosition(position, offset))
+    }
+
+    protected fun restoreScrollPosition(folderKey: String) {
+        val scrollPosition = folderScrollPositions.getParcelableArgument(folderKey, ListScrollPosition::class.java)
+            ?: return
+        folderScrollPositions.remove(folderKey)
+
+        val layoutManager = recyclerView?.layoutManager as? LinearLayoutManager ?: return
+        layoutManager.scrollToPositionWithOffset(scrollPosition.position, scrollPosition.offset)
+    }
+    //endregion
+
+    //region Search
+    protected fun addSearchMenuProvider() {
+        requireActivity().addMenuProvider(searchMenuProvider, viewLifecycleOwner)
+    }
+
+    private fun setupSearchView(searchView: SearchView) {
+        this.searchView = searchView
+        viewThemeUtils.androidx.themeToolbarSearchView(searchView)
+        searchView.maxWidth = searchViewMaxWidth
+        searchView.setOnQueryTextListener(this)
+        searchView.setOnQueryTextFocusChangeListener { _, hasFocus ->
+            lifecycleScope.launch(Dispatchers.Main) { onSearchFocusChanged(hasFocus) }
+        }
+        searchCloseButton?.setOnClickListener { clearSearchAndShowKeyboard() }
+        searchView.findViewById<LinearLayout>(androidx.appcompat.R.id.search_bar)?.layoutTransition =
+            LayoutTransition()
+    }
+
+    private fun onSearchFocusChanged(hasFocus: Boolean) {
+        val activity = activity ?: return
+        if (activity is FolderPickerActivity) return
+
+        val fileListFragment = (activity as? FileDisplayActivity)?.leftFragment as? OCFileListFragment
+        if (hasFocus) {
+            fileListFragment?.setFabState(FabState.HIDDEN)
+        } else {
+            fileListFragment?.updateFabState()
+        }
+
+        if (searchView?.query.isNullOrEmpty()) {
+            searchCloseButton?.isInvisible = true
+        }
+    }
+
+    private fun clearSearchAndShowKeyboard() {
+        val searchView = searchView ?: return
+        searchView.setQuery("", true)
+        searchView.requestFocus()
+        searchView.onActionViewExpanded()
+
+        context?.getSystemService<InputMethodManager>()?.showSoftInput(searchView, InputMethodManager.SHOW_IMPLICIT)
+    }
+
+    override fun onQueryTextChange(query: String): Boolean {
+        searchCloseButton?.isInvisible = query.isEmpty()
+        return false
+    }
+
+    override fun onQueryTextSubmit(query: String): Boolean {
+        val adapter = recyclerView?.adapter as? FileListAdapter ?: return false
+        performSearch(query, adapter.listOfHiddenFiles, false)
+        return true
+    }
+
+    fun performSearch(query: String, listOfHiddenFiles: ArrayList<String>?, isBackPressed: Boolean) {
+        when (val activity = activity) {
+            is FileDisplayActivity -> performSearch(activity, query, listOfHiddenFiles, isBackPressed)
+            is FolderPickerActivity -> activity.search(query)
+        }
+    }
+
+    private fun performSearch(
+        activity: FileDisplayActivity,
+        query: String,
+        listOfHiddenFiles: ArrayList<String>?,
+        isBackPressed: Boolean
+    ) {
+        if (isBackPressed && query.isEmpty()) {
+            activity.resetSearchView()
+            activity.updateListOfFilesFragment()
+            return
+        }
+
+        if (recyclerView?.adapter is FileListAdapter) {
+            lifecycleScope.launch(Dispatchers.Main) { activity.performUnifiedSearch(query, listOfHiddenFiles) }
+        }
+
+        searchView?.clearFocus()
+    }
+
+    private fun collapseSearchView() {
+        val searchView = searchView ?: return
+        searchView.onActionViewCollapsed()
+
+        val activity = activity as? FileDisplayActivity ?: return
+        activity.setDrawerIndicatorEnabled(activity.isDrawerIndicatorAvailable)
+        activity.hideSearchView(activity.getCurrentDir())
+    }
+    //endregion
+
+    //region Refresh
+    open fun setLoading(enabled: Boolean) {
+        swipeRefreshLayout?.isRefreshing = enabled
+    }
+
+    fun setSwipeEnabled(enabled: Boolean) {
+        swipeRefreshLayout?.isEnabled = enabled
+    }
+
+    fun setOnRefreshListener(listener: OnEnforceableRefreshListener?) {
+        refreshListener = listener
+    }
+
+    override fun onRefresh() {
+        collapseSearchView()
+        refreshListener?.onRefresh()
+    }
+
+    override fun onRefresh(ignoreETag: Boolean) {
+        refreshListener?.onRefresh(ignoreETag)
+    }
+    //endregion
+
+    //region Empty list
+    fun setEmptyListMessage(state: EmptyListContent) {
+        setMessageForEmptyList(state)
+        mainThread { swipeRefreshLayout?.isRefreshing = false }
+    }
+
+    private fun setMessageForEmptyList(state: EmptyListContent) {
+        if (binding == null) return
+
+        val content = state.forCurrentFolder()
+        if (content == shownEmptyListContent) return
+
+        shownEmptyListContent = content
+        lifecycleScope.launch(Dispatchers.Main) { binding?.emptyList?.showEmptyListContent(content) }
+    }
+
+    private fun EmptyListContent.forCurrentFolder(): EmptyListContent {
+        val isFolderListing = this == SearchType.NO_SEARCH || this == SearchType.GROUPFOLDER
+
+        return if (isFolderListing && isCurrentFolderReadOnly) EmptyListState.READ_ONLY_FOLDER else this
+    }
+
+    private fun EmptyListBinding.showEmptyListContent(content: EmptyListContent) {
+        val showSkeleton = content == EmptyListState.LOADING && !isGridEnabled
+        emptyListSkeleton.isVisible = showSkeleton
+        emptyLinearLayout.isVisible = !showSkeleton
+        emptyListViewHeadline.setText(content.headline)
+        emptyListViewText.setText(content.message)
+        emptyListViewText.isVisible = true
+
+        showEmptyListIcon(emptyListIcon, content)
+    }
+
+    private fun showEmptyListIcon(iconView: ImageView, content: EmptyListContent) {
+        val icon = content.icon
+        iconView.isVisible = icon != null
+        if (icon == null) return
+
+        if (content.tintIcon) {
+            iconView.setImageDrawable(viewThemeUtils.platform.tintDrawable(iconView.context, icon, ColorRole.PRIMARY))
+        } else {
+            iconView.setImageResource(icon)
+        }
+    }
+    //endregion
 
     companion object {
-        protected val TAG: String = ExtendedListFragment::class.java.getSimpleName()
+        protected val TAG: String = ExtendedListFragment::class.java.simpleName
 
-        protected const val KEY_SAVED_LIST_POSITION: String = "SAVED_LIST_POSITION"
-
-        private const val KEY_INDEXES = "INDEXES"
-        private const val KEY_FIRST_POSITIONS = "FIRST_POSITIONS"
-        private const val KEY_TOPS = "TOPS"
-        private const val KEY_HEIGHT_CELL = "HEIGHT_CELL"
-        private const val KEY_EMPTY_LIST_MESSAGE = "EMPTY_LIST_MESSAGE"
-        private const val KEY_IS_GRID_VISIBLE = "IS_GRID_VISIBLE"
-        private const val MIN_COLUMN_SIZE: Float = 2.0f
+        private const val KEY_FOLDER_SCROLL_POSITIONS = "FOLDER_SCROLL_POSITIONS"
+        private const val MIN_GRID_COLUMNS = 2f
+        private const val MAX_GRID_COLUMNS_PORTRAIT = 5f
+        private const val MAX_GRID_COLUMNS_LANDSCAPE = 10f
+        private const val SEARCH_WIDTH_RATIO_LANDSCAPE = 0.4
+        private const val SEARCH_WIDTH_RATIO_FOLDER_PICKER = 0.8
     }
 }

@@ -31,11 +31,9 @@ class OCFileSortTest {
 
     @Test
     fun testFileSortOrder() {
-        val toSort = getShuffledList()
+        val sorted = FileSortOrder.SORT_A_TO_Z.sortCloudFiles(getShuffledList(), true, true)
 
-        FileSortOrder.SORT_A_TO_Z.sortCloudFiles(toSort, true, true)
-
-        verifySort(toSort)
+        verifySort(sorted)
     }
 
     @Test

@@ -11,6 +11,7 @@ import android.content.Context
 import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.utils.FileSortOrder
 import com.owncloud.android.utils.MimeType
 import io.mockk.every
@@ -38,7 +39,6 @@ class FileListAdapterHelperTest {
     fun setUp() {
         mockkObject(MainApp)
         every { MainApp.getAppContext() } returns context
-        every { MainApp.isOnlyPersonFiles } returns false
     }
 
     private inner class Sut {
@@ -89,7 +89,7 @@ class FileListAdapterHelperTest {
         suspend fun run(directory: OCFile, mime: String = "") = helper.prepareFileList(
             directory = directory,
             dataProvider = dataProvider,
-            onlyOnDevice = false,
+            fileListScope = FileListScope.ALL,
             limitToMimeType = mime,
             preferences = preferences,
             userId = userId

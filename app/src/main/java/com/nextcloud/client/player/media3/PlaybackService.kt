@@ -17,6 +17,7 @@ import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.session.MediaSessionService
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.player.media3.resumption.PlaybackResumptionConfigStore
+import com.nextcloud.client.player.model.file.PlaybackCollection
 import com.nextcloud.client.player.model.file.PlaybackFile
 import com.nextcloud.client.player.model.file.PlaybackFileType
 import com.nextcloud.client.player.model.file.toVirtualFolderType
@@ -111,10 +112,11 @@ class PlaybackService : MediaSessionService() {
         val file = playbackFile.id.toLongOrNull()
             ?.let { FileDataStorageManager(user, contentResolver).getFileByLocalId(it) }
             ?: return null
-        val virtualFolderType = playbackResumptionConfigStore.loadConfig()?.collection?.toVirtualFolderType()
+        val collection = playbackResumptionConfigStore.loadConfig()?.collection
 
         return PreviewMediaActivity.previewFileIntent(this, user, file).apply {
-            putExtra(PreviewMediaActivity.EXTRA_VIRTUAL_TYPE, virtualFolderType)
+            putExtra(PreviewMediaActivity.EXTRA_VIRTUAL_TYPE, collection?.toVirtualFolderType())
+            putExtra(PreviewMediaActivity.EXTRA_ONLY_ON_DEVICE, collection == PlaybackCollection.ON_DEVICE)
         }
     }
 

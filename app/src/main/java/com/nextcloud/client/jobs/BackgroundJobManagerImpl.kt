@@ -71,6 +71,7 @@ import kotlin.time.Duration.Companion.days
  * considered private implementation detail and should not be leaked through the interface, to minimize
  * potential migration cost in the future.
  */
+@Suppress("LargeClass")
 internal class BackgroundJobManagerImpl(
     private val workManager: WorkManager,
     private val clock: Clock,

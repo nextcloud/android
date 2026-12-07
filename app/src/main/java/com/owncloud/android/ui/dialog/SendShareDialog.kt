@@ -26,6 +26,7 @@ import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.utils.IntentUtil.createSendIntent
+import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.mdm.MDMConfig
@@ -170,7 +171,8 @@ class SendShareDialog :
     }
 
     private fun showSharingNotAllowedMessage() {
-        val message = Snackbar.make(binding.root, R.string.resharing_is_not_allowed, Snackbar.LENGTH_LONG)
+        val message =
+            SnackbarUtil.create(binding.root, R.string.resharing_is_not_allowed, Snackbar.LENGTH_LONG) ?: return
 
         message.addCallback(object : Snackbar.Callback() {
             override fun onDismissed(transientBottomBar: Snackbar, event: Int) {

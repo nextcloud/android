@@ -11,7 +11,7 @@ import android.provider.DocumentsContract
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.utils.AppConstants
-import com.nextcloud.utils.extensions.showToast
+import com.nextcloud.utils.ToastUtil
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudClient
@@ -44,13 +44,13 @@ internal class DocumentCreator(
     fun create(documentId: String, mimeType: String?, displayName: String): String? {
         val errorMessage = nameValidator.fileNameError(displayName)
         if (errorMessage != null) {
-            context.showToast(errorMessage)
+            ToastUtil.show(context, errorMessage)
             return null
         }
 
         val folderDocument = resolver.toDocument(documentId)
         if (!folderDocument.requireFile().canCreateFileAndFolder()) {
-            context.showToast(R.string.document_storage_provider_cannot_create_file_and_folder)
+            ToastUtil.show(context, R.string.document_storage_provider_cannot_create_file_and_folder)
             return null
         }
 
@@ -65,7 +65,7 @@ internal class DocumentCreator(
     private fun createFolder(targetFolder: Document, displayName: String): String? {
         val targetFile = targetFolder.requireFile()
         if (!targetFile.canCreateFileAndFolder()) {
-            context.showToast(R.string.document_storage_provider_cannot_create_folder_inside_folder)
+            ToastUtil.show(context, R.string.document_storage_provider_cannot_create_folder_inside_folder)
             return null
         }
 
@@ -91,7 +91,7 @@ internal class DocumentCreator(
     private fun createFile(targetFolder: Document, displayName: String, mimeType: String?): String? {
         val targetFile = targetFolder.requireFile()
         if (!targetFile.canCreateFileAndFolder()) {
-            context.showToast(R.string.document_storage_provider_cannot_create_file_inside_folder)
+            ToastUtil.show(context, R.string.document_storage_provider_cannot_create_file_inside_folder)
             return null
         }
 
@@ -165,7 +165,7 @@ internal class DocumentCreator(
 
     private fun showToastIfMaintenanceMode(result: RemoteOperationResult<*>) {
         if (result.code == RemoteOperationResult.ResultCode.MAINTENANCE_MODE) {
-            context.showToast(R.string.maintenance_mode)
+            ToastUtil.show(context, R.string.maintenance_mode)
         }
     }
 

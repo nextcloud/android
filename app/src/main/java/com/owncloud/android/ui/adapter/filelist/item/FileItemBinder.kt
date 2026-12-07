@@ -55,11 +55,7 @@ internal class FileItemBinder(
         bindOverflowMenu(binding, file, showItemOptions)
         bindLivePhotoIndicator(binding, file)
 
-        binding.playerProgressIndicator.setFile(file)
-    }
-
-    fun bindOverflowMenuVisibility(holder: FileItemViewHolder, showMoreOptions: Boolean) {
-        holder.binding.overflowMenu.setVisibleIf(showMoreOptions)
+        holder.playerProgressIndicator.bind(file)
     }
     // endregion
 

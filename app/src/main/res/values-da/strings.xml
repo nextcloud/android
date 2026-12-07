@@ -1246,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Upload mislykkedes, log ind igen</string>
     <string name="uploader_upload_failed_sync_conflict_error">Konflikt ved upload af fil</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Vælg, hvilken version af %1$s der skal beholdes</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Vælg, hvilken version af %1$s der skal beholdes. Du kan fjerne eller genoptage den fra listen over uploads.</string>
     <string name="uploader_upload_failed_ticker">Upload mislykkedes</string>
     <string name="uploader_upload_files_behaviour">Indstilling for upload:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Flyt filen til mappen %1$s</string>

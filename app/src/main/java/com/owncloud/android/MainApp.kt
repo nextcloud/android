@@ -42,7 +42,6 @@ import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.client.systembars.SystemBarBackgroundCallbacks
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
 import com.nextcloud.utils.extensions.registerBroadcastReceiver
-import com.nextcloud.utils.extensions.showToast
 import com.nextcloud.utils.mdm.MDMConfig
 import com.owncloud.android.authentication.GlobalPassCodeProtectionCallbacks
 import com.owncloud.android.authentication.PassCodeManager
@@ -426,14 +425,6 @@ open class MainApp :
         private var storagePath: String? = null
         private var appComponent: AppComponent? = null
 
-        @JvmStatic
-        var isOnlyOnDevice: Boolean = false
-            private set
-
-        @JvmStatic
-        var isOnlyPersonFiles: Boolean = false
-            private set
-
         private fun initGlobalContext(context: Context) {
             appContext = context
         }
@@ -498,31 +489,8 @@ open class MainApp :
             get() = string(R.string.data_folder)
 
         @JvmStatic
-        fun showOnlyFilesOnDevice(state: Boolean) {
-            isOnlyOnDevice = state
-        }
-
-        @JvmStatic
-        fun showOnlyPersonalFiles(state: Boolean) {
-            isOnlyPersonFiles = state
-        }
-
-        @JvmStatic
-        val menuItemId: Int?
-            get() = when {
-                isOnlyPersonFiles -> R.id.nav_personal_files
-                isOnlyOnDevice -> R.id.nav_on_device
-                else -> null
-            }
-
-        @JvmStatic
         val userAgent: String
             get() = buildUserAgent(R.string.nextcloud_user_agent)
-
-        @JvmStatic
-        fun showMessage(@StringRes messageId: Int) {
-            getAppContext().showToast(messageId)
-        }
 
         private fun buildUserAgent(@StringRes agentFormat: Int): String {
             val appString = string(agentFormat)

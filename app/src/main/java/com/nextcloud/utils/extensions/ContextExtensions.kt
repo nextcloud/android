@@ -16,11 +16,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import android.util.Log
-import android.widget.Toast
 import androidx.core.net.toUri
 import androidx.webkit.WebViewCompat
 import com.owncloud.android.R
@@ -46,14 +43,6 @@ fun Context.registerBroadcastReceiver(receiver: BroadcastReceiver?, filter: Inte
     } else {
         registerReceiver(receiver, filter)
     }
-
-fun Context.showToast(message: String) {
-    Handler(Looper.getMainLooper()).post {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-    }
-}
-
-fun Context.showToast(messageId: Int) = showToast(getString(messageId))
 
 fun Context.getActivity(): Activity? = when (this) {
     is Activity -> this

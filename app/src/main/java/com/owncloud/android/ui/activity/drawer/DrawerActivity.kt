@@ -308,9 +308,6 @@ abstract class DrawerActivity :
 
     fun startPhotoSearch() = drawerNavigator.startPhotoSearch()
 
-    open fun showFiles(onDeviceOnly: Boolean, onlyPersonalFiles: Boolean) =
-        drawerNavigator.showFiles(onDeviceOnly, onlyPersonalFiles)
-
     fun replaceAlbumFragment() = drawerNavigator.replaceAlbumFragment()
 
     fun <T : Fragment> getFragment(tag: String?, clazz: Class<T>): Optional<T> = fragmentFinder.getFragment(tag, clazz)

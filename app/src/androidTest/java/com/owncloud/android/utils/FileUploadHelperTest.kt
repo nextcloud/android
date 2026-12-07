@@ -98,7 +98,6 @@ class FileUploadHelperTest {
         isWhileChargingOnly = false
         lastResult = UploadResult.UNKNOWN
         createdBy = 0
-        folderUnlockToken = null
     }
 
     @Before

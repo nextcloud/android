@@ -33,16 +33,15 @@ import com.nextcloud.utils.date.DateFormatPattern
 import com.nextcloud.utils.e2ee.E2EVersionHelper
 import com.nextcloud.utils.extensions.stopShimmer
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.databinding.GridItemBinding
 import com.owncloud.android.databinding.ListFooterBinding
 import com.owncloud.android.databinding.ListHeaderBinding
 import com.owncloud.android.databinding.ListItemBinding
-import com.owncloud.android.datamodel.FileDataStorageManager
-import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.FileListAdapterDataProviderImpl
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
+import com.owncloud.android.datamodel.FileDataStorageManager
+import com.owncloud.android.datamodel.FileListAdapterDataProviderImpl
+import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.lib.common.accounts.AccountUtils
@@ -61,16 +60,15 @@ import com.owncloud.android.ui.adapter.filelist.item.FileGridItemBinder
 import com.owncloud.android.ui.adapter.filelist.item.FileGridItemViewHolder
 import com.owncloud.android.ui.adapter.filelist.item.FileItemBinder
 import com.owncloud.android.ui.adapter.filelist.item.FileItemViewHolder
-import com.owncloud.android.ui.adapter.filelist.item.FileViewHolder
 import com.owncloud.android.ui.adapter.filelist.item.FileListDelegate
+import com.owncloud.android.ui.adapter.filelist.item.FileViewHolder
 import com.owncloud.android.ui.adapter.filelist.recommended.RecommendedFilesAdapter
 import com.owncloud.android.ui.adapter.filelist.recommended.RecommendedFilesViewHolder
-import com.owncloud.android.ui.fragment.OCFileListFragment
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.ui.fragment.SearchType
 import com.owncloud.android.ui.interfaces.FileListAdapterListener
 import com.owncloud.android.utils.EncryptionUtils
 import com.owncloud.android.utils.FileSortOrder
-import com.owncloud.android.utils.FileSortOrder.SortType
 import com.owncloud.android.utils.theme.CapabilityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import me.zhanghai.android.fastscroll.PopupTextProvider
@@ -111,7 +109,9 @@ class FileListAdapter(
 
     private var currentDirectory: OCFile? = null
     private var listedDirectory: OCFile? = null
-    private var onlyOnDevice = false
+    private var scope = FileListScope.ALL
+    private val isOnlyOnDevice: Boolean
+        get() = scope == FileListScope.ON_DEVICE
     private var displayedSortOrder: FileSortOrder? = null
     private var searchType: SearchType? = null
 
@@ -270,11 +270,11 @@ class FileListAdapter(
         user: User,
         directory: OCFile,
         storageManager: FileDataStorageManager,
-        onlyOnDevice: Boolean,
+        scope: FileListScope,
         mLimitToMimeType: String,
         onSwapped: () -> Unit
     ) {
-        this.onlyOnDevice = onlyOnDevice
+        this.scope = scope
 
         if (storageManager != this.storageManager) {
             this.storageManager = storageManager
@@ -288,7 +288,7 @@ class FileListAdapter(
         helper.prepareFileList(
             directory,
             adapterDataProvider,
-            onlyOnDevice,
+            scope,
             mLimitToMimeType,
             preferences,
             accountUserId
@@ -307,7 +307,7 @@ class FileListAdapter(
         }
 
         val sortedFiles = sortOrder.sortCloudFiles(
-            differ.latestFiles.toMutableList(),
+            differ.latestFiles,
             preferences.isSortFoldersBeforeFiles,
             preferences.isSortFavoritesFirst
         )
@@ -359,10 +359,15 @@ class FileListAdapter(
             return ""
         }
 
-        return when (sortOrder.getType()) {
-            SortType.ALPHABET -> file.fileName.take(1).uppercase(Locale.getDefault())
-            SortType.DATE -> popupDateFormat.format(Date(file.modificationTimestamp))
-            SortType.SIZE -> HumanReadableFormatter.formatBytes(file.fileLength)
+        return when (sortOrder) {
+            FileSortOrder.SORT_A_TO_Z,
+            FileSortOrder.SORT_Z_TO_A -> file.fileName.take(1).uppercase(Locale.getDefault())
+
+            FileSortOrder.SORT_OLD_TO_NEW,
+            FileSortOrder.SORT_NEW_TO_OLD -> popupDateFormat.format(Date(file.modificationTimestamp))
+
+            FileSortOrder.SORT_SMALL_TO_BIG,
+            FileSortOrder.SORT_BIG_TO_SMALL -> HumanReadableFormatter.formatBytes(file.fileLength)
         }
     }
     // endregion
@@ -378,7 +383,7 @@ class FileListAdapter(
 
     fun shouldShowHeader(): Boolean {
         val directory = currentDirectory
-        return !(directory == null || MainApp.isOnlyOnDevice) && (
+        return !(directory == null || isOnlyOnDevice) && (
             shouldShowRecommendedFiles() ||
                 headerBinder.shouldShowOpenInNotes(directory) ||
                 headerBinder.hasRichWorkspace(directory)
@@ -403,10 +408,11 @@ class FileListAdapter(
 
             val files = newFiles.toList()
             if (isSameDirectoryRefresh) {
-                differ.submitAndRebind(files)
-            } else {
-                differ.replaceWithoutAnimation(files)
+                differ.submitAndRebind(files, onUpdated)
+                return@runOnUiThread
             }
+
+            differ.replaceWithoutAnimation(files)
 
             onUpdated()
         }
@@ -517,7 +523,7 @@ class FileListAdapter(
 
         mainHandler.post {
             val sortedFiles = differ.sortForCurrentView(
-                differ.latestFiles.toMutableList(),
+                differ.latestFiles,
                 searchType,
                 currentDirectory
             )
@@ -618,8 +624,7 @@ class FileListAdapter(
 
         when (holder) {
             is FileItemViewHolder -> {
-                fileItemBinder.bind(holder, file, user, storageManager, shouldShowItemOptions(), onlyOnDevice)
-                fileItemBinder.bindOverflowMenuVisibility(holder, shouldShowMoreOptions())
+                fileItemBinder.bind(holder, file, user, storageManager, shouldShowItemOptions(), isOnlyOnDevice)
             }
 
             is FileGridItemViewHolder -> fileGridItemBinder.bind(holder, file, shouldShowMoreOptions())
@@ -629,15 +634,14 @@ class FileListAdapter(
     private fun bindCommon(holder: FileViewHolder, file: OCFile) {
         fileListDelegate.bindViewHolder(holder, file, currentDirectory, thumbnailGenerator, gridView)
 
-        val filename = storageManager.getFilenameConsideringOfflineOperation(file).orEmpty()
+        val filename = storageManager.getFilenameConsideringOfflineOperation(file)
 
         holder.filename.setFilename(filename, file.isFolder)
     }
 
     private fun shouldShowItemOptions(): Boolean = !(isMultiSelect() || gridView || hideItemOptions)
 
-    private fun shouldShowMoreOptions(): Boolean =
-        !isMultiSelect() && !OCFileListFragment.isMultipleFileSelectedForCopyOrMove
+    private fun shouldShowMoreOptions(): Boolean = !(isMultiSelect() || hideItemOptions)
 
     private fun shouldShowRecommendedFiles(): Boolean =
         recommendedFiles.isNotEmpty() && currentDirectory?.isRootDirectory == true

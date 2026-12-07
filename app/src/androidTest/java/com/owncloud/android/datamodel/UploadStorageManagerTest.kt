@@ -135,6 +135,24 @@ class UploadStorageManagerTest : AbstractIT() {
         return false
     }
 
+    private fun OCUpload.isSame(other: Any?, ignoreUploadId: Boolean = false): Boolean {
+        if (other !is OCUpload) return false
+
+        return (ignoreUploadId || uploadId == other.uploadId) &&
+            localPath == other.localPath &&
+            remotePath == other.remotePath &&
+            accountName == other.accountName &&
+            localAction == other.localAction &&
+            nameCollisionPolicy == other.nameCollisionPolicy &&
+            isCreateRemoteFolder == other.isCreateRemoteFolder &&
+            uploadStatus == other.uploadStatus &&
+            lastResult == other.lastResult &&
+            createdBy == other.createdBy &&
+            isUseWifiOnly == other.isUseWifiOnly &&
+            isWhileChargingOnly == other.isWhileChargingOnly &&
+            folderUnlockToken == other.folderUnlockToken
+    }
+
     @Test(expected = NullPointerException::class)
     fun corruptedUpload() {
         val corruptUpload = OCUpload(
@@ -143,8 +161,7 @@ class UploadStorageManagerTest : AbstractIT() {
             account.name
         )
 
-        corruptUpload.localPath = null
-        uploadsStorageManager.uploadDao.insertOrReplace(corruptUpload.toUploadEntity())
+        uploadsStorageManager.uploadDao.insertOrReplace(corruptUpload.toUploadEntity().copy(localPath = null))
         uploadsStorageManager.getAllStoredUploads()
     }
 
@@ -192,7 +209,7 @@ class UploadStorageManagerTest : AbstractIT() {
         )
 
         upload.fileSize = (Random().nextInt(20000) * 10000).toLong()
-        upload.setUploadStatus(UploadsStorageManager.UploadStatus.UPLOAD_IN_PROGRESS)
+        upload.uploadStatus = UploadsStorageManager.UploadStatus.UPLOAD_IN_PROGRESS
         upload.localAction = 2
         upload.nameCollisionPolicy = NameCollisionPolicy.ASK_USER
         upload.isCreateRemoteFolder = false

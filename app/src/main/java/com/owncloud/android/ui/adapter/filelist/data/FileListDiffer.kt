@@ -71,14 +71,17 @@ class FileListDiffer(
     val files: List<OCFile>
         get() = differ.currentList
 
-    fun submit(newFiles: List<OCFile>) {
+    fun submit(newFiles: List<OCFile>, onCommitted: () -> Unit = {}) {
         latestFiles = newFiles
-        differ.submitList(newFiles) { onListCommitted() }
+        differ.submitList(newFiles) {
+            onListCommitted()
+            onCommitted()
+        }
     }
 
-    fun submitAndRebind(newFiles: List<OCFile>) {
+    fun submitAndRebind(newFiles: List<OCFile>, onCommitted: () -> Unit) {
         isRebindPending = true
-        submit(newFiles)
+        submit(newFiles, onCommitted)
     }
 
     @SuppressLint("NotifyDataSetChanged")
@@ -101,13 +104,12 @@ class FileListDiffer(
     }
 
     fun sortForCurrentView(
-        files: MutableList<OCFile>,
+        files: List<OCFile>,
         searchType: SearchType?,
         currentDirectory: OCFile?
     ): MutableList<OCFile> {
         if (searchType == SearchType.SHARED_FILTER) {
-            files.sortByDescending { it.firstShareTimestamp }
-            return files
+            return files.toMutableList().apply { sortByDescending { it.firstShareTimestamp } }
         }
 
         val sortOrder = preferences.getSortOrderByFolder(currentDirectory)

@@ -16,6 +16,7 @@ import androidx.fragment.app.Fragment
 import com.google.android.material.snackbar.Snackbar
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.utils.theme.ViewThemeUtils
 
 object SnackbarUtil {
 
@@ -55,10 +56,33 @@ object SnackbarUtil {
             ?.also { snackbar -> onMainThread(snackbar::show) }
 
     @JvmStatic
+    fun showViaAction(
+        view: View?,
+        @StringRes messageRes: Int,
+        @StringRes actionRes: Int,
+        viewThemeUtils: ViewThemeUtils? = null,
+        duration: Int = Snackbar.LENGTH_LONG,
+        action: () -> Unit
+    ): Snackbar? = create(view, messageRes, duration)
+        ?.setAction(actionRes) { action() }
+        ?.also { snackbar ->
+            viewThemeUtils?.material?.themeSnackbar(snackbar)
+            onMainThread(snackbar::show)
+        }
+
+    @JvmStatic
+    fun showViaAction(
+        activity: Activity?,
+        @StringRes messageRes: Int,
+        @StringRes actionRes: Int,
+        viewThemeUtils: ViewThemeUtils? = null,
+        duration: Int = Snackbar.LENGTH_LONG,
+        action: () -> Unit
+    ): Snackbar? = showViaAction(activity.hostView(), messageRes, actionRes, viewThemeUtils, duration, action)
+
+    @JvmStatic
     fun showServerOutdated(activity: Activity?, duration: Int) {
-        create(activity.hostView(), R.string.outdated_server, duration)
-            ?.setAction(R.string.dismiss) { }
-            ?.let { snackbar -> onMainThread(snackbar::show) }
+        showViaAction(activity, R.string.outdated_server, R.string.dismiss, duration = duration) { }
     }
 
     @JvmStatic

@@ -209,13 +209,13 @@
 
         </LinearLayout>
 
-        <com.nextcloud.client.player.ui.PlayerProgressIndicator
-            android:id="@+id/player_progress_indicator"
+        <ViewStub
+            android:id="@+id/player_progress_indicator_stub"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="4dp"
-            android:visibility="gone"
-            tools:visibility="visible" />
+            android:layout_marginTop="4dp"
+            android:inflatedId="@+id/player_progress_indicator"
+            android:layout="@layout/player_progress_indicator" />
 
     </LinearLayout>
 

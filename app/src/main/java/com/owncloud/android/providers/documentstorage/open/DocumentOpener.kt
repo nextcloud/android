@@ -12,7 +12,7 @@ import android.os.ParcelFileDescriptor
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.jobs.upload.FileUploadWorker
-import com.nextcloud.utils.extensions.showToast
+import com.nextcloud.utils.ToastUtil
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -137,7 +137,7 @@ internal class DocumentOpener(
         }
 
         if (ocFile.isDown) {
-            context.showToast(R.string.file_not_synced)
+            ToastUtil.show(context, R.string.file_not_synced)
             return true
         }
 

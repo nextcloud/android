@@ -11,8 +11,8 @@ import com.nextcloud.client.database.entity.FileEntity
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.extensions.filterFilenames
 import com.nextcloud.utils.extensions.isTempFile
-import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.utils.FileSortOrder
 import com.owncloud.android.utils.MimeTypeUtil
 import kotlinx.coroutines.CoroutineScope
@@ -29,7 +29,7 @@ class FileListAdapterHelper {
     fun prepareFileList(
         directory: OCFile,
         dataProvider: FileListAdapterDataProvider,
-        onlyOnDevice: Boolean,
+        fileListScope: FileListScope,
         limitToMimeType: String,
         preferences: AppPreferences,
         userId: String,
@@ -42,7 +42,7 @@ class FileListAdapterHelper {
             val (sortedList, sortOrder) = prepareFileList(
                 directory,
                 dataProvider,
-                onlyOnDevice,
+                fileListScope,
                 limitToMimeType,
                 preferences,
                 userId
@@ -57,16 +57,17 @@ class FileListAdapterHelper {
     suspend fun prepareFileList(
         directory: OCFile,
         dataProvider: FileListAdapterDataProvider,
-        onlyOnDevice: Boolean,
+        fileListScope: FileListScope,
         limitToMimeType: String,
         preferences: AppPreferences,
         userId: String
     ): Pair<List<OCFile>, FileSortOrder> {
         val showHiddenFiles = preferences.isShowHiddenFilesEnabled()
         val hasMimeTypeFilter = limitToMimeType.isNotEmpty()
-        val isRootAndPersonalOnly = (OCFile.ROOT_PATH == directory.remotePath && MainApp.isOnlyPersonFiles)
+        val isRootAndPersonalOnly =
+            OCFile.ROOT_PATH == directory.remotePath && fileListScope == FileListScope.PERSONAL
 
-        val rawResult = getFolderContent(directory, dataProvider, onlyOnDevice)
+        val rawResult = getFolderContent(directory, dataProvider, fileListScope == FileListScope.ON_DEVICE)
         val filtered = ArrayList<OCFile>(rawResult.size)
 
         for (file in rawResult) {
@@ -156,8 +157,7 @@ class FileListAdapterHelper {
         val sortOrder = preferences.getSortOrderByFolder(directory)
         val foldersBeforeFiles: Boolean = preferences.isSortFoldersBeforeFiles()
         val favoritesFirst: Boolean = preferences.isSortFavoritesFirst()
-        return@withContext sortOrder.sortCloudFiles(files.toMutableList(), foldersBeforeFiles, favoritesFirst)
-            .toList() to sortOrder
+        return@withContext sortOrder.sortCloudFiles(files, foldersBeforeFiles, favoritesFirst) to sortOrder
     }
 
     private suspend fun getFolderContent(

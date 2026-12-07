@@ -14,9 +14,9 @@ import androidx.annotation.VisibleForTesting
 import com.google.gson.reflect.TypeToken
 import com.nextcloud.client.account.User
 import com.nextcloud.utils.CmsSignatureVerifier
+import com.nextcloud.utils.ToastUtil
 import com.nextcloud.utils.autoRename.AutoRename
 import com.nextcloud.utils.e2ee.E2EVersionHelper
-import com.nextcloud.utils.extensions.showToast
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
@@ -157,7 +157,7 @@ class EncryptionUtilsV2 {
         arbitraryDataProvider: ArbitraryDataProvider
     ): DecryptedFolderMetadataFile {
         if (signature.isEmpty()) {
-            context.showToast(R.string.e2e_signature_is_empty)
+            ToastUtil.show(context, R.string.e2e_signature_is_empty)
             throw IllegalStateException("Cannot decryptFolderMetadataFile, signature is empty")
         }
 
@@ -851,7 +851,7 @@ class EncryptionUtilsV2 {
         val counterInServer = decryptedFolderMetadataFile.metadata.counter
         if (counterInServer < counterInDatabase) {
             Log_OC.e(TAG, "counter in: $counterInDatabase, metadata counter $counterInServer")
-            MainApp.showMessage(R.string.e2e_counter_too_old)
+            ToastUtil.show(MainApp.getAppContext(), R.string.e2e_counter_too_old)
             return false
         }
 
@@ -860,13 +860,13 @@ class EncryptionUtilsV2 {
         val signedData = getSignedData(signature, message)
 
         if (certs.isNotEmpty() && !verifySignedData(signedData, certs)) {
-            MainApp.showMessage(R.string.e2e_signature_does_not_match)
+            ToastUtil.show(MainApp.getAppContext(), R.string.e2e_signature_does_not_match)
             return false
         }
 
         val hashedMetadataKey = hashMetadataKey(decryptedFolderMetadataFile.metadata.metadataKey)
         if (!decryptedFolderMetadataFile.metadata.keyChecksums.contains(hashedMetadataKey)) {
-            MainApp.showMessage(R.string.e2e_hash_not_found)
+            ToastUtil.show(MainApp.getAppContext(), R.string.e2e_hash_not_found)
             return false
         }
         return true

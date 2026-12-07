@@ -146,7 +146,7 @@
     <string name="community_testing_bug_text">Најдовте грешка? </string>
     <string name="community_testing_headline">Помогни со тестирање</string>
     <string name="community_testing_report_text">Пријави проблем на GitHub</string>
-    <string name="compose_activity_label">Nextcloud Assistant</string>
+    <string name="compose_activity_label">Асистент</string>
     <string name="configure_new_media_folder_detection_notifications">Конфигурирај</string>
     <string name="confirmation_remove_file_alert">Дали си сигурен дека сакаш да ја избришеш %1$s?</string>
     <string name="confirmation_remove_files_alert">Дали си сигурен дека сакаш да ја избришеш означената ставка?</string>
@@ -761,7 +761,7 @@
     <string name="uploader_wrn_no_account_setup_btn_text">Нагодување</string>
     <string name="uploader_wrn_no_account_text">Нема %1$s сметка на твојот уред. Додадете сметка.</string>
     <string name="uploader_wrn_no_account_title">Не е пронајдена сметка</string>
-    <string name="uploads_view_group_completed_uploads">Завршено</string>
+    <string name="uploads_view_group_completed_uploads">Комплетирано</string>
     <string name="uploads_view_group_current_uploads">Моменталлни</string>
     <string name="uploads_view_group_failed_uploads">Неуспешни/на чекање рестарт</string>
     <string name="uploads_view_group_manually_cancelled_uploads">Откажано</string>

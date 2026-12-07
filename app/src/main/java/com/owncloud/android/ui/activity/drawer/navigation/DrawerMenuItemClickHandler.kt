@@ -14,6 +14,7 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.activity.drawer.externallinks.DrawerExternalLinksMenu
 import com.owncloud.android.ui.events.ChangeMenuEvent
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.ui.navigation.NavigatorScreen
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import org.greenrobot.eventbus.EventBus
@@ -24,10 +25,12 @@ class DrawerMenuItemClickHandler(
     private val externalLinksMenu: DrawerExternalLinksMenu
 ) {
 
+    @Suppress("CyclomaticComplexMethod")
     fun onNavigationItemClicked(menuItem: MenuItem) {
         val itemId = menuItem.itemId
         when (itemId) {
-            R.id.nav_all_files, R.id.nav_personal_files -> navigator.openAllFiles(itemId == R.id.nav_personal_files)
+            R.id.nav_all_files -> navigator.openAllFiles(FileListScope.ALL)
+            R.id.nav_personal_files -> navigator.openAllFiles(FileListScope.PERSONAL)
             R.id.nav_favorites -> navigator.openFavoritesTab()
             R.id.nav_gallery -> navigator.openMediaTab()
             R.id.nav_album -> navigator.openAlbums()
@@ -50,7 +53,6 @@ class DrawerMenuItemClickHandler(
     fun onBottomNavigationItemSelected(menuItem: MenuItem): Boolean {
         val itemId = menuItem.itemId
         activity.ocFileListFragment?.exitSelectionMode()
-        navigator.resetOnlyPersonalAndOnDevice()
 
         when (itemId) {
             R.id.nav_all_files -> {

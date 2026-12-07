@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.client.jobs.utils.UploadErrorNotificationManager
+import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.extensions.webDavParentPath
 import com.owncloud.android.R
@@ -43,11 +44,11 @@ class UploadListConflictHandler(
         val rootView = fragment.view ?: return
         val activity = fragment.getTypedActivity(NavigatorActivity::class.java) ?: return
 
-        conflictSnackbar = Snackbar.make(
+        conflictSnackbar = SnackbarUtil.create(
             rootView,
             R.string.upload_sync_conflict_checking,
             Snackbar.LENGTH_INDEFINITE
-        ).apply { show() }
+        )?.apply { show() }
 
         fragment.lifecycleScope.launch {
             val client = activity.clientRepository.getOwncloudClient() ?: return@launch
@@ -82,7 +83,7 @@ class UploadListConflictHandler(
             val client = activity.clientRepository.getOwncloudClient()
 
             val file = activity.getStorageManager().getFileByPath(upload.remotePath)
-            val parentPath = (file?.parentRemotePath ?: upload.remotePath?.webDavParentPath())
+            val parentPath = (file?.parentRemotePath ?: upload.remotePath.webDavParentPath())
 
             parentPath?.let {
                 val checkResult = ExistenceCheckRemoteOperation(it, false).execute(client)

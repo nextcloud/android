@@ -64,7 +64,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
         }
     }
 
-    fun onEncryptedFolderClick(file: OCFile, position: Int) {
+    fun onEncryptedFolderClick(file: OCFile) {
         val fileActivity = fragment.activity as? FileActivity ?: run {
             Log_OC.e(TAG, "activity is not file activity, cannot handle encrypted folder")
             return
@@ -97,7 +97,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
 
                     E2EEKeyCheck.ONLY_ON_DEVICE, E2EEKeyCheck.DIFFERS_FROM_SERVER -> {
                         if (e2eeActionResolver.setReadOnlyAndCanDecrypt(file)) {
-                            onFolderKeyVerified(file, position, fileActivity)
+                            onFolderKeyVerified(file, fileActivity)
                         } else {
                             e2eeDialogPresenter.show(E2EEDialog.KeysUnusableWhenOpeningFolder)
                         }
@@ -105,7 +105,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
 
                     E2EEKeyCheck.SAME_AS_SERVER -> {
                         if (e2eeActionResolver.checkFolderMetadataKey(file)) {
-                            onFolderKeyVerified(file, position, fileActivity)
+                            onFolderKeyVerified(file, fileActivity)
                         } else {
                             SnackbarUtil.show(
                                 fragment,
@@ -121,8 +121,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
     fun openAfterKeySetup(file: OCFile) {
         fragment.lifecycleScope.launch {
             if (fragment.e2eeActionResolver.checkFolderMetadataKey(file)) {
-                val position = fragment.adapter?.getItemPosition(file) ?: return@launch
-                onEncryptionSetupComplete(file, position)
+                onEncryptionSetupComplete(file)
             } else {
                 SnackbarUtil.show(fragment, R.string.encryption_open_key_mismatch)
             }
@@ -134,7 +133,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
         checkingKeysSnackbar = null
     }
 
-    private fun onFolderKeyVerified(file: OCFile, position: Int, fileActivity: FileActivity) {
+    private fun onFolderKeyVerified(file: OCFile, fileActivity: FileActivity) {
         val user = fileActivity.user.orElseThrow { RuntimeException() }
         val capability = fragment.requireContainerActivity().storageManager.getCapability(user.accountName)
 
@@ -144,13 +143,13 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
         }
 
         if (FileOperationsHelper.isEndToEndEncryptionSetup(fragment.context, user)) {
-            onEncryptionSetupComplete(file, position)
+            onEncryptionSetupComplete(file)
         } else {
             fragment.showEncryptionDialog(file.remotePath, E2EEAction.OPEN)
         }
     }
 
-    private fun onEncryptionSetupComplete(file: OCFile?, position: Int) {
+    private fun onEncryptionSetupComplete(file: OCFile?) {
         fragment.isSearchFragment = false
         fragment.hideFab = false
 
@@ -158,7 +157,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
         if (folderPickerActivity?.isDoNotEnterEncryptedFolder == true) {
             SnackbarUtil.show(fragment, R.string.copy_move_to_encrypted_folder_not_supported)
         } else {
-            fragment.browseToFolder(file, position)
+            fragment.browseToFolder(file)
         }
     }
 }

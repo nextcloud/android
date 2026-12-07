@@ -400,7 +400,7 @@
     <string name="encryption_encrypt_unavailable">Nem sikerült a mappa titkosítása. A végpontok közti titkosítás nincs beállítva ezen a kiszolgálón.</string>
     <string name="encryption_key_checking_keys">Kulcsok ellenőrzése…</string>
     <string name="encryption_key_handle_folder_read_only_description">A fiók titkosítási kulcsai el lettek távolítva vagy le lettek cserélve, így a mappa tartalmának titkosítása már nem oldható fel.\n\nA mappa mostantól írásvédett. A titkosított mappák használatához készítsen biztonsági másolatot a mappáról, és állítsa be az új titkosítási kulcsát a beállításokban.</string>
-    <string name="encryption_key_handle_key_removed_title">A titkosítási kulcsok megváltozta</string>
+    <string name="encryption_key_handle_key_removed_title">A titkosítási kulcsok megváltoztak</string>
     <string name="end_to_end_encryption_certificate_unavailable">A kiszolgáló tanúsítványa nem kérhető le</string>
     <string name="end_to_end_encryption_confirm_button">Titkosítás beállítása</string>
     <string name="end_to_end_encryption_could_not_verify_certificate">Nem sikerült a titkosítási tanúsítvány ellenőrzése</string>

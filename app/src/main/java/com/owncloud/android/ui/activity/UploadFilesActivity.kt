@@ -295,7 +295,6 @@ class UploadFilesActivity :
     private fun closeSearch() {
         val searchView = searchView ?: return
         searchView.setQuery("", false)
-        fileListFragment.onClose()
         searchView.onActionViewCollapsed()
         setDrawerIndicatorEnabled(isDrawerIndicatorAvailable)
     }

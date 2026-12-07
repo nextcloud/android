@@ -10,6 +10,7 @@ package com.owncloud.android.ui.adapter.filelist
 import com.nextcloud.client.account.User
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.utils.FileSortOrder
 
 interface CommonFileListAdapterInterface {
@@ -20,7 +21,7 @@ interface CommonFileListAdapterInterface {
         user: User,
         directory: OCFile,
         storageManager: FileDataStorageManager,
-        onlyOnDevice: Boolean,
+        scope: FileListScope,
         mLimitToMimeType: String,
         onSwapped: () -> Unit = {}
     )

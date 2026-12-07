@@ -38,7 +38,6 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
-import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.android.lib.resources.files.ToggleFileLockRemoteOperation
 import com.nextcloud.client.account.User
 import com.nextcloud.client.device.DeviceInfo
@@ -70,7 +69,6 @@ import com.nextcloud.utils.extensions.slideHideBottomBehavior
 import com.nextcloud.utils.fileNameValidator.FileNameValidator
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
 import com.nextcloud.utils.view.FastScrollUtils
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -190,6 +188,7 @@ open class OCFileListFragment :
         get() = adapter
 
     var currentSearchType: SearchType = SearchType.NO_SEARCH
+    var scope: FileListScope = FileListScope.ALL
     var isSearchFragment = false
     var searchEvent: SearchEvent? = null
         protected set
@@ -253,6 +252,7 @@ open class OCFileListFragment :
         val state = savedInstanceState ?: arguments
         loadSearchState(state)
         currentFile = state.getParcelableArgument(KEY_FILE, OCFile::class.java)
+        state.getParcelableArgument(KEY_FILE_LIST_SCOPE, FileListScope::class.java)?.let { scope = it }
         savedInstanceState?.let { fileDepth = it.getSerializableArgument(KEY_FILE_DEPTH, OCFileDepth::class.java) }
         isSearchFragment = activeSearchEvent != null
         folderEncryption = FolderEncryption(this)
@@ -285,6 +285,7 @@ open class OCFileListFragment :
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        addSearchMenuProvider()
         listenEncryptionDialogResult()
     }
 
@@ -293,7 +294,7 @@ open class OCFileListFragment :
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
         setupFileList(savedInstanceState)
-        listDirectory(MainApp.isOnlyOnDevice)
+        listDirectory()
     }
 
     override fun onViewStateRestored(savedInstanceState: Bundle?) {
@@ -332,6 +333,7 @@ open class OCFileListFragment :
         currentFile.logFileSize(TAG)
         outState.putParcelable(KEY_FILE, currentFile)
         outState.putSerializable(KEY_FILE_DEPTH, fileDepth)
+        outState.putParcelable(KEY_FILE_LIST_SCOPE, scope)
         if (isSearchFragment) {
             outState.putParcelable(KEY_CURRENT_SEARCH_TYPE, currentSearchType)
             activeSearchEvent?.let { outState.putParcelable(SEARCH_EVENT, it) }
@@ -392,10 +394,8 @@ open class OCFileListFragment :
         applySearchEvent(searchEvent)
         showEmptyStateForSearch(searchEvent)
 
-        mSortButton?.setOnClickListener {
-            SortOrderUi.showDialog(parentFragmentManager, preferences.getSortOrderByFolder(currentFile))
-        }
-        mSwitchGridViewButton?.setOnClickListener { toggleGridAndListLayout() }
+        sortButton?.setOnClickListener { SortOrderUi.showDialog(parentFragmentManager) }
+        switchGridViewButton?.setOnClickListener { toggleGridAndListLayout() }
 
         (activity as? FileDisplayActivity)?.let { it.updateActionBarTitleAndHomeButton(it.getCurrentDir()) }
     }
@@ -720,7 +720,7 @@ open class OCFileListFragment :
         val commonAdapter = commonAdapter
         when {
             commonAdapter?.isMultiSelect() == true -> toggleFileSelection(file)
-            commonAdapter != null && file.isFolder -> onFolderClicked(file, commonAdapter.getItemPosition(file))
+            commonAdapter != null && file.isFolder -> onFolderClicked(file)
             fileSelectable -> finishWithSelectedFile(file)
             !onlyFoldersClickable -> onFileClicked(file, sourceView)
         }
@@ -736,7 +736,7 @@ open class OCFileListFragment :
         }
     }
 
-    private fun onFolderClicked(folder: OCFile, position: Int) {
+    private fun onFolderClicked(folder: OCFile) {
         val folderPickerActivity = requireActivity() as? FolderPickerActivity
         if (folderPickerActivity != null) {
             val filenameErrorMessage = FileNameValidator.checkFileName(folder.fileName, capabilities, requireContext())
@@ -747,20 +747,20 @@ open class OCFileListFragment :
         }
 
         if (folder.isEncrypted) {
-            encryptedClickHandler.onEncryptedFolderClick(folder, position)
+            encryptedClickHandler.onEncryptedFolderClick(folder)
             return
         }
 
         isSearchFragment = false
         setEmptyListMessage(EmptyListState.LOADING)
-        browseToFolder(folder, position)
+        browseToFolder(folder)
     }
 
     private fun onFileClicked(file: OCFile, sourceView: View?) {
         val restrictionMessage = getOpenRestrictionMessage(file)
         val recyclerView = recyclerView
         if (recyclerView != null && restrictionMessage != null) {
-            Snackbar.make(recyclerView, restrictionMessage, Snackbar.LENGTH_LONG).show()
+            SnackbarUtil.show(recyclerView, restrictionMessage)
             return
         }
 
@@ -769,7 +769,7 @@ open class OCFileListFragment :
             fileDisplayActivity != null && fileDisplayActivity.canPreviewInMediaPager(file) ->
                 fileDisplayActivity.previewImageWithSearchContext(file, isSearchFragment, currentSearchType, sourceView)
 
-            file.isDown && fileDisplayActivity != null ->
+            file.isDown && fileDisplayActivity != null && !canOpenInDirectEditor(file) ->
                 fileDisplayActivity.previewFile(
                     file,
                     object : CompletionCallback {
@@ -811,7 +811,7 @@ open class OCFileListFragment :
                 fileDisplayActivity.startAudioPreview(file, true, true)
             }
 
-            webViewAvailable && hasTextEditor(file) && !file.isEncrypted ->
+            canOpenInDirectEditor(file) ->
                 TextEditorWebView.startTextEditor(file, context)
 
             canOpenAsRichDocument(file, webViewAvailable) ->
@@ -827,6 +827,12 @@ open class OCFileListFragment :
     }
 
     private fun hasTextEditor(file: OCFile): Boolean = editorUtils.getEditor(accountManager.user, file.mimeType) != null
+
+    private fun canOpenInDirectEditor(file: OCFile): Boolean = isAccountManagerInitialized() &&
+        context?.isWebViewAvailable() == true &&
+        hasTextEditor(file) &&
+        !file.isEncrypted &&
+        (activity as? FileActivity)?.connectivityService?.isInternetWalled() == false
 
     private fun canOpenAsRichDocument(file: OCFile, webViewAvailable: Boolean): Boolean {
         if (!webViewAvailable) return false
@@ -1054,26 +1060,26 @@ open class OCFileListFragment :
     }
 
     private fun reloadAndRestorePosition() {
-        listDirectory(currentFile, MainApp.isOnlyOnDevice)
+        listDirectory(currentFile)
         onRefresh(false)
-        restoreIndexAndTopPosition()
+        currentFile?.let { restoreScrollPosition(it.remotePath) }
     }
 
-    fun browseToFolder(folder: OCFile?, position: Int) {
+    fun browseToFolder(folder: OCFile?) {
+        currentFile?.let { saveScrollPosition(it.remotePath) }
         setFileDepth(folder)
 
         if (currentSearchType == SearchType.FAVORITE_SEARCH) {
             resetSortAndGridButtons()
         }
 
-        listDirectory(folder, MainApp.isOnlyOnDevice)
+        listDirectory(folder)
         containerActivity?.onBrowsedDownTo(folder)
-        saveIndexAndTopPosition(position)
     }
 
     private fun browseToRoot() {
         val root = requireContainerActivity().storageManager.getFileByEncryptedRemotePath(OCFile.ROOT_PATH)
-        browseToFolder(root, FIRST_POSITION)
+        browseToFolder(root)
     }
 
     fun setFileDepth(file: OCFile?) {
@@ -1086,19 +1092,11 @@ open class OCFileListFragment :
     //endregion
 
     //region Directory listing
-    fun listDirectory(onlyOnDevice: Boolean) {
-        listDirectory(null, onlyOnDevice)
-    }
-
-    fun listDirectory(directory: OCFile?, onlyOnDevice: Boolean) {
-        listDirectory(directory, null, onlyOnDevice)
-    }
-
-    fun listDirectory(directory: OCFile?, highlightedFile: OCFile?, onlyOnDevice: Boolean) {
+    fun listDirectory(directory: OCFile? = null, highlightedFile: OCFile? = null) {
         if (isSearchFragment) {
             activeSearchEvent?.let {
                 startSearch(it)
-                mRefreshListLayout?.isRefreshing = false
+                swipeRefreshLayout?.isRefreshing = false
             }
             return
         }
@@ -1127,9 +1125,9 @@ open class OCFileListFragment :
             return
         }
 
-        Log_OC.i(TAG, "Listing directory ${directoryToList.decryptedRemotePath}, onlyOnDevice=$onlyOnDevice")
+        Log_OC.i(TAG, "Listing directory ${directoryToList.decryptedRemotePath}, scope=$scope")
         val previousDirectory = currentFile
-        adapter.swapDirectory(accountManager.user, directoryToList, storageManager, onlyOnDevice, mimeType) {
+        adapter.swapDirectory(accountManager.user, directoryToList, storageManager, scope, mimeType) {
             if (view == null) return@swapDirectory
             fileListLayoutManager?.setLayoutViewMode()
             scrollToHighlightedFileOrTop(adapter, highlightedFile, previousDirectory, directoryToList)
@@ -1174,7 +1172,7 @@ open class OCFileListFragment :
         isSearchFragment = false
         val folder = currentFile ?: return
         updateFabState()
-        listDirectory(folder, MainApp.isOnlyOnDevice)
+        listDirectory(folder)
     }
 
     val adapterFiles: List<OCFile>
@@ -1197,7 +1195,7 @@ open class OCFileListFragment :
     }
 
     private fun updateSortButtonLabel() {
-        val sortButton = mSortButton ?: return
+        val sortButton = sortButton ?: return
         val sortOrder = if (currentSearchType == SearchType.FAVORITE_SEARCH) {
             preferences.getSortOrderByType(FileSortOrder.Type.favoritesListView, FileSortOrder.SORT_A_TO_Z)
         } else {
@@ -1222,8 +1220,8 @@ open class OCFileListFragment :
     }
 
     private fun updateSortAndGridButtons() {
-        val switchGridViewButton = mSwitchGridViewButton ?: return
-        val sortButton = mSortButton ?: return
+        val switchGridViewButton = switchGridViewButton ?: return
+        val sortButton = sortButton ?: return
 
         when (menuItemAddRemoveValue) {
             MenuItemAddRemove.ADD_GRID_AND_SORT_WITH_SEARCH -> {
@@ -1261,6 +1259,10 @@ open class OCFileListFragment :
             isSearchEventFavorite || currentSearchType == SearchType.FAVORITE_SEARCH -> R.id.nav_favorites
 
             currentSearchType == SearchType.RECENT_FILES_SEARCH -> R.id.nav_recent_files
+
+            scope == FileListScope.PERSONAL -> R.id.nav_personal_files
+
+            scope == FileListScope.ON_DEVICE -> R.id.nav_on_device
 
             else -> R.id.nav_all_files
         }
@@ -1379,7 +1381,7 @@ open class OCFileListFragment :
         val event = activeSearchEvent
         if (isSearchFragment && event != null) {
             startSearch(event)
-            mRefreshListLayout?.isRefreshing = false
+            swipeRefreshLayout?.isRefreshing = false
             return
         }
 
@@ -1497,7 +1499,7 @@ open class OCFileListFragment :
 
     private fun showFileLockError() {
         val recyclerView = recyclerView ?: return
-        Snackbar.make(recyclerView, R.string.error_file_lock, Snackbar.LENGTH_LONG).show()
+        SnackbarUtil.show(recyclerView, R.string.error_file_lock)
     }
     //endregion
 
@@ -1521,6 +1523,7 @@ open class OCFileListFragment :
 
         const val SEARCH_EVENT = "SEARCH_EVENT"
         const val KEY_CURRENT_SEARCH_TYPE = "CURRENT_SEARCH_TYPE"
+        const val KEY_FILE_LIST_SCOPE = "FILE_LIST_SCOPE"
         private val KEY_FILE = "$MY_PACKAGE.extra.FILE"
         private val KEY_FILE_DEPTH = "$MY_PACKAGE.extra.FILE_DEPTH"
 
@@ -1553,7 +1556,5 @@ open class OCFileListFragment :
         )
 
         private val scanIntentExternalApp = Intent(SCAN_TO_PDF_ACTION)
-
-        var isMultipleFileSelectedForCopyOrMove = false
     }
 }

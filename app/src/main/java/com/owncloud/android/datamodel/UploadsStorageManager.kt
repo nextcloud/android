@@ -119,9 +119,9 @@ class UploadsStorageManager(
 
     private fun updateUploadInternal(
         c: Cursor,
-        status: UploadStatus?,
-        result: UploadResult?,
-        remotePath: String?,
+        status: UploadStatus,
+        result: UploadResult,
+        remotePath: String,
         localPath: String?
     ): Int {
         var r = 0
@@ -133,12 +133,12 @@ class UploadsStorageManager(
                 TAG,
                 (
                     "Updating " + path + " with status:" + status + " and result:" +
-                        (result?.toString() ?: "null") + " (old:" +
+                        result + " (old:" +
                         upload.toFormattedString() + ')'
                     )
             )
 
-            upload.setUploadStatus(status)
+            upload.uploadStatus = status
             upload.lastResult = result
             upload.remotePath = remotePath
 
@@ -158,9 +158,9 @@ class UploadsStorageManager(
 
     private fun updateUploadStatus(
         id: Long,
-        status: UploadStatus?,
-        result: UploadResult?,
-        remotePath: String?,
+        status: UploadStatus,
+        result: UploadResult,
+        remotePath: String,
         localPath: String?
     ) {
         val c = contentResolver.query(
@@ -386,7 +386,7 @@ class UploadsStorageManager(
         ).apply {
             fileSize = c.long(ProviderTableMeta.UPLOADS_FILE_SIZE)
             uploadId = c.long(ProviderTableMeta._ID)
-            setUploadStatus(UploadStatus.fromValue(c.int(ProviderTableMeta.UPLOADS_STATUS)))
+            UploadStatus.fromValue(c.int(ProviderTableMeta.UPLOADS_STATUS))?.let { uploadStatus = it }
             localAction = c.int(ProviderTableMeta.UPLOADS_LOCAL_BEHAVIOUR)
             nameCollisionPolicy =
                 NameCollisionPolicy.deserialize(c.int(ProviderTableMeta.UPLOADS_NAME_COLLISION_POLICY))

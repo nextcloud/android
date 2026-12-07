@@ -167,8 +167,11 @@ abstract class ToolbarActivity :
     private val searchType: SearchType
         get() = ocFileListFragment?.currentSearchType ?: SearchType.NO_SEARCH
 
+    private val rootTitleId: Int?
+        get() = searchType.titleId() ?: ocFileListFragment?.scope?.titleId()
+
     val actionBarRootTitle: String
-        get() = searchType.titleId()?.let { getString(it) } ?: serverBranding.getDefaultDisplayNameForRootFolder()
+        get() = rootTitleId?.let { getString(it) } ?: serverBranding.getDefaultDisplayNameForRootFolder()
 
     fun getActionBarTitle(chosenFile: OCFile, isRoot: Boolean): String =
         if (isRoot) actionBarRootTitle else getActionBarTitleFromFile(chosenFile)

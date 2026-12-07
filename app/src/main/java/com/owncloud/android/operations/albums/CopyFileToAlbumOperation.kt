@@ -13,8 +13,8 @@ import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.resources.albums.CopyFileToAlbumRemoteOperation
-import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.operations.common.SyncOperation
+import com.owncloud.android.operations.upload.UploadFileChecker
 
 class CopyFileToAlbumOperation(private val srcPath: String, albumPath: String, storageManager: FileDataStorageManager) :
     SyncOperation(storageManager) {
@@ -30,14 +30,17 @@ class CopyFileToAlbumOperation(private val srcPath: String, albumPath: String, s
         val file = storageManager.getFileByPath(srcPath)
             ?: return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
 
-        return CopyFileToAlbumRemoteOperation(srcPath, targetPathFor(file, client)).execute(client)
+        val targetPath = targetPathFor(file, client)
+            ?: return RemoteOperationResult(ResultCode.UNKNOWN_ERROR)
+
+        return CopyFileToAlbumRemoteOperation(srcPath, targetPath).execute(client)
     }
 
     /**
      * Path the file gets in the album. When it would collide with the source itself, the server picks the next free
      * name. Folders keep their trailing separator, so it is stripped before the rename and appended again after.
      */
-    private fun targetPathFor(file: OCFile, client: OwnCloudClient): String {
+    private fun targetPathFor(file: OCFile, client: OwnCloudClient): String? {
         val basePath = targetParentPath + file.fileName
         val separator = if (file.isFolder) OCFile.PATH_SEPARATOR else ""
 
@@ -45,6 +48,6 @@ class CopyFileToAlbumOperation(private val srcPath: String, albumPath: String, s
             return basePath + separator
         }
 
-        return UploadFileOperation.getNewAvailableRemotePath(client, basePath, null, false) + separator
+        return UploadFileChecker.findAvailableRemotePath(client, basePath, null, false)?.plus(separator)
     }
 }

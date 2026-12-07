@@ -13,14 +13,16 @@ import org.apache.commons.httpclient.HttpStatus
 enum class RemoteFileExistence {
     EXISTS,
     DOES_NOT_EXIST,
-    UNAUTHORIZED;
+    UNAUTHORIZED,
+    CHECK_FAILED;
 
     companion object {
         @JvmStatic
         fun fromExistenceCheck(result: RemoteOperationResult<*>): RemoteFileExistence = when {
             result.httpCode == HttpStatus.SC_UNAUTHORIZED -> UNAUTHORIZED
             result.isSuccess -> EXISTS
-            else -> DOES_NOT_EXIST
+            result.httpCode == HttpStatus.SC_NOT_FOUND -> DOES_NOT_EXIST
+            else -> CHECK_FAILED
         }
     }
 }
