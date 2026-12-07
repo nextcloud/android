@@ -131,6 +131,8 @@ class GalleryAdapter(
 
     override fun getItemId(section: Int, position: Int): Long = rowIdMap[section to position] ?: -1L
 
+    override fun getHeaderId(section: Int): Long = files.getOrNull(section)?.date ?: RecyclerView.NO_ID
+
     override fun getItemCount(section: Int): Int = files.getOrNull(section)?.rows?.size ?: 0
 
     override fun getSectionCount(): Int = files.size
