@@ -24,7 +24,7 @@
     <string name="actionbar_send_file">Senden</string>
     <string name="actionbar_settings">Einstellungen</string>
     <string name="actionbar_sort">Sortieren</string>
-    <string name="active_user">Aktiver Nutzer</string>
+    <string name="active_user">Aktiver Benutzer</string>
     <string name="activities_no_results_headline">Bislang keine Aktivitäten</string>
     <string name="activities_no_results_message">Bisher keine Ereignisse wie Hinzugekommenes, Änderungen und Freigaben</string>
     <string name="activity_chooser_send_file_title">Senden</string>
@@ -49,7 +49,7 @@
     <string name="album_share_link">Link zum Album teilen</string>
     <string name="album_stop_sharing">Freigabe löschen</string>
     <string name="album_unsupported_file">Nicht unterstützte Medien</string>
-    <string name="album_upload_from_account">Wähle Bilder vom Konto aus</string>
+    <string name="album_upload_from_account">Bilder vom Konto auswählen</string>
     <string name="app_config_base_url_title">Basis-URL</string>
     <string name="app_config_disable_clipboard_title">Zwischenablage deaktivieren</string>
     <string name="app_config_disable_intro_title">Intro deaktivieren</string>
@@ -187,8 +187,8 @@
     <string name="changelog_dev_version">Änderungen in der Entwicklerversion</string>
     <string name="check_back_later_or_reload">Schauen Sie später noch einmal vorbei oder laden Sie neu.</string>
     <string name="checkbox">Checkbox</string>
-    <string name="choose_local_folder">Wähle einen lokalen Ordner …</string>
-    <string name="choose_remote_folder">Wähle einen entfernten Ordner …</string>
+    <string name="choose_local_folder">Lokalen Ordner auswählen …</string>
+    <string name="choose_remote_folder">Entfernten Ordner auswählen …</string>
     <string name="choose_template_helper_text">Bitte eine Vorlage auswählen und einen Dateinamen eingeben.</string>
     <string name="choose_which_file">Bitte auswählen, welche Datei behalten werden soll!</string>
     <string name="choose_widget">Widget auswählen</string>
@@ -240,7 +240,7 @@
     <string name="community_rc_fdroid">Release-Kandidat über die F-Droid-App beziehen</string>
     <string name="community_rc_play_store">Release-Kandidat über den Google-Play-Store beziehen</string>
     <string name="community_release_candidate_headline">Vorabversion</string>
-    <string name="community_release_candidate_text">Der Release-Kandidat (RC) ist eine Vorschau auf die kommende Version und sollte stabil sein. Das Testen des RC unter Ihrer individuellen Umgebung kann helfen, die Stabilität und Qualität zu sichern. Registrieren Sie sich als Tester im Play-Store oder schauen Sie in die \"Version\"-Sektion auf F-Droid.</string>
+    <string name="community_release_candidate_text">Der Release-Kandidat (RC) ist eine Vorschau auf die kommende Version und sollte stabil sein. Tests in Ihrer individuellen Umgebung können helfen, das sicherzustellen. Registrieren Sie sich als Tester im Play Store oder sehen Sie manuell im Abschnitt \"Version\" von F-Droid nach.</string>
     <string name="community_testing_bug_text">Fehler gefunden? Komisches Verhalten?</string>
     <string name="community_testing_headline">Helfen Sie durch Testen</string>
     <string name="community_testing_report_text">Fehlerbericht auf GitHub erstellen</string>
@@ -262,7 +262,7 @@
     <string name="conflict_server_file">Serverdatei</string>
     <string name="contact_backup_title">Kontakte-Backup</string>
     <string name="contact_no_permission">Eine Kontakterlaubnis ist erforderlich.</string>
-    <string name="contactlist_item_icon">Nutzericon für Kontaktliste</string>
+    <string name="contactlist_item_icon">Benutzersymbol für Kontaktliste</string>
     <string name="contactlist_no_permission">Keine Berechtigung vergeben, es wurde nichts importiert.</string>
     <string name="contacts">Kontakte</string>
     <string name="contacts_backup_button">Jetzt sichern</string>
@@ -397,7 +397,7 @@
     <string name="empty_albums_message">Sie können alle Ihre Fotos in so vielen Alben organisieren, wie Sie möchten. Sie haben noch kein Album erstellt.</string>
     <string name="empty_albums_title">Alben für Ihre Fotos erstellen</string>
     <string name="encrypted">Als verschlüsselt festlegen</string>
-    <string name="encryption_encrypt_check_failed">Die Überprüfung Ihrer Verschlüsselungsschlüssel war fehlgeschlagen. Versuchen, den Ordner erneut zu verschlüsseln.</string>
+    <string name="encryption_encrypt_check_failed">Ihre Verschlüsselungsschlüssel konnten nicht überprüft werden. Versuchen Sie, den Ordner erneut zu verschlüsseln.</string>
     <string name="encryption_encrypt_no_network">Der Server ist nicht erreichbar. Später erneut versuchen, den Ordner zu verschlüsseln.</string>
     <string name="encryption_encrypt_unavailable">Dieser Ordner kann nicht verschlüsselt werden. Auf diesem Server ist keine Ende-zu-Ende-Verschlüsselung eingerichtet.</string>
     <string name="encryption_key_checking_keys">Prüfe Schlüssel …</string>
@@ -420,7 +420,7 @@
     <string name="end_to_end_encryption_enter_passphrase_to_access_files">Geben Sie Ihre Passphrase ein, um auf Ihre Dateien zuzugreifen</string>
     <string name="end_to_end_encryption_folder_not_empty">Dieser Ordner ist nicht leer.</string>
     <string name="end_to_end_encryption_generating_keys">Neue Schlüssel generieren …</string>
-    <string name="end_to_end_encryption_keywords_description">Diese 12 Wörter-Phrase ist wie ein sehr starkes Passwort: Sie bietet vollen Zugriff um Ihre verschlüsselten Dateien anzusehen und zu verwenden. Bitte schreiben Sie sie auf und verwahren sie an einem sicheren Ort.</string>
+    <string name="end_to_end_encryption_keywords_description">Alle 12 Wörter zusammen ergeben ein sehr starkes Passwort, mit dem nur Sie Ihre verschlüsselten Dateien ansehen und verwenden können. Bitte schreiben Sie es auf und bewahren Sie es an einem sicheren Ort auf.</string>
     <string name="end_to_end_encryption_not_enabled">Ende-zu-Ende-Verschlüsselung ist auf diesem Server deaktiviert.</string>
     <string name="end_to_end_encryption_passphrase_title">Notieren Sie Ihre Verschlüsselungs-Passphrase</string>
     <string name="end_to_end_encryption_password">Passwort …</string>
@@ -516,7 +516,7 @@
     <string name="file_list_empty_local_search">Keine Datei oder Ordner entsprechen Ihrer Suche</string>
     <string name="file_list_empty_moving">Noch nichts vorhanden. Sie können einen Ordner hinzufügen.</string>
     <string name="file_list_empty_on_device">Heruntergeladene Dateien und Ordner werden hier angezeigt werden.</string>
-    <string name="file_list_empty_recent_files_description">Vor kurzem geänderten Dateien und Ordner werden hier angezeigt.</string>
+    <string name="file_list_empty_recent_files_description">Kürzlich geänderte Dateien und Ordner werden hier angezeigt.</string>
     <string name="file_list_empty_recent_files_headline">Keine kürzlich geänderten Dateien</string>
     <string name="file_list_empty_search">Vielleicht befindet es sich in einem anderen Ordner?</string>
     <string name="file_list_empty_shared">Von Ihnen geteilte Dateien und Ordner werden hier angezeigt.</string>
@@ -555,7 +555,7 @@
     <string name="file_migration_source_not_readable">Soll der Speicherordner in %1$s geändert werden?\n\nHinweis: Alle Daten müssen dann erneut heruntergeladen werden. </string>
     <string name="file_migration_source_not_readable_title">Quellverzeichnis kann nicht gelesen werden!</string>
     <string name="file_migration_updating_index">Aktualisiere Index …</string>
-    <string name="file_migration_use_data_folder">Verwende bestehenden</string>
+    <string name="file_migration_use_data_folder">Bestehenden verwenden</string>
     <string name="file_migration_waiting_for_unfinished_sync">Warte auf die Fertigstellung aller Synchronisierungen …</string>
     <string name="file_name_validator_current_path_is_invalid">Der aktuelle Ordnername ist ungültig. Bitte den Ordner umbenennen. Weiterleitung zum Stammverzeichnis …</string>
     <string name="file_name_validator_error_contains_reserved_names_or_invalid_characters">Der Ordnerpfad enthält reservierte Namen oder ungültige Zeichen</string>
@@ -677,7 +677,7 @@
     <string name="login">Anmelden</string>
     <string name="login_url_helper_text">Der Link zu Ihrer %1$s Webseite, wenn Sie diese im Browser öffnen.</string>
     <string name="logs_exported">Protokolle eportiert</string>
-    <string name="logs_menu_delete">Lösche Logs</string>
+    <string name="logs_menu_delete">Protokolle löschen</string>
     <string name="logs_menu_export">Protokolle exportieren</string>
     <string name="logs_menu_refresh">Aktualisieren</string>
     <string name="logs_menu_search">Suche Logs</string>
@@ -917,7 +917,7 @@
     <string name="rename_album_dialog_title">Album umbenennen</string>
     <string name="rename_dialog_button">Umbenennen</string>
     <string name="rename_dialog_title">Geben Sie einen neuen Namen ein</string>
-    <string name="rename_local_fail_msg">Die lokale Kopie konnte nicht umbenannt werden. Versuche es mit einem anderen Namen.</string>
+    <string name="rename_local_fail_msg">Die lokale Kopie konnte nicht umbenannt werden. Versuchen Sie es mit einem anderen Namen.</string>
     <string name="rename_server_fail_msg">Umbenennen nicht möglich. Der Name wird bereits verwendet.</string>
     <string name="renew_e2e_certificate_dialog_message">Dadurch wird Ihr Ende-zu-Ende-Verschlüsselungszertifikat erneuert. Ihre bestehenden Schlüssel und verschlüsselten Dateien bleiben unverändert. Fortfahren?</string>
     <string name="renew_e2e_certificate_error">Das Verschlüsselungszertifikat konnte nicht erneuert werden</string>
@@ -972,7 +972,7 @@
     <string name="set_note">Notiz setzen</string>
     <string name="set_online_status">Online-Status</string>
     <string name="set_online_status_bottom_sheet_error_message">Status konnte nicht gesetzt werden!</string>
-    <string name="set_picture_as">Nutze Bild als</string>
+    <string name="set_picture_as">Bild verwenden als</string>
     <string name="setup_e2e">Während der Einrichtung der Ende-zu-Ende-Verschlüsselung erhalten Sie eine zufällige 12-Wörter-Gedächtnisstütze, die Sie benötigen, um Ihre Dateien auf anderen Geräten zu öffnen. Diese wird nur auf diesem Gerät gespeichert und kann in diesem Bildschirm erneut angezeigt werden. Bitte notieren Sie es an einem sicheren Ort!</string>
     <string name="share">Teilen</string>
     <string name="share_allow_download_and_sync_permission">Herunterladen und synchronisieren zulassen</string>
@@ -1021,7 +1021,7 @@
     <string name="share_via_link_section_title">Link teilen</string>
     <string name="share_via_link_send_link_label">Link teilen</string>
     <string name="share_via_link_unset_password">Entfernen</string>
-    <string name="shared_avatar_desc">Avatar des geteilten Nutzers</string>
+    <string name="shared_avatar_desc">Avatar des geteilten Benutzers</string>
     <string name="shared_icon_share">Teilen</string>
     <string name="shared_icon_shared">geteilt</string>
     <string name="shared_icon_shared_via_link">Über einen Link geteilt</string>
@@ -1079,7 +1079,7 @@
     <string name="storage_permission_dont_ask">Nicht nachfragen</string>
     <string name="storage_permission_media_read_only">Medien schreibgeschützt</string>
     <string name="storage_pictures">Bilder</string>
-    <string name="store_full_desc">Die selbstgehostete Produktivitätsplattform, mit der Sie die Kontrolle behalten.\n\nFunktionen:\n* Einfache, moderne Benutzeroberfläche, die an das Design Ihres Servers angepasst ist\n* Laden Sie Dateien auf Ihren Nextcloud-Server hoch\n* Teilen Sie sie mit anderen\n * Halten Sie Ihre Lieblingsdateien und -ordner synchronisiert\n* Durchsuchen Sie alle Ordner auf Ihrem Server\n* Automatisches Hochladen von Fotos und Videos, die mit Ihrem Gerät aufgenommen wurden\n* Bleiben Sie mit Benachrichtigungen auf dem Laufenden\n* Unterstützung für mehrere Konten\n* Sicherer Zugriff auf Ihre Daten mit Fingerabdruck oder PIN\n* Integration mit DAVx⁵ (früher bekannt als DAVdroid) zur einfachen Einrichtung der Kalender- und Kontaktsynchronisierung\n\nBitte melden Sie alle Probleme unter https://github.com/nextcloud/android/issues und diskutieren Sie über diese App unter https://help.nextcloud.com/c/clients/android\n\nNeu bei Nextcloud? Nextcloud ist ein privater Dateisynchronisierungs-, Freigabe- und Kommunikationsserver. Es handelt sich um kostenlose Software, die Sie selbst, oder gegen Gebühr bei einem Dienstleister hosten können. Auf diese Weise haben Sie die Kontrolle über Ihre Fotos, Ihre Kalender- und Kontaktdaten, Ihre Dokumente und alles andere.\n\nSehen Sie sich Nextcloud unter https://nextcloud.com an.</string>
+    <string name="store_full_desc">Die selbstgehostete Produktivitätsplattform, mit der Sie die Kontrolle behalten.\n\nFunktionen:\n* Einfache, moderne Benutzeroberfläche, die an das Design Ihres Servers angepasst ist\n* Laden Sie Dateien auf Ihren Nextcloud-Server hoch\n* Teilen Sie sie mit anderen\n* Halten Sie Ihre Lieblingsdateien und -ordner synchronisiert\n* Durchsuchen Sie alle Ordner auf Ihrem Server\n* Automatisches Hochladen von Fotos und Videos, die mit Ihrem Gerät aufgenommen wurden\n* Bleiben Sie mit Benachrichtigungen auf dem Laufenden\n* Unterstützung für mehrere Konten\n* Sicherer Zugriff auf Ihre Daten mit Fingerabdruck oder PIN\n* Integration mit DAVx⁵ (früher bekannt als DAVdroid) zur einfachen Einrichtung der Kalender- und Kontaktsynchronisierung\n\nBitte melden Sie alle Probleme unter https://github.com/nextcloud/android/issues und diskutieren Sie über diese App unter https://help.nextcloud.com/c/clients/android\n\nNeu bei Nextcloud? Nextcloud ist ein privater Dateisynchronisierungs-, Freigabe- und Kommunikationsserver. Es handelt sich um kostenlose Software, die Sie selbst oder gegen Gebühr bei einem Dienstleister hosten können. Auf diese Weise haben Sie die Kontrolle über Ihre Fotos, Ihre Kalender- und Kontaktdaten, Ihre Dokumente und alles andere.\n\nSehen Sie sich Nextcloud unter https://nextcloud.com an.</string>
     <string name="store_full_dev_desc">Die selbst gehostete Produktivitätsplattform gibt Ihnen die volle Kontrolle.\nDies ist die offizielle Entwicklungsversion und bietet neue, ungetestete Funkitionen. Dies kann zu Instabilitäten und Datenverlust führen. Die App ist für alle Benutzer, die Testen wollen und falls nötig Fehlerberichte erstellen. Nutzen Sie diese Version nicht für Ihre Produktivarbeit!\n\nSowohl die reguläre als auch die Entwicklerversion sind auf F-droid verfügbar und können parallel installiert werden.</string>
     <string name="store_short_desc">Die selbst gehostete Produktivitätsplattform gibt Ihnen die volle Kontrolle</string>
     <string name="store_short_dev_desc">Die selbst gehostete Produktivitätsplattform gibt Ihnen die volle Kontrolle (Vorab- Entwicklungsversion)</string>
@@ -1131,7 +1131,7 @@
     <string name="tags">Schlagworte</string>
     <string name="terms_of_service_title">Nutzungsbedingungen</string>
     <string name="terms_of_services_agree">Ich stimme den vorstehenden Nutzungsbedingungen zu</string>
-    <string name="test_server_button">Prüfe Serververbindung</string>
+    <string name="test_server_button">Serververbindung prüfen</string>
     <string name="thirtyMinutes">30 Minuten</string>
     <string name="thisWeek">Diese Woche</string>
     <string name="thumbnail">Vorschaubild</string>
@@ -1165,7 +1165,7 @@
     <string name="unified_search_fragment_search_takes_long">Die Suche dauert länger als üblich. Ergebnisse werden angezeigt, sobald der Server antwortet</string>
     <string name="unknown">Unbekannt</string>
     <string name="unlock_file">Datei entsperren</string>
-    <string name="unread_comments">Es gibt  ungelesene Kommentare</string>
+    <string name="unread_comments">Es gibt ungelesene Kommentare</string>
     <string name="unset_encrypted">Verschlüsselung aufheben</string>
     <string name="unset_favorite">Von Favoriten entfernen</string>
     <string name="unset_internal_two_way_sync_description">Ordner aus der internen 2-Wege-Synchronisierung entfernen</string>
@@ -1286,7 +1286,7 @@
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">Warte auf Verlassen des Energiesparmodus</string>
     <string name="uploads_view_upload_status_waiting_for_charging">Warte auf das Aufladen des Gerätes</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">Warte auf nicht gebührenpflichtiges WLAN</string>
-    <string name="user_icon">Nutzer</string>
+    <string name="user_icon">Benutzer</string>
     <string name="user_info_address">Adresse</string>
     <string name="user_info_email">E-Mail</string>
     <string name="user_info_groups">Gruppen</string>
@@ -1294,7 +1294,7 @@
     <string name="user_info_profile">Profil</string>
     <string name="user_info_twitter">X</string>
     <string name="user_info_website">Webseite</string>
-    <string name="user_information_retrieval_error">Fehler beim Laden der Nutzer-Informationen</string>
+    <string name="user_information_retrieval_error">Fehler beim Laden der Benutzerinformationen</string>
     <string name="user_information_retrieval_error_message">Bitte die Internetverbindung erneut überprüfen oder den Serverstatus überprüfen</string>
     <string name="userinfo_no_info_headline">Keine persönlichen Infos eingestellt</string>
     <string name="userinfo_no_info_text">Fügen Sie Name, Bild und Kontaktdaten auf Ihrer Profilseite hinzu.</string>
