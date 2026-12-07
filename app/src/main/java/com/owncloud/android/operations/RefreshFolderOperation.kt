@@ -414,7 +414,7 @@ class RefreshFolderOperation private constructor(
         storageManager.removeFolder(
             folder,
             true,
-            folder.isDown && folder.storagePath.startsWith(accountSavePath)
+            folder.isDown && folder.storagePath?.startsWith(accountSavePath) == true
         )
         Log_OC.d(TAG, "[$folderPath] not on server, removed locally")
     }

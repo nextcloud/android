@@ -94,7 +94,7 @@ object UnifiedShareSharees {
 
     private suspend fun ShareAvatarRepository.fetchSharees(file: OCFile) {
         val shares = fetchShareAvatars(file.localId.toString()) ?: return
-        file.sharees = shares.toAvatarSharees()
+        file.setSharees(shares.toAvatarSharees())
     }
 
     private fun List<Share>.toAvatarSharees(): List<ShareeUser> = asSequence()

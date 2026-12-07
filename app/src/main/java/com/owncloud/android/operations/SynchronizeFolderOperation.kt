@@ -196,7 +196,7 @@ class SynchronizeFolderOperation(
 
         Log_OC.d(TAG, "Removing folder deleted on server: ${folder.remotePath}")
         val removeLocalContent = folder.isDown &&
-            folder.storagePath.startsWith(FileStorageUtils.getSavePath(user.accountName))
+            folder.storagePath?.startsWith(FileStorageUtils.getSavePath(user.accountName)) == true
         storageManager.removeFolder(folder, true, removeLocalContent)
     }
 

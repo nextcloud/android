@@ -91,7 +91,7 @@ class UploadIT : AbstractOnServerIT() {
         val uploadedFile = uploadedNonEmptyFile()
         assertTrue(temporalFile(NON_EMPTY_FILE).exists())
         assertFalse(File(uploadedFile.storagePath).exists())
-        assertTrue(uploadedFile.storagePath.isEmpty())
+        assertTrue(uploadedFile.storagePath.isNullOrEmpty())
     }
 
     @Test
@@ -101,7 +101,7 @@ class UploadIT : AbstractOnServerIT() {
         val uploadedFile = uploadedNonEmptyFile()
         assertFalse(temporalFile(NON_EMPTY_FILE).exists())
         assertFalse(File(uploadedFile.storagePath).exists())
-        assertTrue(uploadedFile.storagePath.isEmpty())
+        assertTrue(uploadedFile.storagePath.isNullOrEmpty())
     }
 
     @Test

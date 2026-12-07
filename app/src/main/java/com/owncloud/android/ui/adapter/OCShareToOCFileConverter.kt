@@ -108,7 +108,7 @@ object OCShareToOCFileConverter {
 
         file.isSharedViaLink = linkShares.isNotEmpty()
         file.isSharedWithSharee = userShares.isNotEmpty()
-        file.sharees = userShares.map { ShareeUser(it.userId, it.sharedWithDisplayName, it.shareType) }
+        file.setSharees(userShares.map { ShareeUser(it.userId, it.sharedWithDisplayName, it.shareType) })
 
         return file
     }

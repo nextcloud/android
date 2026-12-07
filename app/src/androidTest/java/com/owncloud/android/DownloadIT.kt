@@ -99,8 +99,8 @@ class DownloadIT : AbstractOnServerIT() {
         Assert.assertNotNull(file2)
         Assert.assertNotSame(file1!!.storagePath, file2!!.storagePath)
 
-        Assert.assertTrue(Path(file1.storagePath).exists())
-        Assert.assertTrue(Path(file2.storagePath).exists())
+        Assert.assertTrue(file1.storagePath?.let { Path(it).exists() } == true)
+        Assert.assertTrue(file2.storagePath?.let { Path(it).exists() } == true)
 
         // test against hardcoded path to make sure that it is correct
         Assert.assertEquals(

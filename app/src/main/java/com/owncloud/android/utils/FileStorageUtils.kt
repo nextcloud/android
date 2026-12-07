@@ -218,7 +218,7 @@ object FileStorageUtils {
     fun fillOCFile(remoteFile: RemoteFile?): OCFile {
         val remote = requireNotNull(remoteFile)
         return OCFile(remote.remotePath).apply {
-            decryptedRemotePath = remote.remotePath
+            remote.remotePath?.let { decryptedRemotePath = it }
             creationTimestamp = remote.creationTimestamp
             uploadTimestamp = remote.uploadTimestamp
             val isRemoteDirectory = MimeType.DIRECTORY.equals(remote.mimeType, ignoreCase = true)
@@ -240,7 +240,7 @@ object FileStorageUtils {
             ownerDisplayName = remote.ownerDisplayName
             note = remote.note
 
-            sharees = remote.getShareeList()
+            setSharees(remote.getShareeList())
             isSharedWithSharee = remote.sharedWithSharee()
             isSharedViaLink = remote.sharedViaLink()
 

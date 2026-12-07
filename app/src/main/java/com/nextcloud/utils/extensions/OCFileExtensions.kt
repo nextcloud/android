@@ -111,12 +111,11 @@ fun OCFile?.isDownloadedFileChanged(serverFile: OCFile): Boolean {
     return etag.eTagChanged(serverFile.etag)
 }
 
-fun OCFile.toEncryptionEvent(encrypt: Boolean): EncryptionEvent = EncryptionEvent(
-    localId,
-    remoteId,
-    remotePath,
-    encrypt
-)
+fun OCFile.toEncryptionEvent(encrypt: Boolean): EncryptionEvent? {
+    val remoteId = remoteId ?: return null
+
+    return EncryptionEvent(localId, remoteId, remotePath, encrypt)
+}
 
 fun OCFile.createStoragePath(accountName: String) {
     val savePath = FileStorageUtils.getDefaultSavePathFor(accountName, this)

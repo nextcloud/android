@@ -78,7 +78,7 @@ class FileListAdapterHelperTest {
             this.localId = localId
             etag = "etag_$id"
             storagePath = localPath
-            sharees = emptyList()
+            setSharees(emptyList())
         }
 
         fun prepare(files: List<OCFile>, offline: OCFile? = null) {

@@ -305,7 +305,7 @@ class FileOperationsHelper(
     }
 
     private fun createOpenFileIntent(file: OCFile): Intent {
-        val storagePath = file.storagePath
+        val storagePath = file.storagePath.orEmpty()
         val fileUri = file.getExposedFileUri(fileActivity)
         val extension = storagePath.substringAfterLast('.', "")
 
@@ -678,7 +678,7 @@ class FileOperationsHelper(
         }
 
         Log_OC.d(TAG, "toggling encryption for: ${file.remotePath}")
-        EventBus.getDefault().post(file.toEncryptionEvent(shouldBeEncrypted))
+        file.toEncryptionEvent(shouldBeEncrypted)?.let { EventBus.getDefault().post(it) }
     }
 
     private fun showCreateEncryptedFolderDialog() {

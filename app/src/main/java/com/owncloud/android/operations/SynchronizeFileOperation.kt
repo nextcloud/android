@@ -204,7 +204,7 @@ class SynchronizeFileOperation : SyncOperation {
                 isFavorite = local.isFavorite
                 isHidden = local.shouldHide()
                 lastSyncDateForData = local.lastSyncDateForData
-                setStoragePath(local.storagePath)
+                storagePath = local.storagePath
                 parentId = local.parentId
                 etag = local.etag
             }

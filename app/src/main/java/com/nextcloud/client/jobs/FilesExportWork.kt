@@ -97,7 +97,7 @@ class FilesExportWork(
                     !FileStorageUtils.checkIfEnoughSpace(ocFile) -> false
 
                     ocFile.isDown -> runCatching {
-                        fileExportUtils.exportFile(ocFile.fileName, ocFile.mimeType, contentResolver, ocFile, null)
+                        fileExportUtils.exportFile(ocFile.fileName, checkNotNull(ocFile.mimeType), contentResolver, ocFile, null)
                     }.onFailure { Log_OC.e(TAG, "Error exporting file", it) }.isSuccess
 
                     client != null -> downloadFile(ocFile, client)

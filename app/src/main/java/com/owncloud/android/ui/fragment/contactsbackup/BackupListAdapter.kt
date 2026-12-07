@@ -227,10 +227,10 @@ class BackupListAdapter(
 
         holder.binding.spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, calendarPosition: Int, id: Long) {
-                checkedCalendars[storagePath] = calendarPosition
+                storagePath?.let { checkedCalendars[it] = calendarPosition }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {
-                checkedCalendars[storagePath] = -1
+                storagePath?.let { checkedCalendars[it] = -1 }
             }
         }
 
@@ -304,7 +304,7 @@ class BackupListAdapter(
 
     private fun toggleCalendar(holder: CalendarItemViewHolder, position: Int) {
         val isChecked = !holder.binding.name.isChecked
-        val storagePath = calendarFiles[position].storagePath
+        val storagePath = calendarFiles[position].storagePath ?: return
 
         holder.binding.name.isChecked = isChecked
         holder.showCalendars(isChecked)

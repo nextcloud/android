@@ -30,7 +30,7 @@ class OCFileTest {
     fun testShareesStayMutableWhenSetFromImmutableList() {
         val sut = OCFile("/")
 
-        sut.sharees = listOf(ShareeUser("alice", "Alice", ShareType.USER))
+        sut.setSharees(listOf(ShareeUser("alice", "Alice", ShareType.USER)))
 
         sut.sharees.add(ShareeUser("bob", "Bob", ShareType.USER))
         assertEquals(2, sut.sharees.size)
