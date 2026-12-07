@@ -86,7 +86,6 @@ import com.owncloud.android.ui.notifications.NotificationUtils;
 import com.owncloud.android.utils.FilesSyncHelper;
 import com.owncloud.android.utils.PermissionUtil;
 import com.owncloud.android.utils.ReceiversHelper;
-import com.owncloud.android.utils.SecurityUtils;
 import com.owncloud.android.utils.theme.ViewThemeUtils;
 
 import org.conscrypt.Conscrypt;
@@ -299,7 +298,6 @@ public class MainApp extends Application implements HasAndroidInjector, NetworkC
         int startedMigrationsCount = migrationsManager.startMigration();
         logger.i(TAG, String.format(Locale.US, "Started %d migrations", startedMigrationsCount));
 
-        new SecurityUtils();
 
         fixStoragePath();
 
