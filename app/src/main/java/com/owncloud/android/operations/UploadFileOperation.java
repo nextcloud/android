@@ -92,6 +92,7 @@ import java.security.cert.CertificateException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -245,7 +246,7 @@ public class UploadFileOperation extends SyncOperation {
         mRemotePath = upload.getRemotePath();
         mNameCollisionPolicy = nameCollisionPolicy;
         mLocalBehaviour = localBehaviour;
-        mOriginalStoragePath = mFile.getStoragePath();
+        mOriginalStoragePath = Objects.requireNonNull(mFile.getStoragePath(), "Missing storage path");
         mContext = context;
         mOCUploadId = upload.getUploadId();
         mCreatedBy = upload.getCreatedBy();

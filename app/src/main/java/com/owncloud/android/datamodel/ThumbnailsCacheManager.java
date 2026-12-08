@@ -476,25 +476,7 @@ public final class ThumbnailsCacheManager {
 
             // Generate thumbnail from local file if available
             if (file instanceof OCFile ocFile && ocFile.isDown()) {
-                Log_OC.d(TAG, "Generating thumbnail from local file: " + ocFile.getFileName());
-
-                Bitmap bitmap;
-                if (MimeTypeUtil.isVideo(ocFile.getMimeType())) {
-                    bitmap = ThumbnailUtils.createVideoThumbnail(ocFile.getStoragePath(),
-                                                                 MediaStore.Images.Thumbnails.MINI_KIND);
-                } else {
-                    bitmap = BitmapUtils.decodeSampledBitmapFromFile(ocFile.getStoragePath(), pxW, pxH);
-                }
-
-                if (bitmap != null) {
-                    if (PNG_MIMETYPE.equalsIgnoreCase(ocFile.getMimeType())) {
-                        bitmap = BitmapUtils.centerCropOnPngBackground(bitmap, pxW, pxH);
-                    }
-
-                    thumbnail = addThumbnailToCache(imageKey, bitmap, ocFile.getStoragePath(), pxW, pxH);
-                    ocFile.setUpdateThumbnailNeeded(false);
-                    mStorageManager.saveFile(ocFile);
-                }
+                thumbnail = generateThumbnailFromLocalFile(ocFile, imageKey, pxW, pxH);
             }
 
             // Check resized version in disk cache if still null
@@ -581,6 +563,37 @@ public final class ThumbnailsCacheManager {
             } else {
                 Log_OC.w(TAG, "Failed to obtain thumbnail for file: " + file.getFileName());
             }
+
+            return thumbnail;
+        }
+
+        @Nullable
+        private Bitmap generateThumbnailFromLocalFile(OCFile ocFile, String imageKey, int pxW, int pxH) {
+            String storagePath = ocFile.getStoragePath();
+            if (storagePath == null) {
+                return null;
+            }
+
+            Log_OC.d(TAG, "Generating thumbnail from local file: " + ocFile.getFileName());
+
+            Bitmap bitmap;
+            if (MimeTypeUtil.isVideo(ocFile.getMimeType())) {
+                bitmap = ThumbnailUtils.createVideoThumbnail(storagePath, MediaStore.Images.Thumbnails.MINI_KIND);
+            } else {
+                bitmap = BitmapUtils.decodeSampledBitmapFromFile(storagePath, pxW, pxH);
+            }
+
+            if (bitmap == null) {
+                return null;
+            }
+
+            if (PNG_MIMETYPE.equalsIgnoreCase(ocFile.getMimeType())) {
+                bitmap = BitmapUtils.centerCropOnPngBackground(bitmap, pxW, pxH);
+            }
+
+            Bitmap thumbnail = addThumbnailToCache(imageKey, bitmap, storagePath, pxW, pxH);
+            ocFile.setUpdateThumbnailNeeded(false);
+            mStorageManager.saveFile(ocFile);
 
             return thumbnail;
         }
@@ -676,12 +689,17 @@ public final class ThumbnailsCacheManager {
     }
 
     public static void generateResizedImage(OCFile file) {
+        String storagePath = file.getStoragePath();
+        if (storagePath == null) {
+            return;
+        }
+
         Point p = ScreenMetrics.size();
         int pxW = p.x;
         int pxH = p.y;
         String imageKey = FileExtensionsKt.getBigThumbnailKey(file);
 
-        Bitmap bitmap = BitmapUtils.decodeSampledBitmapFromFile(file.getStoragePath(), pxW, pxH);
+        Bitmap bitmap = BitmapUtils.decodeSampledBitmapFromFile(storagePath, pxW, pxH);
 
         if (bitmap != null) {
             // Handle PNG
@@ -689,7 +707,7 @@ public final class ThumbnailsCacheManager {
                 bitmap = BitmapUtils.centerCropOnPngBackground(bitmap, pxW, pxH);
             }
 
-            addThumbnailToCache(imageKey, bitmap, file.getStoragePath(), pxW, pxH);
+            addThumbnailToCache(imageKey, bitmap, storagePath, pxW, pxH);
         }
     }
 
