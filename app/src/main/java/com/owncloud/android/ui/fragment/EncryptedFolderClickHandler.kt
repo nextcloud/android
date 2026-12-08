@@ -77,6 +77,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
 
         fragment.run {
             lifecycleScope.launch {
+                folderEncryption.awaitPendingToggle(file)
                 val state = e2eeActionResolver.checkKeys()
 
                 dismissCheckingSnackbar()
