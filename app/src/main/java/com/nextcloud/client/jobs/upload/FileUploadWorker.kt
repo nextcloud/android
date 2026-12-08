@@ -133,6 +133,10 @@ class FileUploadWorker(
             it.remotePath == remotePath && it.user.accountName == accountName
         }
 
+        fun isUploadingInto(folder: OCFile): Boolean = activeOperations.values.any {
+            it.file.parentId == folder.fileId
+        }
+
         /**
          * [activeOperations] tracks every upload running in this process, not only the ones this worker started.
          * Auto upload has to register here too, otherwise a retry pass sees its in-progress row as abandoned and
