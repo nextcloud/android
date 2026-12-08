@@ -15,8 +15,9 @@ import android.provider.MediaStore
 import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
-import java.util.concurrent.TimeUnit
 import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.nanoseconds
+import kotlin.time.Duration.Companion.seconds
 
 class ContentUriLastModifiedResolver(private val contentResolver: ContentResolver) {
     companion object {
@@ -48,7 +49,7 @@ class ContentUriLastModifiedResolver(private val contentResolver: ContentResolve
             // wrong data
             if (dateModifiedInSeconds > SECONDS_LIMIT) return@use dateModifiedInSeconds
 
-            TimeUnit.SECONDS.toMillis(dateModifiedInSeconds)
+            dateModifiedInSeconds.seconds.inWholeMilliseconds
         } ?: 0L
     }.getOrDefault(0L)
 
@@ -76,5 +77,5 @@ class ContentUriLastModifiedResolver(private val contentResolver: ContentResolve
     }.getOrDefault(0L)
 
     private fun StructStat.lastModifiedMillis(): Long =
-        TimeUnit.SECONDS.toMillis(st_mtim.tv_sec) + TimeUnit.NANOSECONDS.toMillis(st_mtim.tv_nsec)
+        (st_mtim.tv_sec.seconds + st_mtim.tv_nsec.nanoseconds).inWholeMilliseconds
 }
