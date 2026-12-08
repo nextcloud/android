@@ -545,6 +545,7 @@
     <string name="menu_item_sort_by_size_biggest_first">Més gran primer</string>
     <string name="menu_item_sort_by_size_smallest_first">Més petit primer</string>
     <string name="more">Més</string>
+    <string name="more_documents">Més documents</string>
     <string name="move_file_error">Hi ha hagut un error mentre es movia aquest fitxer o carpeta</string>
     <string name="move_file_invalid_into_descendent">No és possible moure una carpeta en una de les seves pròpies carpetes</string>
     <string name="move_file_invalid_overwrite">Aquest fitxer ja existeix a la carpeta de destinació</string>
@@ -993,6 +994,7 @@
     <string name="user_info_email">Correu electrònic</string>
     <string name="user_info_groups">Grups</string>
     <string name="user_info_phone">Número de telèfon</string>
+    <string name="user_info_profile">Perfil</string>
     <string name="user_info_twitter">Twitter</string>
     <string name="user_info_website">Pàgina web</string>
     <string name="user_information_retrieval_error">Error recuperant la informació d\'usuari</string>
