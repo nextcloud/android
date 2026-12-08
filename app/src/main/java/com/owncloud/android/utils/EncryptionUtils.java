@@ -420,12 +420,24 @@ public final class EncryptionUtils {
             return null;
         }
 
-        String serializedEncryptedMetadata = getMetadataOperationResult.getResultData().getMetadata();
+        return decryptFolderMetadataResponse(getMetadataOperationResult.getResultData(), folder, client, context, user);
+    }
+
+    @SuppressFBWarnings("URV")
+    public static @Nullable
+    Object
+    decryptFolderMetadataResponse(MetadataResponse metadataResponse,
+                                  OCFile folder,
+                                  OwnCloudClient client,
+                                  Context context,
+                                  User user
+                                 ) {
+        String serializedEncryptedMetadata = metadataResponse.getMetadata();
         E2EVersion version = E2EVersionHelper.INSTANCE.fromMetadata(serializedEncryptedMetadata);
 
         if (E2EVersionHelper.INSTANCE.isV2Plus(version)) {
             try {
-                return new EncryptionUtilsV2().parseAnyMetadata(getMetadataOperationResult.getResultData(),
+                return new EncryptionUtilsV2().parseAnyMetadata(metadataResponse,
                                                                 user,
                                                                 client,
                                                                 context,
