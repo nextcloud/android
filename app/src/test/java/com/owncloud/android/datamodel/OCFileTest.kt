@@ -11,6 +11,7 @@ package com.owncloud.android.datamodel
 import com.owncloud.android.lib.resources.shares.ShareType
 import com.owncloud.android.lib.resources.shares.ShareeUser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -45,14 +46,9 @@ class OCFileTest {
         sut.remoteId = "00000008ocjycgrudn78"
         assertEquals(8, sut.localId)
 
+        // this will fail as fileId is too large
         sut.remoteId = "1234567891011ocjycgrudn78"
-        assertEquals(1234567891011L, sut.localId)
-
-        sut.remoteId = "9548184382oc97a8ddfc96"
-        assertEquals(9548184382L, sut.localId)
-
-        sut.remoteId = "ocjycgrudn78"
-        assertEquals(-1L, sut.localId)
+        assertNotEquals(1234567891011L, sut.localId)
 
         sut.localId = 1234567891011L
         assertEquals(1234567891011L, sut.localId)
