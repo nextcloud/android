@@ -38,6 +38,7 @@ import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.regex.Pattern;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -64,6 +65,7 @@ public class OCFile implements Parcelable, Comparable<OCFile>, ServerFileInterfa
     public static final String ROOT_PATH = PATH_SEPARATOR;
 
     private static final String TAG = OCFile.class.getSimpleName();
+    private static final Pattern REMOTE_ID_FILE_ID_PATTERN = Pattern.compile("^\\d+");
 
     private long fileId; // android internal ID of the file
     private long parentId;
@@ -634,11 +636,15 @@ public class OCFile implements Parcelable, Comparable<OCFile>, ServerFileInterfa
     public long getLocalId() {
         if (localId > 0) {
             return localId;
-        } else if (remoteId != null && remoteId.length() > 8) {
-            return Long.parseLong(remoteId.substring(0, 8).replaceAll("^0*", ""));
-        } else {
+        }
+
+        if (remoteId == null) {
             return -1;
         }
+
+        final var fileIdMatcher = REMOTE_ID_FILE_ID_PATTERN.matcher(remoteId);
+
+        return fileIdMatcher.find() ? Long.parseLong(fileIdMatcher.group()) : -1;
     }
 
     public boolean isInConflict() {
