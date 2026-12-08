@@ -404,7 +404,6 @@ public final class EncryptionUtils {
      *
      * @return decrypted v2 metadata or null
      */
-    @SuppressFBWarnings("URV")
     public static @Nullable
     Object
     downloadFolderMetadata(OCFile folder,
