@@ -7,20 +7,19 @@
 package com.owncloud.android.datamodel
 
 import android.os.Parcel
-import androidx.test.ext.junit.runners.AndroidJUnit4
-import androidx.test.filters.SmallTest
+import com.nextcloud.utils.extensions.getDepth
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.network.WebdavEntry.MountType
+import com.owncloud.android.lib.resources.shares.ShareType
+import com.owncloud.android.lib.resources.shares.ShareeUser
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
-import org.junit.runner.RunWith
 
-@RunWith(AndroidJUnit4::class)
-@SmallTest
-class OCFileUnitTest {
+class OCFileTests {
 
     private lateinit var sut: OCFile
 
@@ -131,6 +130,75 @@ class OCFileUnitTest {
         assertNull(sut.getFileOverlayIconId(false))
     }
 
+    @Test
+    fun shareesDefaultToEmptyMutableList() {
+        assertTrue(sut.sharees.isEmpty())
+
+        sut.sharees.add(sharee(ALICE))
+
+        assertEquals(1, sut.sharees.size)
+    }
+
+    @Test
+    fun shareesStayMutableWhenSetFromImmutableList() {
+        sut.setSharees(listOf(sharee(ALICE)))
+
+        sut.sharees.add(sharee(BOB))
+
+        assertEquals(2, sut.sharees.size)
+    }
+
+    @Test
+    fun localIdIsParsedFromRemoteIdPrefix() {
+        sut.setRemoteId(REMOTE_ID_WITH_LOCAL_ID)
+        assertEquals(LOCAL_ID, sut.getLocalId())
+
+        sut.setRemoteId(REMOTE_ID_WITH_ZERO_PADDED_LOCAL_ID)
+        assertEquals(ZERO_PADDED_LOCAL_ID, sut.getLocalId())
+    }
+
+    @Test
+    fun localIdIsTruncatedWhenRemoteIdPrefixIsTooLong() {
+        sut.setRemoteId(REMOTE_ID_WITH_LONG_LOCAL_ID)
+
+        assertNotEquals(LONG_LOCAL_ID, sut.getLocalId())
+    }
+
+    @Test
+    fun explicitLocalIdOverridesRemoteIdPrefix() {
+        sut.setRemoteId(REMOTE_ID_WITH_LONG_LOCAL_ID)
+
+        sut.setLocalId(LONG_LOCAL_ID)
+
+        assertEquals(LONG_LOCAL_ID, sut.getLocalId())
+    }
+
+    @Test
+    fun depthIsNullForNullFile() {
+        val file: OCFile? = null
+
+        assertNull(file.getDepth())
+    }
+
+    @Test
+    fun depthIsRootForRootFolder() {
+        assertEquals(OCFileDepth.Root, folder(OCFile.ROOT_PATH).getDepth())
+    }
+
+    @Test
+    fun depthIsFirstLevelForChildOfRoot() {
+        assertEquals(OCFileDepth.FirstLevel, folder(FIRST_LEVEL_PATH).getDepth())
+    }
+
+    @Test
+    fun depthIsDeepLevelForNestedFolder() {
+        assertEquals(OCFileDepth.DeepLevel, folder(DEEP_LEVEL_PATH).getDepth())
+    }
+
+    private fun sharee(name: String): ShareeUser = ShareeUser(name.lowercase(), name, ShareType.USER)
+
+    private fun folder(path: String): OCFile = OCFile(path).apply { decryptedRemotePath = path }
+
     private fun OCFile.parcelRoundTrip(): OCFile {
         val parcel = Parcel.obtain()
 
@@ -160,5 +228,15 @@ class OCFileUnitTest {
         private const val PERMISSIONS = "SRKNVD"
         private const val REMOTE_ID = "jadñgiadf8203:9jrp98v2mn3er2089fh"
         private const val ETAG_IN_CONFLICT = "2adshfas98ferqw8f9yu"
+        private const val ALICE = "Alice"
+        private const val BOB = "Bob"
+        private const val REMOTE_ID_WITH_LOCAL_ID = "12345678ocjycgrudn78"
+        private const val LOCAL_ID = 12345678L
+        private const val REMOTE_ID_WITH_ZERO_PADDED_LOCAL_ID = "00000008ocjycgrudn78"
+        private const val ZERO_PADDED_LOCAL_ID = 8L
+        private const val REMOTE_ID_WITH_LONG_LOCAL_ID = "1234567891011ocjycgrudn78"
+        private const val LONG_LOCAL_ID = 1234567891011L
+        private const val FIRST_LEVEL_PATH = "/Abc/"
+        private const val DEEP_LEVEL_PATH = "/Abc/Ba/"
     }
 }
