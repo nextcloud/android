@@ -16,17 +16,22 @@ import android.system.Os
 import android.system.OsConstants
 import android.system.StructStat
 import java.util.concurrent.TimeUnit
+import kotlin.time.Duration.Companion.days
 
 class ContentUriLastModifiedResolver(private val contentResolver: ContentResolver) {
     companion object {
-        private const val MAX_SECONDS_TIMESTAMP = 100_000_000_000L
+        private const val SECONDS_LIMIT = 100_000_000_000L
+        private val ALLOWED_FUTURE_TIME = 1.days
     }
 
     fun resolve(uri: Uri): Long {
-        val lastModified = fromMetadata(uri)
-        if (lastModified > 0L) return lastModified
+        val metadataLastModified = fromMetadata(uri)
+        if (isValidDate(metadataLastModified)) return metadataLastModified
 
-        return fromFileDescriptor(uri)
+        val fileLastModified = fromFileDescriptor(uri)
+        if (isValidDate(fileLastModified)) return fileLastModified
+
+        return 0L
     }
 
     private fun fromMetadata(uri: Uri): Long = runCatching {
@@ -34,14 +39,14 @@ class ContentUriLastModifiedResolver(private val contentResolver: ContentResolve
             if (!cursor.moveToFirst()) return@use 0L
 
             val lastModifiedMillis = cursor.getLongOrZero(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
-            if (lastModifiedMillis > 0L) return@use lastModifiedMillis
+            if (isValidDate(lastModifiedMillis)) return@use lastModifiedMillis
 
             // MediaColumns.DATE_MODIFIED should return in seconds
             val dateModifiedInSeconds = cursor.getLongOrZero(MediaStore.MediaColumns.DATE_MODIFIED)
 
-            // some providers returning instead milliseconds thus MAX_SECONDS_TIMESTAMP is used to prevent writing
+            // some providers returning instead milliseconds thus SECONDS_LIMIT is used to prevent writing
             // wrong data
-            if (dateModifiedInSeconds > MAX_SECONDS_TIMESTAMP) return@use dateModifiedInSeconds
+            if (dateModifiedInSeconds > SECONDS_LIMIT) return@use dateModifiedInSeconds
 
             TimeUnit.SECONDS.toMillis(dateModifiedInSeconds)
         } ?: 0L
@@ -55,6 +60,13 @@ class ContentUriLastModifiedResolver(private val contentResolver: ContentResolve
             stat.lastModifiedMillis()
         } ?: 0L
     }.getOrDefault(0L)
+
+    /** True if the date is after 1970 and at most one day in the future. */
+    private fun isValidDate(lastModifiedMillis: Long): Boolean {
+        val latestValidDate = System.currentTimeMillis() + ALLOWED_FUTURE_TIME.inWholeMilliseconds
+
+        return lastModifiedMillis in 1..latestValidDate
+    }
 
     private fun Cursor.getLongOrZero(column: String): Long = runCatching {
         val index = getColumnIndex(column)
