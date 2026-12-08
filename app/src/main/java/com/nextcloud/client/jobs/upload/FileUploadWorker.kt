@@ -33,6 +33,7 @@ import com.owncloud.android.R
 import com.owncloud.android.datamodel.ForegroundServiceType
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
+import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
@@ -131,6 +132,10 @@ class FileUploadWorker(
 
         fun isUploading(remotePath: String?, accountName: String?): Boolean = activeOperations.values.any {
             it.remotePath == remotePath && it.user.accountName == accountName
+        }
+
+        fun isUploadingInto(folder: OCFile): Boolean = activeOperations.values.any {
+            it.file.parentId == folder.fileId
         }
 
         /**
