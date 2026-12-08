@@ -17,7 +17,6 @@ import com.google.common.collect.Maps
 import com.google.gson.Gson
 import com.nextcloud.android.lib.resources.directediting.DirectEditingObtainRemoteOperation
 import com.nextcloud.client.account.User
-import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.utils.ResultParser.list
 import com.nextcloud.utils.e2ee.E2EVersionHelper.isV1
 import com.nextcloud.utils.e2ee.E2EVersionHelper.isV2Plus
@@ -156,12 +155,6 @@ class RefreshFolderOperation private constructor(
         }
 
         Log_OC.d(TAG, "[$folderPath] refresh started")
-
-        if (folder.isEncrypted && FileUploadWorker.isUploadingInto(folder)) {
-            children = storageManager.getFolderContent(folder, false)
-            Log_OC.d(TAG, "[$folderPath] upload into encrypted folder in progress, loaded children from database")
-            return RemoteOperationResult(ResultCode.OK)
-        }
 
         val shouldUpdateAccountMetadata =
             OCFile.ROOT_PATH == folder.remotePath && !syncFullAccount && !onlyFileMetadata
@@ -396,10 +389,7 @@ class RefreshFolderOperation private constructor(
             return result
         }
 
-        val syncResult = syncLocalFolderWithRemote(client, remotePath, result)
-        if (!syncResult.isSuccess) {
-            return syncResult
-        }
+        syncLocalFolderWithRemote(client, remotePath, result)
 
         if (cancellationRequested.get()) {
             return RemoteOperationResult(OperationCancelledException())
@@ -433,12 +423,12 @@ class RefreshFolderOperation private constructor(
         client: OwnCloudClient,
         remotePath: String,
         result: RemoteOperationResult<Any>
-    ): RemoteOperationResult<Any> {
+    ) {
         val folder = storageManager.getFileByPath(remotePath)
         localFolder = folder
         if (folder == null) {
             Log_OC.e(TAG, "[$folderPath] missing in database, sync aborted")
-            return result
+            return
         }
 
         val remoteFolderAndChildren = result.data
@@ -470,10 +460,7 @@ class RefreshFolderOperation private constructor(
         }
 
         val capability = CapabilityUtils.getCapability(context)
-        if (isV2Plus(capability) && encryptedAncestor && metadata == null) {
-            Log_OC.e(TAG, "[$folderPath] metadata missing for encrypted folder, sync aborted")
-            return RemoteOperationResult(ResultCode.METADATA_NOT_FOUND)
-        }
+        check(!isV2Plus(capability) || !encryptedAncestor || metadata != null) { "metadata is null!" }
 
         val e2eVersion = storageManager.getE2EEVersionObject(user)
         val localFilesByRemotePath = prefillLocalFilesMap(metadata, storageManager.getFolderContent(folder, false))
@@ -498,7 +485,7 @@ class RefreshFolderOperation private constructor(
 
         if (cancellationRequested.get()) {
             Log_OC.d(TAG, "[$folderPath] cancelled, database not updated")
-            return result
+            return
         }
 
         storageManager.saveFolder(remoteFolder, updatedFiles, localFilesByRemotePath.values)
@@ -510,8 +497,6 @@ class RefreshFolderOperation private constructor(
             "[$folderPath] saved ${updatedFiles.size} children, ${localFilesByRemotePath.size} missing on server, " +
                 "$outdatedThumbnails thumbnails outdated, ${contentSyncOperations.size} queued for content sync"
         )
-
-        return result
     }
 
     private fun mergeRemoteChild(

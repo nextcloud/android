@@ -64,6 +64,7 @@ import com.nextcloud.client.files.DeepLinkHandler
 import com.nextcloud.client.jobs.download.FileDownloadEventBroadcaster
 import com.nextcloud.client.jobs.download.FileDownloadHelper
 import com.nextcloud.client.jobs.upload.FileUploadEventBroadcaster
+import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.player.model.file.toPlaybackCollection
 import com.nextcloud.client.player.ui.audio.AudioPlayerLauncher
 import com.nextcloud.client.utils.IntentUtil
@@ -1525,6 +1526,12 @@ class FileDisplayActivity :
     private fun executeSyncFolderOperation(folder: OCFile?, ignoreETag: Boolean, syncChangedDownloadedFiles: Boolean) {
         val folder = folder ?: return
         val currentUser = user.orElse(null) ?: return
+
+        if (folder.isEncrypted && FileUploadWorker.isUnlockingFolder(folder)) {
+            Log_OC.d(TAG, "upload is unlocking encrypted folder ${folder.remotePath}, refresh skipped")
+            onSyncFinished()
+            return
+        }
 
         folderSyncOperation?.cancel()
 

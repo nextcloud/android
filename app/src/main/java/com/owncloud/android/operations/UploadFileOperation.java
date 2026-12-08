@@ -164,6 +164,7 @@ public class UploadFileOperation extends SyncOperation {
     private final ConnectivityService connectivityService;
 
     private volatile boolean encryptedAncestor;
+    private volatile OCFile unlockingFolder;
     private OCFile duplicatedEncryptedFile;
     private AtomicBoolean missingPermissionThrown = new AtomicBoolean(false);
     private final UploadFileResolver uploadFileResolver;
@@ -317,6 +318,11 @@ public class UploadFileOperation extends SyncOperation {
 
     public String getDecryptedRemotePath() {
         return mFile.getDecryptedRemotePath();
+    }
+
+    @Nullable
+    public OCFile getUnlockingFolder() {
+        return unlockingFolder;
     }
 
     public String getMimeType() {
@@ -959,6 +965,7 @@ public class UploadFileOperation extends SyncOperation {
 
         // Unlock must be done otherwise folder stays locked and user can't upload any file
         RemoteOperationResult<Void> unlockFolderResult;
+        unlockingFolder = e2eFiles.getParentFile();
         try {
             if (object instanceof DecryptedFolderMetadataFileV1) {
                 unlockFolderResult = EncryptionUtils.unlockFolderV1(e2eFiles.getParentFile(), client, token);
@@ -968,6 +975,8 @@ public class UploadFileOperation extends SyncOperation {
         } catch (Exception e) {
             Log_OC.e(TAG, "CRITICAL ERROR: Exception during folder unlock", e);
             unlockFolderResult = new RemoteOperationResult<>(e);
+        } finally {
+            unlockingFolder = null;
         }
 
         if (unlockFolderResult != null && !unlockFolderResult.isSuccess()) {
