@@ -1247,6 +1247,7 @@
     <string name="uploader_upload_failed_credentials_error">Uppladdningen misslyckades, logga in igen</string>
     <string name="uploader_upload_failed_sync_conflict_error">Konflikt vid filuppladdning</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Välj vilken version av %1$s som ska behållas</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Välj vilken version av %1$s du vill behålla. Du kan ta bort eller återuppta den under Uppladdningar.</string>
     <string name="uploader_upload_failed_ticker">Uppladdningen misslyckades</string>
     <string name="uploader_upload_files_behaviour">Uppladdningsalternativ:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Flytta filen till %1$s-mappen</string>
