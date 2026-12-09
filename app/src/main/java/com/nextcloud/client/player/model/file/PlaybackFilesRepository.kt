@@ -50,7 +50,7 @@ class PlaybackFilesRepository @Inject constructor(
             withContext(Dispatchers.IO) {
                 storageManager.getVirtualFolderContent(VirtualFolderType.ALBUM, false)
                     .asSequence()
-                    .filter { it.mimeType.startsWith(fileType.value, ignoreCase = true) }
+                    .filter { it.mimeType?.startsWith(fileType.value, ignoreCase = true) == true }
                     .map { it.toPlaybackFile() }
                     .sortedWith(PlaybackFilesComparator.ALBUM)
                     .let { PlaybackFiles(it.toList(), PlaybackFilesComparator.ALBUM) }
@@ -62,7 +62,7 @@ class PlaybackFilesRepository @Inject constructor(
             withContext(Dispatchers.IO) {
                 storageManager.favoriteFiles
                     .asSequence()
-                    .filter { it.mimeType.startsWith(fileType.value, ignoreCase = true) }
+                    .filter { it.mimeType?.startsWith(fileType.value, ignoreCase = true) == true }
                     .map { it.toPlaybackFile() }
                     .sortedWith(PlaybackFilesComparator.FAVORITE)
                     .let { PlaybackFiles(it.toList(), PlaybackFilesComparator.FAVORITE) }
@@ -76,7 +76,7 @@ class PlaybackFilesRepository @Inject constructor(
                 storageManager.allGalleryItems
                     .asSequence()
                     .filter { it.remotePath.startsWith(mediaFolderPath) }
-                    .filter { it.mimeType.startsWith(fileType.value, ignoreCase = true) }
+                    .filter { it.mimeType?.startsWith(fileType.value, ignoreCase = true) == true }
                     .map { it.toPlaybackFile() }
                     .sortedWith(PlaybackFilesComparator.GALLERY)
                     .let { PlaybackFiles(it.toList(), PlaybackFilesComparator.GALLERY) }
@@ -109,7 +109,7 @@ class PlaybackFilesRepository @Inject constructor(
             withContext(Dispatchers.IO) {
                 storageManager.getFolderContent(getFolder(folderId), onDeviceOnly)
                     .asSequence()
-                    .filter { it.mimeType.startsWith(fileType.value, ignoreCase = true) }
+                    .filter { it.mimeType?.startsWith(fileType.value, ignoreCase = true) == true }
                     .map { it.toPlaybackFile() }
                     .sortedWith(comparator)
                     .let { PlaybackFiles(it.toList(), comparator) }

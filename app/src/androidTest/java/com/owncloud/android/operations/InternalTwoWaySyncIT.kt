@@ -68,7 +68,7 @@ class InternalTwoWaySyncIT : AbstractInternalTwoWaySyncIT() {
 
         assertTrue(
             "Locally modified file was not uploaded within timeout",
-            waitUntilServerEtagChanges(folder.childPath(FILE_NAME), before.etag)
+            waitUntilServerEtagChanges(folder.childPath(FILE_NAME), before.etag.orEmpty())
         )
     }
 

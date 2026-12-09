@@ -14,7 +14,7 @@ import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.test.RandomStringGenerator
 import com.owncloud.android.AbstractOnServerIT
 import com.owncloud.android.R
-import com.owncloud.android.datamodel.OCFile.ROOT_PATH
+import com.owncloud.android.datamodel.OCFile.Companion.ROOT_PATH
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
 import com.owncloud.android.db.OCUpload
@@ -206,7 +206,7 @@ class DocumentsStorageProviderIT : AbstractOnServerIT() {
     private fun createUploadedTextFile(): DocumentFile {
         val file = rootDir.requireNewFile(TEXT_MIME_TYPE, RandomStringGenerator.make())
         file.assertRegularFile(size = 0L)
-        assertTrue(file.requireOCFile(storageManager).etagOnServer.isNotEmpty())
+        assertTrue(!file.requireOCFile(storageManager).etagOnServer.isNullOrEmpty())
 
         file.writeText(INITIAL_CONTENT)
         awaitUploadFinished(file)

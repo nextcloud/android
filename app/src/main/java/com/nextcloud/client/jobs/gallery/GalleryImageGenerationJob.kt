@@ -136,7 +136,7 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
     }
 
     private fun decodeLocalThumbnail(file: OCFile): Bitmap? = if (MimeTypeUtil.isVideo(file.mimeType)) {
-        createVideoThumbnail(file.storagePath)
+        file.storagePath?.let(::createVideoThumbnail)
     } else {
         createImageThumbnail(file)
     }

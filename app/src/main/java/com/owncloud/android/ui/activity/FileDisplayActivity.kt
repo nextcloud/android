@@ -1882,7 +1882,7 @@ class FileDisplayActivity :
         }
 
         waitingToSend?.let { previousFile ->
-            val refreshedFile = storageManager.getFileByRemoteId(previousFile.remoteId)
+            val refreshedFile = previousFile.remoteId?.let(storageManager::getFileByRemoteId)
             waitingToSend = refreshedFile
             if (refreshedFile?.isDown == true && OCFileListFragment.DOWNLOAD_SEND == downloadBehaviour) {
                 val packageName = intent.getStringExtra(FileDownloadEventBroadcaster.EXTRA_PACKAGE_NAME) ?: return
@@ -1892,7 +1892,7 @@ class FileDisplayActivity :
         }
 
         waitingToPreview?.let { previousFile ->
-            val refreshedFile = storageManager.getFileByRemoteId(previousFile.remoteId)
+            val refreshedFile = previousFile.remoteId?.let(storageManager::getFileByRemoteId)
             waitingToPreview = refreshedFile
             if (refreshedFile?.isDown == true && EditImageActivity.OPEN_IMAGE_EDITOR == downloadBehaviour) {
                 startImageEditor(refreshedFile)

@@ -48,7 +48,7 @@ object IntentUtil {
     }
 
     private fun getExposedFileUris(context: Context, files: Array<OCFile>): ArrayList<Uri> =
-        ArrayList(files.map { it.getExposedFileUri(context) })
+        files.mapNotNullTo(ArrayList()) { it.getExposedFileUri(context) }
 
     @JvmStatic
     fun startLinkIntent(activity: Activity, @StringRes link: Int) = startLinkIntent(activity, activity.getString(link))

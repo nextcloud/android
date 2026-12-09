@@ -133,7 +133,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000001"
                     parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("Admin", "Server Admin", ShareType.USER))
+                    setSharees(listOf(ShareeUser("Admin", "Server Admin", ShareType.USER)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
@@ -142,7 +142,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000002"
                     parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("group", "Group", ShareType.GROUP))
+                    setSharees(listOf(ShareeUser("group", "Group", ShareType.GROUP)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
@@ -151,10 +151,11 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000003"
                     parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees =
+                    setSharees(
                         listOf(
                             ShareeUser("admin@nextcloud.localhost", "admin@nextcloud.localhost", ShareType.EMAIL)
                         )
+                    )
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
@@ -171,11 +172,13 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000005"
                     parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(
-                        ShareeUser(
-                            "admin@remote.nextcloud.com",
-                            "admin@remote.nextcloud.com (remote)",
-                            ShareType.FEDERATED
+                    setSharees(
+                        listOf(
+                            ShareeUser(
+                                "admin@remote.nextcloud.com",
+                                "admin@remote.nextcloud.com (remote)",
+                                ShareType.FEDERATED
+                            )
                         )
                     )
                     modificationTimestamp = 1000
@@ -186,7 +189,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000006"
                     parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("circle", "Circle (Personal circle)", ShareType.CIRCLE))
+                    setSharees(listOf(ShareeUser("circle", "Circle (Personal circle)", ShareType.CIRCLE)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
@@ -195,7 +198,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000007"
                     parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("Conversation", "Admin", ShareType.ROOM))
+                    setSharees(listOf(ShareeUser("Conversation", "Admin", ShareType.ROOM)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
@@ -204,7 +207,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000008"
                     parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("Conversation", "Meeting", ShareType.ROOM))
+                    setSharees(listOf(ShareeUser("Conversation", "Meeting", ShareType.ROOM)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
@@ -213,10 +216,12 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000009"
                     parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(
-                        ShareeUser("Admin", "Server Admin", ShareType.USER),
-                        ShareeUser("User", "User", ShareType.USER),
-                        ShareeUser("Christine", "Christine Scott", ShareType.USER)
+                    setSharees(
+                        listOf(
+                            ShareeUser("Admin", "Server Admin", ShareType.USER),
+                            ShareeUser("User", "User", ShareType.USER),
+                            ShareeUser("Christine", "Christine Scott", ShareType.USER)
+                        )
                     )
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)

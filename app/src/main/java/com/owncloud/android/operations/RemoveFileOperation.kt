@@ -75,7 +75,7 @@ class RemoveFileOperation(
                     file.remotePath,
                     user,
                     context,
-                    file.getEncryptedFileName(),
+                    file.encryptedFileName,
                     parent,
                     file.isFolder
                 )

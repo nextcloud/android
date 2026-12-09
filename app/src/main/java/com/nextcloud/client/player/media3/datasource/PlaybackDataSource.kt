@@ -74,7 +74,8 @@ class PlaybackDataSource(
     }
 
     private fun openStoredFile(delegate: DataSource, dataSpec: DataSpec, file: OCFile): Long {
-        val uri = file.storageUri
+        val uri = file.storageUri ?: throw IOException("Local file is not available: ${file.remotePath}")
+
         return delegate.open(dataSpec.buildUpon(uri))
     }
 

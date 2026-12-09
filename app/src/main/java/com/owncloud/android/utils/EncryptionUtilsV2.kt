@@ -476,7 +476,7 @@ class EncryptionUtilsV2 {
     ): DecryptedFolderMetadataFile {
         val decryptedFile = DecryptedFile(
             ocFile.decryptedFileName,
-            ocFile.mimeType,
+            checkNotNull(ocFile.mimeType),
             EncryptionUtils.encodeBytesToBase64String(initializationVector),
             authenticationTag,
             EncryptionUtils.encodeBytesToBase64String(key)
@@ -769,8 +769,10 @@ class EncryptionUtilsV2 {
         user: User,
         storageManager: FileDataStorageManager
     ) {
+        val remoteId = folder.remoteId ?: throw UploadException("Missing remote id for ${folder.remotePath}")
+
         serializeAndUploadMetadata(
-            folder.remoteId,
+            remoteId,
             metadata,
             token,
             client,

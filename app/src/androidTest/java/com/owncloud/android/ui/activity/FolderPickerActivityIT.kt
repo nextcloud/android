@@ -52,7 +52,7 @@ class FolderPickerActivityIT : AbstractIT() {
             val origin = OCFile("/test/").apply {
                 fileId = 1
                 remotePath = "/test/"
-                setStoragePath("/test/")
+                storagePath = "/test/"
                 setFolder()
             }
 
@@ -73,7 +73,7 @@ class FolderPickerActivityIT : AbstractIT() {
             val origin = OCFile("/").apply {
                 fileId = 1
                 remotePath = "/"
-                setStoragePath("/")
+                storagePath = "/"
                 setFolder()
             }
 

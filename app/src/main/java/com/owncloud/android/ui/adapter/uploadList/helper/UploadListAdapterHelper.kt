@@ -32,7 +32,7 @@ class UploadListAdapterHelper(private val activity: DrawerActivity) {
     }
 
     fun openConflictActivity(file: OCFile, upload: OCUpload) {
-        file.setStoragePath(upload.localPath)
+        file.storagePath = upload.localPath
         val user = activity.userAccountManager.getUser(upload.accountName)
         user.ifPresent {
             val intent = ConflictsResolveActivity.createIntent(

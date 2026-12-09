@@ -382,7 +382,7 @@ class FileDetailActivitiesFragment :
         lifecycleScope.launch(Dispatchers.IO) {
             val result = MarkCommentsAsReadRemoteOperation(file.localId).execute(client)
             if (result.isSuccess) {
-                EventBus.getDefault().post(CommentsEvent(file.remoteId))
+                file.remoteId?.let { EventBus.getDefault().post(CommentsEvent(it)) }
             }
         }
     }

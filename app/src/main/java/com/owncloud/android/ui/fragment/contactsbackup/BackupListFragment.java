@@ -337,7 +337,8 @@ public class BackupListFragment extends FileFragment implements Injectable {
 
     private void importContacts(ContactsAccount account) {
         final var selectedContractsFilePath = writeCheckedContractsInCacheDir();
-        if (selectedContractsFilePath == null) {
+        final var vCardFilePath = getFile().getStoragePath();
+        if (selectedContractsFilePath == null || vCardFilePath == null) {
             SnackbarUtil.show(binding.list, R.string.contacts_preferences_import_scheduled_fail);
             return;
         }
@@ -351,7 +352,7 @@ public class BackupListFragment extends FileFragment implements Injectable {
 
         backgroundJobManager.startImmediateContactsImport(name,
                                                           type,
-                                                          getFile().getStoragePath(),
+                                                          vCardFilePath,
                                                           selectedContractsFilePath);
 
         SnackbarUtil.show(binding.list, R.string.contacts_preferences_import_scheduled);

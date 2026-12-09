@@ -75,7 +75,7 @@ class FileListAdapterHelper {
                 continue
             }
 
-            if (hasMimeTypeFilter && !(file.isFolder || file.mimeType.startsWith(limitToMimeType))) {
+            if (hasMimeTypeFilter && !(file.isFolder || file.mimeType?.startsWith(limitToMimeType) == true)) {
                 continue
             }
 

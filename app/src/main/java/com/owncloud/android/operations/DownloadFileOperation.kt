@@ -256,7 +256,9 @@ class DownloadFileOperation(
         tmpFile: File,
         currentResult: RemoteOperationResult<Unit>
     ): RemoteOperationResult<Unit> {
-        FileExportUtils().exportFile(file.fileName, file.mimeType, operationContext.contentResolver, null, tmpFile)
+        file.mimeType?.let {
+            FileExportUtils().exportFile(file.fileName, it, operationContext.contentResolver, null, tmpFile)
+        }
         if (!tmpFile.delete()) Log_OC.e(TAG, "Deletion of ${tmpFile.absolutePath} failed!")
         return currentResult
     }

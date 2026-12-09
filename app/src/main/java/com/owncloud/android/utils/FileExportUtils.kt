@@ -119,11 +119,12 @@ class FileExportUtils {
     }
 
     @Throws(IllegalStateException::class)
+    @Suppress("NestedBlockDepth")
     private fun copy(ocFile: OCFile?, file: File?, contentResolver: ContentResolver, outputStream: FileOutputStream) {
         outputStream.use { fos ->
             try {
                 val inputStream = when {
-                    ocFile != null -> contentResolver.openInputStream(ocFile.storageUri)
+                    ocFile != null -> ocFile.storageUri?.let { contentResolver.openInputStream(it) }
                     file != null -> FileInputStream(file)
                     else -> error("ocFile and file both may not be null")
                 }!!
