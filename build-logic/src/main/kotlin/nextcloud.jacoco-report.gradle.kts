@@ -10,11 +10,15 @@ plugins {
 }
 
 jacoco {
-    toolVersion = the<VersionCatalogsExtension>()
-        .named("libs")
-        .findVersion("jacoco")
-        .get()
-        .requiredVersion
+    toolVersion = "0.8.14"
+}
+
+configurations.configureEach {
+    resolutionStrategy.eachDependency {
+        if (requested.group == "org.jacoco") {
+            useVersion(jacoco.toolVersion)
+        }
+    }
 }
 
 val flavor = "gplay"
