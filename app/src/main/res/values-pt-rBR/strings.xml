@@ -228,9 +228,11 @@
     <string name="community_beta_headline">Teste a versão de desenvolvimento</string>
     <string name="community_beta_text">Isso inclui todos os recursos futuros e está num limite perigoso. Erros podem ocorrer e se acontecerem, informe-nos.</string>
     <string name="community_contribute_forum_forum">fórum</string>
+    <string name="community_contribute_forum_help">Ajude outras pessoas em %1$s</string>
     <string name="community_contribute_forum_text">Ajude outras pessoas no</string>
     <string name="community_contribute_github_text">Revise, altere e escreva código, consulte %1$s para detalhes</string>
     <string name="community_contribute_headline">Contribua ativamente</string>
+    <string name="community_contribute_translate_app">%1$s o aplicativo</string>
     <string name="community_contribute_translate_text">o aplicativo</string>
     <string name="community_contribute_translate_translate">Traduzir</string>
     <string name="community_dev_direct_download">Baixar versão de desenvolvimento diretamente</string>
@@ -1244,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Upload falhou. Logue-se novamente</string>
     <string name="uploader_upload_failed_sync_conflict_error">Conflito no upload de arquivo</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Escolha qual versão manter de %1$s</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Escolha qual versão deseja manter de %1$s. Você pode removê-la ou reativá-la em “Uploads”</string>
     <string name="uploader_upload_failed_ticker">Falha no upload</string>
     <string name="uploader_upload_files_behaviour">Opção de upload:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Mover arquivo para a pasta %1$s</string>

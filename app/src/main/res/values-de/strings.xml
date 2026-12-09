@@ -101,7 +101,7 @@
     <string name="auth_account_not_the_same">Der eingegebene Benutzer passt nicht zu dem Benutzer dieses Kontos</string>
     <string name="auth_bad_oc_version_title">Unbekannte Serverversion</string>
     <string name="auth_connection_established">Verbindung hergestellt</string>
-    <string name="auth_fail_get_user_name">Ihr Server gibt keine korrekte Benutzer-ID zurück, bitte kontaktieren Sie die Administration.</string>
+    <string name="auth_fail_get_user_name">Der Server gibt keine korrekte Benutzer-ID zurück, bitte die Administration kontaktieren.</string>
     <string name="auth_host_url">Server-Adresse https://…</string>
     <string name="auth_incorrect_address_title">Falsches Adressformat für den Server</string>
     <string name="auth_incorrect_path_title">Server nicht gefunden</string>
@@ -1123,7 +1123,7 @@
     <string name="sync_warning_button">Schaltfläche \"Synchronisationswarnung\"</string>
     <string name="synced_folder_settings_button">Einstellungs-Schaltfläche</string>
     <string name="synced_folders_configure_folders">Ordner einrichten</string>
-    <string name="synced_folders_new_info">Die Sofort-Uploads wurden vollständig überarbeitet. Richten Sie Ihren automatischen Upload im Hauptmenü neu ein.\n\nGenießen Sie den verbesserten Auto-Upload.</string>
+    <string name="synced_folders_new_info">Die Sofort-Uploads wurden vollständig überarbeitet. Den automatischen Upload bitte im Hauptmenü neu einrichten.\n\nViel Spaß mit dem neuen und erweiterten Auto-Upload.</string>
     <string name="synced_folders_no_results">Keine Medien-Ordner gefunden</string>
     <string name="synced_folders_preferences_folder_path">Für %1$s</string>
     <string name="synced_folders_type">Typ</string>
