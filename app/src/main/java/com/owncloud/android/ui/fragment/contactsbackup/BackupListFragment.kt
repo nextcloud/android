@@ -1,10 +1,8 @@
 /*
  * Nextcloud - Android Client
  *
- * SPDX-FileCopyrightText: 2020 Chris Narkiewicz <hello@ezaquarii.com>
- * SPDX-FileCopyrightText: 2017 Tobias Kaminsky <tobias@kaminsky.me>
- * SPDX-FileCopyrightText: 2017 Nextcloud GmbH
- * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package com.owncloud.android.ui.fragment.contactsbackup
 
@@ -20,6 +18,7 @@ import androidx.activity.result.ActivityResultCallback
 import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.BundleCompat
+import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.nextcloud.client.account.User
@@ -30,7 +29,6 @@ import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.jobs.transfer.Transfer
 import com.nextcloud.client.jobs.transfer.TransferManagerConnection
 import com.nextcloud.client.jobs.transfer.TransferState
-import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.matchesMimeType
@@ -62,9 +60,6 @@ class BackupListFragment :
     lateinit var accountManager: UserAccountManager
 
     @Inject
-    lateinit var clientFactory: ClientFactory
-
-    @Inject
     lateinit var backgroundJobManager: BackgroundJobManager
 
     @Inject
@@ -79,7 +74,7 @@ class BackupListFragment :
     private var selectedAccount: ContactsAccount? = null
 
     private val contactsPreferenceActivity: ContactsPreferenceActivity?
-        get() = activity as ContactsPreferenceActivity?
+        get() = activity as? ContactsPreferenceActivity
 
     private val contactsWritePermissionLauncher = registerPermissionLauncher { isGranted ->
         if (isGranted) importContacts() else showPermissionErrorMessage()
@@ -93,14 +88,28 @@ class BackupListFragment :
         if (isGranted) importCalendar() else showPermissionErrorMessage()
     }
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        super.onCreateOptionsMenu(menu, inflater)
-        inflater.inflate(R.menu.fragment_contact_list, menu)
+    private val menuProvider = object : MenuProvider {
+        override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+            menuInflater.inflate(R.menu.fragment_contact_list, menu)
+        }
+
+        override fun onMenuItemSelected(menuItem: MenuItem): Boolean = when (menuItem.itemId) {
+            android.R.id.home -> {
+                closeFragment()
+                true
+            }
+
+            R.id.action_select_all -> {
+                toggleSelectAll(menuItem)
+                true
+            }
+
+            else -> false
+        }
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
         _binding = BackuplistFragmentBinding.inflate(inflater, container, false)
-        setHasOptionsMenu(true)
         setupActionBar()
         setupList(savedInstanceState)
 
@@ -111,9 +120,9 @@ class BackupListFragment :
         return binding.root
     }
 
-    override fun onDetach() {
-        super.onDetach()
-        fileDownloader?.unbind()
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        requireActivity().addMenuProvider(menuProvider, viewLifecycleOwner)
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -133,17 +142,21 @@ class BackupListFragment :
 
     override fun onDestroy() {
         super.onDestroy()
-        requireContactsPreferenceActivity().setDrawerIndicatorEnabled(true)
+        contactsPreferenceActivity?.setDrawerIndicatorEnabled(true)
     }
 
     override fun onDestroyView() {
+        loadContactsTask?.cancel(true)
+        loadContactsTask = null
+        fileDownloader?.unbind()
+        fileDownloader = null
         super.onDestroyView()
         _binding = null
     }
 
     override fun onResume() {
         super.onResume()
-        requireContactsPreferenceActivity().setDrawerIndicatorEnabled(false)
+        contactsPreferenceActivity?.setDrawerIndicatorEnabled(false)
     }
 
     override fun onStart() {
@@ -153,22 +166,7 @@ class BackupListFragment :
 
     override fun onStop() {
         EventBus.getDefault().unregister(this)
-        loadContactsTask?.cancel(true)
         super.onStop()
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
-        android.R.id.home -> {
-            closeFragment()
-            true
-        }
-
-        R.id.action_select_all -> {
-            toggleSelectAll(item)
-            true
-        }
-
-        else -> super.onOptionsItemSelected(item)
     }
 
     fun showLoadingMessage(showIt: Boolean) {
@@ -192,9 +190,6 @@ class BackupListFragment :
 
     private fun registerPermissionLauncher(onResult: ActivityResultCallback<Boolean>): ActivityResultLauncher<String> =
         registerForActivityResult(ActivityResultContracts.RequestPermission(), onResult)
-
-    private fun requireContactsPreferenceActivity(): ContactsPreferenceActivity =
-        requireActivity() as ContactsPreferenceActivity
 
     private fun setupActionBar() {
         val activity = contactsPreferenceActivity ?: return
@@ -233,7 +228,6 @@ class BackupListFragment :
 
         return BackupListAdapter(
             accountManager,
-            clientFactory,
             checkedContactsItems,
             checkedCalendarItems,
             this,
@@ -246,7 +240,7 @@ class BackupListFragment :
         val arguments = arguments ?: return null
         arguments.getParcelableArgument(FILE_NAME, OCFile::class.java)?.let { return listOf(it) }
 
-        return BundleCompat.getParcelableArray(arguments, FILE_NAMES, OCFile::class.java)?.map { it as OCFile }
+        return BundleCompat.getParcelableArray(arguments, FILE_NAMES, OCFile::class.java)?.filterIsInstance<OCFile>()
     }
 
     private fun downloadAndLoadFiles(files: List<OCFile>) {

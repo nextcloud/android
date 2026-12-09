@@ -26,7 +26,6 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.account.UserAccountManager
-import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.utils.GlideHelper
 import com.owncloud.android.R
 import com.owncloud.android.databinding.BackupListItemHeaderBinding
@@ -45,7 +44,6 @@ import thirdparties.sufficientlysecure.AndroidCalendar
 
 class BackupListAdapter(
     val accountManager: UserAccountManager,
-    val clientFactory: ClientFactory,
     private val checkedVCards: MutableSet<Int> = mutableSetOf(),
     private val checkedCalendars: MutableMap<String, Int> = mutableMapOf(),
     val backupListFragment: BackupListFragment,
