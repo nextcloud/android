@@ -62,6 +62,9 @@ configurations.configureEach {
             "org.jacoco" -> {
                 useVersion(libs.versions.jacoco.get())
             }
+            "com.fasterxml.jackson.core" if requested.name == "jackson-core" -> {
+                useVersion(libs.versions.jacksonCoreVersion.get())
+            }
             "commons-logging" if requested.name == "commons-logging" -> {
                 useTarget(libs.slfj)
             }
