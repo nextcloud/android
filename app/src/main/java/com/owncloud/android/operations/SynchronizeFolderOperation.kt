@@ -425,8 +425,9 @@ class SynchronizeFolderOperation(
                 val result = operation.execute(context)
                 val file = operation.localFile
                 when {
-                    result.isSuccess && file != null ->
+                    result.isSuccess && file != null -> if (operation.transferWasRequested) {
                         notificationManager.showProgressNotification(folderName, file.fileName, index, total)
+                    }
 
                     result.code == ResultCode.SYNC_CONFLICT -> conflicts++
 

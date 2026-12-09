@@ -166,7 +166,7 @@ class SynchronizeFileOperation : SyncOperation {
         }
 
         if (result.code != RemoteOperationResult.ResultCode.SYNC_CONFLICT) {
-            currentLocalFile?.let { storageManager.saveConflict(it, null) }
+            currentLocalFile?.takeIf { it.etagInConflict != null }?.let { storageManager.saveConflict(it, null) }
         }
 
         return result
