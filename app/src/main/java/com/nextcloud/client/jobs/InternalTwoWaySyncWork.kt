@@ -120,10 +120,10 @@ class InternalTwoWaySyncWork(
         if (!appDownloadFolder.exists()) return true
 
         return try {
-            val freeSpaceLeft = file.freeSpace
-            val localFolder = File(storagePath, MainApp.getDataFolder())
-            val localFolderSize = FileStorageUtils.getFolderSize(localFolder)
-            val remoteFolderSize = folder.fileLength
+            val freeBytesOnStorageVolume = appDownloadFolder.freeSpace
+            val folderBytesOnServer = folder.fileLength
+            val folderBytesOnDevice = folder.storagePath?.let { FileStorageUtils.getFolderSize(File(it)) } ?: 0L
+            val bytesLeftToDownload = folderBytesOnServer - folderBytesOnDevice
 
             freeBytesOnStorageVolume >= bytesLeftToDownload
         } catch (e: SecurityException) {
