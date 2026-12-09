@@ -1246,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">上傳失敗，請重新登入</string>
     <string name="uploader_upload_failed_sync_conflict_error">檔案上傳衝突</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">請選擇 %1$s 要留下的版本</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">請挑選要保留 %1$s 的哪個版本。您可以從上傳清單中移除或還原它</string>
     <string name="uploader_upload_failed_ticker">上傳失敗</string>
     <string name="uploader_upload_files_behaviour">上傳選項：</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">移動檔案到 %1$s 資料夾</string>
