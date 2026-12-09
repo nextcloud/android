@@ -90,7 +90,9 @@ android {
     testNamespace = "$namespace.test"
 
     compileSdk {
-        version = release(37)
+        version = release(37) {
+            minorApiLevel = 1
+        }
     }
 
     // install this NDK version and CMake to produce smaller APKs. Build will still work if not installed
