@@ -1246,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Le téléversement a échoué, reconnectez-vous</string>
     <string name="uploader_upload_failed_sync_conflict_error">Conflit de téléversement de fichiers</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Sélectionnez la version de %1$s à conserver</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Sélectionnez la version de %1$s à conserver. Vous pouvez la supprimer ou la reprendre depuis Téléversements</string>
     <string name="uploader_upload_failed_ticker">Échec du téléversement</string>
     <string name="uploader_upload_files_behaviour">Option de téléversement :</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Déplacer le fichier dans le dossier %1$s</string>
