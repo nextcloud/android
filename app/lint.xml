@@ -98,4 +98,10 @@
 	<issue id="Aligned16KB">
         <ignore path="**/arm64-v8a/libmockkjvmtiagent.so" />
     </issue>
+
+    <!-- The Assistant view models are not obtained from a ViewModelStore. -->
+    <issue id="ViewModelConstructorInComposable">
+        <ignore path="src/main/java/com/nextcloud/client/assistant/AssistantScreen.kt" />
+        <ignore path="src/main/java/com/nextcloud/ui/composeActivity/ComposeActivity.kt" />
+    </issue>
 </lint>
