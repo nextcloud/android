@@ -31,6 +31,7 @@ import com.nextcloud.utils.extensions.isUserCancellation
 import com.nextcloud.utils.extensions.toFile
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ForegroundServiceType
+import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.SyncedFolder
 import com.owncloud.android.datamodel.SyncedFolderProvider
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
@@ -133,8 +134,8 @@ class FileUploadWorker(
             it.remotePath == remotePath && it.user.accountName == accountName
         }
 
-        fun isUploadingInto(folder: OCFile): Boolean = activeOperations.values.any {
-            it.file.parentId == folder.fileId
+        fun isUnlockingFolder(folder: OCFile): Boolean = activeOperations.values.any {
+            it.unlockingFolder?.fileId == folder.fileId
         }
 
         /**
@@ -344,10 +345,13 @@ class FileUploadWorker(
                 totalUploadSize = totalUploadSize
             )
 
-            val result = withContext(Dispatchers.IO) {
-                upload(operation, user, client)
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    upload(operation, user, client)
+                }
+            } finally {
+                activeOperations.remove(upload.uploadId)
             }
-            activeOperations.remove(upload.uploadId)
 
             // check quota first
             if (result.code == ResultCode.QUOTA_EXCEEDED) {
