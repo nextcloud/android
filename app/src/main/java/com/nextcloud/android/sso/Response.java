@@ -12,6 +12,7 @@ import com.google.gson.Gson;
 import org.apache.commons.httpclient.Header;
 import org.apache.commons.httpclient.HttpMethodBase;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
@@ -34,7 +35,9 @@ public class Response {
 
     public Response(HttpMethodBase methodBase) throws IOException {
         this.method = methodBase;
-        this.body = methodBase.getResponseBodyAsStream();
+        InputStream responseBody = methodBase.getResponseBodyAsStream();
+        // No body (e.g. 204 No Content, HEAD): an empty stream, as the result stream cannot take null
+        this.body = responseBody != null ? responseBody : new ByteArrayInputStream(new byte[0]);
         this.headers = methodBase.getResponseHeaders();
     }
 
