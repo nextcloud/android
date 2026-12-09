@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.os.BundleCompat
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
@@ -38,18 +39,22 @@ import com.owncloud.android.databinding.BackuplistFragmentBinding
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.ContactsPreferenceActivity
-import com.owncloud.android.ui.asynctasks.LoadContactsTask
 import com.owncloud.android.ui.events.VCardToggleEvent
 import com.owncloud.android.ui.fragment.FileFragment
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.PermissionUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
+import ezvcard.Ezvcard
 import ezvcard.VCard
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.apache.commons.io.FileUtils
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import java.io.File
+import java.io.IOException
 import javax.inject.Inject
 
 class BackupListFragment :
@@ -70,7 +75,6 @@ class BackupListFragment :
 
     private lateinit var listAdapter: BackupListAdapter
     private var fileDownloader: TransferManagerConnection? = null
-    private var loadContactsTask: LoadContactsTask? = null
     private var selectedAccount: ContactsAccount? = null
 
     private val contactsPreferenceActivity: ContactsPreferenceActivity?
@@ -146,8 +150,6 @@ class BackupListFragment :
     }
 
     override fun onDestroyView() {
-        loadContactsTask?.cancel(true)
-        loadContactsTask = null
         fileDownloader?.unbind()
         fileDownloader = null
         super.onDestroyView()
@@ -169,20 +171,9 @@ class BackupListFragment :
         super.onStop()
     }
 
-    fun showLoadingMessage(showIt: Boolean) {
-        binding.loadingListContainer.isVisible = showIt
-    }
-
     fun checkAndAskForCalendarReadPermission() {
         hasOrRequestPermission(Manifest.permission.READ_CALENDAR, calendarReadPermissionLauncher)
     }
-
-    fun loadVCards(cards: List<VCard>) {
-        showLoadingMessage(false)
-        listAdapter.replaceVcards(cards)
-    }
-
-    fun hasCalendarEntry(): Boolean = listAdapter.hasCalendarEntry()
 
     fun setSelectedAccount(account: ContactsAccount?) {
         selectedAccount = account
@@ -273,7 +264,29 @@ class BackupListFragment :
 
     private fun loadContacts(file: OCFile) {
         this.file = file
-        loadContactsTask = LoadContactsTask(this, file).also { it.execute() }
+        if (!listAdapter.hasCalendarEntry()) {
+            showLoadingMessage(true)
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val vCards = readVCards(file) ?: return@launch
+            showLoadingMessage(false)
+            listAdapter.replaceVcards(vCards)
+        }
+    }
+
+    private suspend fun readVCards(file: OCFile): List<VCard>? = withContext(Dispatchers.IO) {
+        val vCardFile = File(file.storagePath)
+        try {
+            vCardFile.inputStream().buffered().use { Ezvcard.parse(it).all() }.sortedWith(VCardComparator())
+        } catch (e: IOException) {
+            Log_OC.e(TAG, "IO Exception: ${vCardFile.absolutePath}", e)
+            null
+        }
+    }
+
+    private fun showLoadingMessage(showIt: Boolean) {
+        binding.loadingListContainer.isVisible = showIt
     }
 
     private fun onDownloadUpdate(download: Transfer) {
