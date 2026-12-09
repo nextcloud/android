@@ -39,6 +39,8 @@ import com.owncloud.android.lib.common.operations.RemoteOperation;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode;
 import com.owncloud.android.lib.common.utils.Log_OC;
+import com.owncloud.android.lib.resources.e2ee.GetMetadataRemoteOperation;
+import com.owncloud.android.lib.resources.e2ee.MetadataResponse;
 import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation;
 import com.owncloud.android.lib.resources.files.ReadFolderRemoteOperation;
 import com.owncloud.android.lib.resources.files.model.RemoteFile;
@@ -496,7 +498,10 @@ public class RefreshFolderOperation extends RemoteOperation {
         Log_OC.d(TAG, "⬇ eTag is changed or ignored, fetching folder: " + user.getAccountName() + remotePath);
 
         if (result.isSuccess()) {
-            synchronizeData(result.getData());
+            RemoteOperationResult syncResult = synchronizeData(result);
+            if (!syncResult.isSuccess()) {
+                return syncResult;
+            }
 
             if (cancellationRequested.get()) {
                 return new RemoteOperationResult<>(new OperationCancelledException());
@@ -538,15 +543,17 @@ public class RefreshFolderOperation extends RemoteOperation {
      * <p>
      * Grants that mChildren is updated with fresh data after execution.
      *
-     * @param folderAndFiles Remote folder and children files in Folder
+     * @param result Successful result of reading the remote folder and its children
      */
-    private void synchronizeData(List<Object> folderAndFiles) {
+    private RemoteOperationResult synchronizeData(RemoteOperationResult result) {
+        List<Object> folderAndFiles = result.getData();
+
         // get 'fresh data' from the database
         mLocalFolder = fileDataStorageManager.getFileByPath(mLocalFolder.getRemotePath());
 
         if (mLocalFolder == null) {
             Log_OC.e(TAG,"mLocalFolder cannot be null");
-            return;
+            return result;
         }
 
         // parse data from remote folder
@@ -577,11 +584,20 @@ public class RefreshFolderOperation extends RemoteOperation {
 
         Object object = null;
         if (mLocalFolder.isEncrypted()) {
-            object = getDecryptedFolderMetadata(encryptedAncestor,
-                                                mLocalFolder,
-                                                getClient(),
-                                                user,
-                                                mContext);
+            RemoteOperationResult<MetadataResponse> metadataResult =
+                new GetMetadataRemoteOperation(mLocalFolder.getLocalId()).execute(getClient());
+
+            if (!metadataResult.isSuccess()) {
+                Log_OC.e(TAG, "Metadata fetch of " + mLocalFolder.getRemotePath() + " failed: " +
+                    metadataResult.getCode());
+                return new RemoteOperationResult<>(metadataResult.getCode());
+            }
+
+            object = EncryptionUtils.decryptFolderMetadataResponse(metadataResult.getResultData(),
+                                                                   mLocalFolder,
+                                                                   getClient(),
+                                                                   mContext,
+                                                                   user);
         }
 
         final var capability = CapabilityUtils.getCapability(mContext);
@@ -678,7 +694,7 @@ public class RefreshFolderOperation extends RemoteOperation {
 
         if (cancellationRequested.get()) {
             Log_OC.d(TAG, "Refresh of " + mLocalFolder.getRemotePath() + " cancelled, local data is not updated");
-            return;
+            return result;
         }
 
         FileDataStorageManagerExtensionsKt.saveFolder(fileDataStorageManager,
@@ -687,6 +703,8 @@ public class RefreshFolderOperation extends RemoteOperation {
                                                       localFilesMap.values());
 
         mChildren = updatedFiles;
+
+        return result;
     }
 
     @Nullable

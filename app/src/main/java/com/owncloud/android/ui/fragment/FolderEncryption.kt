@@ -19,8 +19,11 @@ import com.owncloud.android.ui.dialog.setupEncryption.EncryptionKeyGenerator
 import com.owncloud.android.ui.events.EncryptionEvent
 import com.owncloud.android.utils.EncryptionUtils
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import org.apache.commons.httpclient.HttpStatus
+import java.util.concurrent.ConcurrentHashMap
 
 class FolderEncryption(private val fragment: OCFileListFragment) {
 
@@ -28,11 +31,20 @@ class FolderEncryption(private val fragment: OCFileListFragment) {
         private const val TAG = "FolderEncryption"
     }
 
+    private val pendingToggles = ConcurrentHashMap<String, Job>()
+
+    suspend fun awaitPendingToggle(folder: OCFile) {
+        val remoteId = folder.remoteId ?: return
+
+        pendingToggles[remoteId]?.join()
+    }
+
     suspend fun toggle(event: EncryptionEvent): Boolean = withContext(Dispatchers.IO) {
         val localId = event.localId
         val remoteId = event.remoteId
         val remotePath = event.remotePath
         val shouldBeEncrypted = event.shouldBeEncrypted
+        pendingToggles[remoteId] = coroutineContext.job
 
         try {
             val storageManager = fragment.requireContainerActivity().storageManager
@@ -80,6 +92,8 @@ class FolderEncryption(private val fragment: OCFileListFragment) {
         } catch (t: Throwable) {
             Log_OC.e(TAG, "error encrypting folder", t)
             false
+        } finally {
+            pendingToggles.remove(remoteId)
         }
     }
 
