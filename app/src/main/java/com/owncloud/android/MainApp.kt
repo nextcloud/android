@@ -59,7 +59,6 @@ import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.ui.activity.ContactsPreferenceActivity
 import com.owncloud.android.utils.FilesSyncHelper
 import com.owncloud.android.utils.ReceiversHelper
-import com.owncloud.android.utils.SecurityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import dagger.android.AndroidInjector
 import dagger.android.DispatchingAndroidInjector
@@ -190,7 +189,6 @@ open class MainApp :
         registerActivityLifecycleCallbacks(SystemBarBackgroundCallbacks(viewThemeUtilsProvider))
         inAppReviewHelper.resetAndIncrementAppRestartCounter()
         startMigrations()
-        SecurityUtils()
         StoragePathFixer(preferences).fixIfNeeded()
         cancelDownloadJobsIfRequested()
         storagePath = preferences.getStoragePath(applicationContext.filesDir.absolutePath)
