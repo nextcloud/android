@@ -35,7 +35,7 @@ import com.owncloud.android.databinding.ContactlistListItemBinding
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.TextDrawable
-import com.owncloud.android.ui.fragment.contactsbackup.BackupListFragment.getDisplayName
+import com.owncloud.android.ui.fragment.contactsbackup.BackupListFragment.Companion.getDisplayName
 import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.PermissionUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
