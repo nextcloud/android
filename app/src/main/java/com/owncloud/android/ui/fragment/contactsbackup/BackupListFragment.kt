@@ -333,10 +333,16 @@ class BackupListFragment :
             return
         }
 
+        val storagePath = file.storagePath
+        if (storagePath == null) {
+            SnackbarUtil.show(binding.list, R.string.contacts_preferences_import_scheduled_fail)
+            return
+        }
+
         backgroundJobManager.startImmediateContactsImport(
             selectedAccount?.name,
             selectedAccount?.type,
-            file.storagePath,
+            storagePath,
             selectedContactsFilePath
         )
         SnackbarUtil.show(binding.list, R.string.contacts_preferences_import_scheduled)
