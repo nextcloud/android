@@ -252,12 +252,10 @@ class BackupListFragment :
         fileDownloader = downloader
 
         for (file in files) {
-            if (!file.isDown) {
-                downloader.enqueue(DownloadRequest(user, file))
-            }
-
             if (file.isDown) {
                 loadDownloadedFile(file)
+            } else {
+                downloader.enqueue(DownloadRequest(user, file))
             }
         }
     }
