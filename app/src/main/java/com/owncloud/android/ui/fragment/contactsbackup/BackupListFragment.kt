@@ -395,7 +395,6 @@ class BackupListFragment :
             }
         }
 
-        @JvmStatic
         fun newInstance(files: Array<OCFile>, user: User): BackupListFragment = BackupListFragment().apply {
             arguments = Bundle().apply {
                 putParcelableArray(FILE_NAMES, files)
