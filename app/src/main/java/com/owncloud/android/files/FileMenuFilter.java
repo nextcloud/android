@@ -246,7 +246,7 @@ public class FileMenuFilter {
             toHide.add(R.id.action_lock_file);
         } else {
             OCFile file = files.iterator().next();
-            if (file.isLocked() || file.isFolder()) {
+            if (file.isLocked() || file.isFolder() || !file.canWrite()) {
                 toHide.add(R.id.action_lock_file);
             }
         }
