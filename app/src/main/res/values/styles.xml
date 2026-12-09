@@ -220,7 +220,8 @@
         <item name="android:windowFullscreen">false</item>
         <item name="android:statusBarColor">@color/black</item>
         <item name="android:navigationBarColor">@color/black</item>
-        <item name="toolbarStyle">@style/Theme.ownCloud.Overlay.ActionBar</item>
+        <item name="android:windowBackground">@color/black</item>
+        <item name="toolbarStyle">@style/Theme.ownCloud.Overlay.Toolbar</item>
         <item name="actionOverflowButtonStyle">@style/ToolbarStyle.Overflow</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
     </style>
@@ -245,6 +246,11 @@
         <item name="background">@color/color_transparent</item>
         <item name="windowActionBarOverlay">true</item>
         <item name="titleTextColor">@color/white</item>
+    </style>
+
+    <style name="Theme.ownCloud.Overlay.Toolbar" parent="Theme.ownCloud.Overlay.ActionBar">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="background">@android:color/transparent</item>
     </style>
 
     <!-- Launch screen -->
