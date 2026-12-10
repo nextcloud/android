@@ -29,12 +29,13 @@ import com.nextcloud.utils.extensions.startShimmer
 import com.nextcloud.utils.extensions.stopShimmer
 import com.nextcloud.utils.extensions.toFile
 import com.owncloud.android.R
+import com.owncloud.android.datamodel.AsyncThumbnailDrawable
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.datamodel.ThumbnailGenerationListener
+import com.owncloud.android.datamodel.ThumbnailGenerationTask
+import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.AsyncThumbnailDrawable
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTaskObject
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.model.ServerFileInterface
 import com.owncloud.android.utils.BitmapUtils
@@ -198,7 +199,7 @@ class FileThumbnailGenerator @Inject constructor(
                 file.remoteId,
                 arguments.hideVideoOverlay
             ).apply {
-                setListener(object : ThumbnailGenerationTask.Listener {
+                setListener(object : ThumbnailGenerationListener {
                     override fun onSuccess() = view.stopShimmer(arguments.shimmer)
 
                     override fun onError() {

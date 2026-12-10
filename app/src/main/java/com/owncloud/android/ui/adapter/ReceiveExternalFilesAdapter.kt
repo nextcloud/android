@@ -19,14 +19,14 @@ import com.nextcloud.utils.HumanReadableFormatter
 import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.text.DisplayTextFormatter
 import com.owncloud.android.databinding.UploaderListItemLayoutBinding
-import com.owncloud.android.datamodel.FileDataStorageManager
-import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.datamodel.AsyncThumbnailDrawable
 import com.owncloud.android.datamodel.AutoUploadFolderObserver
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
+import com.owncloud.android.datamodel.FileDataStorageManager
+import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.datamodel.ThumbnailGenerationTask
+import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.AsyncThumbnailDrawable
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTaskObject
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
 

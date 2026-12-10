@@ -12,8 +12,11 @@ import android.graphics.BitmapFactory
 import android.graphics.Matrix
 import androidx.core.graphics.scale
 import androidx.exifinterface.media.ExifInterface
+import com.nextcloud.utils.extensions.isPNG
 import com.nextcloud.utils.extensions.toFile
+import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.BitmapUtils.calculateSampleFactor
 import com.nextcloud.utils.AppConstants.BYTES_PER_KB
 
@@ -47,6 +50,9 @@ fun Bitmap.scaleUntil(targetKB: Int): Bitmap {
 
     return result
 }
+
+fun Bitmap.centerCropIfPng(file: OCFile, width: Int, height: Int): Bitmap =
+    if (file.isPNG()) BitmapUtils.centerCropOnPngBackground(this, width, height) else this
 
 /**
  * Rotates and/or flips a [Bitmap] according to an EXIF orientation constant.

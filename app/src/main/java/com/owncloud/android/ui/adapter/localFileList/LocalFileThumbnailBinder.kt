@@ -11,10 +11,10 @@ import android.widget.ImageView
 import com.nextcloud.utils.extensions.getSmallThumbnail
 import com.nextcloud.utils.extensions.mimeType
 import com.owncloud.android.R
+import com.owncloud.android.datamodel.AsyncThumbnailDrawable
+import com.owncloud.android.datamodel.ThumbnailGenerationTask
+import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.AsyncThumbnailDrawable
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTaskObject
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils

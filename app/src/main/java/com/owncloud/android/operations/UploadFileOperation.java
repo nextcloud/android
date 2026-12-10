@@ -30,7 +30,8 @@ import com.owncloud.android.datamodel.ArbitraryDataProvider;
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.datamodel.OCFile;
-import com.owncloud.android.datamodel.ThumbnailsCacheManager;
+import com.owncloud.android.datamodel.ThumbnailGenerationTask;
+import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject;
 import com.owncloud.android.datamodel.UploadsStorageManager;
 import com.owncloud.android.datamodel.e2e.v1.decrypted.Data;
 import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFile;
@@ -1494,9 +1495,9 @@ public class UploadFileOperation extends SyncOperation {
         }
 
         // generate new Thumbnail
-        final ThumbnailsCacheManager.ThumbnailGenerationTask task =
-            new ThumbnailsCacheManager.ThumbnailGenerationTask(getStorageManager(), user);
-        task.execute(new ThumbnailsCacheManager.ThumbnailGenerationTaskObject(file, file.getRemoteId()));
+        final ThumbnailGenerationTask task =
+            new ThumbnailGenerationTask(getStorageManager(), user);
+        task.execute(new ThumbnailGenerationTaskObject(file, file.getRemoteId()));
     }
 
     public interface OnRenameListener {
