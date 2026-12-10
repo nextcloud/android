@@ -88,6 +88,7 @@
     <string name="calendars">Kalendāri</string>
     <string name="cancel_upload">Atcelt</string>
     <string name="certificate_load_problem">Radusies problēma, ielādējot sertifikātu.</string>
+    <string name="checkbox">Izvēles rūtiņa</string>
     <string name="choose_local_folder">Izvēlēties vietēju mapi…</string>
     <string name="choose_remote_folder">Izvēlēties attālu mapi…</string>
     <string name="clear">Notīrīt</string>
