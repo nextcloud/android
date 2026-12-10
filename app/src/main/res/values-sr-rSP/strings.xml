@@ -80,6 +80,7 @@
     <string name="checkbox">Štikliranje</string>
     <string name="choose_local_folder">Odaberite lokalnu fasciklu…</string>
     <string name="choose_remote_folder">Odaberite udaljenu fasciklu…</string>
+    <string name="clear">Očisti</string>
     <string name="clear_notifications_failed">Greška pri čišćenju obaveštenja.</string>
     <string name="clear_status_after">Obriši status nakon</string>
     <string name="clipboard_label">Tekst prekopiran sa %1$s</string>
@@ -145,8 +146,11 @@
     <string name="could_not_download_image">Nije moguće preuzeti celu sliku</string>
     <string name="create">Napravi</string>
     <string name="create_dir_fail_msg">Ne mogu da napravim fasciklu</string>
+    <string name="create_document">Dokument</string>
     <string name="create_new">Nov</string>
     <string name="create_new_document">Novi dokument</string>
+    <string name="create_presentation">Prezentacija</string>
+    <string name="create_spreadsheet">Tabela</string>
     <string name="credentials_disabled">Akreditivi isključeni</string>
     <string name="default_credentials_wrong">Neispravni akreditivi</string>
     <string name="delete_account">Ukloni nalog</string>
