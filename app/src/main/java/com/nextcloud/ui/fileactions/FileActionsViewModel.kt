@@ -60,12 +60,21 @@ class FileActionsViewModel @Inject constructor(
         val isOverflow = arguments.getBoolean(ARG_IS_OVERFLOW, false)
         val additionalFilter: IntArray? = arguments.getIntArray(ARG_ADDITIONAL_FILTER)
         val inSingleFileFragment = arguments.getBoolean(ARG_IN_SINGLE_FILE_FRAGMENT)
+        val additionalActions = arguments.getStringArrayList(ARG_ADDITIONAL_ACTIONS).orEmpty().map(FileAction::valueOf)
 
         if (files.isNullOrEmpty()) {
             logger.d(TAG, "No valid files argument for loading actions")
             _uiState.postValue(UiState.Error)
         } else {
-            load(componentsGetter, files.toList(), numberOfAllFiles, isOverflow, additionalFilter, inSingleFileFragment)
+            load(
+                componentsGetter,
+                files.toList(),
+                numberOfAllFiles,
+                isOverflow,
+                additionalFilter,
+                additionalActions,
+                inSingleFileFragment
+            )
         }
     }
 
@@ -75,11 +84,12 @@ class FileActionsViewModel @Inject constructor(
         numberOfAllFiles: Int?,
         isOverflow: Boolean?,
         additionalFilter: IntArray?,
+        additionalActions: List<FileAction>,
         inSingleFileFragment: Boolean = false
     ) {
         viewModelScope.launch(Dispatchers.IO) {
             val toHide = getHiddenActions(componentsGetter, numberOfAllFiles, files, isOverflow, inSingleFileFragment)
-            val availableActions = getActionsToShow(additionalFilter, toHide, files)
+            val availableActions = getActionsToShow(additionalFilter, toHide, files) + additionalActions
             updateStateLoaded(files, availableActions)
         }
     }
@@ -146,6 +156,7 @@ class FileActionsViewModel @Inject constructor(
         const val ARG_ADDITIONAL_FILTER = "ADDITIONAL_FILTER"
         const val ARG_IN_SINGLE_FILE_FRAGMENT = "IN_SINGLE_FILE_FRAGMENT"
         const val ARG_ENDPOINTS = "ENDPOINTS"
+        const val ARG_ADDITIONAL_ACTIONS = "ADDITIONAL_ACTIONS"
 
         private val TAG = FileActionsViewModel::class.simpleName!!
     }
