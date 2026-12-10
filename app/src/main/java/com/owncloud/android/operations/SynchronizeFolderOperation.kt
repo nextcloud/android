@@ -196,7 +196,7 @@ class SynchronizeFolderOperation(
 
         Log_OC.d(TAG, "Removing folder deleted on server: ${folder.remotePath}")
         val removeLocalContent = folder.isDown &&
-            folder.storagePath.startsWith(FileStorageUtils.getSavePath(user.accountName))
+            folder.storagePath?.startsWith(FileStorageUtils.getSavePath(user.accountName)) == true
         storageManager.removeFolder(folder, true, removeLocalContent)
     }
 
@@ -425,8 +425,9 @@ class SynchronizeFolderOperation(
                 val result = operation.execute(context)
                 val file = operation.localFile
                 when {
-                    result.isSuccess && file != null ->
+                    result.isSuccess && file != null -> if (operation.transferWasRequested) {
                         notificationManager.showProgressNotification(folderName, file.fileName, index, total)
+                    }
 
                     result.code == ResultCode.SYNC_CONFLICT -> conflicts++
 

@@ -98,7 +98,7 @@ class ContactsImportWork(
             for (contactIndex in selectedContactsIndices) {
                 try {
                     val vCard = vCards[contactIndex]
-                    if (BackupListFragment.getDisplayName(vCard).isEmpty()) {
+                    if (requireNotNull(BackupListFragment.getDisplayName(vCard)).isEmpty()) {
                         if (!ownContactMap.containsKey(vCard)) {
                             operations.insertContact(vCard)
                         } else {

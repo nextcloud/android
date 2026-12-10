@@ -21,7 +21,7 @@ import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.files.model.FileLockType
 import com.owncloud.android.lib.resources.status.CapabilityBooleanType
 import com.owncloud.android.lib.resources.status.OCCapability
-import com.owncloud.android.services.OperationsService
+import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.activity.ComponentsGetter
 import com.owncloud.android.utils.MimeType
 import io.mockk.MockKAnnotations
@@ -48,7 +48,7 @@ class FileMenuFilterIT : AbstractIT() {
     private lateinit var mockFileUploaderBinder: FileUploadHelper
 
     @MockK
-    private lateinit var mockOperationsServiceBinder: OperationsService.OperationsServiceBinder
+    private lateinit var mockOperationsServiceBinder: OperationsServiceBinder
 
     @MockK
     private lateinit var mockArbitraryDataProvider: ArbitraryDataProvider

@@ -166,7 +166,7 @@ class SynchronizeFileOperation : SyncOperation {
         }
 
         if (result.code != RemoteOperationResult.ResultCode.SYNC_CONFLICT) {
-            currentLocalFile?.let { storageManager.saveConflict(it, null) }
+            currentLocalFile?.takeIf { it.etagInConflict != null }?.let { storageManager.saveConflict(it, null) }
         }
 
         return result
@@ -204,7 +204,7 @@ class SynchronizeFileOperation : SyncOperation {
                 isFavorite = local.isFavorite
                 isHidden = local.shouldHide()
                 lastSyncDateForData = local.lastSyncDateForData
-                setStoragePath(local.storagePath)
+                storagePath = local.storagePath
                 parentId = local.parentId
                 etag = local.etag
             }

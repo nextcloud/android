@@ -359,7 +359,7 @@ class FileDataStorageManager private constructor(
 
             is OfflineOperationType.CreateFile -> {
                 operationType.remotePath = newPath
-                operationType.mimeType = file.mimeType
+                file.mimeType?.let { operationType.mimeType = it }
             }
 
             else -> Unit
@@ -640,8 +640,9 @@ class FileDataStorageManager private constructor(
     // endregion
 
     // region File instance mapping
+    @Suppress("CyclomaticComplexMethod")
     fun createFileInstance(fileEntity: FileEntity): OCFile = OCFile(fileEntity.path).apply {
-        decryptedRemotePath = fileEntity.pathDecrypted
+        fileEntity.pathDecrypted?.let { decryptedRemotePath = it }
         fileId = fileEntity.id ?: 0
         parentId = fileEntity.parent ?: 0
         mimeType = fileEntity.contentType
@@ -706,7 +707,7 @@ class FileDataStorageManager private constructor(
     }
 
     private fun OCFile.applyJsonFields(fileEntity: FileEntity) {
-        sharees = parseJsonArray(fileEntity.sharees, Array<ShareeUser>::class.java)
+        setSharees(parseJsonArray(fileEntity.sharees, Array<ShareeUser>::class.java))
         tags = parseJsonArray(fileEntity.tags, Array<Tag>::class.java)
 
         val metadataSize = fileEntity.metadataSize
@@ -875,7 +876,7 @@ class FileDataStorageManager private constructor(
 
         if (!ocFile.isDown) return true
 
-        val storagePath = ocFile.storagePath
+        val storagePath = ocFile.storagePath ?: return true
         Log_OC.d(TAG, "removeLocalFolder: deleting file -> $storagePath")
         val isDeleted = File(storagePath).delete()
         Log_OC.d(TAG, "removeLocalFolder: file deletion result=$isDeleted")

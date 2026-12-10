@@ -472,7 +472,7 @@ class PreviewMediaFragment :
             var bitmapResult: Bitmap? = null
             var drawableResult: Drawable? = null
             val ocFile = params[0] ?: return null
-            val storagePath = ocFile.storagePath
+            val storagePath = ocFile.storagePath ?: return null
             try {
                 val maxDownScale = 3 // could be a parameter passed to doInBackground(...)
                 val screenSize = ScreenMetrics.size(activity)
@@ -624,7 +624,7 @@ class PreviewMediaFragment :
                 result.drawable
             } else if (MIME_TYPE_GIF.equals(result.ocFile.mimeType, ignoreCase = true)) {
                 try {
-                    GifDrawable(result.ocFile.storagePath)
+                    result.ocFile.storagePath?.let { GifDrawable(it) } ?: result.drawable
                 } catch (exception: IOException) {
                     result.drawable
                 }

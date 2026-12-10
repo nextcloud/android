@@ -33,7 +33,7 @@ import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.files.services.NameCollisionPolicy
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.services.OperationsService
-import com.owncloud.android.services.OperationsService.OperationsServiceBinder
+import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.activity.ContactsPreferenceActivity
 import ezvcard.Ezvcard
 import ezvcard.VCardVersion
@@ -96,7 +96,7 @@ class ContactsBackupWork(
             applicationContext.bindService(
                 Intent(applicationContext, OperationsService::class.java),
                 operationsServiceConnection as OperationsServiceConnection,
-                OperationsService.BIND_AUTO_CREATE
+                Context.BIND_AUTO_CREATE
             )
             // store execution date
             arbitraryDataProvider.storeOrUpdateKeyValue(

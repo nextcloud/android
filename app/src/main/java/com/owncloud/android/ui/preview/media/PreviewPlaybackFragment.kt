@@ -56,9 +56,11 @@ import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import dagger.android.support.AndroidSupportInjection
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.seconds
 
 class PreviewPlaybackFragment :
     Fragment(),
@@ -137,6 +139,9 @@ class PreviewPlaybackFragment :
         binding.root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             if (ownsPlayback(binding.surfaceView)) render(playbackModel.state)
         }
+        if (MimeTypeUtil.isVideo(file.mimeType)) {
+            toggleToFullScreenAutomatically()
+        }
         return binding.root
     }
 
@@ -169,6 +174,15 @@ class PreviewPlaybackFragment :
             viewLifecycleOwner,
             Lifecycle.State.RESUMED
         )
+    }
+
+    private fun toggleToFullScreenAutomatically() {
+        lifecycleScope.launch {
+            delay(5.seconds)
+            if (previewActivity?.isActionBarVisible == true) {
+                toggleFullScreen()
+            }
+        }
     }
 
     private fun onOverflowClick(isManualClick: Boolean = false) {

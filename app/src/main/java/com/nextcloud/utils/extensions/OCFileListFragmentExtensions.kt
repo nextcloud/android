@@ -70,7 +70,7 @@ fun OCFileListFragment.listenEncryptionDialogResult() {
 
             E2EEAction.ENCRYPT -> folderFromResult(bundle)?.let { file ->
                 lifecycleScope.launch {
-                    folderEncryption.toggle(file.toEncryptionEvent(true))
+                    file.toEncryptionEvent(true)?.let { folderEncryption.toggle(it) }
                 }
             }
         }

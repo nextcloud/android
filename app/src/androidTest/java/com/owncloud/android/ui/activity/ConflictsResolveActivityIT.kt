@@ -48,7 +48,7 @@ class ConflictsResolveActivityIT : AbstractIT() {
             remoteId = "0001"
             fileLength = 56000
             modificationTimestamp = 1522019340
-            setStoragePath(FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt")
+            storagePath = FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt"
         }
 
         val existingFile = OCFile("/newFile.txt").apply {
@@ -108,7 +108,7 @@ class ConflictsResolveActivityIT : AbstractIT() {
         val newFile = OCFile("/newFile.txt").apply {
             fileLength = 56000
             modificationTimestamp = 1522019340
-            setStoragePath(FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt")
+            storagePath = FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt"
         }
 
         EspressoIdlingResource.increment()
@@ -158,7 +158,7 @@ class ConflictsResolveActivityIT : AbstractIT() {
             fileLength = 56000
             remoteId = "0002"
             modificationTimestamp = 1522019340
-            setStoragePath(FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt")
+            storagePath = FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt"
         }
 
         EspressoIdlingResource.increment()
@@ -216,7 +216,7 @@ class ConflictsResolveActivityIT : AbstractIT() {
         val newFile = OCFile("/newFile.txt").apply {
             fileLength = 56000
             modificationTimestamp = 1522019340
-            setStoragePath(FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt")
+            storagePath = FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt"
         }
 
         val storageManager = FileDataStorageManager(user, targetContext.contentResolver)
@@ -268,7 +268,7 @@ class ConflictsResolveActivityIT : AbstractIT() {
             fileLength = 56000
             remoteId = "0002"
             modificationTimestamp = 1522019340
-            setStoragePath(FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt")
+            storagePath = FileStorageUtils.getSavePath(user.accountName) + "/nonEmpty.txt"
         }
 
         val storageManager = FileDataStorageManager(user, targetContext.contentResolver)

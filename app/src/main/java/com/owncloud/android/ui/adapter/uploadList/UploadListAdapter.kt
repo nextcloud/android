@@ -502,7 +502,7 @@ class UploadListAdapter(
 
     private fun OCUpload.toOCFile(): OCFile =
         fileDataStorageManager.getFileByDecryptedRemotePath(remotePath) ?: OCFile(remotePath).apply {
-            setStoragePath(localPath)
+            storagePath = localPath
             mimeType = this@toOCFile.mimeType
         }
 

@@ -191,9 +191,10 @@ class ImageDetailInfo(private val fragment: FileInfoFragment, private val viewTh
     }
 
     private fun gatherLocalMetadata(file: OCFile, fileSize: String, fallbackTimestamp: Long): ImageMetadata {
-        val exif = ExifInterface(file.storagePath)
+        val storagePath = file.storagePath ?: return gatherRemoteMetadata(file, fileSize, fallbackTimestamp)
+        val exif = ExifInterface(storagePath)
         val timestamp = parseTimestamp(exif, fallbackTimestamp)
-        val (width, length) = parseImageDimensions(exif, file.storagePath)
+        val (width, length) = parseImageDimensions(exif, storagePath)
 
         return ImageMetadata(
             fileSize = fileSize,

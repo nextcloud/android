@@ -38,6 +38,7 @@ import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.lib.resources.e2ee.GetMetadataRemoteOperation
 import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation
 import com.owncloud.android.lib.resources.files.ReadFolderRemoteOperation
 import com.owncloud.android.lib.resources.files.model.RemoteFile
@@ -389,7 +390,10 @@ class RefreshFolderOperation private constructor(
             return result
         }
 
-        syncLocalFolderWithRemote(client, remotePath, result)
+        val syncResult = syncLocalFolderWithRemote(client, remotePath, result)
+        if (!syncResult.isSuccess) {
+            return syncResult
+        }
 
         if (cancellationRequested.get()) {
             return RemoteOperationResult(OperationCancelledException())
@@ -414,7 +418,7 @@ class RefreshFolderOperation private constructor(
         storageManager.removeFolder(
             folder,
             true,
-            folder.isDown && folder.storagePath.startsWith(accountSavePath)
+            folder.isDown && folder.storagePath?.startsWith(accountSavePath) == true
         )
         Log_OC.d(TAG, "[$folderPath] not on server, removed locally")
     }
@@ -423,12 +427,12 @@ class RefreshFolderOperation private constructor(
         client: OwnCloudClient,
         remotePath: String,
         result: RemoteOperationResult<Any>
-    ) {
+    ): RemoteOperationResult<Any> {
         val folder = storageManager.getFileByPath(remotePath)
         localFolder = folder
         if (folder == null) {
             Log_OC.e(TAG, "[$folderPath] missing in database, sync aborted")
-            return
+            return result
         }
 
         val remoteFolderAndChildren = result.data
@@ -448,10 +452,19 @@ class RefreshFolderOperation private constructor(
             fileLength = remoteFolder.fileLength
         }
 
-        val metadata = if (folder.isEncrypted) {
-            getDecryptedFolderMetadata(encryptedAncestor, folder, client, user, context)
+        val metadataResult = if (folder.isEncrypted) {
+            GetMetadataRemoteOperation(folder.localId).execute(client)
         } else {
             null
+        }
+
+        if (metadataResult != null && !metadataResult.isSuccess) {
+            logFailure("metadata fetch", metadataResult)
+            return RemoteOperationResult(metadataResult.code)
+        }
+
+        val metadata = metadataResult?.let {
+            EncryptionUtils.decryptFolderMetadataResponse(it.resultData, folder, client, context, user)
         }
 
         if (folder.isEncrypted) {
@@ -485,7 +498,7 @@ class RefreshFolderOperation private constructor(
 
         if (cancellationRequested.get()) {
             Log_OC.d(TAG, "[$folderPath] cancelled, database not updated")
-            return
+            return result
         }
 
         storageManager.saveFolder(remoteFolder, updatedFiles, localFilesByRemotePath.values)
@@ -497,6 +510,8 @@ class RefreshFolderOperation private constructor(
             "[$folderPath] saved ${updatedFiles.size} children, ${localFilesByRemotePath.size} missing on server, " +
                 "$outdatedThumbnails thumbnails outdated, ${contentSyncOperations.size} queued for content sync"
         )
+
+        return result
     }
 
     private fun mergeRemoteChild(

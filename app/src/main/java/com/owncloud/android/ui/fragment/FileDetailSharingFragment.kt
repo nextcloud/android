@@ -531,10 +531,10 @@ class FileDetailSharingFragment :
     }
 
     private fun setupNote(binding: FileDetailsSharingFragmentBinding) {
-        val note = file?.getNote()
+        val note = file?.note
 
         if (!note.isNullOrEmpty()) {
-            binding.sharedWithYouNote.text = file?.getNote()
+            binding.sharedWithYouNote.text = file?.note
             binding.sharedWithYouNoteContainer.visibility = View.VISIBLE
             return
         }
