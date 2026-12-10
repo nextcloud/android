@@ -158,7 +158,9 @@ class ThumbnailGenerationTask private constructor(
             is TrashbinFile -> file.remoteId.toString()
             else -> ""
         }
+
         is ThumbnailSource.LocalFile -> current.file.hashCode().toString()
+
         null -> ""
     }
 
@@ -166,6 +168,7 @@ class ThumbnailGenerationTask private constructor(
         when (val source = target.source) {
             is ThumbnailSource.ServerFile -> thumbnailFromServerFile(source.file, client)
                 ?.withVideoOverlay(source.file.mimeType)
+
             is ThumbnailSource.LocalFile -> thumbnailFromLocalFile(source.file, target.cacheKey)
                 ?.withVideoOverlay(FileStorageUtils.getMimeTypeFromName(source.file.absolutePath))
         }

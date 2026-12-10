@@ -178,12 +178,11 @@ object ThumbnailsCacheManager {
 
     fun containsBitmap(cacheKey: String): Boolean = diskCache?.containsKey(cacheKey) == true
 
-    fun getScaledBitmapFromDiskCache(cacheKey: String, widthPx: Int, heightPx: Int): Bitmap? =
-        diskCacheLock.withLock {
-            awaitDiskCacheReady()
+    fun getScaledBitmapFromDiskCache(cacheKey: String, widthPx: Int, heightPx: Int): Bitmap? = diskCacheLock.withLock {
+        awaitDiskCacheReady()
 
-            diskCache?.getScaledBitmap(cacheKey, widthPx, heightPx)
-        }
+        diskCache?.getScaledBitmap(cacheKey, widthPx, heightPx)
+    }
 
     fun getBitmapFromDiskCacheWithoutLock(cacheKey: String): Bitmap? = diskCache?.getBitmap(cacheKey)
 
