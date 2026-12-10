@@ -22,7 +22,6 @@ import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.toColorInt
 import androidx.core.os.BundleCompat
 import androidx.core.view.MenuProvider
@@ -66,14 +65,13 @@ import com.owncloud.android.lib.resources.files.ToggleFavoriteRemoteOperation
 import com.owncloud.android.lib.resources.shares.OCShare
 import com.owncloud.android.lib.resources.shares.ShareType
 import com.owncloud.android.lib.resources.tags.Tag
-import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.ToolbarActivity
+import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.adapter.FileDetailTabAdapter
 import com.owncloud.android.ui.adapter.progressListener.DownloadProgressListener
 import com.owncloud.android.ui.events.FavoriteEvent
 import com.owncloud.android.ui.fragment.filedetail.FileDetailFragmentViewModel
-import com.owncloud.android.ui.helpers.FileOperationsHelper
 import com.owncloud.android.utils.EncryptionUtils
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.CapabilityUtils
@@ -126,9 +124,6 @@ class FileDetailFragment :
 
     private val tabAdapter: FileDetailTabAdapter?
         get() = binding?.pager?.adapter as? FileDetailTabAdapter
-
-    private val fileOperationsHelper: FileOperationsHelper?
-        get() = containerActivity?.fileOperationsHelper
 
     val fileDetailSharingFragment: FileDetailSharingFragment?
         get() = tabAdapter?.fileDetailSharingFragment
@@ -250,7 +245,7 @@ class FileDetailFragment :
         viewThemeUtils.platform.themeCheckbox(binding.folderSyncButton)
         progressListener = DownloadProgressListener(binding.progressBar)
         binding.run {
-            listOf(cancelBtn, favorite, overflowMenu, lastModificationTimestamp, folderSyncButton)
+            listOf(cancelBtn, folderSyncButton)
                 .forEach { it.setOnClickListener(this@FileDetailFragment) }
         }
     }
@@ -311,12 +306,8 @@ class FileDetailFragment :
         val user = user
         if (binding == null || file == null || user == null) return
 
-        binding.filename.text = file.fileName
-        binding.size.text = HumanReadableFormatter.formatBytes(file.fileLength)
-        setFileModificationTimestamp(file, preferences.isShowDetailedTimestampEnabled)
+        setActionbarSubtitle()
         setFilePreview(file)
-        binding.filename.isVisible = previewLoaded
-        setFavoriteIconStatus(file.isFavorite)
         updateTransferProgress(binding, file, user, transferring)
         requireActivity().findViewById<FloatingActionButton>(R.id.fab_main)?.hide()
         binding.syncBlock.isVisible = file.isFolder
@@ -336,13 +327,14 @@ class FileDetailFragment :
         }
     }
 
-    private fun setFileModificationTimestamp(file: OCFile, showDetailedTimestamp: Boolean) {
-        val timestamp = file.modificationTimestamp
-        binding?.lastModificationTimestamp?.text = if (showDetailedTimestamp) {
-            HumanReadableFormatter.formatDateTime(timestamp)
+    private fun setActionbarSubtitle() {
+        val size = HumanReadableFormatter.formatBytes(file.fileLength)
+        val modificationDate = if (preferences.isShowDetailedTimestampEnabled) {
+            HumanReadableFormatter.formatDateTime(file.modificationTimestamp)
         } else {
-            DisplayTextFormatter.formatRelativeTimestamp(requireContext(), timestamp)
+            DisplayTextFormatter.formatRelativeTimestamp(requireContext(), file.modificationTimestamp)
         }
+        activity?.actionBar?.subtitle = "$size • $modificationDate"
     }
 
     private fun setFilePreview(file: OCFile) {
@@ -433,14 +425,9 @@ class FileDetailFragment :
         when (v.id) {
             R.id.cancelBtn -> (containerActivity as? FileDisplayActivity)?.cancelTransference(file)
 
-            R.id.favorite -> {
-                fileOperationsHelper?.toggleFavoriteFile(file, !file.isFavorite)
-                setFavoriteIconStatus(!file.isFavorite)
-            }
-
             R.id.overflow_menu -> showFileActions()
 
-            R.id.last_modification_timestamp -> toggleDetailedTimestamp(file)
+            //R.id.last_modification_timestamp -> toggleDetailedTimestamp(file)
 
             R.id.folder_sync_button -> updateInternalFolderSync(file)
 
@@ -462,8 +449,7 @@ class FileDetailFragment :
             containerActivity,
             parentFragmentManager,
             view,
-            parentFolder,
-            onFavoriteChanged = ::setFavoriteIconStatus
+            parentFolder
         )
         fileActionHandler.handle(itemId, listOf(file), host)
     }
@@ -471,7 +457,7 @@ class FileDetailFragment :
     private fun toggleDetailedTimestamp(file: OCFile) {
         val showDetailedTimestamp = !preferences.isShowDetailedTimestampEnabled
         preferences.isShowDetailedTimestampEnabled = showDetailedTimestamp
-        setFileModificationTimestamp(file, showDetailedTimestamp)
+        setActionbarSubtitle()
     }
 
     private fun updateInternalFolderSync(file: OCFile) {
@@ -486,17 +472,6 @@ class FileDetailFragment :
     // endregion
 
     // region Favorite
-    private fun setFavoriteIconStatus(isFavorite: Boolean) {
-        val binding = binding ?: return
-        val (iconRes, descriptionRes) = if (isFavorite) {
-            R.drawable.ic_star to R.string.unset_favorite
-        } else {
-            R.drawable.ic_star_outline to R.string.favorite
-        }
-        binding.favorite.setImageDrawable(ResourcesCompat.getDrawable(resources, iconRes, null))
-        binding.favorite.contentDescription = getString(descriptionRes)
-    }
-
     @Subscribe(threadMode = ThreadMode.BACKGROUND)
     fun onMessageEvent(event: FavoriteEvent) {
         lifecycleScope.launch(Dispatchers.IO) {
