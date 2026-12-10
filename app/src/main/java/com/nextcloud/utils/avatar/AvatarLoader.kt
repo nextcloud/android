@@ -83,7 +83,6 @@ class AvatarLoader @Inject constructor(
     private fun download(request: AvatarRequest, eTag: String, cached: Bitmap?): Drawable? {
         val client = OwnCloudClientManagerFactory.getDefaultSingleton()
             .getClientFor(request.user.toOwnCloudAccount(), context)
-        ThumbnailsCacheManager.setClient(client)
 
         val px = resources.getInteger(R.integer.file_avatar_px)
         val get = GetMethod("${client.baseUri}/index.php/avatar/${Uri.encode(request.userId)}/$px")

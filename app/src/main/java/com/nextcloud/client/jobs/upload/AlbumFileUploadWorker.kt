@@ -30,7 +30,7 @@ import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.ForegroundServiceType
 import com.owncloud.android.datamodel.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject
+import com.owncloud.android.datamodel.ThumbnailTarget
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
 import com.owncloud.android.lib.common.OwnCloudAccount
@@ -353,7 +353,7 @@ class AlbumFileUploadWorker(
             val task = ThumbnailGenerationTask(storageManager, user)
             val file = File(operation.originalStoragePath)
             val remoteId: String? = operation.file.remoteId
-            task.execute(ThumbnailGenerationTaskObject(file, remoteId))
+            task.execute(ThumbnailTarget(file, remoteId))
             val copyAlbumFileOperation =
                 CopyFileToAlbumOperation(operation.remotePath, albumName, storageManager)
             val copyResult = copyAlbumFileOperation.execute(client)

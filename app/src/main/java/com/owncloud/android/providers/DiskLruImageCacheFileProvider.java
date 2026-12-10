@@ -72,7 +72,7 @@ public class DiskLruImageCacheFileProvider extends ContentProvider {
 
         // fallback to default image
         if (thumbnail == null) {
-            thumbnail = ThumbnailsCacheManager.mDefaultImg;
+            thumbnail = ThumbnailsCacheManager.defaultImage;
         }
 
         // create a file to write bitmap data

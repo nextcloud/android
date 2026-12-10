@@ -46,9 +46,8 @@ class ThumbnailGenerationTask private constructor(
     private val imageViewReference: WeakReference<ImageView>?,
     private val storageManager: FileDataStorageManager?,
     private val user: User?,
-    private val asyncTasks: MutableList<ThumbnailGenerationTask>,
+    private val activeTasks: MutableList<ThumbnailGenerationTask>,
     private val gridViewEnabled: Boolean,
-    imageKey: String?,
     private val hideVideoOverlay: Boolean
 ) {
 
@@ -57,30 +56,25 @@ class ThumbnailGenerationTask private constructor(
         imageView: ImageView,
         storageManager: FileDataStorageManager?,
         user: User?,
-        asyncTasks: MutableList<ThumbnailGenerationTask> = mutableListOf(),
+        activeTasks: MutableList<ThumbnailGenerationTask> = mutableListOf(),
         gridViewEnabled: Boolean = false,
-        imageKey: String? = null,
         hideVideoOverlay: Boolean = false
     ) : this(
         WeakReference(imageView),
         requireStorageManager(storageManager),
         user,
-        asyncTasks,
+        activeTasks,
         gridViewEnabled,
-        imageKey,
         hideVideoOverlay
     )
 
     constructor(storageManager: FileDataStorageManager, user: User) :
-        this(null, storageManager, user, mutableListOf(), false, null, false)
+        this(null, storageManager, user, mutableListOf(), false, false)
 
-    constructor(imageView: ImageView) : this(WeakReference(imageView), null, null, mutableListOf(), false, null, false)
+    constructor(imageView: ImageView) : this(WeakReference(imageView), null, null, mutableListOf(), false, false)
 
     @Volatile
     internal var source: ThumbnailSource? = null
-        private set
-
-    var imageKey: String? = imageKey
         private set
 
     @Volatile
@@ -91,64 +85,74 @@ class ThumbnailGenerationTask private constructor(
     val isFinished: Boolean
         get() = job?.let { it.isCancelled || it.isCompleted } == true
 
+    // region public methods
     fun setListener(listener: ThumbnailGenerationListener) {
         this.listener = listener
     }
 
     @JvmOverloads
-    fun execute(target: ThumbnailGenerationTaskObject, dispatcher: CoroutineDispatcher = serialDispatcher) {
+    fun execute(target: ThumbnailTarget, dispatcher: CoroutineDispatcher = serialDispatcher) {
         job = mainScope.launch(start = CoroutineStart.UNDISPATCHED) {
-            val bitmap = runInterruptible(dispatcher) { generateInBackground(target) }
+            val thumbnail = runInterruptible(dispatcher) { generateInBackground(target) }
 
-            onGenerated(bitmap)
+            onGenerated(thumbnail)
         }
     }
 
     fun cancel() {
         job?.cancel()
     }
+    // endregion
 
+    // region private methods
     @SuppressFBWarnings("Dm")
     @Suppress("TooGenericExceptionCaught")
-    private fun generateInBackground(target: ThumbnailGenerationTaskObject): Bitmap? = try {
-        val client = user?.let(::createClient) ?: ThumbnailsCacheManager.ownCloudClient
-
+    private fun generateInBackground(target: ThumbnailTarget): Bitmap? = try {
+        val client = user?.let(::createClient)
         source = target.source
-        imageKey = target.imageKey
 
-        generateThumbnail(target.source, client)
+        generateThumbnail(target, client)
     } catch (_: OutOfMemoryError) {
-        Log_OC.e(TAG, "Out of memory")
+        Log_OC.e(TAG, "Out of memory while generating thumbnail: $source")
         null
     } catch (t: Throwable) {
-        Log_OC.e(TAG, "Generation of thumbnail for $source failed", t)
+        Log_OC.e(TAG, "Thumbnail generation failed: $source", t)
         null
     }
 
     private fun createClient(user: User): OwnCloudClient = OwnCloudClientManagerFactory.getDefaultSingleton()
         .getClientFor(user.toOwnCloudAccount(), MainApp.getAppContext())
-        .also(ThumbnailsCacheManager::setClient)
 
-    private fun onGenerated(bitmap: Bitmap?) {
-        if (bitmap != null && imageViewReference != null) {
-            showThumbnail(bitmap, imageViewReference)
+    private fun onGenerated(thumbnail: Bitmap?) {
+        if (thumbnail != null && imageViewReference != null) {
+            showThumbnail(thumbnail, imageViewReference)
             listener?.onSuccess()
         } else {
             listener?.onError()
         }
 
-        asyncTasks.remove(this)
+        activeTasks.remove(this)
     }
 
-    private fun showThumbnail(bitmap: Bitmap, imageViewReference: WeakReference<ImageView>) {
-        val imageView = imageViewReference.get() ?: return
-        if (this !== ThumbnailsCacheManager.getBitmapWorkerTask(imageView)) return
-        if (imageView.tag.toString() != tagId()) return
+    private fun showThumbnail(thumbnail: Bitmap, imageViewReference: WeakReference<ImageView>) {
+        val imageView = imageViewReference.get()
+        if (imageView == null) {
+            Log_OC.v(TAG, "View is gone, not showing thumbnail: $source")
+            return
+        }
+        if (this !== ThumbnailsCacheManager.getThumbnailTask(imageView)) {
+            Log_OC.v(TAG, "View belongs to another task, not showing thumbnail: $source")
+            return
+        }
+        if (imageView.tag.toString() != expectedViewTag()) {
+            Log_OC.v(TAG, "View shows another file, not showing thumbnail: $source")
+            return
+        }
 
-        BitmapUtils.setRoundedBitmapAccordingToListType(gridViewEnabled, bitmap, imageView)
+        BitmapUtils.setRoundedBitmapAccordingToListType(gridViewEnabled, thumbnail, imageView)
     }
 
-    private fun tagId(): String = when (val current = source) {
+    private fun expectedViewTag(): String = when (val current = source) {
         is ThumbnailSource.ServerFile -> when (val file = current.file) {
             is OCFile -> file.fileId.toString()
             is TrashbinFile -> file.remoteId.toString()
@@ -158,12 +162,13 @@ class ThumbnailGenerationTask private constructor(
         null -> ""
     }
 
-    private fun generateThumbnail(source: ThumbnailSource, client: OwnCloudClient?): Bitmap? = when (source) {
-        is ThumbnailSource.ServerFile -> thumbnailFromServerFile(source.file, client)
-            ?.withVideoOverlay(source.file.mimeType)
-        is ThumbnailSource.LocalFile -> thumbnailFromLocalFile(source.file)
-            ?.withVideoOverlay(FileStorageUtils.getMimeTypeFromName(source.file.absolutePath))
-    }
+    private fun generateThumbnail(target: ThumbnailTarget, client: OwnCloudClient?): Bitmap? =
+        when (val source = target.source) {
+            is ThumbnailSource.ServerFile -> thumbnailFromServerFile(source.file, client)
+                ?.withVideoOverlay(source.file.mimeType)
+            is ThumbnailSource.LocalFile -> thumbnailFromLocalFile(source.file, target.cacheKey)
+                ?.withVideoOverlay(FileStorageUtils.getMimeTypeFromName(source.file.absolutePath))
+        }
 
     private fun Bitmap.withVideoOverlay(mimeType: String?): Bitmap =
         if (!hideVideoOverlay && MimeTypeUtil.isVideo(mimeType)) {
@@ -173,65 +178,67 @@ class ThumbnailGenerationTask private constructor(
         }
 
     private fun thumbnailFromServerFile(file: ServerFileInterface, client: OwnCloudClient?): Bitmap? {
-        val imageKey = file.getSmallThumbnailKey()
+        val cacheKey = file.getSmallThumbnailKey()
         val updateEnforced = file is OCFile && file.isUpdateThumbnailNeeded
 
         if (updateEnforced) {
-            Log_OC.d(TAG, "Thumbnail update enforced for file: ${file.fileName}")
+            Log_OC.d(TAG, "Thumbnail update enforced: ${file.fileName}")
         } else {
-            ThumbnailsCacheManager.getBitmapFromDiskCache(imageKey)?.let {
-                Log_OC.d(TAG, "Thumbnail found in disk cache for file: ${file.fileName}")
+            ThumbnailsCacheManager.getBitmapFromDiskCache(cacheKey)?.let {
+                Log_OC.v(TAG, "Thumbnail found in disk cache: ${file.fileName}")
                 return it
             }
-            Log_OC.d(TAG, "Thumbnail not found in cache for file: ${file.fileName}")
         }
 
-        val size = ThumbnailsCacheManager.getPowerOfTwoThumbnailDimension()
-        val downloadedFile = (file as? OCFile)?.takeIf { it.isDown }
-        val thumbnail = downloadedFile?.let { thumbnailFromDownloadedFile(it, imageKey, size) }
-            ?: thumbnailFromResizedImage(file, size, updateEnforced)
-            ?: downloadThumbnail(file, size, client)
+        val sizePx = ThumbnailsCacheManager.getPowerOfTwoThumbnailDimension()
+        val localCopy = (file as? OCFile)?.takeIf { it.isDown }
+        val thumbnail = localCopy?.let { thumbnailFromLocalCopy(it, cacheKey, sizePx) }
+            ?: thumbnailFromResizedImage(file, sizePx, updateEnforced)
+            ?: downloadThumbnail(file, sizePx, client)
 
         if (thumbnail == null) {
-            Log_OC.w(TAG, "Failed to obtain thumbnail for file: ${file.fileName}")
+            Log_OC.w(TAG, "No thumbnail available: ${file.fileName}")
             return null
         }
 
-        Log_OC.d(TAG, "Adding final thumbnail to cache for file: ${file.fileName}")
-        ThumbnailsCacheManager.addBitmapToCache(imageKey, thumbnail)
+        ThumbnailsCacheManager.addBitmapToCache(cacheKey, thumbnail)
 
         return thumbnail
     }
 
-    private fun thumbnailFromResizedImage(file: ServerFileInterface, size: Int, updateEnforced: Boolean): Bitmap? {
-        val resizedImageKey = file.getBigThumbnailKey()
-        val resizedImage = if (updateEnforced) null else ThumbnailsCacheManager.getBitmapFromDiskCache(resizedImageKey)
+    private fun thumbnailFromResizedImage(file: ServerFileInterface, sizePx: Int, updateEnforced: Boolean): Bitmap? {
+        if (updateEnforced) return null
+
+        val resizedImage = ThumbnailsCacheManager.getBitmapFromDiskCache(file.getBigThumbnailKey())
         if (resizedImage == null) {
-            Log_OC.d(TAG, "No resized image cache available for file: ${file.fileName}")
+            Log_OC.v(TAG, "No resized image in disk cache: ${file.fileName}")
             return null
         }
 
-        val thumbnail = ThumbnailUtils.extractThumbnail(resizedImage, size, size, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
-        Log_OC.d(TAG, "Thumbnail generated from resized image cache for file: ${file.fileName}")
+        val thumbnail =
+            ThumbnailUtils.extractThumbnail(resizedImage, sizePx, sizePx, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
+        Log_OC.d(TAG, "Thumbnail made from resized image: ${file.fileName}")
 
         return thumbnail
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun downloadThumbnail(file: ServerFileInterface, size: Int, client: OwnCloudClient?): Bitmap? {
+    private fun downloadThumbnail(file: ServerFileInterface, sizePx: Int, client: OwnCloudClient?): Bitmap? {
         if (file is OCFile && !file.isPreviewAvailable) {
-            Log_OC.d(TAG, "Server reports no preview for file: ${file.fileName}")
+            Log_OC.d(TAG, "Server has no preview: ${file.fileName}")
             return null
         }
-        if (client == null) return null
+        if (client == null) {
+            Log_OC.w(TAG, "No client, cannot download thumbnail: ${file.fileName}")
+            return null
+        }
 
-        Log_OC.d(TAG, "Attempting to download thumbnail from server for file: ${file.fileName}")
         var thumbnail: Bitmap? = null
         var getMethod: GetMethod? = null
 
         try {
-            val uri = previewUri(client, file, size)
-            Log_OC.d(TAG, "Downloading thumbnail URI: $uri")
+            val uri = previewUri(client, file, sizePx)
+            Log_OC.d(TAG, "Downloading thumbnail of ${file.fileName}: $uri")
 
             val request = ThumbnailsCacheManager.newThumbnailRequest(uri)
             getMethod = request
@@ -242,19 +249,18 @@ class ThumbnailGenerationTask private constructor(
                 AppConstants.DEFAULT_CONNECTION_TIMEOUT_MS
             )
             if (status == HttpStatus.SC_OK) {
-                request.responseBodyAsStream.use { thumbnail = decodeThumbnail(it, file, size) }
+                request.responseBodyAsStream.use { thumbnail = decodeDownloadedThumbnail(it, file, sizePx) }
             } else {
                 client.exhaustResponse(request.responseBodyAsStream)
-                Log_OC.w(TAG, "Failed to download thumbnail, HTTP status: $status")
+                Log_OC.w(TAG, "Thumbnail download failed with HTTP $status: ${file.fileName}")
             }
 
-            val downloaded = thumbnail
-            if (downloaded != null && PNG_MIMETYPE.equals(file.mimeType, ignoreCase = true)) {
-                thumbnail = BitmapUtils.centerCropOnPngBackground(downloaded, size, size)
-                Log_OC.d(TAG, "Handled PNG thumbnail for downloaded file: ${file.fileName}")
+            val downloadedThumbnail = thumbnail
+            if (downloadedThumbnail != null && PNG_MIMETYPE.equals(file.mimeType, ignoreCase = true)) {
+                thumbnail = BitmapUtils.centerCropOnPngBackground(downloadedThumbnail, sizePx, sizePx)
             }
         } catch (e: Exception) {
-            Log_OC.e(TAG, "Exception downloading thumbnail for file: ${file.fileName}", e)
+            Log_OC.e(TAG, "Thumbnail download failed: ${file.fileName}", e)
         } finally {
             getMethod?.releaseConnection()
         }
@@ -262,8 +268,8 @@ class ThumbnailGenerationTask private constructor(
         return thumbnail
     }
 
-    private fun previewUri(client: OwnCloudClient, file: ServerFileInterface, size: Int): String {
-        val query = "?fileId=${file.localId}&x=$size&y=$size"
+    private fun previewUri(client: OwnCloudClient, file: ServerFileInterface, sizePx: Int): String {
+        val query = "?fileId=${file.localId}&x=$sizePx&y=$sizePx"
 
         return if (file is OCFile) {
             "${client.baseUri}$PREVIEW_PATH$query$PREVIEW_COVER_PARAMS"
@@ -272,50 +278,68 @@ class ThumbnailGenerationTask private constructor(
         }
     }
 
-    private fun decodeThumbnail(inputStream: InputStream?, file: ServerFileInterface, size: Int): Bitmap? {
+    private fun decodeDownloadedThumbnail(inputStream: InputStream?, file: ServerFileInterface, sizePx: Int): Bitmap? {
         val bitmap = BitmapFactory.decodeStream(inputStream)
         if (bitmap == null) {
-            Log_OC.w(TAG, "Downloaded thumbnail bitmap is null for file: ${file.fileName}")
+            Log_OC.w(TAG, "Cannot decode downloaded thumbnail: ${file.fileName}")
             return null
         }
 
-        val thumbnail = ThumbnailUtils.extractThumbnail(bitmap, size, size, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
-        Log_OC.d(TAG, "Thumbnail downloaded and extracted for file: ${file.fileName}")
+        val thumbnail = ThumbnailUtils.extractThumbnail(bitmap, sizePx, sizePx, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
+        Log_OC.d(TAG, "Downloaded thumbnail: ${file.fileName}")
 
         return thumbnail
     }
 
     @Suppress("DEPRECATION")
-    private fun thumbnailFromDownloadedFile(ocFile: OCFile, imageKey: String, size: Int): Bitmap? {
-        val storagePath = ocFile.storagePath ?: return null
+    private fun thumbnailFromLocalCopy(ocFile: OCFile, cacheKey: String, sizePx: Int): Bitmap? {
+        val storagePath = ocFile.storagePath
+        if (storagePath == null) {
+            Log_OC.w(TAG, "Downloaded file has no local path: ${ocFile.fileName}")
+            return null
+        }
 
-        Log_OC.d(TAG, "Generating thumbnail from local file: ${ocFile.fileName}")
         val bitmap = if (MimeTypeUtil.isVideo(ocFile.mimeType)) {
             ThumbnailUtils.createVideoThumbnail(storagePath, MediaStore.Images.Thumbnails.MINI_KIND)
         } else {
-            BitmapUtils.decodeSampledBitmapFromFile(storagePath, size, size)
-        } ?: return null
+            BitmapUtils.decodeSampledBitmapFromFile(storagePath, sizePx, sizePx)
+        }
+        if (bitmap == null) {
+            Log_OC.w(TAG, "Cannot decode local copy: ${ocFile.fileName}")
+            return null
+        }
 
-        val croppedBitmap = bitmap.centerCropIfPng(ocFile, size, size)
-        val thumbnail = ThumbnailsCacheManager.addThumbnailToCache(imageKey, croppedBitmap, storagePath, size, size)
+        val croppedBitmap = bitmap.centerCropIfPng(ocFile, sizePx, sizePx)
+        val thumbnail = ThumbnailsCacheManager.addThumbnailToCache(cacheKey, croppedBitmap, storagePath, sizePx, sizePx)
         ocFile.isUpdateThumbnailNeeded = false
         checkNotNull(storageManager).saveFile(ocFile)
+        Log_OC.d(TAG, "Thumbnail made from local copy: ${ocFile.fileName}")
 
         return thumbnail
     }
 
-    private fun thumbnailFromLocalFile(file: File): Bitmap? {
-        val cacheKey = imageKey ?: file.hashCode().toString()
-        imageKey = file.getSmallThumbnailKey()
+    private fun thumbnailFromLocalFile(file: File, cacheKey: String?): Bitmap? {
+        val localCacheKey = cacheKey ?: file.hashCode().toString()
 
-        ThumbnailsCacheManager.getBitmapFromDiskCache(cacheKey)?.let { return it }
+        ThumbnailsCacheManager.getBitmapFromDiskCache(localCacheKey)?.let {
+            Log_OC.v(TAG, "Thumbnail found in disk cache: ${file.path}")
+            return it
+        }
 
-        val size = ThumbnailsCacheManager.getPowerOfTwoThumbnailDimension()
-        val bitmap = BitmapUtils.decodeSampledBitmapFromFile(file.absolutePath, size, size) ?: return null
+        val sizePx = ThumbnailsCacheManager.getPowerOfTwoThumbnailDimension()
+        val bitmap = BitmapUtils.decodeSampledBitmapFromFile(file.absolutePath, sizePx, sizePx)
+        if (bitmap == null) {
+            Log_OC.w(TAG, "Cannot decode local file: ${file.path}")
+            return null
+        }
 
-        return ThumbnailsCacheManager.addThumbnailToCache(cacheKey, bitmap, file.path, size, size)
+        Log_OC.d(TAG, "Thumbnail made from local file: ${file.path}")
+
+        return ThumbnailsCacheManager.addThumbnailToCache(localCacheKey, bitmap, file.path, sizePx, sizePx)
     }
+    // endregion
 
+    // region static
     private companion object {
         val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         val serialDispatcher = Dispatchers.IO.limitedParallelism(1)
@@ -329,4 +353,5 @@ class ThumbnailGenerationTask private constructor(
         fun requireStorageManager(storageManager: FileDataStorageManager?): FileDataStorageManager =
             requireNotNull(storageManager) { "storageManager must not be NULL" }
     }
+    // endregion
 }

@@ -11,10 +11,10 @@ import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import java.lang.ref.WeakReference
 
-class AsyncThumbnailDrawable(res: Resources, bitmap: Bitmap?, bitmapWorkerTask: ThumbnailGenerationTask) :
-    BitmapDrawable(res, bitmap) {
-    private val bitmapWorkerTaskReference = WeakReference(bitmapWorkerTask)
+class AsyncThumbnailDrawable(res: Resources, placeholder: Bitmap?, task: ThumbnailGenerationTask) :
+    BitmapDrawable(res, placeholder) {
+    private val taskReference = WeakReference(task)
 
-    val bitmapWorkerTask: ThumbnailGenerationTask?
-        get() = bitmapWorkerTaskReference.get()
+    val task: ThumbnailGenerationTask?
+        get() = taskReference.get()
 }

@@ -34,7 +34,7 @@ import com.owncloud.android.datamodel.AsyncThumbnailDrawable;
 import com.owncloud.android.datamodel.AutoUploadFolderProvider;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.datamodel.ThumbnailGenerationTask;
-import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject;
+import com.owncloud.android.datamodel.ThumbnailTarget;
 import com.owncloud.android.datamodel.ThumbnailsCacheManager;
 import com.owncloud.android.lib.common.utils.Log_OC;
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile;
@@ -291,7 +291,7 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                                 new AsyncThumbnailDrawable(context.getResources(), thumbnail, task);
                             thumbnailView.setImageDrawable(asyncDrawable);
                             asyncTasks.add(task);
-                            task.execute(new ThumbnailGenerationTaskObject(file, file.getRemoteId()));
+                            task.execute(new ThumbnailTarget(file, file.getRemoteId()));
                         } catch (IllegalArgumentException e) {
                             Log_OC.d(TAG, "ThumbnailGenerationTask : " + e.getMessage());
                         }

@@ -219,7 +219,7 @@ class AutoUploadFolderAdapter(
 
     private fun bindThumbnail(binding: GridSyncItemBinding, item: AutoUploadFolder, file: File, position: Int) =
         with(binding) {
-            thumbnail.setImageBitmap(ThumbnailsCacheManager.mDefaultImg)
+            thumbnail.setImageBitmap(ThumbnailsCacheManager.defaultImage)
             thumbnail.tag = file.hashCode()
             lifecycleScope.launch { mediaThumbnailGenerationJob.load(file, thumbnail) }
 

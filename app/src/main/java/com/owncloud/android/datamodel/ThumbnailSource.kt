@@ -15,12 +15,12 @@ sealed interface ThumbnailSource {
     class ServerFile(val file: ServerFileInterface) : ThumbnailSource {
         override fun isFor(file: Any): Boolean = this.file == file
 
-        override fun toString(): String = file.toString()
+        override fun toString(): String = file.fileName
     }
 
     class LocalFile(val file: File) : ThumbnailSource {
         override fun isFor(file: Any): Boolean = this.file == file
 
-        override fun toString(): String = file.toString()
+        override fun toString(): String = file.path
     }
 }

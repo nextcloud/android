@@ -253,7 +253,7 @@ class PreviewMediaFragment :
             binding.shimmerThumbnail.setImageBitmap(thumbnail)
             binding.image.visibility = View.GONE
         } else {
-            thumbnail = ThumbnailsCacheManager.mDefaultImg
+            thumbnail = ThumbnailsCacheManager.defaultImage
         }
 
         if (showResizedImage == true) {

@@ -25,7 +25,7 @@ import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject
+import com.owncloud.android.datamodel.ThumbnailTarget
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -133,9 +133,9 @@ class ReceiveExternalFilesAdapter(
                 val task = ThumbnailGenerationTask(thumbnailImageView, storageManager, user)
                 if (thumbnail == null) {
                     thumbnail = if (MimeTypeUtil.isVideo(file.mimeType)) {
-                        ThumbnailsCacheManager.mDefaultVideo
+                        ThumbnailsCacheManager.defaultVideo
                     } else {
-                        ThumbnailsCacheManager.mDefaultImg
+                        ThumbnailsCacheManager.defaultImage
                     }
                 }
                 val asyncDrawable = AsyncThumbnailDrawable(
@@ -145,7 +145,7 @@ class ReceiveExternalFilesAdapter(
                 )
                 thumbnailImageView.setImageDrawable(asyncDrawable)
 
-                task.execute(ThumbnailGenerationTaskObject(file, file.remoteId))
+                task.execute(ThumbnailTarget(file, file.remoteId))
             }
         }
     }

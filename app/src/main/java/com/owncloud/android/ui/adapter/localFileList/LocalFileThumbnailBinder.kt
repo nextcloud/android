@@ -13,7 +13,7 @@ import com.nextcloud.utils.extensions.mimeType
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.AsyncThumbnailDrawable
 import com.owncloud.android.datamodel.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject
+import com.owncloud.android.datamodel.ThumbnailTarget
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.MimeTypeUtil
@@ -61,13 +61,13 @@ object LocalFileThumbnailBinder {
     private fun generateThumbnail(file: File, thumbnailView: ImageView, context: Context) {
         val task = ThumbnailGenerationTask(thumbnailView)
         val placeholder = if (MimeTypeUtil.isVideo(file.mimeType)) {
-            ThumbnailsCacheManager.mDefaultVideo
+            ThumbnailsCacheManager.defaultVideo
         } else {
-            ThumbnailsCacheManager.mDefaultImg
+            ThumbnailsCacheManager.defaultImage
         }
 
         thumbnailView.setImageDrawable(AsyncThumbnailDrawable(context.resources, placeholder, task))
-        task.execute(ThumbnailGenerationTaskObject(file, null))
+        task.execute(ThumbnailTarget(file, null))
         Log_OC.v(TAG, "Executing task to generate a new thumbnail")
     }
 }

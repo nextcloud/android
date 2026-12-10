@@ -112,7 +112,7 @@ class MediaThumbnailGenerationJob(
         when {
             file.isDirectory -> imageView.setImageDrawable(MimeTypeUtil.getDefaultFolderIcon(context, viewThemeUtils))
 
-            MimeTypeUtil.isVideo(file.mimeType) -> imageView.setImageBitmap(ThumbnailsCacheManager.mDefaultVideo)
+            MimeTypeUtil.isVideo(file.mimeType) -> imageView.setImageBitmap(ThumbnailsCacheManager.defaultVideo)
 
             else -> imageView.setImageDrawable(
                 MimeTypeUtil.getFileTypeIcon(null, file.name, context, viewThemeUtils)

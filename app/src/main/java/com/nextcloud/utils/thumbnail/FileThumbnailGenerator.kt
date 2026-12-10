@@ -33,7 +33,7 @@ import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailGenerationListener
 import com.owncloud.android.datamodel.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject
+import com.owncloud.android.datamodel.ThumbnailTarget
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.model.ServerFileInterface
@@ -153,7 +153,7 @@ class FileThumbnailGenerator @Inject constructor(
                 file,
                 view,
                 arguments,
-                ThumbnailGenerationTaskObject(localFile, null),
+                ThumbnailTarget(localFile, null),
                 localFile.hashCode()
             )
         }
@@ -170,7 +170,7 @@ class FileThumbnailGenerator @Inject constructor(
             file,
             view,
             arguments,
-            ThumbnailGenerationTaskObject(file, file.remoteId),
+            ThumbnailTarget(file, file.remoteId),
             file.fileId
         )
     }
@@ -179,7 +179,7 @@ class FileThumbnailGenerator @Inject constructor(
         file: OCFile,
         view: ImageView,
         arguments: ThumbnailArguments,
-        target: ThumbnailGenerationTaskObject,
+        target: ThumbnailTarget,
         tag: Any
     ) {
         view.tag = tag
@@ -191,7 +191,6 @@ class FileThumbnailGenerator @Inject constructor(
                 accountManager.user,
                 tasks,
                 arguments.isGrid,
-                file.remoteId,
                 arguments.hideVideoOverlay
             ).apply {
                 setListener(object : ThumbnailGenerationListener {

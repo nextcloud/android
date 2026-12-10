@@ -182,7 +182,6 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
             OwnCloudClientManagerFactory.getDefaultSingleton()
                 .getClientFor(user.toOwnCloudAccount(), MainApp.getAppContext())
         }
-        ThumbnailsCacheManager.setClient(client)
         ResizedImageGenerator.getOrCreate(file, client, storageManager)
     } catch (t: Throwable) {
         Log_OC.e(TAG, "Server fetch failed for $file", t)

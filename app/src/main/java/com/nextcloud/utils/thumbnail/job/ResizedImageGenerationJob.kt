@@ -20,7 +20,6 @@ import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.preview.media.PreviewMediaFragment
@@ -68,7 +67,6 @@ class ResizedImageGenerationJob(
             Log_OC.e(TAG, "no client available: ${file.remotePath}")
             return null
         }
-        ThumbnailsCacheManager.setClient(client)
         return withContext(ioDispatcher) { getOrCreateWithVideoOverlay(file, client) }
     }
 

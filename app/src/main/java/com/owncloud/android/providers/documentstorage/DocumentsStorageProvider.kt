@@ -177,7 +177,7 @@ class DocumentsStorageProvider : DocumentsProvider() {
             val file = document.requireFile()
 
             if (!ThumbnailsCacheManager.containsBitmap(file.getSmallThumbnailKey())) {
-                ThumbnailsCacheManager.generateThumbnailFromOCFile(file, document.user, appContext)
+                ThumbnailsCacheManager.downloadThumbnail(file, document.user, appContext)
             }
 
             val descriptor = DiskLruImageCacheFileProvider.getParcelFileDescriptorForOCFile(file)

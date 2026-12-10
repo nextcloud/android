@@ -35,7 +35,7 @@ import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailGenerationTaskObject
+import com.owncloud.android.datamodel.ThumbnailTarget
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
 import com.owncloud.android.db.OCUpload
@@ -461,7 +461,7 @@ class FileUploadWorker(
                 val task = ThumbnailGenerationTask(storageManager, user)
                 val file = File(operation.originalStoragePath)
                 val remoteId: String? = operation.file.remoteId
-                task.execute(ThumbnailGenerationTaskObject(file, remoteId))
+                task.execute(ThumbnailTarget(file, remoteId))
             }
         } catch (e: Exception) {
             Log_OC.e(TAG, "Error uploading", e)
