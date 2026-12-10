@@ -17,46 +17,37 @@ import com.owncloud.android.ui.fragment.FileDetailActivitiesFragment
 import com.owncloud.android.ui.fragment.FileDetailSharingFragment
 
 class FileDetailTabAdapter(
-    private val fragmentActivity: FragmentActivity,
+    fragmentActivity: FragmentActivity,
     private val file: OCFile,
     private val user: User,
-    private val showSharingTab: Boolean,
-    private val showDetailsTab: Boolean
+    showSharingTab: Boolean
 ) : FragmentStateAdapter(fragmentActivity) {
 
-    private enum class Tab(val position: Int) {
-        Activities(0),
-        Sharing(1),
-        Details(2)
+    private enum class Tab {
+        Activities,
+        Sharing,
+        Details
     }
+
+    private val tabs = listOfNotNull(Tab.Activities, Tab.Sharing.takeIf { showSharingTab }, Tab.Details)
 
     var fileDetailSharingFragment: FileDetailSharingFragment? = null
         private set
     var fileDetailActivitiesFragment: FileDetailActivitiesFragment? = null
         private set
+    var fileInfoFragment: FileInfoFragment? = null
+        private set
 
-    override fun createFragment(position: Int): Fragment = when (position) {
-        Tab.Sharing.position -> FileDetailSharingFragment.newInstance(file, user)
+    override fun createFragment(position: Int): Fragment = when (tabs[position]) {
+        Tab.Activities -> FileDetailActivitiesFragment.newInstance(file, user)
+            .also { fileDetailActivitiesFragment = it }
+
+        Tab.Sharing -> FileDetailSharingFragment.newInstance(file, user)
             .also { fileDetailSharingFragment = it }
 
-        Tab.Details.position -> FileInfoFragment.newInstance(file, user)
-
-        else -> FileDetailActivitiesFragment.newInstance(file, user)
-            .also { fileDetailActivitiesFragment = it }
+        Tab.Details -> FileInfoFragment.newInstance(file, user)
+            .also { fileInfoFragment = it }
     }
 
-    override fun getItemCount(): Int {
-        // always show Activities
-        var count = 1
-
-        if (showSharingTab) {
-            count++
-        }
-
-        if (showDetailsTab) {
-            count++
-        }
-
-        return count
-    }
+    override fun getItemCount(): Int = tabs.size
 }
