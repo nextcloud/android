@@ -208,20 +208,18 @@ object ThumbnailsCacheManager {
     }
 
     @JvmStatic
-    fun cancelPotentialThumbnailWork(file: Any?, imageView: ImageView?): Boolean {
+    fun cancelPotentialThumbnailWork(file: Any, imageView: ImageView): Boolean {
         val task = getBitmapWorkerTask(imageView) ?: return true
+        if (task.source?.isFor(file) == true) return false
 
-        val taskFile = task.file
-        if (taskFile != null && taskFile == file) return false
-
-        task.cancel(true)
+        task.cancel()
         Log_OC.v(TAG, "Cancelled generation of thumbnail for a reused imageView")
 
         return true
     }
 
-    fun getBitmapWorkerTask(imageView: ImageView?): ThumbnailGenerationTask? =
-        (imageView?.drawable as? AsyncThumbnailDrawable)?.bitmapWorkerTask
+    fun getBitmapWorkerTask(imageView: ImageView): ThumbnailGenerationTask? =
+        (imageView.drawable as? AsyncThumbnailDrawable)?.bitmapWorkerTask
 
     fun generateResizedImage(file: OCFile) {
         val storagePath = file.storagePath ?: return
@@ -235,7 +233,7 @@ object ThumbnailsCacheManager {
     }
 
     @Suppress("TooGenericExceptionCaught")
-    fun generateThumbnailFromOCFile(file: OCFile, user: User, context: Context?) {
+    fun generateThumbnailFromOCFile(file: OCFile, user: User, context: Context) {
         val size = getThumbnailDimension()
         val imageKey = file.getSmallThumbnailKey()
         var getMethod: GetMethod? = null
@@ -282,7 +280,7 @@ object ThumbnailsCacheManager {
         }
     }
 
-    fun setClient(client: OwnCloudClient?) {
+    fun setClient(client: OwnCloudClient) {
         ownCloudClient = client
     }
 }

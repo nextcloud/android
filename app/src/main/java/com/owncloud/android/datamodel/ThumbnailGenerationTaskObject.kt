@@ -6,4 +6,14 @@
  */
 package com.owncloud.android.datamodel
 
-class ThumbnailGenerationTaskObject(internal val file: Any, internal val imageKey: String?)
+import com.owncloud.android.lib.resources.files.model.ServerFileInterface
+import java.io.File
+
+class ThumbnailGenerationTaskObject private constructor(
+    internal val source: ThumbnailSource,
+    internal val imageKey: String?
+) {
+    constructor(file: ServerFileInterface, imageKey: String?) : this(ThumbnailSource.ServerFile(file), imageKey)
+
+    constructor(file: File, imageKey: String?) : this(ThumbnailSource.LocalFile(file), imageKey)
+}

@@ -13,7 +13,6 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Drawable
-import android.os.AsyncTask
 import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
@@ -42,6 +41,7 @@ import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
+import kotlinx.coroutines.asCoroutineDispatcher
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.Executors
 import javax.inject.Inject
@@ -67,9 +67,9 @@ class FileThumbnailGenerator @Inject constructor(
         private const val OFFLINE_ICON_ALPHA = 100
     }
 
-    private val executor = Executors.newFixedThreadPool(
+    private val dispatcher = Executors.newFixedThreadPool(
         maxOf(MIN_THREADS, Runtime.getRuntime().availableProcessors() / CORES_PER_THREAD)
-    )
+    ).asCoroutineDispatcher()
 
     private val tasks = CopyOnWriteArrayList<ThumbnailGenerationTask>()
     private val placeholders = mutableMapOf<String, Bitmap>()
@@ -137,10 +137,7 @@ class FileThumbnailGenerator @Inject constructor(
     }
 
     fun cancelPendingTasks() {
-        tasks.forEach { task ->
-            task.cancel(true)
-            task.getMethod?.abort()
-        }
+        tasks.forEach(ThumbnailGenerationTask::cancel)
         tasks.clear()
     }
 
@@ -162,13 +159,12 @@ class FileThumbnailGenerator @Inject constructor(
         }
     }
 
-    @Suppress("DEPRECATION")
     private fun generate(file: OCFile, view: ImageView, arguments: ThumbnailArguments) {
         if (!ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, view)) {
             return
         }
 
-        tasks.removeIf { it.isCancelled || it.status == AsyncTask.Status.FINISHED }
+        tasks.removeIf(ThumbnailGenerationTask::isFinished)
 
         startTask(
             file,
@@ -179,7 +175,6 @@ class FileThumbnailGenerator @Inject constructor(
         )
     }
 
-    @Suppress("DEPRECATION")
     private fun startTask(
         file: OCFile,
         view: ImageView,
@@ -213,7 +208,7 @@ class FileThumbnailGenerator @Inject constructor(
             view.setImageDrawable(AsyncThumbnailDrawable(context.resources, file.placeholder(), task))
             startShimmerLater(view, arguments.isGrid, arguments.shimmer)
             tasks.add(task)
-            task.executeOnExecutor(executor, target)
+            task.execute(target, dispatcher)
             view.invalidate()
         } catch (e: Exception) {
             Log_OC.d(TAG, "ThumbnailGenerationTask: ${e.message}")

@@ -145,7 +145,6 @@ class ReceiveExternalFilesAdapter(
                 )
                 thumbnailImageView.setImageDrawable(asyncDrawable)
 
-                @Suppress("DEPRECATION")
                 task.execute(ThumbnailGenerationTaskObject(file, file.remoteId))
             }
         }

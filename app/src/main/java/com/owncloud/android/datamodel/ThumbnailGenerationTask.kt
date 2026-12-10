@@ -9,7 +9,6 @@ package com.owncloud.android.datamodel
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.ThumbnailUtils
-import android.os.AsyncTask
 import android.provider.MediaStore
 import android.widget.ImageView
 import com.nextcloud.client.account.User
@@ -28,29 +27,37 @@ import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.MimeTypeUtil
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runInterruptible
 import org.apache.commons.httpclient.HttpStatus
 import org.apache.commons.httpclient.methods.GetMethod
 import java.io.File
 import java.io.InputStream
 import java.lang.ref.WeakReference
 
-@Suppress("DEPRECATION", "TooManyFunctions")
+@Suppress("TooManyFunctions")
 class ThumbnailGenerationTask private constructor(
     private val imageViewReference: WeakReference<ImageView>?,
     private val storageManager: FileDataStorageManager?,
-    private val user: User? = null,
-    private val asyncTasks: MutableList<ThumbnailGenerationTask>? = null,
-    private val gridViewEnabled: Boolean = false,
-    imageKey: String? = null,
-    private val hideVideoOverlay: Boolean = false
-) : AsyncTask<ThumbnailGenerationTaskObject, Void, Bitmap>() {
+    private val user: User?,
+    private val asyncTasks: MutableList<ThumbnailGenerationTask>,
+    private val gridViewEnabled: Boolean,
+    imageKey: String?,
+    private val hideVideoOverlay: Boolean
+) {
 
     @JvmOverloads
     constructor(
-        imageView: ImageView?,
+        imageView: ImageView,
         storageManager: FileDataStorageManager?,
         user: User?,
-        asyncTasks: MutableList<ThumbnailGenerationTask>? = null,
+        asyncTasks: MutableList<ThumbnailGenerationTask> = mutableListOf(),
         gridViewEnabled: Boolean = false,
         imageKey: String? = null,
         hideVideoOverlay: Boolean = false
@@ -64,77 +71,97 @@ class ThumbnailGenerationTask private constructor(
         hideVideoOverlay
     )
 
-    constructor(storageManager: FileDataStorageManager?, user: User?) :
-        this(imageViewReference = null, storageManager = requireStorageManager(storageManager), user = user)
+    constructor(storageManager: FileDataStorageManager, user: User) :
+        this(null, storageManager, user, mutableListOf(), false, null, false)
 
-    constructor(imageView: ImageView?) : this(imageViewReference = WeakReference(imageView), storageManager = null)
+    constructor(imageView: ImageView) : this(WeakReference(imageView), null, null, mutableListOf(), false, null, false)
 
-    internal var file: Any? = null
+    @Volatile
+    internal var source: ThumbnailSource? = null
         private set
 
     var imageKey: String? = imageKey
         private set
 
-    val getMethod: GetMethod? = null
+    @Volatile
+    private var job: Job? = null
 
     private var listener: ThumbnailGenerationListener? = null
 
-    fun setListener(listener: ThumbnailGenerationListener?) {
+    val isFinished: Boolean
+        get() = job?.let { it.isCancelled || it.isCompleted } == true
+
+    fun setListener(listener: ThumbnailGenerationListener) {
         this.listener = listener
+    }
+
+    @JvmOverloads
+    fun execute(target: ThumbnailGenerationTaskObject, dispatcher: CoroutineDispatcher = serialDispatcher) {
+        job = mainScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            val bitmap = runInterruptible(dispatcher) { generateInBackground(target) }
+
+            onGenerated(bitmap)
+        }
+    }
+
+    fun cancel() {
+        job?.cancel()
     }
 
     @SuppressFBWarnings("Dm")
     @Suppress("TooGenericExceptionCaught")
-    override fun doInBackground(vararg params: ThumbnailGenerationTaskObject): Bitmap? = try {
+    private fun generateInBackground(target: ThumbnailGenerationTaskObject): Bitmap? = try {
         user?.let {
             val client = OwnCloudClientManagerFactory.getDefaultSingleton()
                 .getClientFor(it.toOwnCloudAccount(), MainApp.getAppContext())
             ThumbnailsCacheManager.setClient(client)
         }
 
-        val target = params[0]
-        file = target.file
+        source = target.source
         imageKey = target.imageKey
 
-        generateThumbnail(target.file)
+        generateThumbnail(target.source)
     } catch (_: OutOfMemoryError) {
         Log_OC.e(TAG, "Out of memory")
         null
     } catch (t: Throwable) {
-        Log_OC.e(TAG, "Generation of thumbnail for $file failed", t)
+        Log_OC.e(TAG, "Generation of thumbnail for $source failed", t)
         null
     }
 
-    override fun onPostExecute(bitmap: Bitmap?) {
+    private fun onGenerated(bitmap: Bitmap?) {
         if (bitmap != null && imageViewReference != null) {
-            showThumbnail(bitmap, imageViewReference.get())
+            showThumbnail(bitmap, imageViewReference)
             listener?.onSuccess()
         } else {
             listener?.onError()
         }
 
-        asyncTasks?.remove(this)
+        asyncTasks.remove(this)
     }
 
-    private fun showThumbnail(bitmap: Bitmap, imageView: ImageView?) {
-        if (imageView == null || this !== ThumbnailsCacheManager.getBitmapWorkerTask(imageView)) return
+    private fun showThumbnail(bitmap: Bitmap, imageViewReference: WeakReference<ImageView>) {
+        val imageView = imageViewReference.get() ?: return
+        if (this !== ThumbnailsCacheManager.getBitmapWorkerTask(imageView)) return
         if (imageView.tag.toString() != tagId()) return
 
         BitmapUtils.setRoundedBitmapAccordingToListType(gridViewEnabled, bitmap, imageView)
     }
 
-    private fun tagId(): String = when (val target = file) {
-        is OCFile -> target.fileId.toString()
-        is File -> target.hashCode().toString()
-        is TrashbinFile -> target.remoteId.toString()
-        else -> ""
+    private fun tagId(): String = when (val current = source) {
+        is ThumbnailSource.ServerFile -> when (val file = current.file) {
+            is OCFile -> file.fileId.toString()
+            is TrashbinFile -> file.remoteId.toString()
+            else -> ""
+        }
+        is ThumbnailSource.LocalFile -> current.file.hashCode().toString()
+        null -> ""
     }
 
-    private fun generateThumbnail(file: Any): Bitmap? = when (file) {
-        is ServerFileInterface -> thumbnailFromServerFile(file)?.withVideoOverlay(file.mimeType)
-        is File -> thumbnailFromLocalFile(file)
-            ?.withVideoOverlay(FileStorageUtils.getMimeTypeFromName(file.absolutePath))
-        else -> null
+    private fun generateThumbnail(source: ThumbnailSource): Bitmap? = when (source) {
+        is ThumbnailSource.ServerFile -> thumbnailFromServerFile(source.file)?.withVideoOverlay(source.file.mimeType)
+        is ThumbnailSource.LocalFile -> thumbnailFromLocalFile(source.file)
+            ?.withVideoOverlay(FileStorageUtils.getMimeTypeFromName(source.file.absolutePath))
     }
 
     private fun Bitmap.withVideoOverlay(mimeType: String?): Bitmap =
@@ -257,6 +284,7 @@ class ThumbnailGenerationTask private constructor(
         return thumbnail
     }
 
+    @Suppress("DEPRECATION")
     private fun thumbnailFromDownloadedFile(ocFile: OCFile, imageKey: String, size: Int): Bitmap? {
         val storagePath = ocFile.storagePath ?: return null
 
@@ -288,6 +316,9 @@ class ThumbnailGenerationTask private constructor(
     }
 
     private companion object {
+        val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+        val serialDispatcher = Dispatchers.IO.limitedParallelism(1)
+
         const val TAG = "ThumbnailGenerationTask"
         const val PNG_MIMETYPE = "image/png"
         const val PREVIEW_PATH = "/index.php/core/preview"

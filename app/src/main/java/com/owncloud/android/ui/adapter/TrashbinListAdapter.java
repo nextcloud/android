@@ -344,11 +344,7 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     public void cancelAllPendingTasks() {
         for (ThumbnailGenerationTask task : asyncTasks) {
             if (task != null) {
-                task.cancel(true);
-                if (task.getGetMethod() != null) {
-                    Log_OC.d(TAG, "cancel: abort get method directly");
-                    task.getGetMethod().abort();
-                }
+                task.cancel();
             }
         }
 
