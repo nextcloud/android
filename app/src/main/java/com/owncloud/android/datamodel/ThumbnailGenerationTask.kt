@@ -111,16 +111,12 @@ class ThumbnailGenerationTask private constructor(
     @SuppressFBWarnings("Dm")
     @Suppress("TooGenericExceptionCaught")
     private fun generateInBackground(target: ThumbnailGenerationTaskObject): Bitmap? = try {
-        user?.let {
-            val client = OwnCloudClientManagerFactory.getDefaultSingleton()
-                .getClientFor(it.toOwnCloudAccount(), MainApp.getAppContext())
-            ThumbnailsCacheManager.setClient(client)
-        }
+        val client = user?.let(::createClient) ?: ThumbnailsCacheManager.ownCloudClient
 
         source = target.source
         imageKey = target.imageKey
 
-        generateThumbnail(target.source)
+        generateThumbnail(target.source, client)
     } catch (_: OutOfMemoryError) {
         Log_OC.e(TAG, "Out of memory")
         null
@@ -128,6 +124,10 @@ class ThumbnailGenerationTask private constructor(
         Log_OC.e(TAG, "Generation of thumbnail for $source failed", t)
         null
     }
+
+    private fun createClient(user: User): OwnCloudClient = OwnCloudClientManagerFactory.getDefaultSingleton()
+        .getClientFor(user.toOwnCloudAccount(), MainApp.getAppContext())
+        .also(ThumbnailsCacheManager::setClient)
 
     private fun onGenerated(bitmap: Bitmap?) {
         if (bitmap != null && imageViewReference != null) {
@@ -158,8 +158,9 @@ class ThumbnailGenerationTask private constructor(
         null -> ""
     }
 
-    private fun generateThumbnail(source: ThumbnailSource): Bitmap? = when (source) {
-        is ThumbnailSource.ServerFile -> thumbnailFromServerFile(source.file)?.withVideoOverlay(source.file.mimeType)
+    private fun generateThumbnail(source: ThumbnailSource, client: OwnCloudClient?): Bitmap? = when (source) {
+        is ThumbnailSource.ServerFile -> thumbnailFromServerFile(source.file, client)
+            ?.withVideoOverlay(source.file.mimeType)
         is ThumbnailSource.LocalFile -> thumbnailFromLocalFile(source.file)
             ?.withVideoOverlay(FileStorageUtils.getMimeTypeFromName(source.file.absolutePath))
     }
@@ -171,7 +172,7 @@ class ThumbnailGenerationTask private constructor(
             this
         }
 
-    private fun thumbnailFromServerFile(file: ServerFileInterface): Bitmap? {
+    private fun thumbnailFromServerFile(file: ServerFileInterface, client: OwnCloudClient?): Bitmap? {
         val imageKey = file.getSmallThumbnailKey()
         val updateEnforced = file is OCFile && file.isUpdateThumbnailNeeded
 
@@ -189,7 +190,7 @@ class ThumbnailGenerationTask private constructor(
         val downloadedFile = (file as? OCFile)?.takeIf { it.isDown }
         val thumbnail = downloadedFile?.let { thumbnailFromDownloadedFile(it, imageKey, size) }
             ?: thumbnailFromResizedImage(file, size, updateEnforced)
-            ?: downloadThumbnail(file, size)
+            ?: downloadThumbnail(file, size, client)
 
         if (thumbnail == null) {
             Log_OC.w(TAG, "Failed to obtain thumbnail for file: ${file.fileName}")
@@ -217,12 +218,12 @@ class ThumbnailGenerationTask private constructor(
     }
 
     @Suppress("TooGenericExceptionCaught")
-    private fun downloadThumbnail(file: ServerFileInterface, size: Int): Bitmap? {
+    private fun downloadThumbnail(file: ServerFileInterface, size: Int, client: OwnCloudClient?): Bitmap? {
         if (file is OCFile && !file.isPreviewAvailable) {
             Log_OC.d(TAG, "Server reports no preview for file: ${file.fileName}")
             return null
         }
-        val client = ThumbnailsCacheManager.ownCloudClient ?: return null
+        if (client == null) return null
 
         Log_OC.d(TAG, "Attempting to download thumbnail from server for file: ${file.fileName}")
         var thumbnail: Bitmap? = null

@@ -74,6 +74,7 @@ object ThumbnailsCacheManager {
     @Volatile
     private var thumbnailCache: DiskLruImageCache? = null
 
+    @Volatile
     internal var ownCloudClient: OwnCloudClient? = null
         private set
 
@@ -136,7 +137,7 @@ object ThumbnailsCacheManager {
         val thumbnail = ThumbnailUtils.extractThumbnail(bitmap, pxW, pxH, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
             .rotateBitmapViaExif(getExifOrientation(requireNotNull(path)))
 
-        if (thumbnail != null && !requireDiskCache().containsKey(imageKey)) {
+        if (thumbnail != null && thumbnailCache?.containsKey(imageKey) == false) {
             addBitmapToCache(imageKey, thumbnail)
         }
 
@@ -177,10 +178,7 @@ object ThumbnailsCacheManager {
         }
     }
 
-    fun containsBitmap(key: String): Boolean = requireDiskCache().containsKey(key)
-
-    private fun requireDiskCache(): DiskLruImageCache =
-        checkNotNull(thumbnailCache) { "Thumbnail disk cache is not initialized" }
+    fun containsBitmap(key: String): Boolean = thumbnailCache?.containsKey(key) == true
 
     fun getScaledBitmapFromDiskCache(key: String, width: Int, height: Int): Bitmap? = diskCacheLock.withLock {
         awaitDiskCacheStarted()

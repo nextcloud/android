@@ -285,18 +285,13 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                     if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailView)) {
                         try {
                             final ThumbnailGenerationTask task =
-                                new ThumbnailGenerationTask(thumbnailView,
-                                                                                   storageManager,
-                                                                                   user,
-                                                                                   asyncTasks);
+                                new ThumbnailGenerationTask(thumbnailView, storageManager, user, asyncTasks);
 
                             final AsyncThumbnailDrawable asyncDrawable =
-                                    new AsyncThumbnailDrawable(context.getResources(),
-                                            thumbnail, task);
+                                new AsyncThumbnailDrawable(context.getResources(), thumbnail, task);
                             thumbnailView.setImageDrawable(asyncDrawable);
                             asyncTasks.add(task);
-                            task.execute(new ThumbnailGenerationTaskObject(file,
-                                    file.getRemoteId()));
+                            task.execute(new ThumbnailGenerationTaskObject(file, file.getRemoteId()));
                         } catch (IllegalArgumentException e) {
                             Log_OC.d(TAG, "ThumbnailGenerationTask : " + e.getMessage());
                         }
