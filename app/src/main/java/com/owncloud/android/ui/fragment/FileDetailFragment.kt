@@ -77,6 +77,7 @@ import com.owncloud.android.utils.theme.CapabilityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -264,19 +265,23 @@ class FileDetailFragment :
         requireActivity().addMenuProvider(
             object : MenuProvider {
                 override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
-                    menuInflater.inflate(R.menu.custom_menu_placeholder, menu)
+                    menuInflater.inflate(R.menu.fragment_file_detail, menu)
                 }
 
                 override fun onPrepareMenu(menu: Menu) {
                     MenuUtils.hideAll(menu)
+                    MenuUtils.showMenuItem(menu.findItem(R.id.action_file_detail_overflow))
 
-                    MenuUtils.showMenuItem(menu.findItem(R.id.custom_menu_placeholder_item))
+                    menu.findItem(R.id.action_favorite)?.let(::showFavoriteItem)
                 }
 
                 override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
-                    if (menuItem.itemId != R.id.custom_menu_placeholder_item) return false
+                    when (menuItem.itemId) {
+                        R.id.action_file_detail_overflow -> showFileActions()
+                        R.id.action_favorite -> toggleFavorite()
+                        else -> return false
+                    }
 
-                    showFileActions()
                     return true
                 }
             },
@@ -486,6 +491,20 @@ class FileDetailFragment :
     // endregion
 
     // region Favorite
+    private fun showFavoriteItem(item: MenuItem) {
+        val isFavorite = file?.isFavorite ?: return
+        MenuUtils.showMenuItem(item)
+        item.setIcon(if (isFavorite) R.drawable.favorite else R.drawable.ic_star_outline)
+
+        item.setTitle(if (isFavorite) R.string.unset_favorite else R.string.favorite)
+    }
+
+    private fun toggleFavorite() {
+        val isFavorite = file?.isFavorite ?: return
+
+        onFileActionSelected(if (isFavorite) R.id.action_unset_favorite else R.id.action_favorite)
+    }
+
     @Subscribe(threadMode = ThreadMode.BACKGROUND)
     fun onMessageEvent(event: FavoriteEvent) {
         lifecycleScope.launch(Dispatchers.IO) {
@@ -493,6 +512,7 @@ class FileDetailFragment :
             val file = file ?: return@launch
             file.isFavorite = event.shouldFavorite
             saveFavoriteState(event)
+            withContext(Dispatchers.Main) { activity?.invalidateMenu() }
         }
     }
 
