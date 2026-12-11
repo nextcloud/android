@@ -18,7 +18,6 @@ import com.nextcloud.utils.extensions.getParcelableArgument
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.network.WebdavEntry
-import com.owncloud.android.lib.common.operations.OnRemoteOperationListener
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.FileDisplayActivity
@@ -67,32 +66,25 @@ class ExternalStorageAuthHandler(
         }
     }
 
+    fun mayRequireCredentials(folder: OCFile, result: RemoteOperationResult<*>): Boolean = !result.isSuccess &&
+        WebdavEntry.MountType.EXTERNAL == folder.mountType &&
+        activity.storageManager.fileExists(folder.remotePath)
+
     /**
-     * Creates the listener of a folder sync that asks for the credentials of the external storage the folder is in,
-     * when the sync failed because they are missing. [onSyncFinished] is not called while the dialog is shown.
+     * Asks for the credentials of the external storage [folder] is in when it requires them. Otherwise, or when the
+     * credentials were saved after the sync started at [syncStartedAt], calls [onSyncFinished] instead.
      */
-    fun createFolderSyncListener(folder: OCFile, onSyncFinished: () -> Unit): OnRemoteOperationListener {
-        val syncStartedAt = SystemClock.elapsedRealtime()
-        return OnRemoteOperationListener { _, result ->
-            if (!mayRequireCredentials(folder, result)) {
+    fun requestCredentials(folder: OCFile, syncStartedAt: Long, onSyncFinished: () -> Unit) {
+        activity.lifecycleScope.launch {
+            val mount = folder.findMountRequiringCredentials()
+            if (mount == null || isOutdatedByAuth(syncStartedAt)) {
                 onSyncFinished()
-                return@OnRemoteOperationListener
+                return@launch
             }
-            activity.lifecycleScope.launch {
-                val mount = folder.findMountRequiringCredentials()
-                if (mount == null || isOutdatedByAuth(syncStartedAt)) {
-                    onSyncFinished()
-                    return@launch
-                }
-                showAuthDialog(folder, mount.id)
-            }
+
+            showAuthDialog(folder, mount.id)
         }
     }
-
-    private fun mayRequireCredentials(folder: OCFile, result: RemoteOperationResult<*>): Boolean =
-        !result.isSuccess &&
-            WebdavEntry.MountType.EXTERNAL == folder.mountType &&
-            activity.storageManager.fileExists(folder.remotePath)
 
     private suspend fun OCFile.findMountRequiringCredentials(): ExternalStorageMount? {
         val result = repository.fetchMounts()
