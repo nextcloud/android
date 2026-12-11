@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package com.nextcloud.repository
+package com.owncloud.android.ui.dialog.externalstorage.repository
 
 import com.nextcloud.android.lib.resources.externalstorage.ExternalStorageAuthMountRemoteOperation
 import com.nextcloud.android.lib.resources.externalstorage.ExternalStorageListMountsRemoteOperation
@@ -13,10 +13,13 @@ import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorage
 import com.nextcloud.android.lib.resources.externalstorage.model.StorageStatus
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.common.NextcloudClient
+import com.nextcloud.repository.ClientRepository
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.status.NextcloudVersion
+import com.owncloud.android.ui.dialog.externalstorage.model.ExternalStorageAuthResult
+import com.owncloud.android.ui.dialog.externalstorage.model.ExternalStorageMountsResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials

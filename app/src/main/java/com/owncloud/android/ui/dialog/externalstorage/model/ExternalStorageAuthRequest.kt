@@ -5,7 +5,7 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package com.owncloud.android.ui.activity.filedisplayactivity
+package com.owncloud.android.ui.dialog.externalstorage.model
 
 import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageCredentials
 import com.owncloud.android.datamodel.OCFile
