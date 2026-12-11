@@ -132,8 +132,10 @@ class UserInfoFragment :
     override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
         when (menuItem.itemId) {
             R.id.action_open_account -> getTypedActivity(DrawerActivity::class.java)?.accountClicked(displayedUser)
+
             R.id.action_delete_account ->
                 AccountRemovalDialog.newInstance(displayedUser).show(parentFragmentManager, AccountRemovalDialog.TAG)
+
             else -> return false
         }
 
@@ -146,11 +148,7 @@ class UserInfoFragment :
         binding.emptyList.emptyListView.isVisible = false
     }
 
-    private fun showEmptyListMessage(
-        @StringRes headline: Int,
-        @StringRes message: Int,
-        @DrawableRes icon: Int
-    ) {
+    private fun showEmptyListMessage(@StringRes headline: Int, @StringRes message: Int, @DrawableRes icon: Int) {
         val binding = binding ?: return
         with(binding.emptyList) {
             emptyListViewHeadline.setText(headline)
