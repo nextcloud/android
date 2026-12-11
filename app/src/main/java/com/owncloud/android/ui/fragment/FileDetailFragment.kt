@@ -437,9 +437,7 @@ class FileDetailFragment :
         val file = file ?: return
         when (v.id) {
             R.id.cancelBtn -> (containerActivity as? FileDisplayActivity)?.cancelTransference(file)
-
             R.id.folder_sync_button -> updateInternalFolderSync(file)
-
             else -> Log_OC.e(TAG, "Incorrect view clicked!")
         }
     }
