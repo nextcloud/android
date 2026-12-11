@@ -8,7 +8,6 @@
 package com.owncloud.android.ui.dialog.externalstorage.repository
 
 import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageCredentials
-import com.owncloud.android.ui.dialog.externalstorage.model.ExternalStorageAuthResult
 import com.owncloud.android.ui.dialog.externalstorage.model.ExternalStorageMountsResult
 
 interface ExternalStorageRepository {
