@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.widget.ImageView
 import com.nextcloud.utils.thumbnail.VideoOverlayGenerator
 import com.owncloud.android.R
+import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.MimeTypeUtil
@@ -19,6 +20,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelChildren
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runInterruptible
 import java.lang.ref.WeakReference
@@ -30,12 +33,22 @@ class ThumbnailGenerationJob<T : Any> @JvmOverloads constructor(
     context: Context,
     private val creator: ThumbnailCreator<T>,
     imageView: ImageView? = null,
-    private val jobs: MutableList<ThumbnailGenerationJob<*>>? = null,
     private val isGridViewEnabled: Boolean = false,
     private val hideVideoOverlay: Boolean = false
 ) {
     companion object {
         private const val TAG = "ThumbnailGenerationJob"
+
+        private val serialDispatcher = Dispatchers.IO.limitedParallelism(1)
+        private val backgroundScope = newScope()
+
+        @JvmStatic
+        fun newScope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+        @JvmStatic
+        fun cancelAll(scope: CoroutineScope) {
+            scope.coroutineContext.cancelChildren()
+        }
     }
 
     private val context = context.applicationContext
@@ -50,12 +63,13 @@ class ThumbnailGenerationJob<T : Any> @JvmOverloads constructor(
 
     private var job: Job? = null
 
-    val isActive: Boolean
-        get() = job?.isActive == true
-
     @JvmOverloads
     @Suppress("TooGenericExceptionCaught")
-    fun execute(scope: CoroutineScope, file: T, ioDispatcher: CoroutineDispatcher = Dispatchers.IO): Job {
+    fun execute(
+        file: T,
+        scope: CoroutineScope = backgroundScope,
+        ioDispatcher: CoroutineDispatcher = serialDispatcher
+    ): Job {
         val launched = scope.launch(Dispatchers.Main) {
             val thumbnail = runInterruptible(ioDispatcher) {
                 try {
@@ -102,12 +116,10 @@ class ThumbnailGenerationJob<T : Any> @JvmOverloads constructor(
             setThumbnailIfViewUnchanged(imageViewReference.get(), file, thumbnail)
             listener?.onSuccess()
         }
-
-        jobs?.remove(this)
     }
 
     private fun setThumbnailIfViewUnchanged(imageView: ImageView?, file: T, thumbnail: Bitmap) {
-        if (imageView == null || (imageView.drawable as? ThumbnailJobDrawable)?.job !== this) return
+        if (imageView == null || ThumbnailsCacheManager.getBitmapWorkerTask(imageView) !== this) return
         if (imageView.tag.toString() != creator.tagId(file)) return
 
         BitmapUtils.setRoundedBitmapAccordingToListType(isGridViewEnabled, thumbnail, imageView)

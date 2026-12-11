@@ -18,15 +18,15 @@ import com.nextcloud.client.account.User
 import com.nextcloud.utils.HumanReadableFormatter
 import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.text.DisplayTextFormatter
+import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
+import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable
 import com.owncloud.android.databinding.UploaderListItemLayoutBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.AutoUploadFolderObserver
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.AsyncThumbnailDrawable
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTaskObject
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
 
@@ -130,7 +130,8 @@ class ReceiveExternalFilesAdapter(
         } else {
             // generate new Thumbnail
             if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailImageView)) {
-                val task = ThumbnailGenerationTask(thumbnailImageView, storageManager, user)
+                val creator = ServerFileThumbnailCreator(context, storageManager, user)
+                val job = ThumbnailGenerationJob(context, creator, thumbnailImageView)
                 if (thumbnail == null) {
                     thumbnail = if (MimeTypeUtil.isVideo(file.mimeType)) {
                         ThumbnailsCacheManager.mDefaultVideo
@@ -138,15 +139,8 @@ class ReceiveExternalFilesAdapter(
                         ThumbnailsCacheManager.mDefaultImg
                     }
                 }
-                val asyncDrawable = AsyncThumbnailDrawable(
-                    context.resources,
-                    thumbnail,
-                    task
-                )
-                thumbnailImageView.setImageDrawable(asyncDrawable)
-
-                @Suppress("DEPRECATION")
-                task.execute(ThumbnailGenerationTaskObject(file, file.remoteId))
+                thumbnailImageView.setImageDrawable(ThumbnailJobDrawable(context.resources, thumbnail, job))
+                job.execute(file)
             }
         }
     }
