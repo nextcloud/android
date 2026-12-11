@@ -18,7 +18,7 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nextcloud.client.di.Injectable
 import com.owncloud.android.R
-import com.owncloud.android.databinding.ExternalStoragePasswordConfirmationDialogBinding
+import com.owncloud.android.databinding.ExternalStoragePasswordTextInputBinding
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import javax.inject.Inject
 
@@ -29,13 +29,13 @@ class ExternalStoragePasswordConfirmationDialogFragment :
     @Inject
     lateinit var viewThemeUtils: ViewThemeUtils
 
-    private lateinit var binding: ExternalStoragePasswordConfirmationDialogBinding
+    private lateinit var binding: ExternalStoragePasswordTextInputBinding
 
     private var positiveButton: MaterialButton? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val inflater = requireActivity().layoutInflater
-        binding = ExternalStoragePasswordConfirmationDialogBinding.inflate(inflater, null, false)
+        binding = ExternalStoragePasswordTextInputBinding.inflate(inflater, null, false)
         viewThemeUtils.material.colorTextInputLayout(binding.passwordContainer)
         binding.password.doAfterTextChanged { updatePositiveButtonState() }
 
