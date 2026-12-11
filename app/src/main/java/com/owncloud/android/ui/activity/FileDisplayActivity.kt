@@ -482,9 +482,17 @@ class FileDisplayActivity :
             capability.extendedSupport.isTrue,
             capability.hasValidSubscription.isTrue
         )
-        if (isOutdated) {
-            SnackbarUtil.showServerOutdated(this, Snackbar.LENGTH_LONG)
+        if (!isOutdated) return
+
+        // Only warn once per account for each outdated server version the app knows about. When a later app release
+        // raises OUTDATED_SERVER_VERSION, the stored value no longer matches and the warning is shown again.
+        val warnedForVersion = MainApp.OUTDATED_SERVER_VERSION.toString()
+        if (arbitraryDataProvider.getValue(currentUser, KEY_OUTDATED_SERVER_WARNING_SHOWN) == warnedForVersion) {
+            return
         }
+
+        SnackbarUtil.showServerOutdated(this, Snackbar.LENGTH_LONG)
+        arbitraryDataProvider.storeOrUpdateKeyValue(currentUser, KEY_OUTDATED_SERVER_WARNING_SHOWN, warnedForVersion)
     }
 
     private fun updateNotificationButtonVisibility() {
@@ -2626,6 +2634,7 @@ class FileDisplayActivity :
     // endregion
 
     companion object {
+        private const val KEY_OUTDATED_SERVER_WARNING_SHOWN = "outdated_server_warning_shown_for_version"
         const val RESTART = "RESTART"
         const val ALL_FILES = "ALL_FILES"
         const val LIST_GROUPFOLDERS = "LIST_GROUPFOLDERS"
