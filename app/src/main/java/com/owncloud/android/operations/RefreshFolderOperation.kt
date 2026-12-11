@@ -167,12 +167,6 @@ class RefreshFolderOperation private constructor(
             result = refreshFolderContent(client, folder, result)
         }
 
-        if (storageManager.fileExists(folder.getRemotePath())) {
-            // Saving a folder removed because it was deleted on the server would insert it again
-            folder.lastSyncDateForData = System.currentTimeMillis()
-            storageManager.saveFile(folder)
-        }
-
         if (remoteFolderChanged && !cancellationRequested.get()) {
             broadcastSingleFolderEvent(EVENT_SINGLE_FOLDER_CONTENTS_SYNCED, result)
         }
@@ -250,6 +244,11 @@ class RefreshFolderOperation private constructor(
             Log_OC.e(TAG, "[$folderPath] missing in database, last sync date not saved")
             return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
         }
+
+        // When the eTag changed, fetchAndSyncRemoteFolder removes the folder from the database if the server answers
+        // 404, which happens when it is deleted after the eTag check. saveFile inserts a missing row, so saving here
+        // would bring the deleted folder back.
+        if (!storageManager.fileExists(latestLocalFolder.remotePath)) return result
 
         latestLocalFolder.lastSyncDateForData = System.currentTimeMillis()
         storageManager.saveFile(latestLocalFolder)
