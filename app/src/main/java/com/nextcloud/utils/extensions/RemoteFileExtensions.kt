@@ -10,7 +10,6 @@ package com.nextcloud.utils.extensions
 import androidx.annotation.VisibleForTesting
 import com.nextcloud.utils.AppConstants
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.lib.common.network.WebdavEntry
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.model.RemoteFile
 import com.owncloud.android.lib.resources.shares.ShareeUser
@@ -43,13 +42,6 @@ fun RemoteFile.sharedWithSharee(): Boolean = sharees?.isNotEmpty() ?: false
 fun RemoteFile.getShareeList(): List<ShareeUser> = sharees?.toList() ?: emptyList()
 
 fun RemoteFile.tags(): List<Tag> = tags?.mapNotNull { it } ?: emptyList()
-
-/**
- * The server serves an external storage it can't mount (e.g. user provided credentials are missing) as an empty
- * folder with no file id and an empty eTag.
- */
-fun RemoteFile.isUnavailableExternalStorage(): Boolean =
-    mountType == WebdavEntry.MountType.EXTERNAL && etag.isNullOrEmpty() && localId <= 0
 
 /**
  * Album responses carry no remote id, so the local id doubles as one to keep thumbnail generation working.

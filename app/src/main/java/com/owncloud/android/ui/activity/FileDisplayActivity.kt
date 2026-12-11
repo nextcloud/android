@@ -112,10 +112,10 @@ import com.owncloud.android.ui.CompletionCallback
 import com.owncloud.android.ui.activity.filedisplayactivity.DownloadServiceConnection
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayActivityViewModel
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayDialogs
-import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayExternalStorageAuthHandler
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayUploadHandler
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDownloadIndicator
 import com.owncloud.android.ui.activity.filedisplayactivity.LocalIntentReceiver
+import com.owncloud.android.ui.activity.filedisplayactivity.externalstorage.ExternalStorageAuthHandler
 import com.owncloud.android.ui.asynctasks.FetchRemoteFileTask
 import com.owncloud.android.ui.asynctasks.GetRemoteFileTask
 import com.owncloud.android.ui.dialog.DeleteBatchTracker
@@ -225,7 +225,7 @@ class FileDisplayActivity :
     private val dialogs by lazy { FileDisplayDialogs(this, viewThemeUtils) }
     private val uploadHandler by lazy { FileDisplayUploadHandler(this, connectivityService, fileDataStorageManager) }
     private val externalStorageAuthHandler by lazy {
-        FileDisplayExternalStorageAuthHandler(this, externalStorageRepository, viewModel)
+        ExternalStorageAuthHandler(this, externalStorageRepository, viewModel)
     }
     private val syncReceiver = LocalIntentReceiver(::onSyncBroadcastReceived)
     private val uploadCompletedReceiver = LocalIntentReceiver(::onUploadCompleted)

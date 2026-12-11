@@ -44,8 +44,8 @@ import com.owncloud.android.lib.resources.files.ReadFolderRemoteOperation
 import com.owncloud.android.lib.resources.files.model.RemoteFile
 import com.owncloud.android.lib.resources.status.E2EVersion
 import com.owncloud.android.lib.resources.users.GetPredefinedStatusesRemoteOperation
+import com.owncloud.android.operations.externalstorage.ExternalStorageChecker
 import com.owncloud.android.syncadapter.FileSyncAdapter
-import com.owncloud.android.ui.dialog.externalstorage.extensions.isInUnavailableExternalStorage
 import com.owncloud.android.utils.DataHolderUtil
 import com.owncloud.android.utils.EncryptionUtils
 import com.owncloud.android.utils.FileStorageUtils
@@ -131,6 +131,7 @@ class RefreshFolderOperation private constructor(
     private val contentSyncConflicts = AtomicInteger()
     private val contentSyncFailures = AtomicInteger()
     private val cancellationRequested = AtomicBoolean(false)
+    private val externalStorageChecker = ExternalStorageChecker(cancellationRequested)
     private val contentSyncOperations = mutableListOf<SynchronizeFileOperation>()
 
     @Volatile
@@ -358,13 +359,7 @@ class RefreshFolderOperation private constructor(
         }
 
         val result = ReadFileRemoteOperation(folder.remotePath).execute(client)
-        if (result.isInUnavailableExternalStorage(client, folder)) {
-            Log_OC.i(
-                TAG, "Folder " + user.accountName + folder.remotePath + " is in an external storage " +
-                    "the user isn't authenticated for"
-            )
-            return RemoteOperationResult<Any>(ResultCode.FILE_NOT_FOUND)
-        }
+        externalStorageChecker.checkFailureIfNecessaryReadParentFolder(result, client, folder)?.let { return it }
 
         if (!result.isSuccess) {
             onCheckForChangesFailed(result, folder)
@@ -397,10 +392,7 @@ class RefreshFolderOperation private constructor(
     private fun fetchAndSyncRemoteFolder(client: OwnCloudClient, folder: OCFile): RemoteOperationResult<Any> {
         val remotePath = folder.remotePath
         val result = ReadFolderRemoteOperation(remotePath).execute(client)
-
-        if (result.isInUnavailableExternalStorage(client, folder)) {
-            return RemoteOperationResult<Any>(ResultCode.FILE_NOT_FOUND)
-        }
+        externalStorageChecker.checkFailureIfNecessaryReadParentFolder(result, client, folder)?.let { return it }
 
         if (!result.isSuccess) {
             logFailure("folder fetch", result)
