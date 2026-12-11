@@ -191,7 +191,7 @@ class ExternalStorageAuthHandler(
     }
 
     companion object {
-        private const val TAG = "FileDisplayExternalStorageAuthHandler"
+        private const val TAG = "ExternalStorageAuthHandler"
 
         private val USER_PROVIDED_AUTH_MECHANISMS =
             setOf(AuthMechanism.PasswordUserProvided, AuthMechanism.PasswordGlobalUser)
