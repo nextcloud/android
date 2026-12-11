@@ -284,7 +284,7 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
                     if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailView)) {
                         final var creator = new ServerFileThumbnailCreator(context, storageManager, user);
                         final var job = new ThumbnailGenerationJob<>(context, creator, thumbnailView);
-                        thumbnailView.setImageDrawable(new ThumbnailJobDrawable(context.getResources(), thumbnail, job));
+                        thumbnailView.setImageDrawable(new ThumbnailJobDrawable(context.getResources(), null, job));
                         job.execute(file, thumbnailScope);
                     }
                 }
