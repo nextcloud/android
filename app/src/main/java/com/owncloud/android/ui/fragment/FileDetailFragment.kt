@@ -344,7 +344,10 @@ class FileDetailFragment :
             DisplayTextFormatter.formatRelativeTimestamp(requireContext(), file.modificationTimestamp)
         }
 
-        toolbarActivity?.updateToolbarSubtitle("$size • $modificationDate")
+        val toolbarActivity = toolbarActivity ?: return
+        toolbarActivity.updateToolbarSubtitle("$size • $modificationDate")
+
+        toolbarActivity.setToolbarSubtitleClickListener { toggleDetailedTimestamp(file) }
     }
 
     private fun setFilePreview(file: OCFile) {
@@ -429,8 +432,6 @@ class FileDetailFragment :
         val file = file ?: return
         when (v.id) {
             R.id.cancelBtn -> (containerActivity as? FileDisplayActivity)?.cancelTransference(file)
-
-            //R.id.last_modification_timestamp -> toggleDetailedTimestamp(file)
 
             R.id.folder_sync_button -> updateInternalFolderSync(file)
 
