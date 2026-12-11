@@ -43,8 +43,6 @@ import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
-import kotlinx.coroutines.asCoroutineDispatcher
-import java.util.concurrent.Executors
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -62,17 +60,10 @@ class FileThumbnailGenerator @Inject constructor(
     companion object {
         private const val TAG = "FileThumbnailGenerator"
         private const val SHIMMER_DELAY_MS = 100L
-        private const val MIN_THREADS = 3
-        private const val CORES_PER_THREAD = 2
         private const val OFFLINE_ICON_SIZE = 105
         private const val OFFLINE_ICON_ALPHA = 100
     }
 
-    private val executor = Executors.newFixedThreadPool(
-        maxOf(MIN_THREADS, Runtime.getRuntime().availableProcessors() / CORES_PER_THREAD)
-    )
-
-    private val ioDispatcher = executor.asCoroutineDispatcher()
     private val scope = ThumbnailGenerationJob.newScope()
     private val placeholders = mutableMapOf<String, Bitmap>()
 
@@ -195,7 +186,7 @@ class FileThumbnailGenerator @Inject constructor(
             }
             view.setImageDrawable(ThumbnailJobDrawable(context.resources, file.placeholder(), job))
             startShimmerLater(view, arguments.isGrid, arguments.shimmer)
-            job.execute(target, scope, ioDispatcher)
+            job.execute(target, scope)
             view.invalidate()
         } catch (e: Exception) {
             Log_OC.d(TAG, "ThumbnailGenerationJob: ${e.message}")
