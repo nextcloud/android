@@ -33,6 +33,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -86,7 +87,6 @@ import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.VirtualFolderType
-import com.owncloud.android.lib.common.network.WebdavEntry
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -122,7 +122,6 @@ import com.owncloud.android.ui.dialog.DeleteBatchTracker
 import com.owncloud.android.ui.dialog.SendShareDialog.SendShareDialogDownloader
 import com.owncloud.android.ui.dialog.SortingOrderDialogFragment.OnSortingOrderListener
 import com.owncloud.android.ui.dialog.StoragePermissionDialogFragment
-import com.owncloud.android.ui.dialog.externalstorage.model.ExternalStorageMountsResult
 import com.owncloud.android.ui.dialog.externalstorage.repository.ExternalStorageRepository
 import com.owncloud.android.ui.events.SearchEvent
 import com.owncloud.android.ui.events.SyncEventFinished
@@ -1085,39 +1084,10 @@ class FileDisplayActivity :
     }
 
     override fun onBrowsedDownTo(directory: OCFile?) {
-        if (WebdavEntry.MountType.EXTERNAL != directory?.mountType) {
-            browseDownTo(directory)
-            return
-        }
-
-        lifecycleScope.launch {
-            val showCredentialsDialog = directory.requiresUserProvidedCredentials()
-            if (showCredentialsDialog ?: false) {
-                TODO("Show credentials dialog")
-                return@launch
-            }
-            browseDownTo(directory)
-        }
-    }
-
-    private fun browseDownTo(directory: OCFile?) {
         file = directory
         resetScrollingAndUpdateActionBar()
         startSyncFolderOperation(directory, ignoreETag = false, syncChangedDownloadedFiles = true)
         startMetadataSyncForCurrentDir()
-    }
-
-    private suspend fun OCFile.requiresUserProvidedCredentials(): Boolean? {
-        val result = externalStorageRepository.fetchMounts()
-        if (result !is ExternalStorageMountsResult.Success) {
-            Log_OC.w(TAG, "Could not fetch external storage mounts to determine if ${this.fileName} requires" +
-                " user provided credentials.")
-            return null
-        }
-        return result.mounts.any {
-            it.remotePath() == remotePath &&
-                it.config?.authMechanism == AuthMechanism.PasswordUserProvided
-        }
     }
 
     private fun browseUp(listOfFiles: OCFileListFragment) {
@@ -1585,10 +1555,13 @@ class FileDisplayActivity :
             syncChangedDownloadedFiles
         )
         folderSyncOperation = operation
+        val syncStartedAt = SystemClock.elapsedRealtime()
         operation.execute(
             account,
             this,
-            externalStorageAuthHandler.createFolderSyncListener(folder, ::onSyncFinished),
+            { finishedOperation, result ->
+                onFolderSyncOperationFinished(finishedOperation, result, folder, syncStartedAt)
+            },
             handler,
             null
         )
@@ -1596,10 +1569,21 @@ class FileDisplayActivity :
         fetchRecommendedFilesIfNeeded(ignoreETag, folder)
     }
 
-    private fun onFolderSyncOperationFinished(operation: RemoteOperation<*>) {
+    private fun onFolderSyncOperationFinished(
+        operation: RemoteOperation<*>,
+        result: RemoteOperationResult<*>,
+        folder: OCFile,
+        syncStartedAt: Long
+    ) {
         if (operation !== folderSyncOperation) return
 
         folderSyncOperation = null
+
+        if (externalStorageAuthHandler.mayRequireCredentials(folder, result)) {
+            externalStorageAuthHandler.requestCredentials(folder, syncStartedAt, ::onSyncFinished)
+            return
+        }
+
         onSyncFinished()
     }
 
