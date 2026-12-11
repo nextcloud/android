@@ -16,7 +16,7 @@ import com.owncloud.android.lib.common.operations.OperationCancelledException
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
-import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation
+import com.owncloud.android.lib.resources.files.ReadFolderRemoteOperation
 import com.owncloud.android.lib.resources.files.model.RemoteFile
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -26,8 +26,9 @@ class ExternalStorageChecker(private val cancellationRequested: AtomicBoolean) {
     }
 
     /**
-     * The server answers 404 both for a deleted folder and for any folder below an external storage it can't mount,
-     * so the closest ancestor that exists tells the two apart. Runs network requests: call it off the main thread.
+     * The server answers 404 both for a deleted folder and for an external storage it can't mount, including the
+     * folders below it. Only the listing of the closest ancestor that exists tells the two apart, as the storage
+     * appears there as unavailable. Runs network requests: call it off the main thread.
      *
      * Returns the result the refresh of [folder] stops with, or null when this result applies as it is.
      */
@@ -40,12 +41,14 @@ class ExternalStorageChecker(private val cancellationRequested: AtomicBoolean) {
         if (result.isSuccess) return failureIfUnavailableExternalStorage(result, folder)
         if (result.code != ResultCode.FILE_NOT_FOUND) return null
 
+        var childPath: String
         var path = folder.remotePath
         var ancestorResult: RemoteOperationResult<Any>
         do {
             if (cancellationRequested.get()) return RemoteOperationResult(OperationCancelledException())
+            childPath = path
             path = path.webDavParentPath()
-            ancestorResult = ReadFileRemoteOperation(path).execute(client)
+            ancestorResult = ReadFolderRemoteOperation(path).execute(client)
         } while (ancestorResult.code == ResultCode.FILE_NOT_FOUND && path != OCFile.ROOT_PATH)
 
         if (ancestorResult.code == ResultCode.FILE_NOT_FOUND) return null
@@ -53,7 +56,16 @@ class ExternalStorageChecker(private val cancellationRequested: AtomicBoolean) {
         // Without a reachable ancestor the folder is kept, as removing it would also delete its downloaded files
         if (!ancestorResult.isSuccess) return ancestorResult
 
-        return failureIfUnavailableExternalStorage(ancestorResult, folder)
+        failureIfUnavailableExternalStorage(ancestorResult, folder)?.let { return it }
+
+        val childOnPathToFolder = ancestorResult.list<RemoteFile>()
+            .drop(1)
+            .firstOrNull {
+                it.remotePath?.removeSuffix(OCFile.PATH_SEPARATOR) == childPath.removeSuffix(OCFile.PATH_SEPARATOR)
+            }
+        if (childOnPathToFolder?.isUnavailableExternalStorage() != true) return null
+
+        return unavailableExternalStorageFailure(folder)
     }
 
     /**
@@ -68,8 +80,12 @@ class ExternalStorageChecker(private val cancellationRequested: AtomicBoolean) {
         folder: OCFile
     ): RemoteOperationResult<Any>? {
         if (result.list<RemoteFile>().firstOrNull()?.isUnavailableExternalStorage() != true) return null
-        Log_OC.i(TAG, "Folder ${folder.remotePath} is in an external storage the user isn't authenticated for")
 
+        return unavailableExternalStorageFailure(folder)
+    }
+
+    private fun unavailableExternalStorageFailure(folder: OCFile): RemoteOperationResult<Any> {
+        Log_OC.i(TAG, "Folder ${folder.remotePath} is in an external storage the user isn't authenticated for")
         return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
     }
 }
