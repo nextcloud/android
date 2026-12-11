@@ -17,6 +17,7 @@ import androidx.annotation.AnimatorRes
 import androidx.annotation.StringRes
 import androidx.appcompat.widget.AppCompatSpinner
 import androidx.core.content.ContextCompat
+import androidx.core.view.children
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import com.google.android.material.appbar.AppBarLayout
@@ -216,7 +217,16 @@ abstract class ToolbarActivity :
         viewThemeUtils.androidx.themeActionBarSubtitle(this, actionBar)
     }
 
+    fun setToolbarSubtitleClickListener(listener: View.OnClickListener?) {
+        val subtitle = toolbar.subtitle ?: return
+        val subtitleView = toolbar.children.filterIsInstance<TextView>().firstOrNull { it.text == subtitle } ?: return
+
+        subtitleView.setOnClickListener(listener)
+        subtitleView.isClickable = listener != null
+    }
+
     fun clearToolbarSubtitle() {
+        setToolbarSubtitleClickListener(null)
         supportActionBar?.subtitle = null
     }
     // endregion
