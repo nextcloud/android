@@ -16,7 +16,6 @@ import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.MimeTypeUtil
-import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -38,8 +37,12 @@ class ThumbnailGenerationJob<T : Any> @JvmOverloads constructor(
 ) {
     companion object {
         private const val TAG = "ThumbnailGenerationJob"
+        private const val MIN_THREADS = 3
+        private const val CORES_PER_THREAD = 2
 
-        private val serialDispatcher = Dispatchers.IO.limitedParallelism(1)
+        private val ioDispatcher = Dispatchers.IO.limitedParallelism(
+            maxOf(MIN_THREADS, Runtime.getRuntime().availableProcessors() / CORES_PER_THREAD)
+        )
         private val backgroundScope = newScope()
 
         @JvmStatic
@@ -65,11 +68,7 @@ class ThumbnailGenerationJob<T : Any> @JvmOverloads constructor(
 
     @JvmOverloads
     @Suppress("TooGenericExceptionCaught")
-    fun execute(
-        file: T,
-        scope: CoroutineScope = backgroundScope,
-        ioDispatcher: CoroutineDispatcher = serialDispatcher
-    ): Job {
+    fun execute(file: T, scope: CoroutineScope = backgroundScope): Job {
         val launched = scope.launch(Dispatchers.Main) {
             val thumbnail = runInterruptible(ioDispatcher) {
                 try {
