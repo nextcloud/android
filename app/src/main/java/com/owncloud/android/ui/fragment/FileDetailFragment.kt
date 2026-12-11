@@ -525,10 +525,12 @@ class FileDetailFragment :
     private fun refreshTagChips(context: Context) {
         val binding = binding ?: return
         binding.tagsGroup.removeAllViews()
-        binding.tagsGroup.visibility = View.VISIBLE
 
-        val file = file ?: return
-        file.tags.forEach { binding.tagsGroup.addView(createTagChip(context, it)) }
+        val tags = file?.tags.orEmpty()
+        binding.tagsGroup.isVisible = tags.isNotEmpty()
+        if (tags.isEmpty()) return
+
+        tags.forEach { binding.tagsGroup.addView(createTagChip(context, it)) }
         binding.tagsGroup.addView(createEditTagsChip(context))
     }
 
