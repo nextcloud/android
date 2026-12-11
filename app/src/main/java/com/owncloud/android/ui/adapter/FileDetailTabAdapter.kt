@@ -20,7 +20,8 @@ class FileDetailTabAdapter(
     fragmentActivity: FragmentActivity,
     private val file: OCFile,
     private val user: User,
-    showSharingTab: Boolean
+    showSharingTab: Boolean,
+    showDetailsTab: Boolean
 ) : FragmentStateAdapter(fragmentActivity) {
 
     private enum class Tab {
@@ -29,13 +30,15 @@ class FileDetailTabAdapter(
         Details
     }
 
-    private val tabs = listOfNotNull(Tab.Activities, Tab.Sharing.takeIf { showSharingTab }, Tab.Details)
+    private val tabs = listOfNotNull(
+        Tab.Activities,
+        Tab.Sharing.takeIf { showSharingTab },
+        Tab.Details.takeIf { showDetailsTab }
+    )
 
     var fileDetailSharingFragment: FileDetailSharingFragment? = null
         private set
     var fileDetailActivitiesFragment: FileDetailActivitiesFragment? = null
-        private set
-    var fileInfoFragment: FileInfoFragment? = null
         private set
 
     override fun createFragment(position: Int): Fragment = when (tabs[position]) {
@@ -46,7 +49,6 @@ class FileDetailTabAdapter(
             .also { fileDetailSharingFragment = it }
 
         Tab.Details -> FileInfoFragment.newInstance(file, user)
-            .also { fileInfoFragment = it }
     }
 
     override fun getItemCount(): Int = tabs.size

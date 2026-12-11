@@ -21,7 +21,6 @@ import com.nextcloud.client.di.Injectable
 import com.nextcloud.utils.extensions.matchesMimeType
 import com.owncloud.android.databinding.FileInfoFragmentBinding
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.lib.resources.tags.Tag
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.CapabilityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -48,8 +47,6 @@ class FileInfoFragment :
 
     private lateinit var viewModel: FileInfoViewModel
 
-    private var tagsDetailInfo: TagsDetailInfo? = null
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val file = file ?: return
@@ -66,7 +63,6 @@ class FileInfoFragment :
         binding = FileInfoFragmentBinding.inflate(layoutInflater, container, false)
 
         val file = file
-        tagsDetailInfo = TagsDetailInfo(binding, viewThemeUtils).apply { init(file?.tags.orEmpty()) }
         if (file != null && file.matchesMimeType(MimeTypeUtil::isImage)) {
             ImageDetailInfo(this, viewThemeUtils).init(file, binding)
         }
@@ -93,11 +89,6 @@ class FileInfoFragment :
             putParcelable(ARG_FILE, file)
             putParcelable(ARG_USER, user)
         }
-    }
-
-    fun showTags(tags: List<Tag>) {
-        file?.tags = tags
-        tagsDetailInfo?.show(tags)
     }
 
     @VisibleForTesting
