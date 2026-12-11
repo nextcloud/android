@@ -2,15 +2,7 @@
  * Nextcloud - Android Client
  *
  * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
- * SPDX-FileCopyrightText: 2017-2020 Andy Scherzinger <info@andy-scherzinger>
- * SPDX-FileCopyrightText: 2020 Chris Narkiewicz <hello@ezaquarii.com>
- * SPDX-FileCopyrightText: 2020 Chawki Chouib <chouibc@gmail.com>
- * SPDX-FileCopyrightText: 2018 Tobias Kaminsky <tobias@kaminsky.me>
- * SPDX-FileCopyrightText: 2017 Mario Danic <mario@lovelyhq.com>
- * SPDX-FileCopyrightText: 2017 Nextcloud GmbH
- * SPDX-FileCopyrightText: 2025 TSI-mc <surinder.kumar@t-systems.com>
- * SPDX-FileCopyrightText: 2026 Daniele Verducci <daniele.verducci@ichibi.eu
- * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package com.owncloud.android.ui.fragment.userInfo
 
