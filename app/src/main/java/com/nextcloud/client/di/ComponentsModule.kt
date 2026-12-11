@@ -43,9 +43,9 @@ import com.owncloud.android.authentication.AuthenticatorActivity
 import com.owncloud.android.authentication.DeepLinkLoginActivity
 import com.owncloud.android.files.BootupBroadcastReceiver
 import com.owncloud.android.providers.DiskLruImageCacheFileProvider
-import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.providers.FileContentProvider
 import com.owncloud.android.providers.UsersAndGroupsSearchProvider
+import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.services.AccountManagerService
 import com.owncloud.android.services.OperationsService
 import com.owncloud.android.syncadapter.FileSyncService
@@ -85,8 +85,6 @@ import com.owncloud.android.ui.dialog.ConfirmationDialogFragment
 import com.owncloud.android.ui.dialog.CreateAlbumDialogFragment
 import com.owncloud.android.ui.dialog.CreateFolderDialogFragment
 import com.owncloud.android.ui.dialog.ExpirationDatePickerDialogFragment
-import com.owncloud.android.ui.dialog.ExternalStorageAuthDialogFragment
-import com.owncloud.android.ui.dialog.ExternalStoragePasswordConfirmationDialogFragment
 import com.owncloud.android.ui.dialog.IndeterminateProgressDialog
 import com.owncloud.android.ui.dialog.LoadingDialog
 import com.owncloud.android.ui.dialog.LocalStoragePathPickerDialogFragment
@@ -103,6 +101,8 @@ import com.owncloud.android.ui.dialog.SyncFileNotEnoughSpaceDialogFragment
 import com.owncloud.android.ui.dialog.TermsOfServiceDialog
 import com.owncloud.android.ui.dialog.ThemeSelectionDialog
 import com.owncloud.android.ui.dialog.conflict.ConflictsResolveDialog
+import com.owncloud.android.ui.dialog.externalstorage.dialog.ExternalStorageAuthDialogFragment
+import com.owncloud.android.ui.dialog.externalstorage.dialog.ExternalStoragePasswordConfirmationDialogFragment
 import com.owncloud.android.ui.dialog.setupEncryption.SetupEncryptionDialogFragment
 import com.owncloud.android.ui.fragment.ActivitiesFragment
 import com.owncloud.android.ui.fragment.ExtendedListFragment

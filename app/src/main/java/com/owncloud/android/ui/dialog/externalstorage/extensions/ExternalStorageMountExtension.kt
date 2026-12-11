@@ -5,11 +5,13 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package com.nextcloud.utils.extensions
+package com.owncloud.android.ui.dialog.externalstorage.extensions
 
 import com.nextcloud.android.lib.resources.externalstorage.model.AuthMechanism
 import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageMount
 import com.nextcloud.utils.ResultParser.list
+import com.nextcloud.utils.extensions.isUnavailableExternalStorage
+import com.nextcloud.utils.extensions.webDavParentPath
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.network.WebdavEntry

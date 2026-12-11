@@ -43,9 +43,7 @@ import com.nextcloud.client.notifications.AppNotificationManager
 import com.nextcloud.client.notifications.AppNotificationManagerImpl
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.repository.ClientRepository
-import com.nextcloud.repository.ExternalStorageRepository
 import com.nextcloud.repository.RemoteClientRepository
-import com.nextcloud.repository.RemoteExternalStorageRepository
 import com.nextcloud.utils.e2ee.E2EEActionResolver
 import com.nextcloud.utils.e2ee.E2EEKeyInspector
 import com.nextcloud.utils.thumbnail.FolderThumbnailGenerator
@@ -63,6 +61,8 @@ import com.owncloud.android.ui.activities.data.activities.RemoteActivitiesReposi
 import com.owncloud.android.ui.activities.data.files.FilesRepository
 import com.owncloud.android.ui.activities.data.files.FilesServiceApiImpl
 import com.owncloud.android.ui.activities.data.files.RemoteFilesRepository
+import com.owncloud.android.ui.dialog.externalstorage.repository.ExternalStorageRepository
+import com.owncloud.android.ui.dialog.externalstorage.repository.RemoteExternalStorageRepository
 import com.owncloud.android.ui.dialog.setupEncryption.CertificateValidator
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import dagger.Module
