@@ -26,11 +26,12 @@ import com.nextcloud.utils.autoRename.AutoRename;
 import com.nextcloud.utils.e2ee.E2ECounterHelper;
 import com.nextcloud.utils.e2ee.E2EVersionHelper;
 import com.nextcloud.utils.extensions.RemoteOperationResultExtensionsKt;
+import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator;
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.datamodel.OCFile;
-import com.owncloud.android.datamodel.ThumbnailsCacheManager;
 import com.owncloud.android.datamodel.UploadsStorageManager;
 import com.owncloud.android.datamodel.e2e.v1.decrypted.Data;
 import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFile;
@@ -1494,9 +1495,8 @@ public class UploadFileOperation extends SyncOperation {
         }
 
         // generate new Thumbnail
-        final ThumbnailsCacheManager.ThumbnailGenerationTask task =
-            new ThumbnailsCacheManager.ThumbnailGenerationTask(getStorageManager(), user);
-        task.execute(new ThumbnailsCacheManager.ThumbnailGenerationTaskObject(file, file.getRemoteId()));
+        final var creator = new ServerFileThumbnailCreator(mContext, getStorageManager(), user);
+        new ThumbnailGenerationJob<>(mContext, creator).execute(file);
     }
 
     public interface OnRenameListener {

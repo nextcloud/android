@@ -34,7 +34,8 @@ import com.owncloud.android.datamodel.ForegroundServiceType
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
+import com.nextcloud.utils.thumbnail.job.LocalFileThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
 import com.owncloud.android.db.OCUpload
@@ -451,16 +452,14 @@ class FileUploadWorker(
         var result: RemoteOperationResult<Any?>
 
         try {
-            val storageManager = operation.storageManager
             fileUploadEventBroadcaster.sendUploadStarted(operation, context)
             result = operation.execute(client)
 
             // only generate a thumbnail if the upload actually succeeded
             if (result.isSuccess) {
-                val task = ThumbnailsCacheManager.ThumbnailGenerationTask(storageManager, user)
                 val file = File(operation.originalStoragePath)
                 val remoteId: String? = operation.file.remoteId
-                task.execute(ThumbnailsCacheManager.ThumbnailGenerationTaskObject(file, remoteId))
+                ThumbnailGenerationJob(context, LocalFileThumbnailCreator(remoteId)).execute(file)
             }
         } catch (e: Exception) {
             Log_OC.e(TAG, "Error uploading", e)
