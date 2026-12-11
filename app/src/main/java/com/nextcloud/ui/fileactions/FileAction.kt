@@ -172,9 +172,7 @@ enum class FileAction(
                 R.id.action_move_or_copy,
                 R.id.action_stream_media,
                 R.id.action_send_share_file,
-                R.id.action_pin_to_homescreen,
-                R.id.action_favorite,
-                R.id.action_unset_favorite
+                R.id.action_pin_to_homescreen
             )
 
             if (file?.isFolder == true) {
