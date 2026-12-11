@@ -4,12 +4,13 @@
  * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-package com.owncloud.android.ui.activity.filedisplayactivity
+package com.owncloud.android.ui.activity.filedisplayactivity.externalstorage
 
 import android.os.Bundle
 import android.os.SystemClock
 import androidx.fragment.app.FragmentManager
 import androidx.lifecycle.lifecycleScope
+import com.nextcloud.android.lib.resources.externalstorage.model.AuthMechanism
 import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageCredentials
 import com.nextcloud.android.lib.resources.externalstorage.model.ExternalStorageMount
 import com.nextcloud.utils.SnackbarUtil
@@ -21,18 +22,18 @@ import com.owncloud.android.lib.common.operations.OnRemoteOperationListener
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.FileDisplayActivity
+import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayActivityViewModel
 import com.owncloud.android.ui.activity.filedisplayactivity.model.ExternalStorageAuthRequest
 import com.owncloud.android.ui.dialog.externalstorage.dialog.ExternalStorageAuthDialogFragment
 import com.owncloud.android.ui.dialog.externalstorage.dialog.ExternalStoragePasswordConfirmationDialogFragment
-import com.owncloud.android.ui.dialog.externalstorage.extensions.remotePath
-import com.owncloud.android.ui.dialog.externalstorage.extensions.requiresUserProvidedCredentials
 import com.owncloud.android.ui.dialog.externalstorage.model.ExternalStorageMountsResult
 import com.owncloud.android.ui.dialog.externalstorage.repository.ExternalStorageAuthResult
 import com.owncloud.android.ui.dialog.externalstorage.repository.ExternalStorageRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlin.collections.contains
 
-class FileDisplayExternalStorageAuthHandler(
+class ExternalStorageAuthHandler(
     private val activity: FileDisplayActivity,
     private val repository: ExternalStorageRepository,
     private val viewModel: FileDisplayActivityViewModel
@@ -110,6 +111,14 @@ class FileDisplayExternalStorageAuthHandler(
         return if (containingMount.requiresUserProvidedCredentials()) containingMount else null
     }
 
+    private fun ExternalStorageMount.remotePath(): String {
+        val segments = listOf(path.trim(OCFile.PATH_SEPARATOR[0]), name).filter { it.isNotEmpty() }
+        return segments.joinToString(OCFile.PATH_SEPARATOR, OCFile.PATH_SEPARATOR, OCFile.PATH_SEPARATOR)
+    }
+
+    private fun ExternalStorageMount.requiresUserProvidedCredentials(): Boolean =
+        config?.authMechanism in USER_PROVIDED_AUTH_MECHANISMS
+
     // A sync that overlaps the credentials being saved fails without them, so its failure must not ask for them again
     private fun isOutdatedByAuth(syncStartedAt: Long): Boolean =
         authJob?.isActive == true || syncStartedAt < authenticatedAt
@@ -183,5 +192,8 @@ class FileDisplayExternalStorageAuthHandler(
 
     companion object {
         private const val TAG = "FileDisplayExternalStorageAuthHandler"
+
+        private val USER_PROVIDED_AUTH_MECHANISMS =
+            setOf(AuthMechanism.PasswordUserProvided, AuthMechanism.PasswordGlobalUser)
     }
 }
