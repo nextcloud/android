@@ -55,7 +55,6 @@ import com.nextcloud.utils.extensions.collectWhenStarted
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.mdm.MDMConfig
 import com.nextcloud.utils.text.DisplayTextFormatter
-import com.nextcloud.utils.thumbnail.FolderThumbnailGenerator
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FileDetailsFragmentBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -103,9 +102,6 @@ class FileDetailFragment :
 
     @Inject
     lateinit var fileActionHandler: FileActionHandler
-
-    @Inject
-    lateinit var folderThumbnailGenerator: FolderThumbnailGenerator
 
     @Inject
     lateinit var vmFactory: ViewModelFactory
@@ -352,14 +348,9 @@ class FileDetailFragment :
     }
 
     private fun setFilePreview(file: OCFile) {
-        val toolbarActivity = toolbarActivity
-        if (toolbarActivity == null) {
-            previewLoaded = false
-            return
-        }
+        val toolbarActivity = toolbarActivity ?: return
 
-        FileDetailPreview(toolbarActivity, folderThumbnailGenerator, viewThemeUtils).show(file)
-        previewLoaded = true
+        previewLoaded = FileDetailPreview(toolbarActivity).show(file)
     }
 
     private fun showEmptyContent(binding: FileDetailsFragmentBinding) {
