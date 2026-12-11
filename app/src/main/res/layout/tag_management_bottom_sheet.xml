@@ -27,7 +27,7 @@
             android:layout_height="wrap_content"
             android:paddingHorizontal="@dimen/standard_padding"
             android:paddingBottom="@dimen/standard_half_padding"
-            android:text="@string/manage_tags"
+            android:text="@string/edit_tags"
             android:textSize="20sp"
             android:textStyle="bold" />
 

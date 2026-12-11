@@ -1073,8 +1073,7 @@
     <string name="create_encrypted_folder">Encrypted folder</string>
     <string name="uploads_view_upload_status_virus_detected">Virus detected. Upload cannot be completed!</string>
     <string name="tags">Tags</string>
-    <string name="manage_tags">Manage tags</string>
-    <string name="file_info_no_tags">No tags</string>
+    <string name="edit_tags">Edit tags</string>
     <string name="search_tags">Search tags</string>
     <string name="create_tag_format">Create tag: \"%1$s\"</string>
     <string name="error_fetching_sharees">Unable to fetch sharees.</string>

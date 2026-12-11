@@ -11,6 +11,7 @@
 package com.owncloud.android.ui.fragment
 
 import android.content.Context
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
@@ -21,6 +22,7 @@ import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
+import androidx.core.graphics.toColorInt
 import androidx.core.os.BundleCompat
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
@@ -29,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.viewpager2.widget.ViewPager2
+import com.google.android.material.chip.Chip
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.google.android.material.tabs.TabLayout
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
@@ -70,6 +73,8 @@ import com.owncloud.android.ui.adapter.progressListener.DownloadProgressListener
 import com.owncloud.android.ui.events.FavoriteEvent
 import com.owncloud.android.ui.fragment.filedetail.FileDetailFragmentViewModel
 import com.owncloud.android.utils.EncryptionUtils
+import com.owncloud.android.utils.MimeTypeUtil
+import com.owncloud.android.utils.theme.CapabilityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -155,6 +160,8 @@ class FileDetailFragment :
             binding.emptyList.emptyListView.visibility = View.GONE
         }
 
+        val context = context ?: return null
+        refreshTagChips(context)
         return binding.root
     }
 
@@ -446,14 +453,14 @@ class FileDetailFragment :
             file,
             true,
             FileAction.getFileDetailActions(file),
-            listOf(FileAction.MANAGE_TAGS)
+            listOf(FileAction.EDIT_TAGS)
         )
             .setResultListener(childFragmentManager, this) { itemId -> onFileActionSelected(itemId) }
             .show(childFragmentManager, FTAG_FILE_ACTIONS)
     }
 
     private fun onFileActionSelected(@IdRes itemId: Int) {
-        if (itemId == R.id.action_manage_tags) {
+        if (itemId == R.id.action_edit_tags) {
             showTagManagement()
             return
         }
@@ -521,8 +528,44 @@ class FileDetailFragment :
 
         file.tags = updatedTags
         storageManager.saveFile(file)
+        context?.let(::refreshTagChips)
+    }
 
-        tabAdapter?.fileInfoFragment?.showTags(updatedTags)
+    private fun refreshTagChips(context: Context) {
+        val binding = binding ?: return
+        binding.tagsGroup.removeAllViews()
+        binding.tagsGroup.visibility = View.VISIBLE
+
+        val file = file ?: return
+        file.tags.forEach { binding.tagsGroup.addView(createTagChip(context, it)) }
+        binding.tagsGroup.addView(createEditTagsChip(context))
+    }
+
+    private fun createTagChip(context: Context, tag: Tag): Chip = createDetailChip(context).apply {
+        text = tag.name
+        isClickable = false
+        viewThemeUtils.material.themeChipSuggestion(this)
+        tag.color?.toColorInt()?.let { color ->
+            chipStrokeColor = ColorStateList.valueOf(color)
+            setTextColor(color)
+        }
+    }
+
+    private fun createEditTagsChip(context: Context): Chip = createDetailChip(context).apply {
+        setChipIconResource(R.drawable.ic_edit)
+        setText(R.string.edit_tags)
+        viewThemeUtils.material.themeChipSuggestion(this)
+        chipIconTint = textColors
+        setOnClickListener { showTagManagement() }
+    }
+
+    private fun createDetailChip(context: Context): Chip {
+        val backgroundColor = ColorStateList.valueOf(resources.getColor(R.color.bg_default, context.theme))
+        return Chip(context).apply {
+            chipBackgroundColor = backgroundColor
+            shapeAppearanceModel = shapeAppearanceModel.toBuilder().setAllCornerSizes(CHIP_CORNER_SIZE).build()
+            setEnsureMinTouchTargetSize(false)
+        }
     }
 
     private fun showTagManagement() {
@@ -540,19 +583,22 @@ class FileDetailFragment :
         if (binding == null || file == null || user == null) return
 
         val showSharingTab = showSharingTab(file, user)
-        setupTabs(binding.tabLayout, showSharingTab)
+        val showDetailsTab = showDetailsTab(file)
+        setupTabs(binding.tabLayout, showSharingTab, showDetailsTab)
 
-        binding.pager.adapter = FileDetailTabAdapter(requireActivity(), file, user, showSharingTab)
+        binding.pager.adapter = FileDetailTabAdapter(requireActivity(), file, user, showSharingTab, showDetailsTab)
         binding.tabLayout.post { this.binding?.tabLayout?.getTabAt(activeTab)?.select() }
     }
 
-    private fun setupTabs(tabLayout: TabLayout, showSharingTab: Boolean) {
+    private fun setupTabs(tabLayout: TabLayout, showSharingTab: Boolean, showDetailsTab: Boolean) {
         tabLayout.removeAllTabs()
         tabLayout.addIconTab(R.string.drawer_item_activities, R.drawable.selector_tab_activities)
         if (showSharingTab) {
             tabLayout.addIconTab(R.string.share_dialog_title, R.drawable.selector_tab_share)
         }
-        tabLayout.addIconTab(R.string.filedetails_details, R.drawable.info_24)
+        if (showDetailsTab) {
+            tabLayout.addIconTab(R.string.filedetails_details, R.drawable.info_24)
+        }
         viewThemeUtils.material.themeTabLayout(tabLayout)
     }
 
@@ -598,6 +644,9 @@ class FileDetailFragment :
         // sharing not allowed for encrypted subfolders
         return EncryptionUtils.supportsSecureFiledrop(file, user) && parent?.isEncrypted == false
     }
+
+    private fun showDetailsTab(file: OCFile): Boolean =
+        CapabilityUtils.getCapability(context).governance.isTrue || MimeTypeUtil.isMedia(file.mimeType)
 
     private fun fitTabContentToViewport() {
         val binding = binding ?: return
@@ -669,6 +718,7 @@ class FileDetailFragment :
         private const val ARG_ACTIVE_TAB = "TAB"
 
         private const val ACTIVITIES_TAB_POSITION = 0
+        private const val CHIP_CORNER_SIZE = 100f
         private const val FOLDER_SYNC_ENABLED_TIMESTAMP = 0L
         private const val FOLDER_SYNC_DISABLED_TIMESTAMP = -1L
 
