@@ -112,7 +112,6 @@ class ExternalStorageAuthDialogFragment :
         private const val ARG_FOLDER = "FOLDER"
         private const val ARG_MOUNT_ID = "MOUNT_ID"
 
-        @JvmStatic
         fun newInstance(folder: OCFile, mountId: Long): ExternalStorageAuthDialogFragment =
             ExternalStorageAuthDialogFragment().apply {
                 arguments = bundleOf(ARG_FOLDER to folder, ARG_MOUNT_ID to mountId)
