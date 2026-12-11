@@ -36,7 +36,12 @@ class ExternalStorageAuthDialogFragment :
     private var positiveButton: MaterialButton? = null
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
-        val folder = requireArguments().getParcelableArgument(ARG_FOLDER, OCFile::class.java)
+        val folder = arguments.getParcelableArgument(ARG_FOLDER, OCFile::class.java)
+        if (folder == null) {
+            dismiss()
+            notifyCancelled()
+            return super.onCreateDialog(savedInstanceState)
+        }
 
         binding = ExternalStorageAuthDialogBinding.inflate(requireActivity().layoutInflater, null, false)
         viewThemeUtils.material.colorTextInputLayout(binding.usernameContainer)
