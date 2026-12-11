@@ -12,20 +12,25 @@
  * SPDX-FileCopyrightText: 2026 Daniele Verducci <daniele.verducci@ichibi.eu
  * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
  */
-package com.owncloud.android.ui.activity
+package com.owncloud.android.ui.fragment.userInfo
 
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
 import android.os.Bundle
+import android.view.LayoutInflater
 import android.view.Menu
+import android.view.MenuInflater
 import android.view.MenuItem
+import android.view.View
+import android.view.ViewGroup
 import android.webkit.URLUtil
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.core.content.res.ResourcesCompat
+import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
-import androidx.fragment.app.FragmentManager
+import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.bumptech.glide.request.target.CustomTarget
@@ -34,10 +39,12 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.utils.GlideHelper
+import com.nextcloud.utils.avatar.AvatarGenerator
 import com.nextcloud.utils.extensions.getParcelableArgument
-import com.nextcloud.utils.text.LinkFormatter
+import com.nextcloud.utils.extensions.getTypedActivity
 import com.owncloud.android.R
-import com.owncloud.android.databinding.UserInfoLayoutBinding
+import com.owncloud.android.databinding.FragmentUserInfoBinding
+import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.lib.common.OwnCloudClientFactory
 import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.lib.common.accounts.AccountUtils
@@ -46,44 +53,60 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.adapter.UserInfoAdapter
-import com.owncloud.android.ui.adapter.UserInfoAdapter.UserInfoDetailsItem
 import com.owncloud.android.ui.dialog.AccountRemovalDialog
-import com.owncloud.android.ui.events.TokenPushEvent
-import com.owncloud.android.ui.navigation.model.ActionBarStyle
-import com.owncloud.android.utils.PushUtils
+import com.owncloud.android.ui.fragment.userInfo.util.hasNoContactDetails
+import com.owncloud.android.ui.fragment.userInfo.util.toDetailSections
+import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import org.greenrobot.eventbus.Subscribe
-import org.greenrobot.eventbus.ThreadMode
+import javax.inject.Inject
 
-class UserInfoActivity :
-    DrawerActivity(),
+class UserInfoFragment :
+    Fragment(),
+    MenuProvider,
     Injectable {
 
-    private lateinit var binding: UserInfoLayoutBinding
+    @Inject
+    lateinit var viewThemeUtils: ViewThemeUtils
+
+    @Inject
+    lateinit var accountManager: UserAccountManager
+
+    @Inject
+    lateinit var storageManager: FileDataStorageManager
+
+    @Inject
+    lateinit var avatarGenerator: AvatarGenerator
+
+    private var binding: FragmentUserInfoBinding? = null
     private lateinit var displayedUser: User
     private var userInfo: UserInfo? = null
 
-    override fun onCreate(savedInstanceState: Bundle?) {
-        Log_OC.v(TAG, "onCreate() start")
-        super.onCreate(savedInstanceState)
+    override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
+        val binding = FragmentUserInfoBinding.inflate(inflater, container, false)
+        this.binding = binding
 
-        val extras = intent.extras
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        val extras = activity?.intent?.extras
         val user = extras?.getParcelableArgument(KEY_ACCOUNT, User::class.java)
         if (extras == null || user == null) {
-            finish()
+            activity?.finish()
             return
         }
 
         displayedUser = user
-        val initialUserInfo = savedInstanceState?.getParcelableArgument(KEY_USER_DATA, UserInfo::class.java)
+        val initialUserInfo = userInfo
+            ?: savedInstanceState?.getParcelableArgument(KEY_USER_DATA, UserInfo::class.java)
             ?: extras.getParcelableArgument(KEY_USER_DATA, UserInfo::class.java)
         userInfo = initialUserInfo
 
-        binding = UserInfoLayoutBinding.inflate(layoutInflater)
-        setContentView(binding.root)
-        setupActionBar()
+        requireActivity().addMenuProvider(this, viewLifecycleOwner, Lifecycle.State.RESUMED)
 
         showUserInfo(initialUserInfo)
         if (initialUserInfo == null) {
@@ -94,51 +117,39 @@ class UserInfoActivity :
         showHeaderBackground()
     }
 
-    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        if (accountManager.user == displayedUser) {
-            menu.findItem(R.id.action_open_account).isVisible = false
-        }
-
-        return super.onPrepareOptionsMenu(menu)
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu): Boolean {
-        menuInflater.inflate(R.menu.item_account, menu)
-
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        when (item.itemId) {
-            android.R.id.home -> onBackPressedDispatcher.onBackPressed()
-            R.id.action_open_account -> accountClicked(displayedUser)
-            R.id.action_delete_account -> openAccountRemovalDialog(displayedUser, supportFragmentManager)
-            else -> return super.onOptionsItemSelected(item)
-        }
-
-        return true
-    }
-
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         userInfo?.let { outState.putParcelable(KEY_USER_DATA, it) }
     }
 
-    @Subscribe(threadMode = ThreadMode.BACKGROUND)
-    fun onMessageEvent(event: TokenPushEvent) {
-        PushUtils.pushRegistrationToServer(userAccountManager, preferences.pushToken)
+    override fun onDestroyView() {
+        super.onDestroyView()
+        binding = null
     }
 
-    private fun setupActionBar() {
-        showActionBar(ActionBarStyle.Plain)
+    override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+        menuInflater.inflate(R.menu.item_account, menu)
+    }
 
-        val actionBar = supportActionBar ?: return
-        actionBar.setDisplayHomeAsUpEnabled(true)
-        actionBar.setDisplayShowHomeEnabled(true)
-        viewThemeUtils.files.themeActionBar(this, actionBar)
+    override fun onPrepareMenu(menu: Menu) {
+        if (accountManager.user == displayedUser) {
+            menu.findItem(R.id.action_open_account).isVisible = false
+        }
+    }
+
+    override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+        when (menuItem.itemId) {
+            R.id.action_open_account -> getTypedActivity(DrawerActivity::class.java)?.accountClicked(displayedUser)
+            R.id.action_delete_account ->
+                AccountRemovalDialog.newInstance(displayedUser).show(parentFragmentManager, AccountRemovalDialog.TAG)
+            else -> return false
+        }
+
+        return true
     }
 
     private fun showLoading() {
+        val binding = binding ?: return
         binding.userinfoList.isVisible = false
         binding.emptyList.emptyListView.isVisible = false
     }
@@ -148,6 +159,7 @@ class UserInfoActivity :
         @StringRes message: Int,
         @DrawableRes icon: Int
     ) {
+        val binding = binding ?: return
         with(binding.emptyList) {
             emptyListViewHeadline.setText(headline)
             emptyListViewText.setText(message)
@@ -162,8 +174,8 @@ class UserInfoActivity :
     }
 
     private fun showHeaderBackground() {
-        val backgroundUrl = getStorageManager().getCapability(displayedUser.accountName).serverBackground ?: return
-        val backgroundView = binding.userinfoBackground
+        val backgroundView = binding?.userinfoBackground ?: return
+        val backgroundUrl = storageManager.getCapability(displayedUser.accountName).serverBackground ?: return
 
         if (!URLUtil.isValidUrl(backgroundUrl)) {
             backgroundView.setImageDrawable(viewThemeUtils.platform.getPrimaryColorDrawable(backgroundView.context))
@@ -171,7 +183,7 @@ class UserInfoActivity :
         }
 
         GlideHelper.loadIntoTarget(
-            this,
+            requireActivity(),
             accountManager.currentOwnCloudAccount,
             backgroundUrl,
             createBackgroundTarget(backgroundView),
@@ -199,7 +211,8 @@ class UserInfoActivity :
     }
 
     private fun showUserInfo(info: UserInfo?) {
-        showAccountHeader(info)
+        val binding = binding ?: return
+        showAccountHeader(binding, info)
         if (info == null) return
 
         if (info.hasNoContactDetails()) {
@@ -211,25 +224,24 @@ class UserInfoActivity :
             return
         }
 
-        val sections = mapOf(
-            UserInfoAdapter.SECTION_USERINFO to contactDetailItems(info),
-            UserInfoAdapter.SECTION_GROUPS to groupItems(info)
-        )
+        val context = requireContext()
         binding.emptyList.emptyListView.isVisible = false
-        binding.userinfoList.adapter = UserInfoAdapter(this, sections, viewThemeUtils)
+        binding.userinfoList.adapter = UserInfoAdapter(context, info.toDetailSections(context), viewThemeUtils)
         binding.loadingContent.isVisible = false
         binding.userinfoList.isVisible = true
     }
 
-    private fun showAccountHeader(info: UserInfo?) {
+    private fun showAccountHeader(binding: FragmentUserInfoBinding, info: UserInfo?) {
         binding.userinfoUsername.text = displayedUser.accountName
         binding.userinfoIcon.tag = displayedUser.accountName
-        avatarGenerator.setAccountAvatar(
-            displayedUser,
-            this,
-            resources.getDimension(R.dimen.user_icon_radius),
-            binding.userinfoIcon
-        )
+        getTypedActivity(DrawerActivity::class.java)?.let { drawerActivity ->
+            avatarGenerator.setAccountAvatar(
+                displayedUser,
+                drawerActivity,
+                resources.getDimension(R.dimen.user_icon_radius),
+                binding.userinfoIcon
+            )
+        }
         binding.userinfoFullName.text = info?.displayName?.takeIf { it.isNotEmpty() } ?: accountDisplayName()
     }
 
@@ -241,38 +253,11 @@ class UserInfoActivity :
         UserAccountManager.getUsername(displayedUser)
     }
 
-    private fun UserInfo.hasNoContactDetails(): Boolean =
-        listOf(phone, email, address, twitter, website).all { it.isNullOrEmpty() }
-
-    private fun contactDetailItems(info: UserInfo): List<UserInfoDetailsItem> = listOfNotNull(
-        detailItem(R.drawable.ic_phone, info.phone, R.string.user_info_phone),
-        detailItem(R.drawable.ic_email, info.email, R.string.user_info_email),
-        detailItem(R.drawable.ic_map_marker, info.address, R.string.user_info_address),
-        detailItem(R.drawable.ic_web, LinkFormatter.removeScheme(info.website), R.string.user_info_website),
-        detailItem(R.drawable.ic_twitter, LinkFormatter.formatHandle(info.twitter), R.string.user_info_twitter)
-    )
-
-    private fun groupItems(info: UserInfo): List<UserInfoDetailsItem> {
-        val groups = info.groups ?: return emptyList()
-        val sortedGroups = groups.sorted().joinToString(GROUP_SEPARATOR)
-
-        return listOfNotNull(detailItem(R.drawable.ic_group, sortedGroups, R.string.user_info_groups))
-    }
-
-    private fun detailItem(
-        @DrawableRes icon: Int,
-        text: String?,
-        @StringRes contentDescription: Int
-    ): UserInfoDetailsItem? {
-        if (text.isNullOrEmpty()) return null
-
-        return UserInfoDetailsItem(icon, text, getString(contentDescription))
-    }
-
     private fun fetchUserInfo() {
-        lifecycleScope.launch {
+        val viewLifecycle = viewLifecycleOwner.lifecycle
+        viewLifecycleOwner.lifecycleScope.launch {
             val result = requestUserInfo() ?: return@launch
-            if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
+            if (!viewLifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
 
             val fetchedUserInfo = result.resultData
             if (result.isSuccess && fetchedUserInfo != null) {
@@ -286,31 +271,29 @@ class UserInfoActivity :
                 R.string.user_information_retrieval_error_message,
                 R.drawable.ic_list_empty_error
             )
-            Log_OC.d(TAG, result.getLogMessage(this@UserInfoActivity))
+            Log_OC.d(TAG, result.getLogMessage(requireContext()))
         }
     }
 
-    private suspend fun requestUserInfo(): RemoteOperationResult<UserInfo>? = withContext(Dispatchers.IO) {
-        val client = try {
-            OwnCloudClientFactory.createNextcloudClient(displayedUser, this@UserInfoActivity)
-        } catch (e: AccountUtils.AccountNotFoundException) {
-            Log_OC.e(TAG, "Account not found, cannot fetch user info", e)
-            return@withContext null
-        }
+    private suspend fun requestUserInfo(): RemoteOperationResult<UserInfo>? {
+        val context = requireContext().applicationContext
 
-        GetUserInfoRemoteOperation().execute(client)
+        return withContext(Dispatchers.IO) {
+            val client = try {
+                OwnCloudClientFactory.createNextcloudClient(displayedUser, context)
+            } catch (e: AccountUtils.AccountNotFoundException) {
+                Log_OC.e(TAG, "Account not found, cannot fetch user info", e)
+                return@withContext null
+            }
+
+            GetUserInfoRemoteOperation().execute(client)
+        }
     }
 
     companion object {
         const val KEY_ACCOUNT = "ACCOUNT"
         const val KEY_USER_DATA = "USER_DATA"
 
-        private val TAG = UserInfoActivity::class.java.simpleName
-        private const val GROUP_SEPARATOR = ", "
-        private const val ACCOUNT_REMOVAL_DIALOG_TAG = "dialog"
-
-        fun openAccountRemovalDialog(user: User, fragmentManager: FragmentManager) {
-            AccountRemovalDialog.newInstance(user).show(fragmentManager, ACCOUNT_REMOVAL_DIALOG_TAG)
-        }
+        private const val TAG = "UserInfoFragment"
     }
 }

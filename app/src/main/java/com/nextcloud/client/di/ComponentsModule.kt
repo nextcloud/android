@@ -75,7 +75,6 @@ import com.owncloud.android.ui.activity.SsoGrantPermissionActivity
 import com.owncloud.android.ui.activity.TextEditorWebView
 import com.owncloud.android.ui.activity.ToolbarActivity
 import com.owncloud.android.ui.activity.UploadFilesActivity
-import com.owncloud.android.ui.activity.UserInfoActivity
 import com.owncloud.android.ui.dialog.AccountRemovalDialog
 import com.owncloud.android.ui.dialog.AppPassCodeDialog
 import com.owncloud.android.ui.dialog.AutoUploadPreferenceDialogFragment
@@ -127,6 +126,7 @@ import com.owncloud.android.ui.fragment.localfilelist.LocalFileListFragment
 import com.owncloud.android.ui.fragment.notifications.NotificationsFragment
 import com.owncloud.android.ui.fragment.autoUpload.AutoUploadFragment
 import com.owncloud.android.ui.fragment.uploadList.UploadListFragment
+import com.owncloud.android.ui.fragment.userInfo.UserInfoFragment
 import com.owncloud.android.ui.navigation.NavigatorActivity
 import com.owncloud.android.ui.preview.media.PreviewMediaDownloadFragment
 import com.owncloud.android.ui.preview.pdf.PreviewBitmapActivity
@@ -160,6 +160,9 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun notificationFragment(): NotificationsFragment
+
+    @ContributesAndroidInjector
+    fun userInfoFragment(): UserInfoFragment
 
     @ContributesAndroidInjector
     fun authenticatorActivity(): AuthenticatorActivity
@@ -241,9 +244,6 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun uploadFilesActivity(): UploadFilesActivity
-
-    @ContributesAndroidInjector
-    fun userInfoActivity(): UserInfoActivity
 
     @ContributesAndroidInjector
     fun whatsNewActivity(): WhatsNewActivity
