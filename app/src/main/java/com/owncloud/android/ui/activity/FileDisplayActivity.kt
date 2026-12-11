@@ -53,7 +53,6 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.android.common.core.utils.ecosystem.AccountReceiverCallback
-import com.nextcloud.android.lib.resources.externalstorage.model.AuthMechanism
 import com.nextcloud.appReview.InAppReviewHelper
 import com.nextcloud.client.account.User
 import com.nextcloud.client.core.AsyncRunner
@@ -69,8 +68,6 @@ import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.player.model.file.toPlaybackCollection
 import com.nextcloud.client.player.ui.audio.AudioPlayerLauncher
 import com.nextcloud.client.utils.IntentUtil
-import com.nextcloud.repository.ExternalStorageMountsResult
-import com.nextcloud.repository.ExternalStorageRepository
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
@@ -79,16 +76,15 @@ import com.nextcloud.utils.extensions.isActive
 import com.nextcloud.utils.extensions.lastFragment
 import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.navigateToAllFiles
-import com.nextcloud.utils.extensions.remotePath
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.view.FastScrollUtils
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.authentication.PassCodeManager
 import com.owncloud.android.databinding.FilesBinding
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.lib.common.network.WebdavEntry
 import com.owncloud.android.lib.common.operations.RemoteOperation
@@ -116,6 +112,7 @@ import com.owncloud.android.ui.CompletionCallback
 import com.owncloud.android.ui.activity.filedisplayactivity.DownloadServiceConnection
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayActivityViewModel
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayDialogs
+import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayExternalStorageAuthHandler
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayUploadHandler
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDownloadIndicator
 import com.owncloud.android.ui.activity.filedisplayactivity.LocalIntentReceiver
@@ -125,6 +122,8 @@ import com.owncloud.android.ui.dialog.DeleteBatchTracker
 import com.owncloud.android.ui.dialog.SendShareDialog.SendShareDialogDownloader
 import com.owncloud.android.ui.dialog.SortingOrderDialogFragment.OnSortingOrderListener
 import com.owncloud.android.ui.dialog.StoragePermissionDialogFragment
+import com.owncloud.android.ui.dialog.externalstorage.model.ExternalStorageMountsResult
+import com.owncloud.android.ui.dialog.externalstorage.repository.ExternalStorageRepository
 import com.owncloud.android.ui.events.SearchEvent
 import com.owncloud.android.ui.events.SyncEventFinished
 import com.owncloud.android.ui.events.TokenPushEvent
@@ -225,7 +224,9 @@ class FileDisplayActivity :
 
     private val dialogs by lazy { FileDisplayDialogs(this, viewThemeUtils) }
     private val uploadHandler by lazy { FileDisplayUploadHandler(this, connectivityService, fileDataStorageManager) }
-
+    private val externalStorageAuthHandler by lazy {
+        FileDisplayExternalStorageAuthHandler(this, externalStorageRepository, viewModel)
+    }
     private val syncReceiver = LocalIntentReceiver(::onSyncBroadcastReceived)
     private val uploadCompletedReceiver = LocalIntentReceiver(::onUploadCompleted)
     private val downloadStartedReceiver = LocalIntentReceiver(::onDownloadStarted)
@@ -299,6 +300,7 @@ class FileDisplayActivity :
         observeWorkers()
         registerBackPressCallback()
         setupDrawer(menuItemId)
+        externalStorageAuthHandler.registerResultListeners { listOfFilesFragment?.let(::browseUp) }
     }
 
     override fun onPostCreate(savedInstanceState: Bundle?) {
@@ -1586,7 +1588,7 @@ class FileDisplayActivity :
         operation.execute(
             account,
             this,
-            { finishedOperation, _ -> onFolderSyncOperationFinished(finishedOperation) },
+            externalStorageAuthHandler.createFolderSyncListener(folder, ::onSyncFinished),
             handler,
             null
         )
