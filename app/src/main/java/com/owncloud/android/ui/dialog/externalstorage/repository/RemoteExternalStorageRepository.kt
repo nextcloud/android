@@ -30,31 +30,29 @@ class RemoteExternalStorageRepository @Inject constructor(
     private val accountManager: UserAccountManager
 ) : ExternalStorageRepository {
 
-    override suspend fun fetchMounts(): ExternalStorageMountsResult {
-        val client = clientRepository.getNextcloudClient() ?: return ExternalStorageMountsResult.Failure
-        val result = withContext(Dispatchers.IO) { ExternalStorageListMountsRemoteOperation().execute(client) }
+    override suspend fun fetchMounts(): ExternalStorageMountsResult = withContext(Dispatchers.IO) {
+        val client = clientRepository.getNextcloudClient() ?: return@withContext ExternalStorageMountsResult.Failure
+        val result = ExternalStorageListMountsRemoteOperation().execute(client)
         if (!result.isSuccess) {
             Log_OC.e(TAG, "Could not fetch external storage mounts")
-            return ExternalStorageMountsResult.Failure
+            return@withContext ExternalStorageMountsResult.Failure
         }
-        return ExternalStorageMountsResult.Success(result.resultData.orEmpty())
+        ExternalStorageMountsResult.Success(result.resultData.orEmpty())
     }
 
     override suspend fun authenticateMount(
         mountId: Long,
         credentials: ExternalStorageCredentials,
         nextcloudPassword: String?
-    ): ExternalStorageAuthResult {
-        val client = clientRepository.getNextcloudClient() ?: return ExternalStorageAuthResult.Failure
+    ): ExternalStorageAuthResult = withContext(Dispatchers.IO) {
+        val client = clientRepository.getNextcloudClient() ?: return@withContext ExternalStorageAuthResult.Failure
         val authClient = if (nextcloudPassword == null) {
             client
         } else {
-            client.withLoginPassword(nextcloudPassword) ?: return ExternalStorageAuthResult.Failure
+            client.withLoginPassword(nextcloudPassword) ?: return@withContext ExternalStorageAuthResult.Failure
         }
-        val result = withContext(Dispatchers.IO) {
-            ExternalStorageAuthMountRemoteOperation(mountId, credentials).execute(authClient)
-        }
-        return when {
+        val result = ExternalStorageAuthMountRemoteOperation(mountId, credentials).execute(authClient)
+        when {
             result.isPasswordConfirmationRequired() -> ExternalStorageAuthResult.PasswordConfirmationRequired
 
             !result.isSuccess -> ExternalStorageAuthResult.Failure
