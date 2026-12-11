@@ -18,7 +18,6 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.status.NextcloudVersion
-import com.owncloud.android.ui.dialog.externalstorage.model.ExternalStorageAuthResult
 import com.owncloud.android.ui.dialog.externalstorage.model.ExternalStorageMountsResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
