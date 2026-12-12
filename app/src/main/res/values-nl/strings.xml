@@ -9,7 +9,7 @@
     <string name="account_not_found">Account niet gevonden!</string>
     <string name="action_edit">Bewerken</string>
     <string name="action_empty_notifications">Alle meldingen wissen</string>
-    <string name="action_empty_trashbin">Prullenbak legen</string>
+    <string name="action_empty_trashbin">Prullenbak leegmaken</string>
     <string name="action_open_in_web_editor">Openen in webeditor</string>
     <string name="action_send_share">Versturen/delen</string>
     <string name="action_switch_grid_view">Rasterindeling</string>
@@ -126,9 +126,9 @@
     <string name="authenticator_activity_cancel_login">Inloggen annuleren</string>
     <string name="authenticator_activity_empty_base_url">Voer een geldig serveradres in.</string>
     <string name="authenticator_activity_empty_response_message">Kan de inloggegevens niet ophalen. Probeer het opnieuw.</string>
-    <string name="authenticator_activity_login_error">Er was een probleem met het verwerken van je aanmelding. Probeer het later nog eens.</string>
+    <string name="authenticator_activity_login_error">Er was een probleem met het verwerken van je inlogverzoek. Probeer het later nog eens.</string>
     <string name="authenticator_activity_no_web_browser_found">Er is geen browser beschikbaar om deze link te openen.</string>
-    <string name="authenticator_activity_please_complete_login_process">Vervolg de aanmelding in je browser</string>
+    <string name="authenticator_activity_please_complete_login_process">Rond het inloggen af in je browser</string>
     <string name="auto_upload_background_activity_action">Achtergrondactiviteit toestaan</string>
     <string name="auto_upload_battery_optimization_reason">De achtergrondactiviteit van Nextcloud wordt beperkt door batterijoptimalisatie.</string>
     <string name="auto_upload_battery_saver_action">Instellingen voor batterijbesparing openen</string>
@@ -240,7 +240,7 @@
     <string name="community_rc_fdroid">Release candidate downloaden uit F-Droid</string>
     <string name="community_rc_play_store">Release candidate downloaden uit Google Play</string>
     <string name="community_release_candidate_headline">Release candidate</string>
-    <string name="community_release_candidate_text">De release candidate (RC) is een momentopname van de komende versie en is naar verwachting stabiel. Door een test met je eigen installatie verzeker je hier van. Meld je aan voor het testen in de Play store of kijk handmatig bij sectie \"Versie\" van F-Droid.</string>
+    <string name="community_release_candidate_text">De release candidate (RC) is een momentopname van de komende versie en is naar verwachting stabiel. Door een test met je eigen installatie verzeker je hiervan. Meld je aan voor het testen in de Play store of kijk handmatig bij sectie \"Versie\" van F-Droid.</string>
     <string name="community_testing_bug_text">Bug gevonden? Rare dingen?</string>
     <string name="community_testing_headline">Helpen met testen</string>
     <string name="community_testing_report_text">Probleem melden op GitHub</string>
@@ -472,7 +472,7 @@
     <string name="etm_background_jobs_stop_test_job">Testtaak stoppen</string>
     <string name="etm_migrations">Migraties (app-upgrade)</string>
     <string name="etm_preferences">Voorkeuren</string>
-    <string name="etm_title">Engineering testmodus</string>
+    <string name="etm_title">Engineering-testmodus</string>
     <string name="etm_transfer">Bestandsoverdracht</string>
     <string name="etm_transfer_enqueue_test_download">Testdownload in wachtrij plaatsen</string>
     <string name="etm_transfer_enqueue_test_upload">Testupload in wachtrij plaatsen</string>
@@ -760,7 +760,7 @@
     <string name="oc_file_list_adapter_offline_operation_description_text">In afwachting van operatie</string>
     <string name="oc_file_list_adapter_offline_operation_remove_description_text">In afwachting van verwijderingsactie</string>
     <string name="offline_mode">Geen internetverbinding</string>
-    <string name="offline_mode_info_description">Zelfs zonder internetverbinding kun je je mappen organiseren en bestanden aanmaken. Zodra je weer online bent, worden de wachtende acties automatisch gesynchroniseerd.</string>
+    <string name="offline_mode_info_description">Zelfs zonder internetverbinding kun je je mappen organiseren en bestanden maken. Zodra je weer online bent, worden de wachtende acties automatisch gesynchroniseerd.</string>
     <string name="offline_mode_info_title">Je bent offline, maar het werk gaat door</string>
     <string name="offline_operations_file_does_not_exists_yet">Bestand bestaat nog niet. Upload het bestand eerst.</string>
     <string name="offline_operations_worker_notification_create_file_conflict_text">Kon %s niet maken. Een bestand met dezelfde naam bestaat al op de server.</string>
@@ -804,7 +804,7 @@
     <string name="player_last_modified">Gewijzigd: %s</string>
     <string name="player_media_controls_close_action_title">Sluiten</string>
     <string name="please_select_a_server">Een server selecteren…</string>
-    <string name="power_save_check_dialog_message">Uitschakelen stroombesparingscontrole kan resulteren in uploaden van bestanden met lage accustand!</string>
+    <string name="power_save_check_dialog_message">Het uitschakelen van de controle op energiebesparing kan ertoe leiden dat bestanden worden geüpload bij een lage batterij!</string>
     <string name="power_saving_banner_ignored_by_app_message">De energiebesparingsmodus staat aan, maar Nextcloud heeft onbeperkt batterijgebruik, dus automatisch uploaden blijft actief.</string>
     <string name="power_saving_banner_restricting_app_message">De energiebesparingsmodus staat aan, dus automatisch uploaden is gepauzeerd totdat je deze uitschakelt.</string>
     <string name="power_saving_settings_action">Instellingen voor energiebesparing openen</string>
@@ -837,8 +837,8 @@
     <string name="prefs_data_storage_location_summary">Gegevensopslaglocatie beheren</string>
     <string name="prefs_davx5_setup_error">Onverwachte fout tijdens het instellen van DAVx⁵ (voorheen bekend als DAVdroid)</string>
     <string name="prefs_e2e_active">End-to-end-versleuteling is ingesteld!</string>
-    <string name="prefs_e2e_mnemonic">E2E mnemonic</string>
-    <string name="prefs_e2e_no_device_credentials">Om de mnemonic te tonen moet je apparaatinloggegevens inschakelen.</string>
+    <string name="prefs_e2e_mnemonic">E2E-geheugensteun</string>
+    <string name="prefs_e2e_no_device_credentials">Om de geheugensteun te tonen moet je apparaatinloggegevens inschakelen.</string>
     <string name="prefs_enable_media_scan_notifications">Mediascanmeldingen tonen</string>
     <string name="prefs_enable_media_scan_notifications_summary">Nieuw gevonden mediamappen melden</string>
     <string name="prefs_gpl_v2">GNU General Public License, versie 2</string>
@@ -969,7 +969,7 @@
     <string name="set_as">Instellen als</string>
     <string name="set_download_limit_failed">Kan geen downloadlimiet instellen. Controleer de mogelijkheden.</string>
     <string name="set_message">Bericht instellen</string>
-    <string name="set_note">Aantekening instellen</string>
+    <string name="set_note">Notitie instellen</string>
     <string name="set_online_status">Onlinestatus</string>
     <string name="set_online_status_bottom_sheet_error_message">Instellen status mislukt!</string>
     <string name="set_picture_as">Afbeelding gebruiken als</string>
@@ -1033,7 +1033,7 @@
     <string name="show_less">Minder tonen</string>
     <string name="show_video">Video\'s tonen</string>
     <string name="sign_tos_failed">Controleer de gebruiksvoorwaarden zelf!</string>
-    <string name="signup_with_provider">Aanmelden bij provider</string>
+    <string name="signup_with_provider">Registreren bij provider</string>
     <string name="single_sign_on_request_token" formatted="true">Toestaan dat %1$s je Nextcloud-account %2$s gebruikt?</string>
     <string name="sort_by">Sorteren op</string>
     <string name="sort_favorites_first">Favorieten eerst sorteren</string>
@@ -1142,7 +1142,7 @@
     <string name="translation_screen_hint_source">Tekst invoeren om te vertalen…</string>
     <string name="translation_screen_label_from">Vertalen uit: </string>
     <string name="translation_screen_label_to">Vertalen naar: </string>
-    <string name="translation_screen_start_to_translate_task">Klik op de knop om te vertalen</string>
+    <string name="translation_screen_start_to_translate_task">Tik op de knop om te vertalen</string>
     <string name="translation_screen_task_processing">Het vertalen duurt langer dan verwacht.</string>
     <string name="translation_screen_translating">Vertalen…</string>
     <string name="trashbin_empty_headline">Geen verwijderde bestanden</string>
@@ -1173,7 +1173,7 @@
     <string name="unshare_link_file_no_exist">Kan delen niet beëindigen. Controleer of het bestand bestaat.</string>
     <string name="unshare_link_forbidden_permissions">om dit bestand niet meer te delen</string>
     <string name="unsharing_failed">Stoppen met delen mislukt</string>
-    <string name="untrusted_domain">Toegang van een niet vertrouwd domein. Bekijk de documentatie voor meer informatie.</string>
+    <string name="untrusted_domain">Toegang van een niet-vertrouwd domein. Bekijk de documentatie voor meer informatie.</string>
     <string name="update_link_file_error">Er trad een fout op bij het bijwerken van de deling.</string>
     <string name="update_link_file_no_exist">Kan niet bijwerken. Controleer of het bestand bestaat.</string>
     <string name="update_link_forbidden_permissions">om deze deling bij te werken</string>
@@ -1197,7 +1197,7 @@
     <string name="upload_file_dialog_filetype">Bestandstype</string>
     <string name="upload_file_dialog_filetype_googlemap_shortcut">Google Maps-snelkoppelingsbestand(%s)</string>
     <string name="upload_file_dialog_filetype_internet_shortcut">Internetsnelkoppelingsbestand(%s)</string>
-    <string name="upload_file_dialog_filetype_snippet_text">Snippet tekstbestand(.txt)</string>
+    <string name="upload_file_dialog_filetype_snippet_text">Snippet-tekstbestand(.txt)</string>
     <string name="upload_file_dialog_title">Bestandsnaam en bestandstype invoeren voor upload</string>
     <string name="upload_files">Bestanden uploaden</string>
     <string name="upload_global_pause_title">Alle uploads zijn gepauzeerd</string>
@@ -1275,7 +1275,7 @@
     <string name="uploads_view_upload_status_failed_folder_error">Mapfout</string>
     <string name="uploads_view_upload_status_failed_localfile_error">Lokaal bestand niet gevonden</string>
     <string name="uploads_view_upload_status_failed_permission_error">Fout met rechten</string>
-    <string name="uploads_view_upload_status_failed_ssl_certificate_not_trusted">Niet vertrouwd servercertificaat</string>
+    <string name="uploads_view_upload_status_failed_ssl_certificate_not_trusted">Niet-vertrouwd servercertificaat</string>
     <string name="uploads_view_upload_status_service_interrupted">App afgesloten</string>
     <string name="uploads_view_upload_status_skip">Overgeslagen</string>
     <string name="uploads_view_upload_status_skip_reason">Er bestaat al een bestand met deze naam.</string>
@@ -1306,7 +1306,7 @@
     <string name="wait_for_tmp_copy_from_private_storage">Bestand vanaf privéopslag kopiëren</string>
     <string name="warn_rename_extension">Wijzigen van de extensie kan ertoe leiden dat dit bestand in een andere applicatie wordt geopend</string>
     <string name="webview_not_available">Android System WebView ontbreekt of is uitgeschakeld op dit apparaat</string>
-    <string name="what_s_new_image">Wat is nieuw afbeelding</string>
+    <string name="what_s_new_image">Afbeelding bij Wat is nieuw</string>
     <string name="whats_new_skip">Overslaan</string>
     <string name="whats_new_title">Nieuw in %1$s</string>
     <string name="whats_your_status">Wat is jouw status?</string>
