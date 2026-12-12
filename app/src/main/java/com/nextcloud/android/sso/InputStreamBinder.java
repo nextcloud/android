@@ -84,7 +84,6 @@ public class InputStreamBinder extends IInputStreamService.Stub {
     private static final int HTTP_STATUS_CODE_MULTIPLE_CHOICES = 300;
 
     private static final char PATH_SEPARATOR = '/';
-    private static final int ZERO_LENGTH = 0;
     private Context context;
     private UserAccountManager accountManager;
 
@@ -100,17 +99,15 @@ public class InputStreamBinder extends IInputStreamService.Stub {
     public ParcelFileDescriptor performNextcloudRequestAndBodyStreamV2(
         ParcelFileDescriptor input,
         ParcelFileDescriptor requestBodyParcelFileDescriptor) {
-        // read the input
-        final InputStream is = new ParcelFileDescriptor.AutoCloseInputStream(input);
-
-        final InputStream requestBodyInputStream = requestBodyParcelFileDescriptor != null ?
-            new ParcelFileDescriptor.AutoCloseInputStream(requestBodyParcelFileDescriptor) : null;
         Exception exception = null;
         Response response = new Response();
 
-        try {
+        try (InputStream is = new ParcelFileDescriptor.AutoCloseInputStream(input);
+             InputStream requestBodyInputStream = requestBodyParcelFileDescriptor != null
+                 ? new ParcelFileDescriptor.AutoCloseInputStream(requestBodyParcelFileDescriptor)
+                 : null) {
             // Start request and catch exceptions
-            NextcloudRequest request = deserializeObjectAndCloseStream(is);
+            NextcloudRequest request = deserializeObject(is);
             response = processRequestV2(request, requestBodyInputStream);
         } catch (Exception e) {
             Log_OC.e(TAG, "Error during Nextcloud request", e);
@@ -120,13 +117,19 @@ public class InputStreamBinder extends IInputStreamService.Stub {
         try {
             // Write exception to the stream followed by the actual network stream
             InputStream exceptionStream = serializeObjectToInputStreamV2(exception, response.getPlainHeadersString());
-            InputStream resultStream = new java.io.SequenceInputStream(exceptionStream, response.getBody());
+            InputStream bodyStream = response.getBody();
+            InputStream resultStream = bodyStream != null
+                ? new java.io.SequenceInputStream(exceptionStream, bodyStream)
+                : exceptionStream;
 
             return ParcelFileDescriptorUtil.pipeFrom(resultStream,
                                                      thread -> Log_OC.d(TAG, "Done sending result"),
                                                      response.getMethod());
         } catch (IOException e) {
             Log_OC.e(TAG, "Error while sending response back to client app", e);
+            if (response.getMethod() != null) {
+                response.getMethod().releaseConnection();
+            }
         }
         return null;
     }
@@ -138,23 +141,16 @@ public class InputStreamBinder extends IInputStreamService.Stub {
     public ParcelFileDescriptor performNextcloudRequestAndBodyStream(
         ParcelFileDescriptor input,
         ParcelFileDescriptor requestBodyParcelFileDescriptor) {
-        // read the input
-        final InputStream is = new ParcelFileDescriptor.AutoCloseInputStream(input);
-
-        final InputStream requestBodyInputStream = requestBodyParcelFileDescriptor != null ?
-            new ParcelFileDescriptor.AutoCloseInputStream(requestBodyParcelFileDescriptor) : null;
         Exception exception = null;
         HttpMethodBase httpMethod = null;
-        InputStream httpStream = new InputStream() {
-            @Override
-            public int read() {
-                return ZERO_LENGTH;
-            }
-        };
+        InputStream httpStream = new ByteArrayInputStream(new byte[0]);
 
-        try {
+        try (InputStream is = new ParcelFileDescriptor.AutoCloseInputStream(input);
+             InputStream requestBodyInputStream = requestBodyParcelFileDescriptor != null
+                 ? new ParcelFileDescriptor.AutoCloseInputStream(requestBodyParcelFileDescriptor)
+                 : null) {
             // Start request and catch exceptions
-            NextcloudRequest request = deserializeObjectAndCloseStream(is);
+            NextcloudRequest request = deserializeObject(is);
             httpMethod = processRequest(request, requestBodyInputStream);
             httpStream = httpMethod.getResponseBodyAsStream();
         } catch (Exception e) {
@@ -176,6 +172,9 @@ public class InputStreamBinder extends IInputStreamService.Stub {
                                                      httpMethod);
         } catch (IOException e) {
             Log_OC.e(TAG, "Error while sending response back to client app", e);
+            if (httpMethod != null) {
+                httpMethod.releaseConnection();
+            }
         }
         return null;
     }
@@ -206,13 +205,11 @@ public class InputStreamBinder extends IInputStreamService.Stub {
         return new ByteArrayInputStream(baos.toByteArray());
     }
 
-    private <T extends Serializable> T deserializeObjectAndCloseStream(InputStream is) throws IOException,
+    private <T extends Serializable> T deserializeObject(InputStream is) throws IOException,
         ClassNotFoundException {
-        ObjectInputStream ois = new ObjectInputStream(is);
-        T result = (T) ois.readObject();
-        is.close();
-        ois.close();
-        return result;
+        try (ObjectInputStream ois = new ObjectInputStream(is)) {
+            return (T) ois.readObject();
+        }
     }
 
     public class NCPropFindMethod extends PropFindMethod {
@@ -452,8 +449,12 @@ public class InputStreamBinder extends IInputStreamService.Stub {
         }
     }
 
-    private boolean isValid(NextcloudRequest request) {
+    @VisibleForTesting
+    boolean isValid(NextcloudRequest request) {
         String[] callingPackageNames = context.getPackageManager().getPackagesForUid(Binder.getCallingUid());
+        if (callingPackageNames == null) {
+            return false;
+        }
 
         SharedPreferences sharedPreferences = context.getSharedPreferences(SSO_SHARED_PREFERENCE,
                                                                            Context.MODE_PRIVATE);
