@@ -43,9 +43,9 @@ import com.owncloud.android.authentication.AuthenticatorActivity
 import com.owncloud.android.authentication.DeepLinkLoginActivity
 import com.owncloud.android.files.BootupBroadcastReceiver
 import com.owncloud.android.providers.DiskLruImageCacheFileProvider
-import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.providers.FileContentProvider
 import com.owncloud.android.providers.UsersAndGroupsSearchProvider
+import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.services.AccountManagerService
 import com.owncloud.android.services.OperationsService
 import com.owncloud.android.syncadapter.FileSyncService
@@ -101,6 +101,8 @@ import com.owncloud.android.ui.dialog.SyncFileNotEnoughSpaceDialogFragment
 import com.owncloud.android.ui.dialog.TermsOfServiceDialog
 import com.owncloud.android.ui.dialog.ThemeSelectionDialog
 import com.owncloud.android.ui.dialog.conflict.ConflictsResolveDialog
+import com.owncloud.android.ui.dialog.externalstorage.dialog.ExternalStorageAuthDialogFragment
+import com.owncloud.android.ui.dialog.externalstorage.dialog.ExternalStoragePasswordConfirmationDialogFragment
 import com.owncloud.android.ui.dialog.setupEncryption.SetupEncryptionDialogFragment
 import com.owncloud.android.ui.fragment.ActivitiesFragment
 import com.owncloud.android.ui.fragment.ExtendedListFragment
@@ -533,4 +535,10 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun albumSharingBottomSheet(): AlbumSharingBottomSheet
+
+    @ContributesAndroidInjector
+    fun externalStorageAuthDialogFragment(): ExternalStorageAuthDialogFragment
+
+    @ContributesAndroidInjector
+    fun externalStoragePasswordConfirmationDialogFragment(): ExternalStoragePasswordConfirmationDialogFragment
 }
