@@ -38,6 +38,11 @@ class OfflineSyncWork(
 
     companion object {
         const val TAG = "OfflineSyncJob"
+
+        internal fun resolveFolderRemotePath(folderAbsolutePath: String, downloadFolder: String): String =
+            folderAbsolutePath.removePrefix(downloadFolder) + OCFile.PATH_SEPARATOR
+
+        internal fun extractUpdatedEtag(data: List<Any?>?): String? = data?.firstOrNull() as? String
     }
 
     override fun doWork(): Result {
@@ -45,7 +50,11 @@ class OfflineSyncWork(
             val users = userAccountManager.allUsers
             for (user in users) {
                 val storageManager = FileDataStorageManager(user, contentResolver)
-                val rootStoragePath = storageManager.rootFolder.storagePath ?: break
+                val rootStoragePath = storageManager.rootFolder.storagePath
+                    ?: FileStorageUtils.getSavePath(user.accountName)
+                if (rootStoragePath.isEmpty()) {
+                    continue
+                }
                 recursive(File(rootStoragePath), storageManager, user)
             }
         }
@@ -54,7 +63,7 @@ class OfflineSyncWork(
 
     private fun recursive(folder: File, storageManager: FileDataStorageManager, user: User) {
         val downloadFolder = FileStorageUtils.getSavePath(user.accountName)
-        val folderName = folder.absolutePath.replaceFirst(downloadFolder.toRegex(), "") + OCFile.PATH_SEPARATOR
+        val folderName = resolveFolderRemotePath(folder.absolutePath, downloadFolder)
         Log_OC.d(TAG, "$folderName: enter")
         // exit
         if (folder.listFiles() == null) {
@@ -95,7 +104,7 @@ class OfflineSyncWork(
         }
         // update eTag
         try {
-            val ocFolder = storageManager.getFileByPath(folderName) ?: return
+            val ocFolder = storageManager.getFileByEncryptedRemotePath(folderName) ?: return
             ocFolder.etagOnServer = updatedEtag
             storageManager.saveFile(ocFolder)
         } catch (e: Exception) {
@@ -131,15 +140,15 @@ class OfflineSyncWork(
 
             ResultCode.ETAG_CHANGED -> {
                 Log_OC.d(TAG, "$folderName: eTag changed")
-                result?.data?.get(0) as? String
+                extractUpdatedEtag(result?.data)
             }
 
             else -> if (connectivityService.isInternetWalled()) {
                 Log_OC.d(TAG, "No connectivity, skipping sync")
                 null
             } else {
-                Log_OC.d(TAG, "$folderName: eTag changed")
-                result?.data?.get(0) as? String
+                Log_OC.d(TAG, "$folderName: eTag check failed with ${result.code}, skipping sync")
+                extractUpdatedEtag(result?.data)
             }
         }
     }
