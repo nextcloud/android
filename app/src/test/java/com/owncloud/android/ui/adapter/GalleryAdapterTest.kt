@@ -10,6 +10,7 @@ package com.owncloud.android.ui.adapter
 
 import android.content.Context
 import android.text.TextUtils
+import androidx.recyclerview.widget.RecyclerView
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.preferences.AppPreferences
@@ -26,6 +27,7 @@ import io.mockk.mockkStatic
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.Mock
@@ -203,6 +205,36 @@ class GalleryAdapterTest {
         }
         assertEquals("Exactly one section required, else the next assert is imprecise", 1, sut.sectionCount)
         assertEquals("The duplicate detection seems to be faulty", rows.size, itemIds.size)
+    }
+
+    @Test
+    fun testHeaderIdUniqueness() {
+        val thumbnailSize = 50
+
+        val sut = GalleryAdapter(
+            context,
+            user,
+            listener,
+            transferServiceGetter,
+            viewThemeUtils,
+            5,
+            thumbnailSize,
+            thumbnailGenerator
+        )
+
+        val sectionDates = listOf(1_700_000_000_000L, 1_697_000_000_000L, 1_694_000_000_000L)
+        val list = sectionDates.mapIndexed { index, date ->
+            val file = OCFile("/$index.md").apply { fileId = index + 1L }
+            GalleryItems(date, listOf(GalleryRow(listOf(file), emptyList())))
+        }
+        sut.addFiles(list)
+
+        val headerIds = (0..<sut.sectionCount).map { sut.getHeaderId(it) }
+        val rowIds = list.indices.map { sut.getItemId(it, 0) }
+
+        assertFalse("Header without an id", headerIds.contains(RecyclerView.NO_ID))
+        assertEquals("Header ids are not unique: $headerIds", headerIds.size, headerIds.toSet().size)
+        assertTrue("Header ids overlap row ids: $headerIds, $rowIds", headerIds.intersect(rowIds.toSet()).isEmpty())
     }
 
     fun uniquePositiveRandomLongs(count: Int, max: Long = Long.MAX_VALUE): List<Long> {
