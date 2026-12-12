@@ -36,8 +36,11 @@ class OfflineOperationsRepository(private val fileDataStorageManager: FileDataSt
             val subDirectories = dao.getSubEntitiesByParentOCFileId(currentFileId)
             result.addAll(subDirectories)
 
-            subDirectories.forEach {
-                val ocFile = fileDataStorageManager.getFileByDecryptedRemotePath(it.path)
+            subDirectories.forEach { subEntity ->
+                val parentPath = fileDataStorageManager.getFileById(currentFileId)?.decryptedRemotePath
+                val resolvedPath = parentPath?.let { subEntity.getPathInside(it) } ?: subEntity.path
+                val ocFile = fileDataStorageManager.getFileByDecryptedRemotePath(subEntity.path)
+                    ?: fileDataStorageManager.getFileByDecryptedRemotePath(resolvedPath)
                 ocFile?.fileId?.let { newFileId ->
                     if (newFileId != 1L && newFileId !in processedIds) {
                         queue.add(newFileId)
@@ -64,8 +67,9 @@ class OfflineOperationsRepository(private val fileDataStorageManager: FileDataSt
     }
 
     override fun updateNextOperations(operation: OfflineOperationEntity) {
-        val ocFile = fileDataStorageManager.getFileByDecryptedRemotePath(operation.path)
-        val fileId = ocFile?.fileId ?: return
+        val fileId = (operation.type as? OfflineOperationType.RenameFile)?.ocFileId
+            ?: fileDataStorageManager.getFileByDecryptedRemotePath(operation.path)?.fileId
+            ?: return
 
         getAllSubEntities(fileId)
             .mapNotNull { nextOperation ->
