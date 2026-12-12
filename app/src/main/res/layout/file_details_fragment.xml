@@ -1,9 +1,8 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!--
+<?xml version="1.0" encoding="utf-8"?><!--
   ~ Nextcloud - Android Client
   ~
+  ~ SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
   ~ SPDX-FileCopyrightText: 2021 TSI-mc
-  ~ SPDX-FileCopyrightText: 2025 Alper Ozturk <alper.ozturk@nextcloud.com>
   ~ SPDX-FileCopyrightText: 2019 Tobias Kaminsky <tobias@kaminsky.me>
   ~ SPDX-FileCopyrightText: 2018 Andy Scherzinger <info@andy-scherzinger.de>
   ~ SPDX-FileCopyrightText: 2013 ownCloud Inc.
@@ -12,7 +11,6 @@
 -->
 <com.nextcloud.ui.fileDetail.HeaderFirstNestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/detail_container"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -22,199 +20,82 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
-        <LinearLayout
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/tagsGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal">
+            android:padding="@dimen/standard_quarter_padding"
+            app:chipSpacingVertical="@dimen/standard_half_padding" />
 
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:padding="@dimen/standard_padding"
-                android:orientation="vertical">
-
-                <TextView
-                    android:id="@+id/filename"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:ellipsize="middle"
-                    android:text="@string/placeholder_filename"
-                    android:textColor="@color/text_color"
-                    android:textSize="20sp"
-                    android:textStyle="bold"
-                    tools:text="@string/placeholder_filename" />
-
-                <LinearLayout
-                    android:id="@+id/filedetails"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center"
-                    android:orientation="horizontal">
-
-                    <ImageView
-                        android:id="@+id/favorite"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/zero"
-                        android:layout_marginEnd="@dimen/standard_eighth_margin"
-                        android:contentDescription="@string/favorite"
-                        android:src="@drawable/ic_star_outline" />
-
-                    <TextView
-                        android:id="@+id/size"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:textSize="@dimen/two_line_primary_text_size"
-                        android:textColor="@color/list_item_lastmod_and_filesize_text"
-                        tools:text="@string/placeholder_fileSize" />
-
-                    <TextView
-                        android:id="@+id/file_separator"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:paddingStart="@dimen/zero"
-                        android:paddingEnd="@dimen/standard_quarter_padding"
-                        android:text="@string/info_separator"
-                        android:textColor="@color/list_item_lastmod_and_filesize_text"
-                        android:textSize="@dimen/two_line_primary_text_size" />
-
-                    <TextView
-                        android:id="@+id/last_modification_timestamp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:gravity="end"
-                        android:textSize="@dimen/two_line_primary_text_size"
-                        android:textColor="@color/list_item_lastmod_and_filesize_text"
-                        tools:text="@string/placeholder_media_time" />
-
-                    <ImageView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/standard_margin"
-                        android:layout_marginEnd="@dimen/standard_eighth_margin"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_tag"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/tags"
-                        android:visibility="gone" />
-
-                </LinearLayout>
-
-                <com.google.android.material.chip.ChipGroup
-                    android:id="@+id/tagsGroup"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:paddingTop="@dimen/standard_half_padding"
-                    app:chipSpacingVertical="@dimen/standard_half_padding" />
-
-            </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/overflow_menu"
-                style="@style/Widget.AppTheme.Button.IconButton"
-                android:layout_width="@dimen/minimum_size_for_touchable_area"
-                android:layout_height="@dimen/minimum_size_for_touchable_area"
-                android:layout_marginTop="@dimen/standard_quarter_margin"
-                android:contentDescription="@string/overflow_menu"
-                app:cornerRadius="24dp"
-                app:icon="@drawable/ic_dots_vertical"
-                app:iconSize="24dp"
-                app:iconTint="@color/grey_600" />
-        </LinearLayout>
-
-        <LinearLayout
+        <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/progressBlock"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:paddingStart="@dimen/standard_padding"
-            android:paddingEnd="@dimen/zero"
-            android:paddingBottom="@dimen/standard_half_padding">
+            android:padding="@dimen/standard_quarter_padding">
 
-            <LinearLayout
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/progressText"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="@dimen/standard_quarter_margin"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:text="@string/downloader_download_in_progress_ticker"
+                android:textAppearance="?attr/textAppearanceBodyLarge"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                app:layout_constraintBottom_toTopOf="@id/progressBar"
+                app:layout_constraintEnd_toStartOf="@id/cancelBtn"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toTopOf="parent"
+                app:layout_constraintVertical_chainStyle="packed" />
 
-                <TextView
-                    android:id="@+id/progressText"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="@dimen/two_line_primary_text_size"
-                    android:textColor="@color/list_item_lastmod_and_filesize_text"
-                    android:text="@string/downloader_download_in_progress_ticker" />
-
-                <com.google.android.material.progressindicator.LinearProgressIndicator
-                    android:id="@+id/progressBar"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:indeterminate="false"
-                    android:layout_marginTop="@dimen/standard_quarter_margin"
-                    app:indicatorColor="?attr/colorPrimary"
-                    app:trackColor="?attr/colorSurfaceContainerHighest" />
-
-            </LinearLayout>
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/progressBar"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/standard_quarter_margin"
+                android:indeterminate="false"
+                app:indicatorColor="?attr/colorPrimary"
+                app:layout_constraintBottom_toBottomOf="parent"
+                app:layout_constraintEnd_toStartOf="@id/cancelBtn"
+                app:layout_constraintStart_toStartOf="parent"
+                app:layout_constraintTop_toBottomOf="@id/progressText"
+                app:trackColor="?attr/colorSurfaceContainerHighest" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/cancelBtn"
-                style="@style/Widget.AppTheme.Button.IconButton"
-                android:layout_width="@dimen/minimum_size_for_touchable_area"
-                android:layout_height="@dimen/minimum_size_for_touchable_area"
+                style="@style/Widget.Material3.Button.IconButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
                 android:contentDescription="@string/common_cancel"
-                app:cornerRadius="24dp"
                 app:icon="@drawable/ic_cancel"
-                app:iconTint="@color/grey_600"
-                android:layout_marginTop="@dimen/standard_eighth_margin"/>
+                app:iconTint="?attr/colorOnSurfaceVariant"
+                app:layout_constraintBottom_toBottomOf="parent"
+                android:layout_marginTop="@dimen/standard_margin"
+                app:layout_constraintEnd_toEndOf="parent"
+                app:layout_constraintTop_toTopOf="parent" />
 
-        </LinearLayout>
+        </androidx.constraintlayout.widget.ConstraintLayout>
 
         <LinearLayout
             android:id="@+id/syncBlock"
             android:layout_width="match_parent"
-            android:orientation="vertical"
-            android:layout_height="wrap_content">
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
-            <View
+            <com.google.android.material.divider.MaterialDivider
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/list_divider_background" />
+                android:layout_height="wrap_content" />
 
-            <LinearLayout
+            <com.google.android.material.checkbox.MaterialCheckBox
+                android:id="@+id/folder_sync_button"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:paddingStart="@dimen/standard_quarter_padding"
-                android:paddingTop="@dimen/standard_half_padding"
-                android:paddingEnd="@dimen/zero"
-                android:paddingBottom="@dimen/standard_half_padding">
-
-                <CheckBox
-                    android:id="@+id/folder_sync_button"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content" />
-
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textSize="@dimen/two_line_primary_text_size"
-                    android:text="@string/two_way_sync_file_details_enable" />
-
-            </LinearLayout>
+                android:text="@string/two_way_sync_file_details_enable"
+                android:textAppearance="?attr/textAppearanceBodyLarge" />
 
         </LinearLayout>
 
-        <View
+        <com.google.android.material.divider.MaterialDivider
             android:layout_width="match_parent"
-            android:layout_height="1dp"
-            android:background="@color/list_divider_background" />
+            android:layout_height="wrap_content" />
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tab_layout"
@@ -222,9 +103,9 @@
             android:layout_height="wrap_content"
             android:background="@color/bg_default"
             app:tabGravity="center"
+            app:tabInlineLabel="true"
             app:tabMode="fixed"
-            app:tabTextColor="@color/text_color"
-            app:tabInlineLabel="true" />
+            app:tabTextColor="@color/text_color" />
 
         <androidx.viewpager2.widget.ViewPager2
             android:id="@+id/pager"
@@ -232,10 +113,10 @@
             android:layout_height="0dp" />
 
         <FrameLayout
-            android:layout_width="match_parent"
-            android:visibility="gone"
             android:id="@+id/sharing_frame_container"
-            android:layout_height="0dp"/>
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:visibility="gone" />
 
         <include
             android:id="@+id/empty_list"

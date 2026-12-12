@@ -22,7 +22,6 @@ import android.view.ViewGroup
 import androidx.annotation.DrawableRes
 import androidx.annotation.IdRes
 import androidx.annotation.StringRes
-import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.toColorInt
 import androidx.core.os.BundleCompat
 import androidx.core.view.MenuProvider
@@ -56,7 +55,6 @@ import com.nextcloud.utils.extensions.collectWhenStarted
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.mdm.MDMConfig
 import com.nextcloud.utils.text.DisplayTextFormatter
-import com.nextcloud.utils.thumbnail.FolderThumbnailGenerator
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FileDetailsFragmentBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -66,20 +64,20 @@ import com.owncloud.android.lib.resources.files.ToggleFavoriteRemoteOperation
 import com.owncloud.android.lib.resources.shares.OCShare
 import com.owncloud.android.lib.resources.shares.ShareType
 import com.owncloud.android.lib.resources.tags.Tag
-import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.ToolbarActivity
+import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.adapter.FileDetailTabAdapter
 import com.owncloud.android.ui.adapter.progressListener.DownloadProgressListener
 import com.owncloud.android.ui.events.FavoriteEvent
 import com.owncloud.android.ui.fragment.filedetail.FileDetailFragmentViewModel
-import com.owncloud.android.ui.helpers.FileOperationsHelper
 import com.owncloud.android.utils.EncryptionUtils
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.CapabilityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -107,9 +105,6 @@ class FileDetailFragment :
     lateinit var fileActionHandler: FileActionHandler
 
     @Inject
-    lateinit var folderThumbnailGenerator: FolderThumbnailGenerator
-
-    @Inject
     lateinit var vmFactory: ViewModelFactory
     // endregion
 
@@ -126,9 +121,6 @@ class FileDetailFragment :
 
     private val tabAdapter: FileDetailTabAdapter?
         get() = binding?.pager?.adapter as? FileDetailTabAdapter
-
-    private val fileOperationsHelper: FileOperationsHelper?
-        get() = containerActivity?.fileOperationsHelper
 
     val fileDetailSharingFragment: FileDetailSharingFragment?
         get() = tabAdapter?.fileDetailSharingFragment
@@ -207,11 +199,13 @@ class FileDetailFragment :
         if (previewLoaded) {
             toolbarActivity?.setPreviewImageVisibility(true)
         }
+        file?.let(::setActionbarSubtitle)
     }
 
     override fun onStop() {
         leaveTransferProgress()
         toolbarActivity?.hidePreviewImage()
+        toolbarActivity?.clearToolbarSubtitle()
         EventBus.getDefault().unregister(this)
         super.onStop()
     }
@@ -250,7 +244,7 @@ class FileDetailFragment :
         viewThemeUtils.platform.themeCheckbox(binding.folderSyncButton)
         progressListener = DownloadProgressListener(binding.progressBar)
         binding.run {
-            listOf(cancelBtn, favorite, overflowMenu, lastModificationTimestamp, folderSyncButton)
+            listOf(cancelBtn, folderSyncButton)
                 .forEach { it.setOnClickListener(this@FileDetailFragment) }
         }
     }
@@ -270,11 +264,26 @@ class FileDetailFragment :
     private fun addMenuProvider() {
         requireActivity().addMenuProvider(
             object : MenuProvider {
-                override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) = Unit
+                override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                    menuInflater.inflate(R.menu.fragment_file_detail, menu)
+                }
 
-                override fun onPrepareMenu(menu: Menu) = MenuUtils.hideAll(menu)
+                override fun onPrepareMenu(menu: Menu) {
+                    MenuUtils.hideAll(menu)
+                    MenuUtils.showMenuItem(menu.findItem(R.id.action_file_detail_overflow))
 
-                override fun onMenuItemSelected(menuItem: MenuItem) = false
+                    menu.findItem(R.id.action_favorite)?.let(::showFavoriteItem)
+                }
+
+                override fun onMenuItemSelected(menuItem: MenuItem): Boolean {
+                    when (menuItem.itemId) {
+                        R.id.action_file_detail_overflow -> showFileActions()
+                        R.id.action_favorite -> toggleFavorite()
+                        else -> return false
+                    }
+
+                    return true
+                }
             },
             viewLifecycleOwner,
             Lifecycle.State.RESUMED
@@ -311,12 +320,8 @@ class FileDetailFragment :
         val user = user
         if (binding == null || file == null || user == null) return
 
-        binding.filename.text = file.fileName
-        binding.size.text = HumanReadableFormatter.formatBytes(file.fileLength)
-        setFileModificationTimestamp(file, preferences.isShowDetailedTimestampEnabled)
+        setActionbarSubtitle(file)
         setFilePreview(file)
-        binding.filename.isVisible = previewLoaded
-        setFavoriteIconStatus(file.isFavorite)
         updateTransferProgress(binding, file, user, transferring)
         requireActivity().findViewById<FloatingActionButton>(R.id.fab_main)?.hide()
         binding.syncBlock.isVisible = file.isFolder
@@ -336,24 +341,24 @@ class FileDetailFragment :
         }
     }
 
-    private fun setFileModificationTimestamp(file: OCFile, showDetailedTimestamp: Boolean) {
-        val timestamp = file.modificationTimestamp
-        binding?.lastModificationTimestamp?.text = if (showDetailedTimestamp) {
-            HumanReadableFormatter.formatDateTime(timestamp)
+    private fun setActionbarSubtitle(file: OCFile) {
+        val size = HumanReadableFormatter.formatBytes(file.fileLength)
+        val modificationDate = if (preferences.isShowDetailedTimestampEnabled) {
+            HumanReadableFormatter.formatDateTime(file.modificationTimestamp)
         } else {
-            DisplayTextFormatter.formatRelativeTimestamp(requireContext(), timestamp)
+            DisplayTextFormatter.formatRelativeTimestamp(requireContext(), file.modificationTimestamp)
         }
+
+        val toolbarActivity = toolbarActivity ?: return
+        toolbarActivity.updateToolbarSubtitle("$size • $modificationDate")
+
+        toolbarActivity.setToolbarSubtitleClickListener { toggleDetailedTimestamp(file) }
     }
 
     private fun setFilePreview(file: OCFile) {
-        val toolbarActivity = toolbarActivity
-        if (toolbarActivity == null) {
-            previewLoaded = false
-            return
-        }
+        val toolbarActivity = toolbarActivity ?: return
 
-        FileDetailPreview(toolbarActivity, folderThumbnailGenerator, viewThemeUtils).show(file)
-        previewLoaded = true
+        previewLoaded = FileDetailPreview(toolbarActivity).show(file)
     }
 
     private fun showEmptyContent(binding: FileDetailsFragmentBinding) {
@@ -432,38 +437,36 @@ class FileDetailFragment :
         val file = file ?: return
         when (v.id) {
             R.id.cancelBtn -> (containerActivity as? FileDisplayActivity)?.cancelTransference(file)
-
-            R.id.favorite -> {
-                fileOperationsHelper?.toggleFavoriteFile(file, !file.isFavorite)
-                setFavoriteIconStatus(!file.isFavorite)
-            }
-
-            R.id.overflow_menu -> showFileActions()
-
-            R.id.last_modification_timestamp -> toggleDetailedTimestamp(file)
-
             R.id.folder_sync_button -> updateInternalFolderSync(file)
-
             else -> Log_OC.e(TAG, "Incorrect view clicked!")
         }
     }
 
     private fun showFileActions() {
         val file = file ?: return
-        FileActionsBottomSheet.newInstance(file, true, FileAction.getFileDetailActions(file))
+        FileActionsBottomSheet.newInstance(
+            file,
+            true,
+            FileAction.getFileDetailActions(file),
+            listOf(FileAction.EDIT_TAGS)
+        )
             .setResultListener(childFragmentManager, this) { itemId -> onFileActionSelected(itemId) }
             .show(childFragmentManager, FTAG_FILE_ACTIONS)
     }
 
     private fun onFileActionSelected(@IdRes itemId: Int) {
+        if (itemId == R.id.action_edit_tags) {
+            showTagManagement()
+            return
+        }
+
         val file = file ?: return
         val containerActivity = containerActivity ?: return
         val host = FileActionHost(
             containerActivity,
             parentFragmentManager,
             view,
-            parentFolder,
-            onFavoriteChanged = ::setFavoriteIconStatus
+            parentFolder
         )
         fileActionHandler.handle(itemId, listOf(file), host)
     }
@@ -471,7 +474,7 @@ class FileDetailFragment :
     private fun toggleDetailedTimestamp(file: OCFile) {
         val showDetailedTimestamp = !preferences.isShowDetailedTimestampEnabled
         preferences.isShowDetailedTimestampEnabled = showDetailedTimestamp
-        setFileModificationTimestamp(file, showDetailedTimestamp)
+        setActionbarSubtitle(file)
     }
 
     private fun updateInternalFolderSync(file: OCFile) {
@@ -486,15 +489,18 @@ class FileDetailFragment :
     // endregion
 
     // region Favorite
-    private fun setFavoriteIconStatus(isFavorite: Boolean) {
-        val binding = binding ?: return
-        val (iconRes, descriptionRes) = if (isFavorite) {
-            R.drawable.ic_star to R.string.unset_favorite
-        } else {
-            R.drawable.ic_star_outline to R.string.favorite
-        }
-        binding.favorite.setImageDrawable(ResourcesCompat.getDrawable(resources, iconRes, null))
-        binding.favorite.contentDescription = getString(descriptionRes)
+    private fun showFavoriteItem(item: MenuItem) {
+        val isFavorite = file?.isFavorite ?: return
+        MenuUtils.showMenuItem(item)
+        item.setIcon(if (isFavorite) R.drawable.favorite else R.drawable.ic_star_outline)
+
+        item.setTitle(if (isFavorite) R.string.unset_favorite else R.string.favorite)
+    }
+
+    private fun toggleFavorite() {
+        val isFavorite = file?.isFavorite ?: return
+
+        onFileActionSelected(if (isFavorite) R.id.action_unset_favorite else R.id.action_favorite)
     }
 
     @Subscribe(threadMode = ThreadMode.BACKGROUND)
@@ -504,6 +510,7 @@ class FileDetailFragment :
             val file = file ?: return@launch
             file.isFavorite = event.shouldFavorite
             saveFavoriteState(event)
+            withContext(Dispatchers.Main) { activity?.invalidateMenu() }
         }
     }
 
@@ -537,11 +544,13 @@ class FileDetailFragment :
     private fun refreshTagChips(context: Context) {
         val binding = binding ?: return
         binding.tagsGroup.removeAllViews()
-        binding.tagsGroup.visibility = View.VISIBLE
 
-        val file = file ?: return
-        file.tags.forEach { binding.tagsGroup.addView(createTagChip(context, it)) }
-        binding.tagsGroup.addView(createManageTagsChip(context))
+        val tags = file?.tags.orEmpty()
+        binding.tagsGroup.isVisible = tags.isNotEmpty()
+        if (tags.isEmpty()) return
+
+        tags.forEach { binding.tagsGroup.addView(createTagChip(context, it)) }
+        binding.tagsGroup.addView(createEditTagsChip(context))
     }
 
     private fun createTagChip(context: Context, tag: Tag): Chip = createDetailChip(context).apply {
@@ -554,9 +563,9 @@ class FileDetailFragment :
         }
     }
 
-    private fun createManageTagsChip(context: Context): Chip = createDetailChip(context).apply {
+    private fun createEditTagsChip(context: Context): Chip = createDetailChip(context).apply {
         setChipIconResource(R.drawable.ic_edit)
-        setText(R.string.manage_tags)
+        setText(R.string.edit_tags)
         viewThemeUtils.material.themeChipSuggestion(this)
         chipIconTint = textColors
         setOnClickListener { showTagManagement() }

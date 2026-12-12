@@ -70,7 +70,10 @@ enum class FileAction(
     RETRY(R.id.action_retry, R.string.retry, R.drawable.ic_retry),
 
     // Add to Album operation for image and video files
-    ADD_TO_ALBUM(R.id.action_add_to_album, R.string.add_to_album, R.drawable.ic_album);
+    ADD_TO_ALBUM(R.id.action_add_to_album, R.string.add_to_album, R.drawable.ic_album),
+
+    // Tags
+    EDIT_TAGS(R.id.action_edit_tags, R.string.edit_tags, R.drawable.ic_tag);
 
     constructor(id: Int, title: Int) : this(id, title, null)
 
