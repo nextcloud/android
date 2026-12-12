@@ -18,19 +18,17 @@ import android.graphics.Bitmap;
 import android.graphics.Bitmap.CompressFormat;
 import android.graphics.BitmapFactory;
 import android.graphics.Point;
-import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.Drawable;
 import android.media.ThumbnailUtils;
 import android.net.Uri;
-import android.os.AsyncTask;
-import android.provider.MediaStore;
 import android.widget.ImageView;
 
 import com.nextcloud.client.account.User;
 import com.nextcloud.utils.AppConstants;
 import com.nextcloud.utils.BitmapExtensionsKt;
 import com.nextcloud.utils.extensions.FileExtensionsKt;
-import com.nextcloud.utils.thumbnail.VideoOverlayGenerator;
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob;
+import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable;
 import com.nextcloud.utils.view.ScreenMetrics;
 import com.owncloud.android.MainApp;
 import com.owncloud.android.R;
@@ -39,12 +37,9 @@ import com.owncloud.android.lib.common.OwnCloudClient;
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory;
 import com.owncloud.android.lib.common.operations.RemoteOperation;
 import com.owncloud.android.lib.common.utils.Log_OC;
-import com.owncloud.android.lib.resources.files.model.ServerFileInterface;
-import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile;
 import com.owncloud.android.ui.adapter.DiskLruImageCache;
 import com.owncloud.android.utils.BitmapUtils;
 import com.owncloud.android.utils.FileStorageUtils;
-import com.owncloud.android.utils.MimeTypeUtil;
 
 import org.apache.commons.httpclient.HttpStatus;
 import org.apache.commons.httpclient.methods.GetMethod;
@@ -52,15 +47,12 @@ import org.apache.commons.httpclient.methods.GetMethod;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.InputStream;
-import java.lang.ref.WeakReference;
 import java.util.List;
-import java.util.Objects;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
-import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 import static com.nextcloud.utils.extensions.ThumbnailsCacheManagerExtensionsKt.getExifOrientation;
 
@@ -281,377 +273,15 @@ public final class ThumbnailsCacheManager {
         return null;
     }
 
-    public static class ThumbnailGenerationTaskObject {
-        private final Object file;
-        private final String imageKey;
-
-        public ThumbnailGenerationTaskObject(Object file, @Nullable String imageKey) {
-            this.file = file;
-            this.imageKey = imageKey;
-        }
-
-        private Object getFile() {
-            return file;
-        }
-
-        private String getImageKey() {
-            return imageKey;
-        }
-    }
-
-    public static class ThumbnailGenerationTask extends AsyncTask<ThumbnailGenerationTaskObject, Void, Bitmap> {
-        private final WeakReference<ImageView> mImageViewReference;
-        private User user;
-        private List<ThumbnailGenerationTask> mAsyncTasks;
-        private Object mFile;
-        private String mImageKey;
-        private FileDataStorageManager mStorageManager;
-        private GetMethod getMethod;
-        private Listener mListener;
-        private boolean gridViewEnabled = false;
-        private boolean hideVideoOverlay = false;
-
-        public ThumbnailGenerationTask(ImageView imageView, FileDataStorageManager storageManager, User user)
-                throws IllegalArgumentException {
-            this(imageView, storageManager, user, null);
-        }
-
-        public ThumbnailGenerationTask(ImageView imageView, FileDataStorageManager storageManager,
-                                       User user, List<ThumbnailGenerationTask> asyncTasks)
-                throws IllegalArgumentException {
-            // Use a WeakReference to ensure the ImageView can be garbage collected
-            mImageViewReference = new WeakReference<>(imageView);
-            if (storageManager == null) {
-                throw new IllegalArgumentException("storageManager must not be NULL");
-            }
-            mStorageManager = storageManager;
-            this.user = user;
-            mAsyncTasks = asyncTasks;
-        }
-
-        public ThumbnailGenerationTask(ImageView imageView,
-                                       FileDataStorageManager storageManager,
-                                       User user,
-                                       List<ThumbnailGenerationTask> asyncTasks,
-                                       boolean gridViewEnabled,
-                                       String imageKey,
-                                       boolean hideVideoOverlay)
-            throws IllegalArgumentException {
-            this(imageView, storageManager, user, asyncTasks);
-            this.gridViewEnabled = gridViewEnabled;
-            mImageKey = imageKey;
-            this.hideVideoOverlay = hideVideoOverlay;
-        }
-
-        public GetMethod getGetMethod() {
-            return getMethod;
-        }
-
-        public String getImageKey() {
-            return mImageKey;
-        }
-
-        public ThumbnailGenerationTask(FileDataStorageManager storageManager, User user) {
-            if (storageManager == null) {
-                throw new IllegalArgumentException("storageManager must not be NULL");
-            }
-            mStorageManager = storageManager;
-            this.user = user;
-            mImageViewReference = null;
-        }
-
-        public ThumbnailGenerationTask(ImageView imageView) {
-            // Use a WeakReference to ensure the ImageView can be garbage collected
-            mImageViewReference = new WeakReference<>(imageView);
-        }
-
-        @SuppressFBWarnings("Dm")
-        @Override
-        protected Bitmap doInBackground(ThumbnailGenerationTaskObject... params) {
-            Bitmap thumbnail = null;
-            try {
-                if (user != null) {
-                    OwnCloudAccount ocAccount = user.toOwnCloudAccount();
-                    mClient = OwnCloudClientManagerFactory.getDefaultSingleton().
-                            getClientFor(ocAccount, MainApp.getAppContext());
-                }
-
-                ThumbnailGenerationTaskObject object = params[0];
-                mFile = object.getFile();
-                mImageKey = object.getImageKey();
-
-                if (mFile instanceof ServerFileInterface serverFile) {
-                    thumbnail = doThumbnailFromOCFileInBackground();
-
-                    if (MimeTypeUtil.isVideo(serverFile.getMimeType()) && thumbnail != null && !hideVideoOverlay) {
-                        thumbnail = VideoOverlayGenerator.addOverlay(thumbnail, MainApp.getAppContext());
-                    }
-                } else if (mFile instanceof File) {
-                    thumbnail = doFileInBackground();
-
-                    String url = ((File) mFile).getAbsolutePath();
-                    String mMimeType = FileStorageUtils.getMimeTypeFromName(url);
-
-                    if (MimeTypeUtil.isVideo(mMimeType) && thumbnail != null && !hideVideoOverlay) {
-                        thumbnail = VideoOverlayGenerator.addOverlay(thumbnail, MainApp.getAppContext());
-                    }
-                    //} else {  do nothing
-                }
-
-            } catch(OutOfMemoryError oome) {
-                Log_OC.e(TAG, "Out of memory");
-            } catch (Throwable t) {
-                // the app should never break due to a problem with thumbnails
-                Log_OC.e(TAG, "Generation of thumbnail for " + mFile + " failed", t);
-            }
-
-            return thumbnail;
-        }
-
-        protected void onPostExecute(Bitmap bitmap) {
-            if (bitmap != null && mImageViewReference != null) {
-                final ImageView imageView = mImageViewReference.get();
-                final ThumbnailGenerationTask bitmapWorkerTask = getBitmapWorkerTask(imageView);
-
-                if (this == bitmapWorkerTask) {
-                    String tagId = "";
-                    if (mFile instanceof OCFile) {
-                        tagId = String.valueOf(((OCFile)mFile).getFileId());
-                    } else if (mFile instanceof File) {
-                        tagId = String.valueOf(mFile.hashCode());
-                    } else if (mFile instanceof TrashbinFile) {
-                        tagId = String.valueOf(((TrashbinFile) mFile).getRemoteId());
-                    }
-                    if (String.valueOf(imageView.getTag()).equals(tagId)) {
-                        if (gridViewEnabled) {
-                            BitmapUtils.setRoundedBitmapForGridMode(bitmap, imageView);
-                        } else {
-                            BitmapUtils.setRoundedBitmap(bitmap, imageView);
-                        }
-                    }
-                }
-
-                if (mListener != null) {
-                    mListener.onSuccess();
-                }
-            } else {
-                if (mListener != null) {
-                    mListener.onError();
-                }
-            }
-
-            if (mAsyncTasks != null) {
-                mAsyncTasks.remove(this);
-            }
-        }
-
-        public void setListener(Listener listener){
-            mListener = listener;
-        }
-
-        private Bitmap doThumbnailFromOCFileInBackground() {
-            Bitmap thumbnail;
-            ServerFileInterface file = (ServerFileInterface) mFile;
-            String imageKey = FileExtensionsKt.getSmallThumbnailKey(file);
-
-            boolean updateEnforced = (file instanceof OCFile && ((OCFile) file).isUpdateThumbnailNeeded());
-
-            // Try to load thumbnail from disk cache
-            if (!updateEnforced) {
-                thumbnail = getBitmapFromDiskCache(imageKey);
-                if (thumbnail != null) {
-                    Log_OC.d(TAG, "Thumbnail found in disk cache for file: " + file.getFileName());
-                    return thumbnail;
-                } else {
-                    Log_OC.d(TAG, "Thumbnail not found in cache for file: " + file.getFileName());
-                }
-            } else {
-                Log_OC.d(TAG, "Thumbnail update enforced for file: " + file.getFileName());
-                thumbnail = null;
-            }
-
-            int pxW;
-            int pxH;
-            pxW = pxH = getThumbnailDimension();
-
-            // Generate thumbnail from local file if available
-            if (file instanceof OCFile ocFile && ocFile.isDown()) {
-                thumbnail = generateThumbnailFromLocalFile(ocFile, imageKey, pxW, pxH);
-            }
-
-            // Check resized version in disk cache if still null
-            if (thumbnail == null) {
-                String resizedImageKey = FileExtensionsKt.getBigThumbnailKey(file);
-                Bitmap resizedImage = null;
-
-                if (!updateEnforced) {
-                    resizedImage = getBitmapFromDiskCache(resizedImageKey);
-                }
-
-                if (resizedImage != null) {
-                    thumbnail = ThumbnailUtils.extractThumbnail(resizedImage, pxW, pxH, ThumbnailUtils.OPTIONS_RECYCLE_INPUT);
-                    Log_OC.d(TAG, "Thumbnail generated from resized image cache for file: " + file.getFileName());
-                } else {
-                    Log_OC.d(TAG, "No resized image cache available for file: " + file.getFileName());
-                }
-            }
-
-            boolean serverHasPreview = !(file instanceof OCFile) || ((OCFile) file).isPreviewAvailable();
-
-            if (thumbnail == null && !serverHasPreview) {
-                Log_OC.d(TAG, "Server reports no preview for file: " + file.getFileName());
-            }
-
-            // Download thumbnail from server if still null
-            if (thumbnail == null && mClient != null && serverHasPreview) {
-                Log_OC.d(TAG, "Attempting to download thumbnail from server for file: " + file.getFileName());
-                GetMethod getMethod = null;
-
-                try {
-                    String uri;
-                    if (file instanceof OCFile) {
-                        uri = mClient.getBaseUri() + "/index.php/core/preview?fileId="
-                            + file.getLocalId()
-                            + "&x=" + pxW + "&y=" + pxH + "&a=1&mode=cover&forceIcon=0";
-                    } else {
-                        uri = mClient.getBaseUri() + "/index.php/apps/files_trashbin/preview?fileId="
-                            + file.getLocalId() + "&x=" + pxW + "&y=" + pxH;
-                    }
-
-                    Log_OC.d(TAG, "Downloading thumbnail URI: " + uri);
-
-                    getMethod = new GetMethod(uri);
-                    getMethod.setRequestHeader("Cookie", "nc_sameSiteCookielax=true;nc_sameSiteCookiestrict=true");
-                    getMethod.setRequestHeader(RemoteOperation.OCS_API_HEADER, RemoteOperation.OCS_API_HEADER_VALUE);
-
-                    int status = mClient.executeMethod(getMethod,
-                                                       AppConstants.DEFAULT_READ_TIMEOUT_MS,
-                                                       AppConstants.DEFAULT_CONNECTION_TIMEOUT_MS);
-
-                    if (status == HttpStatus.SC_OK) {
-                        try (InputStream inputStream = getMethod.getResponseBodyAsStream()) {
-                            Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
-                            if (bitmap != null) {
-                                thumbnail = ThumbnailUtils.extractThumbnail(bitmap, pxW, pxH, ThumbnailUtils.OPTIONS_RECYCLE_INPUT);
-                                Log_OC.d(TAG, "Thumbnail downloaded and extracted for file: " + file.getFileName());
-                            } else {
-                                Log_OC.w(TAG, "Downloaded thumbnail bitmap is null for file: " + file.getFileName());
-                            }
-                        }
-                    } else {
-                        mClient.exhaustResponse(getMethod.getResponseBodyAsStream());
-                        Log_OC.w(TAG, "Failed to download thumbnail, HTTP status: " + status);
-                    }
-
-                    if (thumbnail != null && PNG_MIMETYPE.equalsIgnoreCase(file.getMimeType())) {
-                        thumbnail = BitmapUtils.centerCropOnPngBackground(thumbnail, pxW, pxH);
-                        Log_OC.d(TAG, "Handled PNG thumbnail for downloaded file: " + file.getFileName());
-                    }
-                } catch (Exception e) {
-                    Log_OC.e(TAG, "Exception downloading thumbnail for file: " + file.getFileName(), e);
-                } finally {
-                    if (getMethod != null) {
-                        getMethod.releaseConnection();
-                    }
-                }
-            }
-
-            // Add to disk cache if obtained
-            if (thumbnail != null) {
-                Log_OC.d(TAG, "Adding final thumbnail to cache for file: " + file.getFileName());
-                addBitmapToCache(imageKey, thumbnail);
-            } else {
-                Log_OC.w(TAG, "Failed to obtain thumbnail for file: " + file.getFileName());
-            }
-
-            return thumbnail;
-        }
-
-        @Nullable
-        private Bitmap generateThumbnailFromLocalFile(OCFile ocFile, String imageKey, int pxW, int pxH) {
-            String storagePath = ocFile.getStoragePath();
-            if (storagePath == null) {
-                return null;
-            }
-
-            Log_OC.d(TAG, "Generating thumbnail from local file: " + ocFile.getFileName());
-
-            Bitmap bitmap;
-            if (MimeTypeUtil.isVideo(ocFile.getMimeType())) {
-                bitmap = ThumbnailUtils.createVideoThumbnail(storagePath, MediaStore.Images.Thumbnails.MINI_KIND);
-            } else {
-                bitmap = BitmapUtils.decodeSampledBitmapFromFile(storagePath, pxW, pxH);
-            }
-
-            if (bitmap == null) {
-                return null;
-            }
-
-            if (PNG_MIMETYPE.equalsIgnoreCase(ocFile.getMimeType())) {
-                bitmap = BitmapUtils.centerCropOnPngBackground(bitmap, pxW, pxH);
-            }
-
-            Bitmap thumbnail = addThumbnailToCache(imageKey, bitmap, storagePath, pxW, pxH);
-            ocFile.setUpdateThumbnailNeeded(false);
-            mStorageManager.saveFile(ocFile);
-
-            return thumbnail;
-        }
-
-        /**
-         * Converts size of file icon from dp to pixel
-         *
-         * @return int
-         */
-        private int getThumbnailDimension() {
-            // Converts dp to pixel
-            Resources r = MainApp.getAppContext().getResources();
-            double d = Math.pow(2, Math.floor(Math.log(r.getDimension(R.dimen.file_icon_size_grid)) / Math.log(2)));
-            return (int) d;
-        }
-
-        private Bitmap doFileInBackground() {
-            File file = (File)mFile;
-
-            final String imageKey = Objects.requireNonNullElseGet(mImageKey, () -> String.valueOf(file.hashCode()));
-
-            // local file should always generate a thumbnail
-            mImageKey = FileExtensionsKt.getSmallThumbnailKey(file);
-
-            // Check disk cache in background thread
-            Bitmap thumbnail = getBitmapFromDiskCache(imageKey);
-
-            // Not found in disk cache
-            if (thumbnail == null) {
-                int pxW;
-                int pxH;
-                pxW = pxH = getThumbnailDimension();
-
-                Bitmap bitmap = BitmapUtils.decodeSampledBitmapFromFile(file.getAbsolutePath(), pxW, pxH);
-
-                if (bitmap != null) {
-                    thumbnail = addThumbnailToCache(imageKey, bitmap, file.getPath(), pxW, pxH);
-                }
-            }
-            return thumbnail;
-        }
-
-        public interface Listener{
-            void onSuccess();
-            void onError();
-        }
-
-    }
-
     public static boolean cancelPotentialThumbnailWork(Object file, ImageView imageView) {
-        final ThumbnailGenerationTask bitmapWorkerTask = getBitmapWorkerTask(imageView);
+        final ThumbnailGenerationJob<?> bitmapWorkerTask = getBitmapWorkerTask(imageView);
 
         if (bitmapWorkerTask != null) {
-            final Object bitmapData = bitmapWorkerTask.mFile;
+            final Object bitmapData = bitmapWorkerTask.getFile();
             // If bitmapData is not yet set or it differs from the new data
             if (bitmapData == null || !bitmapData.equals(file)) {
                 // Cancel previous task
-                bitmapWorkerTask.cancel(true);
+                bitmapWorkerTask.cancel();
                 Log_OC.v(TAG, "Cancelled generation of thumbnail for a reused imageView");
             } else {
                 // The same work is already in progress
@@ -662,30 +292,14 @@ public final class ThumbnailsCacheManager {
         return true;
     }
 
-    public static ThumbnailGenerationTask getBitmapWorkerTask(ImageView imageView) {
+    public static ThumbnailGenerationJob<?> getBitmapWorkerTask(ImageView imageView) {
         if (imageView != null) {
             final Drawable drawable = imageView.getDrawable();
-            if (drawable instanceof AsyncThumbnailDrawable asyncDrawable) {
-                return asyncDrawable.getBitmapWorkerTask();
+            if (drawable instanceof ThumbnailJobDrawable jobDrawable) {
+                return jobDrawable.getJob();
             }
         }
         return null;
-    }
-
-    public static class AsyncThumbnailDrawable extends BitmapDrawable {
-        private final WeakReference<ThumbnailGenerationTask> bitmapWorkerTaskReference;
-
-        public AsyncThumbnailDrawable(
-                Resources res, Bitmap bitmap, ThumbnailGenerationTask bitmapWorkerTask
-        ) {
-
-            super(res, bitmap);
-            bitmapWorkerTaskReference = new WeakReference<>(bitmapWorkerTask);
-        }
-
-        public ThumbnailGenerationTask getBitmapWorkerTask() {
-            return bitmapWorkerTaskReference.get();
-        }
     }
 
     public static void generateResizedImage(OCFile file) {

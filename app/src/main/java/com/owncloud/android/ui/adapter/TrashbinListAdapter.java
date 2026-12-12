@@ -27,13 +27,15 @@ import com.nextcloud.utils.extensions.MimeTypeExtensionsKt;
 import com.nextcloud.utils.extensions.ViewExtensionsKt;
 import com.nextcloud.utils.text.DisplayTextFormatter;
 import com.nextcloud.utils.thumbnail.VideoOverlayGenerator;
+import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator;
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob;
+import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable;
 import com.owncloud.android.R;
 import com.owncloud.android.databinding.ListFooterBinding;
 import com.owncloud.android.databinding.TrashbinItemBinding;
 import com.owncloud.android.datamodel.AutoUploadFolderProvider;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.datamodel.ThumbnailsCacheManager;
-import com.owncloud.android.lib.common.utils.Log_OC;
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile;
 import com.owncloud.android.ui.interfaces.TrashbinActivityInterface;
 import com.owncloud.android.utils.FileSortOrder;
@@ -49,6 +51,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.RecyclerView;
+import kotlinx.coroutines.CoroutineScope;
 
 import static com.nextcloud.utils.extensions.ViewExtensionsKt.createRoundedOutline;
 import static com.owncloud.android.datamodel.OCFile.PATH_SEPARATOR;
@@ -61,7 +64,6 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
 
     private static final int TRASHBIN_ITEM = 100;
     private static final int TRASHBIN_FOOTER = 101;
-    private static final String TAG = TrashbinListAdapter.class.getSimpleName();
 
     private final TrashbinActivityInterface trashbinActivityInterface;
     private List<TrashbinFile> files;
@@ -69,7 +71,7 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     private final User user;
     private final FileDataStorageManager storageManager;
     private final AppPreferences preferences;
-    private final List<ThumbnailsCacheManager.ThumbnailGenerationTask> asyncTasks = new ArrayList<>();
+    private final CoroutineScope thumbnailScope = ThumbnailGenerationJob.newScope();
     private final ViewThemeUtils viewThemeUtils;
     private final AutoUploadFolderProvider syncedFolderProvider;
 
@@ -280,23 +282,10 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
 
                     // generate new thumbnail
                     if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailView)) {
-                        try {
-                            final ThumbnailsCacheManager.ThumbnailGenerationTask task =
-                                new ThumbnailsCacheManager.ThumbnailGenerationTask(thumbnailView,
-                                                                                   storageManager,
-                                                                                   user,
-                                                                                   asyncTasks);
-
-                            final ThumbnailsCacheManager.AsyncThumbnailDrawable asyncDrawable =
-                                    new ThumbnailsCacheManager.AsyncThumbnailDrawable(context.getResources(),
-                                            thumbnail, task);
-                            thumbnailView.setImageDrawable(asyncDrawable);
-                            asyncTasks.add(task);
-                            task.execute(new ThumbnailsCacheManager.ThumbnailGenerationTaskObject(file,
-                                    file.getRemoteId()));
-                        } catch (IllegalArgumentException e) {
-                            Log_OC.d(TAG, "ThumbnailGenerationTask : " + e.getMessage());
-                        }
+                        final var creator = new ServerFileThumbnailCreator(context, storageManager, user);
+                        final var job = new ThumbnailGenerationJob<>(context, creator, thumbnailView);
+                        thumbnailView.setImageDrawable(new ThumbnailJobDrawable(context.getResources(), null, job));
+                        job.execute(file, thumbnailScope);
                     }
                 }
 
@@ -339,17 +328,7 @@ public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewH
     }
 
     public void cancelAllPendingTasks() {
-        for (ThumbnailsCacheManager.ThumbnailGenerationTask task : asyncTasks) {
-            if (task != null) {
-                task.cancel(true);
-                if (task.getGetMethod() != null) {
-                    Log_OC.d(TAG, "cancel: abort get method directly");
-                    task.getGetMethod().abort();
-                }
-            }
-        }
-
-        asyncTasks.clear();
+        ThumbnailGenerationJob.cancelAll(thumbnailScope);
     }
 
     @SuppressLint("NotifyDataSetChanged")
