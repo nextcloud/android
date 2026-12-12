@@ -18,8 +18,8 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.SearchRemoteOperation
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.SettingsActivity
-import com.owncloud.android.ui.activity.UserInfoActivity
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
+import com.owncloud.android.ui.dialog.AccountRemovalDialog
 import com.owncloud.android.ui.events.ChangeMenuEvent
 import com.owncloud.android.ui.events.SearchEvent
 import com.owncloud.android.ui.fragment.FileListScope
@@ -99,7 +99,7 @@ class DrawerNavigator(private val activity: DrawerActivity) {
         val uncheckedMenuItem = menuItem.setChecked(false)
         Log_OC.d(TAG, "onNavigationItemClicked nav_logout setChecked $uncheckedMenuItem")
         activity.user.getOrNull()?.let {
-            UserInfoActivity.openAccountRemovalDialog(it, activity.supportFragmentManager)
+            AccountRemovalDialog.newInstance(it).show(activity.supportFragmentManager, AccountRemovalDialog.TAG)
         }
     }
 
