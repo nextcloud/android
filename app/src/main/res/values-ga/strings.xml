@@ -1246,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Theip ar an uaslódáil, logáil isteach arís</string>
     <string name="uploader_upload_failed_sync_conflict_error">Coimhlint uaslódáil comhad</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Roghnaigh an leagan de %1$s le coinneáil</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Roghnaigh cén leagan de %1$s ar mhaith leat a choinneáil. Is féidir leat é a bhaint nó a atosú ón rannán Uaslódálacha.</string>
     <string name="uploader_upload_failed_ticker">Theip ar an uaslódáil</string>
     <string name="uploader_upload_files_behaviour">Rogha uaslódála:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Bog an comhad go fillteán %1$s</string>
