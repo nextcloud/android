@@ -12,18 +12,27 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import androidx.core.view.MenuProvider
 import com.nextcloud.client.account.UserAccountManager
+import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.jobs.upload.AlbumFileUploadWorker
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.R
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.UploadsStorageManager
+import com.owncloud.android.utils.FilesSyncHelper
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class UploadListMenuProvider(
     private val context: Context,
     private val preferences: AppPreferences,
     private val userAccountManager: UserAccountManager,
     private val uploadsStorageManager: UploadsStorageManager,
+    private val syncedFolderProvider: AutoUploadFolderProvider,
+    private val backgroundJobManager: BackgroundJobManager,
+    private val scope: CoroutineScope,
     private val onGlobalPauseToggled: () -> Unit
 ) : MenuProvider {
 
@@ -63,11 +72,25 @@ class UploadListMenuProvider(
             AlbumFileUploadWorker.pauseActiveUploads()
         }
 
+        scope.launch(Dispatchers.IO) {
+            restartUploads(paused)
+        }
+        onGlobalPauseToggled()
+    }
+
+    private fun restartUploads(paused: Boolean) {
+        if (!paused) {
+            FilesSyncHelper.startAutoUploadForEnabledSyncedFolders(
+                syncedFolderProvider,
+                backgroundJobManager,
+                overridePowerSaving = false
+            )
+        }
+
         val uploadHelper = FileUploadHelper.instance()
         userAccountManager.allUsers.filterNotNull().forEach { user ->
             val ids = uploadsStorageManager.getCurrentUploadIds(user.accountName)
             uploadHelper.cancelAndRestartUploadJob(user, ids)
         }
-        onGlobalPauseToggled()
     }
 }
