@@ -65,7 +65,6 @@ import com.owncloud.android.ui.activity.ManageAccountsActivity
 import com.owncloud.android.ui.activity.ManageSpaceActivity
 import com.owncloud.android.ui.activity.PassCodeActivity
 import com.owncloud.android.ui.activity.ReceiveExternalFilesActivity
-import com.owncloud.android.ui.activity.ReceiveExternalFilesActivity.DialogInputUploadFilename
 import com.owncloud.android.ui.activity.RequestCredentialsActivity
 import com.owncloud.android.ui.activity.RichDocumentsEditorWebView
 import com.owncloud.android.ui.activity.SettingsActivity
@@ -89,6 +88,7 @@ import com.owncloud.android.ui.dialog.IndeterminateProgressDialog
 import com.owncloud.android.ui.dialog.LoadingDialog
 import com.owncloud.android.ui.dialog.LocalStoragePathPickerDialogFragment
 import com.owncloud.android.ui.dialog.MultipleAccountsDialog
+import com.owncloud.android.ui.dialog.ReceiveExternalFilesInputDialog
 import com.owncloud.android.ui.dialog.RemoveFilesDialogFragment
 import com.owncloud.android.ui.dialog.RenameFileDialogFragment
 import com.owncloud.android.ui.dialog.SendFilesDialog
@@ -324,7 +324,7 @@ internal interface ComponentsModule {
     fun multipleAccountsDialog(): MultipleAccountsDialog
 
     @ContributesAndroidInjector
-    fun dialogInputUploadFilename(): DialogInputUploadFilename
+    fun receiveExternalFilesInputDialog(): ReceiveExternalFilesInputDialog
 
     @ContributesAndroidInjector
     fun bootupBroadcastReceiver(): BootupBroadcastReceiver
