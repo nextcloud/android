@@ -10,13 +10,13 @@ package com.owncloud.android.ui
 import android.content.Context
 import android.graphics.drawable.Drawable
 import android.util.AttributeSet
+import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.RelativeLayout
 import androidx.annotation.Px
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.view.updateLayoutParams
-import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.android.common.core.utils.AccountNameUtils
 import com.nextcloud.client.account.User
 import com.nextcloud.utils.GlideHelper.loadCircularBitmapIntoImageView
@@ -49,7 +49,7 @@ class AvatarGroupLayout @JvmOverloads constructor(
     @Px
     private val overlapPx = ScreenMetrics.dpToPx(AVATAR_OVERLAP_DP, context)
 
-    private val avatarRadius = resources.getDimension(R.dimen.list_item_avatar_icon_radius)
+    private val avatarRadius = resources.getDimension(R.dimen.list_item_avatar_icon_radius) - avatarBorderSize
 
     var boundFileId: Long? = null
         set(value) {
@@ -88,8 +88,7 @@ class AvatarGroupLayout @JvmOverloads constructor(
             val avatar = addAvatarView(index)
 
             if (index == 0 && hasOverflow) {
-                avatar.setImageResource(R.drawable.ic_people)
-                viewThemeUtils.platform.tintDrawable(context, avatar.drawable, ColorRole.ON_SURFACE)
+                viewThemeUtils.files.createOverflowAvatar(avatar, context)
             } else {
                 bindSharee(avatar, sharees[index], user, serverName, viewThemeUtils, avatarGenerator)
             }
@@ -100,17 +99,21 @@ class AvatarGroupLayout @JvmOverloads constructor(
 
     private fun addAvatarView(index: Int): ImageView {
         val avatar = ImageView(context).apply {
+            scaleType = ImageView.ScaleType.CENTER_INSIDE
+        }
+
+        val border = FrameLayout(context).apply {
             layoutParams = LayoutParams(avatarSize, avatarSize).apply {
                 setMargins(0, 0, index * overlapPx, 0)
                 addRule(ALIGN_PARENT_RIGHT)
             }
             setPadding(avatarBorderSize, avatarBorderSize, avatarBorderSize, avatarBorderSize)
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
             background = borderDrawable
+            addView(avatar, FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
         }
 
-        addView(avatar)
-        avatar.requestLayout()
+        addView(border)
+
         return avatar
     }
 
@@ -138,8 +141,7 @@ class AvatarGroupLayout @JvmOverloads constructor(
                     avatarRadius,
                     avatar,
                     displayName = sharee.displayName,
-                    user = user,
-                    avatarBorder = avatarBorderSize
+                    user = user
                 )
             }
         }
