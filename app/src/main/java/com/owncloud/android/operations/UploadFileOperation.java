@@ -467,8 +467,12 @@ public class UploadFileOperation extends SyncOperation {
             (parent == null ? "not found in DB" : "found, id=" + parent.getFileId()));
 
 
-        // Create folders only for Nextcloud < 32; 32+ handles this automatically.
-        if (getCapabilities().getVersion().isOlderThan(NextcloudVersion.nextcloud_32)) {
+        // Nextcloud 32+ creates missing parent folders on PUT, but not for chunked uploads.
+        // After server implement this check should be removed: https://github.com/nextcloud/server/issues/57875
+        final boolean serverCreatesParentFolders =
+            getCapabilities().getVersion().isNewerOrEqual(NextcloudVersion.nextcloud_32) &&
+                !isChunkedUpload(localFile.length());
+        if (!serverCreatesParentFolders) {
             final boolean isResumingEncryptedUpload = (mFolderUnlockToken != null && !mFolderUnlockToken.isEmpty());
             if (!isResumingEncryptedUpload && (parent == null || mRemoteFolderToBeCreated)) {
                 Log_OC.d(TAG, "verifying remote parent folder exists: " + remoteParentPath);
@@ -511,12 +515,18 @@ public class UploadFileOperation extends SyncOperation {
             result = normalUpload(client);
         }
 
-        if (result.isSuccess() && getCapabilities().getVersion().isNewerOrEqual(NextcloudVersion.nextcloud_32)) {
+        if (result.isSuccess() && serverCreatesParentFolders) {
             // Add the folders that the server creates automatically (from Nextcloud 32) to local db
             FileDataStorageManagerExtensionsKt.createDirectoryTree(getStorageManager(), remoteParentPath, null);
         }
 
         return result;
+    }
+
+    private boolean isChunkedUpload(long size) {
+        final long serverMaxChunkSize = getCapabilities().getChunkedUploadMaxSize();
+
+        return size > ChunkedFileUploadRemoteOperation.chunkSize(mOnWifiOnly, serverMaxChunkSize);
     }
 
     // region E2E Upload
@@ -695,7 +705,7 @@ public class UploadFileOperation extends SyncOperation {
                                           long size) {
 
         final long serverMaxChunkSize = getCapabilities().getChunkedUploadMaxSize();
-        if (size > ChunkedFileUploadRemoteOperation.chunkSize(mOnWifiOnly, serverMaxChunkSize)) {
+        if (isChunkedUpload(size)) {
             boolean onWifiConnection = connectivityService.getConnectivity().isWifi();
 
             mUploadOperation = new ChunkedFileUploadRemoteOperation(encryptedTempFile.getAbsolutePath(),
@@ -1124,7 +1134,7 @@ public class UploadFileOperation extends SyncOperation {
                 Log_OC.d(TAG, "file size set to " + formattedFileSize);
 
                 final long serverMaxChunkSize = getCapabilities().getChunkedUploadMaxSize();
-                if (size > ChunkedFileUploadRemoteOperation.chunkSize(mOnWifiOnly, serverMaxChunkSize)) {
+                if (isChunkedUpload(size)) {
                     Log_OC.d(TAG, "chunked upload operation will be used");
 
                     boolean onWifiConnection = connectivityService.getConnectivity().isWifi();
