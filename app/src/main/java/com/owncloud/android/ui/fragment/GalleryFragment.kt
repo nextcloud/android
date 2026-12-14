@@ -182,11 +182,11 @@ class GalleryFragment :
 
         recyclerView?.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_DRAGGING &&
-                    paginationState == GalleryPaginationState.FAILED
-                ) {
-                    paginationState = GalleryPaginationState.IDLE
-                }
+                if (newState != RecyclerView.SCROLL_STATE_DRAGGING) return
+                if (paginationState != GalleryPaginationState.FAILED) return
+
+                paginationState = GalleryPaginationState.IDLE
+                loadMoreIfListEndVisible()
             }
 
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
@@ -258,8 +258,8 @@ class GalleryFragment :
 
     override fun onRefresh() {
         super.onRefresh()
-        restartPagination()
-        handleSearchEvent()
+        showCachedGallery()
+        searchFromNewest()
     }
 
     override val commonAdapter: CommonFileListAdapterInterface?
@@ -277,6 +277,11 @@ class GalleryFragment :
     }
 
     private fun handleSearchEvent() {
+        showCachedGallery()
+        searchAndDisplay()
+    }
+
+    private fun showCachedGallery() {
         applySearchEvent(searchEvent)
 
         if (galleryAdapter?.isEmpty() != false) {
@@ -287,8 +292,6 @@ class GalleryFragment :
         showAllGalleryItems()
 
         setFabState(FabState.HIDDEN)
-
-        searchAndDisplay()
     }
 
     private fun searchAndDisplay() {
@@ -298,8 +301,7 @@ class GalleryFragment :
             return
         }
 
-        endDate = System.currentTimeMillis() / MILLIS_PER_SECOND
-        runGallerySearchTask()
+        searchFromNewest()
     }
 
     private fun updatePaginationLoader() {
@@ -362,11 +364,16 @@ class GalleryFragment :
 
     private fun searchAndDisplayAfterChangingFolder() {
         // TODO: Fix folder change, it seems it doesn't work at all
-        restartPagination()
         loadedItemCount = INITIAL_GALLERY_WINDOW
         restoreScrollPending = false
         clearSavedViewState()
+        searchFromNewest()
+    }
+
+    private fun searchFromNewest() {
+        cancelGallerySearchTask()
         endDate = System.currentTimeMillis() / MILLIS_PER_SECOND
+
         runGallerySearchTask()
     }
 
@@ -395,12 +402,6 @@ class GalleryFragment :
         if (paginationState == GalleryPaginationState.LOADING) {
             paginationState = GalleryPaginationState.IDLE
         }
-    }
-
-    private fun restartPagination() {
-        cancelGallerySearchTask()
-
-        paginationState = GalleryPaginationState.IDLE
     }
 
     private fun loadMoreWhenEndReached(recyclerView: RecyclerView, dy: Int) {
