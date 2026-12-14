@@ -20,6 +20,7 @@ import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.network.WebdavEntry
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.lib.resources.status.NextcloudVersion
 import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayActivityViewModel
 import com.owncloud.android.ui.activity.filedisplayactivity.model.ExternalStorageAuthRequest
@@ -30,7 +31,6 @@ import com.owncloud.android.ui.dialog.externalstorage.repository.ExternalStorage
 import com.owncloud.android.ui.dialog.externalstorage.repository.ExternalStorageRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import kotlin.collections.contains
 
 class ExternalStorageAuthHandler(
     private val activity: FileDisplayActivity,
@@ -75,6 +75,12 @@ class ExternalStorageAuthHandler(
      * credentials were saved after the sync started at [syncStartedAt], calls [onSyncFinished] instead.
      */
     fun requestCredentials(folder: OCFile, syncStartedAt: Long, onSyncFinished: () -> Unit) {
+        if (!isCredentialsUpdateSupported()) {
+            Log_OC.e(TAG, "External storage credentials update not supported on Nextcloud < 30")
+            onSyncFinished()
+            return
+        }
+
         activity.lifecycleScope.launch {
             val mount = folder.findMountRequiringCredentials()
             if (mount == null || isOutdatedByAuth(syncStartedAt)) {
@@ -85,6 +91,11 @@ class ExternalStorageAuthHandler(
             showAuthDialog(folder, mount.id)
         }
     }
+
+    // Servers before 30 reject the credentials of app password clients with a failed CSRF check, as the endpoint
+    // isn't an OCS route
+    private fun isCredentialsUpdateSupported(): Boolean =
+        activity.user.orElse(null)?.server?.version?.isNewerOrEqual(NextcloudVersion.nextcloud_30) == true
 
     private suspend fun OCFile.findMountRequiringCredentials(): ExternalStorageMount? {
         val result = repository.fetchMounts()
