@@ -15,14 +15,15 @@ import android.widget.ArrayAdapter
 import android.widget.EditText
 import android.widget.Spinner
 import androidx.annotation.StringRes
-import androidx.appcompat.app.AlertDialog
 import androidx.fragment.app.DialogFragment
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.R
 import com.owncloud.android.databinding.UploadFileDialogBinding
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.ReceiveExternalFilesActivity
+import com.owncloud.android.ui.dialog.extensions.themeButtons
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import java.io.File
 import java.io.IOException
@@ -150,13 +151,21 @@ class ReceiveExternalFilesInputDialog :
         }
     }
 
-    private fun createDialog(view: View, userInput: EditText, spinner: Spinner): Dialog =
-        AlertDialog.Builder(requireActivity())
+    private fun createDialog(view: View, userInput: EditText, spinner: Spinner): Dialog {
+        val builder = MaterialAlertDialogBuilder(requireActivity())
             .setView(view)
             .setTitle(R.string.upload_file_dialog_title)
             .setPositiveButton(R.string.common_ok) { _, _ -> onFileNameConfirmed(userInput, spinner) }
-            .setNeutralButton(R.string.common_cancel) { dialog, _ -> dialog.cancel() }
-            .create()
+            .setNegativeButton(R.string.common_cancel) { dialog, _ -> dialog.cancel() }
+        viewThemeUtils.dialog.colorMaterialAlertDialogBackground(view.context, builder)
+
+        return builder.create()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        dialog.themeButtons(viewThemeUtils)
+    }
 
     private fun onFileNameConfirmed(userInput: EditText, spinner: Spinner) {
         val selectedPosition = spinner.selectedItemPosition
