@@ -60,7 +60,6 @@ import com.owncloud.android.databinding.ReceiveExternalFilesBinding
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.files.services.NameCollisionPolicy
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
@@ -68,7 +67,6 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.status.OCCapability
 import com.owncloud.android.operations.CreateFolderOperation
 import com.owncloud.android.operations.RefreshFolderOperation
-import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.syncadapter.FileSyncAdapter
 import com.owncloud.android.ui.adapter.ReceiveExternalFilesAdapter
 import com.owncloud.android.ui.asynctasks.CopyAndUploadContentUrisTask.OnCopyTmpFilesTaskListener
@@ -602,19 +600,15 @@ class ReceiveExternalFilesActivity :
     private fun hasContentToUpload(): Boolean = sharedStreams?.firstOrNull() != null || isSharingText
 
     fun uploadFile(localPath: String, fileName: String) {
-        val data = OCUploadLocalPathData(
+        val data = OCUploadLocalPathData.forFile(
             user = user.orElseThrow { RuntimeException() },
             localPaths = arrayOf(localPath),
             remotePaths = arrayOf(checkNotNull(targetFolder).remotePath + fileName),
             localBehavior = FileUploadWorker.LOCAL_BEHAVIOUR_COPY,
-            createRemoteFolder = true,
-            creationType = UploadFileOperation.CREATED_BY_USER,
-            requiresWifi = false,
-            requiresCharging = false,
-            collisionPolicy = NameCollisionPolicy.ASK_USER
+            createRemoteFolder = true
         )
         FileUploadHelper.instance().uploadNewFiles(data)
-        preferences.lastUploadPath = uploadPath
+        preferences.lastUploadPath = currentPath()
 
         finish()
     }
