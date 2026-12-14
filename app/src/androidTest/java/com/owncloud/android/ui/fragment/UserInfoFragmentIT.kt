@@ -5,27 +5,29 @@
  * SPDX-FileCopyrightText: 2020 Andy Scherzinger <info@andy-scherzinger.de>
  * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
  */
-package com.owncloud.android.ui.activity
+package com.owncloud.android.ui.fragment
 
-import android.content.Intent
-import androidx.test.core.app.launchActivity
+import androidx.test.core.app.ActivityScenario
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.lib.common.UserInfo
+import com.owncloud.android.ui.fragment.userInfo.UserInfoFragment
+import com.owncloud.android.ui.navigation.NavigatorActivity
+import com.owncloud.android.ui.navigation.NavigatorScreen
 import com.owncloud.android.utils.ScreenshotTest
 import org.junit.Test
 
-class UserInfoActivityIT : AbstractIT() {
-    private val testClassName = "com.owncloud.android.ui.activity.UserInfoActivityIT"
+class UserInfoFragmentIT : AbstractIT() {
+    private val testClassName = "com.owncloud.android.ui.fragment.UserInfoFragmentIT"
 
     @Test
     @ScreenshotTest
     fun fullUserInfoDetail() {
-        val intent = Intent(targetContext, UserInfoActivity::class.java).apply {
-            putExtra(UserInfoActivity.KEY_ACCOUNT, user)
+        val intent = NavigatorActivity.intent(targetContext, NavigatorScreen.UserInfo).apply {
+            putExtra(UserInfoFragment.KEY_ACCOUNT, user)
 
             val userInfo = UserInfo(
                 "test",
@@ -39,10 +41,10 @@ class UserInfoActivityIT : AbstractIT() {
                 null,
                 null
             )
-            putExtra(UserInfoActivity.KEY_USER_DATA, userInfo)
+            putExtra(UserInfoFragment.KEY_USER_DATA, userInfo)
         }
 
-        launchActivity<UserInfoActivity>(intent).use { scenario ->
+        ActivityScenario.launch<NavigatorActivity>(intent).use { scenario ->
             val screenShotName = createName(testClassName + "_" + "fullUserInfoDetail", "")
             onView(isRoot()).check(matches(isDisplayed()))
 
