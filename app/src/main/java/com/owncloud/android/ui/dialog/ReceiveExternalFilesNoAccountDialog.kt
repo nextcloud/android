@@ -10,11 +10,18 @@ import android.app.Dialog
 import android.os.Bundle
 import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.nextcloud.client.di.Injectable
 import com.owncloud.android.R
 import com.owncloud.android.ui.activity.ReceiveExternalFilesActivity
 import com.owncloud.android.utils.theme.ViewThemeUtils
+import javax.inject.Inject
 
-class ReceiveExternalFilesNoAccountDialog(private val viewThemeUtils: ViewThemeUtils) : DialogFragment() {
+class ReceiveExternalFilesNoAccountDialog :
+    DialogFragment(),
+    Injectable {
+
+    @Inject
+    lateinit var viewThemeUtils: ViewThemeUtils
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val builder = MaterialAlertDialogBuilder(requireContext())

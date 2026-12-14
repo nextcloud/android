@@ -222,16 +222,13 @@ class ReceiveExternalFilesInputDialog :
 
     private fun writeToTempFile(content: String): File? {
         val cacheDir = activity?.cacheDir ?: return null
-        val file = File(cacheDir, TEMP_FILE_NAME)
 
-        try {
-            file.writeText(content)
+        return try {
+            File.createTempFile(TEMP_FILE_PREFIX, TEMP_FILE_SUFFIX, cacheDir).apply { writeText(content) }
         } catch (e: IOException) {
             Log_OC.d(TAG, "Could not write the shared text to a temporary file", e)
-            return null
+            null
         }
-
-        return file
     }
 
     companion object {
@@ -255,7 +252,8 @@ class ReceiveExternalFilesInputDialog :
         private const val HTTPS_PREFIX = "https://"
         private const val MAX_FILE_NAME_BYTES = 128
         private const val UNSAFE_CHAR_REPLACEMENT = "_"
-        private const val TEMP_FILE_NAME = "tmp.tmp"
+        private const val TEMP_FILE_PREFIX = "shared_text_"
+        private const val TEMP_FILE_SUFFIX = ".tmp"
         private val UNSAFE_FILE_NAME_CHARS = Regex("[?\"/<>*|;=,]")
         private val NEWLINE_PATTERN: Pattern = Pattern.compile("\n")
 

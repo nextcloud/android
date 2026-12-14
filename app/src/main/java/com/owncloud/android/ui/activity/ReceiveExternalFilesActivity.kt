@@ -58,6 +58,7 @@ import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.databinding.ReceiveExternalFilesBinding
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
+import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.files.services.NameCollisionPolicy
 import com.owncloud.android.lib.common.operations.RemoteOperation
@@ -118,6 +119,9 @@ class ReceiveExternalFilesActivity :
     private var fileDisplayNameTransformer: Function<Uri, String?>? = null
     private val syncBroadcastReceiver = SyncBroadcastReceiver()
     private var fileListAdapter: ReceiveExternalFilesAdapter? = null
+    private var fileNameValidator: FileNameTextWatcher? = null
+    private var isFileNameValid = true
+    private var createFolderMenuItem: MenuItem? = null
     private var isSharingText = false
     private var sharedTextTitle: String? = null
     private var sharedText: String? = null
@@ -158,7 +162,7 @@ class ReceiveExternalFilesActivity :
     }
 
     private fun restoreBrowsingState(savedInstanceState: Bundle) {
-        savedInstanceState.getString(KEY_PARENTS)?.let { pathSegments.addAll(PATH_SEPARATOR_PATTERN.split(it)) }
+        savedInstanceState.getString(KEY_PARENTS)?.let { pathSegments.addAll(splitPath(it)) }
         targetFolder = savedInstanceState.getParcelableArgument(KEY_FILE, OCFile::class.java)
     }
 
@@ -191,10 +195,11 @@ class ReceiveExternalFilesActivity :
         }
 
         super.setAccount(account)
+        user.ifPresent { fileDataStorageManager = FileDataStorageManager(it, contentResolver) }
     }
 
     private fun showNoAccountDialog() {
-        ReceiveExternalFilesNoAccountDialog(viewThemeUtils).show(supportFragmentManager, null)
+        ReceiveExternalFilesNoAccountDialog().show(supportFragmentManager, null)
     }
 
     fun startAccountSetup() {
@@ -206,19 +211,20 @@ class ReceiveExternalFilesActivity :
 
     private fun onAccountSetupFinished(resultCode: Int) {
         Log_OC.i(TAG, "Account setup finished with result code $resultCode")
-        if (resultCode == RESULT_CANCELED) {
-            finish()
-        }
-
-        val newAccount = platformAccountManager.getAccountsByType(MainApp.authTokenType).firstOrNull()
-        if (newAccount == null) {
-            showNoAccountDialog()
+        val newAccount = deviceAccounts.firstOrNull()
+        if (newAccount != null) {
+            setAccount(newAccount)
+            restoreLastUploadFolder()
+            displayFolder(null)
             return
         }
 
-        setAccount(newAccount)
+        if (resultCode == RESULT_CANCELED) {
+            finish()
+            return
+        }
 
-        displayFolder(null)
+        showNoAccountDialog()
     }
 
     override fun onAccountChosen(user: User) {
@@ -360,6 +366,7 @@ class ReceiveExternalFilesActivity :
         targetFolder = folder
         if (folder == null) return
 
+        updateCreateFolderMenuItem()
         showFolderContent(folder)
         setupFileNameInputField()
 
@@ -367,7 +374,7 @@ class ReceiveExternalFilesActivity :
     }
 
     private fun updateActionBarTitle(file: OCFile?) {
-        val currentFolderName = pathSegments.last()
+        val currentFolderName = pathSegments.lastOrNull()
         val actionBar = supportActionBar ?: return
 
         if (currentFolderName.isNullOrEmpty()) {
@@ -386,6 +393,7 @@ class ReceiveExternalFilesActivity :
         val emptyListView = binding.emptyView.emptyListView
 
         if (files.isEmpty()) {
+            fileListAdapter = null
             setMessageForEmptyList(R.string.file_list_empty_headline, R.string.empty, R.drawable.uploads)
             emptyListView.visibility = View.VISIBLE
             binding.list.visibility = View.GONE
@@ -401,7 +409,7 @@ class ReceiveExternalFilesActivity :
         val uploadButton = binding.uploaderChooseFolder
         viewThemeUtils.material.colorMaterialButtonPrimaryFilled(uploadButton)
         uploadButton.setOnClickListener(this)
-        uploadButton.isEnabled = folder.canCreateFileAndFolder()
+        updateUploadButtonState()
 
         viewThemeUtils.platform.themeStatusBar(this)
 
@@ -455,9 +463,13 @@ class ReceiveExternalFilesActivity :
 
         userInput.visibility = View.VISIBLE
         userInput.setText(userProvidedFileName.ifEmpty { fileName })
-        capabilities.getOrNull()?.let { userInput.addTextChangedListener(createFileNameValidator(it, fileName)) }
+        if (fileNameValidator == null) {
+            fileNameValidator = capabilities.getOrNull()
+                ?.let { createFileNameValidator(it, fileName) }
+                ?.also(userInput::addTextChangedListener)
+        }
 
-        fileDisplayNameTransformer = Function<Uri, String?> { userInput.text?.toString() ?: fileName }
+        fileDisplayNameTransformer = Function { userInput.text?.toString() ?: fileName }
 
         userInput.setOnFocusChangeListener { _, hasFocus ->
             if (hasFocus) selectFileNameWithoutExtension(userInput)
@@ -481,25 +493,34 @@ class ReceiveExternalFilesActivity :
         FileNameTextWatcher(
             fileName,
             this,
-            { capability },
+            { capabilities.getOrNull() ?: capability },
             { fileListAdapter?.getFileNames() ?: emptySet() },
-            { validationError ->
-                binding.userInputContainer.error = validationError
-                binding.uploaderChooseFolder.isEnabled = false
-            },
-            { validationWarning ->
-                binding.userInputContainer.error = validationWarning
-                binding.uploaderChooseFolder.isEnabled = true
-            },
+            { validationError -> onFileNameValidated(validationError, isValid = false) },
+            { validationWarning -> onFileNameValidated(validationWarning, isValid = true) },
             {
-                binding.userInputContainer.error = null
+                onFileNameValidated(null, isValid = true)
                 binding.userInputContainer.isErrorEnabled = false
-                binding.uploaderChooseFolder.isEnabled = true
             }
         )
 
+    private fun onFileNameValidated(message: String?, isValid: Boolean) {
+        binding.userInputContainer.error = message
+        isFileNameValid = isValid
+
+        updateUploadButtonState()
+    }
+
+    private fun updateUploadButtonState() {
+        binding.uploaderChooseFolder.isEnabled = isFileNameValid && targetFolder?.canCreateFileAndFolder() == true
+    }
+
+    private fun updateCreateFolderMenuItem() {
+        val folder = targetFolder ?: return
+        createFolderMenuItem?.isEnabled = folder.canCreateFileAndFolder()
+    }
+
     override fun onSavedCertificate() {
-        startFolderSync(getCurrentDir())
+        startFolderSync(currentFolder)
     }
 
     private fun startFolderSync(folder: OCFile?) {
@@ -543,6 +564,9 @@ class ReceiveExternalFilesActivity :
     private fun currentPath(): String = buildString {
         pathSegments.forEach { append(it).append(OCFile.PATH_SEPARATOR) }
     }
+
+    private fun splitPath(path: String): Array<String> =
+        if (path == OCFile.ROOT_PATH) arrayOf("") else PATH_SEPARATOR_PATTERN.split(path)
 
     private fun readSharedContent() {
         val hasStream = intent.hasExtra(Intent.EXTRA_STREAM)
@@ -590,6 +614,7 @@ class ReceiveExternalFilesActivity :
             collisionPolicy = NameCollisionPolicy.ASK_USER
         )
         FileUploadHelper.instance().uploadNewFiles(data)
+        preferences.lastUploadPath = uploadPath
 
         finish()
     }
@@ -674,12 +699,7 @@ class ReceiveExternalFilesActivity :
 
     private fun restoreLastUploadFolder() {
         if (pathSegments.isEmpty()) {
-            val lastPath = preferences.lastUploadPath
-            if (lastPath == OCFile.ROOT_PATH) {
-                pathSegments.add("")
-            } else {
-                pathSegments.addAll(PATH_SEPARATOR_PATTERN.split(lastPath))
-            }
+            pathSegments.addAll(splitPath(preferences.lastUploadPath))
         }
 
         while (!getStorageManager().fileExists(currentPath()) && pathSegments.size > SINGLE_PARENT) {
@@ -690,6 +710,7 @@ class ReceiveExternalFilesActivity :
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.activity_receive_external_files, menu)
         val createFolderItem = menu.findItem(R.id.action_create_dir)
+        createFolderMenuItem = createFolderItem
 
         if (!hasMultipleAccounts) {
             menu.findItem(R.id.action_switch_account).isVisible = false
@@ -697,7 +718,7 @@ class ReceiveExternalFilesActivity :
         }
 
         setupSearchView(menu)
-        targetFolder?.let { createFolderItem.isEnabled = it.canCreateFileAndFolder() }
+        updateCreateFolderMenuItem()
 
         return true
     }

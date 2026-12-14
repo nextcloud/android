@@ -89,6 +89,7 @@ import com.owncloud.android.ui.dialog.LoadingDialog
 import com.owncloud.android.ui.dialog.LocalStoragePathPickerDialogFragment
 import com.owncloud.android.ui.dialog.MultipleAccountsDialog
 import com.owncloud.android.ui.dialog.ReceiveExternalFilesInputDialog
+import com.owncloud.android.ui.dialog.ReceiveExternalFilesNoAccountDialog
 import com.owncloud.android.ui.dialog.RemoveFilesDialogFragment
 import com.owncloud.android.ui.dialog.RenameFileDialogFragment
 import com.owncloud.android.ui.dialog.SendFilesDialog
@@ -325,6 +326,9 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun receiveExternalFilesInputDialog(): ReceiveExternalFilesInputDialog
+
+    @ContributesAndroidInjector
+    fun receiveExternalFilesNoAccountDialog(): ReceiveExternalFilesNoAccountDialog
 
     @ContributesAndroidInjector
     fun bootupBroadcastReceiver(): BootupBroadcastReceiver
