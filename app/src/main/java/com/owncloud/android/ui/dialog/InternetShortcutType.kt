@@ -12,26 +12,24 @@ enum class InternetShortcutType(val extension: String) {
     },
 
     WEBLOC(".webloc") {
-        override fun content(url: String, name: String): String =
-            "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
-                "<!DOCTYPE plist PUBLIC \"-//Apple Computer//DTD PLIST 1.0//EN\" " +
-                "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" +
-                "<plist version=\"1.0\">\n" +
-                "<dict>\n" +
-                "<key>URL</key>\n" +
-                "<string>$url</string>\n" +
-                "</dict>\n" +
-                "</plist>\n"
+        override fun content(url: String, name: String): String = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n" +
+            "<!DOCTYPE plist PUBLIC \"-//Apple Computer//DTD PLIST 1.0//EN\" " +
+            "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n" +
+            "<plist version=\"1.0\">\n" +
+            "<dict>\n" +
+            "<key>URL</key>\n" +
+            "<string>$url</string>\n" +
+            "</dict>\n" +
+            "</plist>\n"
     },
 
     DESKTOP(".desktop") {
-        override fun content(url: String, name: String): String =
-            "[Desktop Entry]\n" +
-                "Encoding=UTF-8\n" +
-                "Name=$name\n" +
-                "Type=Link\n" +
-                "URL=$url\n" +
-                "Icon=text-html"
+        override fun content(url: String, name: String): String = "[Desktop Entry]\n" +
+            "Encoding=UTF-8\n" +
+            "Name=$name\n" +
+            "Type=Link\n" +
+            "URL=$url\n" +
+            "Icon=text-html"
     };
 
     abstract fun content(url: String, name: String): String

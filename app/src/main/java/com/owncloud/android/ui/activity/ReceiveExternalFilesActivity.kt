@@ -462,12 +462,12 @@ class ReceiveExternalFilesActivity :
         val userProvidedFileName = userInput.text?.toString().orEmpty()
 
         userInput.visibility = View.VISIBLE
-        userInput.setText(userProvidedFileName.ifEmpty { fileName })
         if (fileNameValidator == null) {
             fileNameValidator = capabilities.getOrNull()
                 ?.let { createFileNameValidator(it, fileName) }
                 ?.also(userInput::addTextChangedListener)
         }
+        userInput.setText(userProvidedFileName.ifEmpty { fileName })
 
         fileDisplayNameTransformer = Function { userInput.text?.toString() ?: fileName }
 
@@ -742,9 +742,10 @@ class ReceiveExternalFilesActivity :
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
-            R.id.action_create_dir -> CreateFolderDialogFragment
-                .newInstance(targetFolder)
-                .show(supportFragmentManager, CreateFolderDialogFragment.CREATE_FOLDER_FRAGMENT)
+            R.id.action_create_dir ->
+                CreateFolderDialogFragment
+                    .newInstance(targetFolder)
+                    .show(supportFragmentManager, CreateFolderDialogFragment.CREATE_FOLDER_FRAGMENT)
 
             android.R.id.home -> if (pathSegments.size > SINGLE_PARENT) onBackPressedDispatcher.onBackPressed()
 
