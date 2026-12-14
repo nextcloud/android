@@ -38,6 +38,8 @@ class GallerySearchTask(
     companion object {
         private const val NO_TIMESTAMP = -1L
         private const val DATE_FORMAT = "yyyy-MM-dd HH:mm:ss"
+        private const val MAX_LIMIT_MULTIPLIER = 32
+        private const val PAGE_GROWTH_FACTOR = 2
     }
 
     fun execute(): Job = fragment.lifecycleScope.launch(Dispatchers.IO) {
@@ -51,51 +53,75 @@ class GallerySearchTask(
         }
     }
 
+    private fun performSearch(context: android.content.Context): Result =
+        searchPage(context, storageManager.getCapability(user.accountName), limit)
+
     @Suppress("DEPRECATION")
-    private fun performSearch(context: android.content.Context): Result {
-        val ocCapability = storageManager.getCapability(user.accountName)
-        val searchOperation = buildSearchOperation(ocCapability)
+    private fun searchPage(
+        context: android.content.Context,
+        ocCapability: com.owncloud.android.lib.resources.status.OCCapability,
+        pageLimit: Int
+    ): Result {
+        logSearchStart(pageLimit)
 
-        logSearchStart()
-
-        val operationResult = searchOperation.execute(user, context)
-        return if (operationResult.isSuccess) {
-            handleSuccess(operationResult)
-        } else {
-            Result(operationResult.code, false, NO_TIMESTAMP)
+        val operationResult = buildSearchOperation(ocCapability, pageLimit).execute(user, context)
+        if (!operationResult.isSuccess) {
+            return Result(operationResult.code, false, false, NO_TIMESTAMP)
         }
+
+        val remoteFiles = operationResult.data.filterIsInstance<RemoteFile>()
+        val isPageFull = remoteFiles.size >= pageLimit
+        val canGrowPage = pageLimit < limit * MAX_LIMIT_MULTIPLIER
+        if (isPageFull && remoteFiles.hasSingleTimestamp() && canGrowPage) {
+            return searchPage(context, ocCapability, pageLimit * PAGE_GROWTH_FACTOR)
+        }
+
+        return handleSuccess(operationResult.code, remoteFiles, isPageFull)
     }
 
     private fun buildSearchOperation(
-        ocCapability: com.owncloud.android.lib.resources.status.OCCapability
+        ocCapability: com.owncloud.android.lib.resources.status.OCCapability,
+        pageLimit: Int
     ): SearchRemoteOperation =
         SearchRemoteOperation("", SearchRemoteOperation.SearchType.GALLERY_SEARCH, false, ocCapability).apply {
-            limit = this@GallerySearchTask.limit
+            limit = pageLimit
             endDate = this@GallerySearchTask.endDate
 
             // workaround to keep SearchRemoteOperation functioning correctly even if we don't actively use startDate
             startDate = 0L
         }
 
-    private fun logSearchStart() {
+    private fun logSearchStart(pageLimit: Int) {
         val dateFormat = SimpleDateFormat(DATE_FORMAT, Locale.US)
         Log_OC.d(
             this,
-            "Start gallery search since ${dateFormat.format(Date(endDate * MILLIS_PER_SECOND))} with limit: $limit"
+            "Start gallery search since ${dateFormat.format(Date(endDate * MILLIS_PER_SECOND))} with limit: $pageLimit"
         )
     }
 
-    @Suppress("DEPRECATION")
-    private fun handleSuccess(operationResult: RemoteOperationResult<*>): Result {
-        val remoteFiles = operationResult.data.filterIsInstance<RemoteFile>()
+    private fun handleSuccess(
+        resultCode: RemoteOperationResult.ResultCode,
+        remoteFiles: List<RemoteFile>,
+        isPageFull: Boolean
+    ): Result {
         val lastTimestamp = findLastTimestamp(remoteFiles)
-        parseMedia(lastTimestamp, endDate, remoteFiles)
-        val emptySearch = remoteFiles.isEmpty()
-        return Result(operationResult.code, emptySearch, lastTimestamp)
+        val isLastTimestampComplete = !isPageFull || remoteFiles.hasSingleTimestamp()
+        val syncStartDate = if (isPageFull) lastTimestamp + 1 else lastTimestamp
+        val nextEndDate = if (isLastTimestampComplete) lastTimestamp else lastTimestamp + 1
+
+        parseMedia(syncStartDate, endDate, remoteFiles)
+
+        return Result(resultCode, true, remoteFiles.isEmpty(), nextEndDate)
     }
 
     private fun findLastTimestamp(remoteFiles: List<RemoteFile>): Long =
         remoteFiles.lastOrNull()?.modifiedTimestamp?.div(MILLIS_PER_SECOND) ?: NO_TIMESTAMP
+
+    private fun List<RemoteFile>.hasSingleTimestamp(): Boolean {
+        val first = firstOrNull() ?: return false
+
+        return first.modifiedTimestamp / MILLIS_PER_SECOND == last().modifiedTimestamp / MILLIS_PER_SECOND
+    }
 
     /**
      * Sync local media files with theirs remote counterparts for the provided timespan (downloads missing,
@@ -196,7 +222,8 @@ class GallerySearchTask(
 
     data class Result(
         val resultCode: RemoteOperationResult.ResultCode,
+        val isSuccess: Boolean,
         val emptySearch: Boolean,
-        val lastTimestamp: Long
+        val nextEndDate: Long
     )
 }

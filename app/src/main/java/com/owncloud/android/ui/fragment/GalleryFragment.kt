@@ -39,7 +39,6 @@ import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.extensions.isLandscape
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.extensions.toGalleryItems
-import com.owncloud.android.BuildConfig
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
@@ -55,6 +54,7 @@ import com.owncloud.android.ui.adapter.GalleryAdapter
 import com.owncloud.android.ui.asynctasks.GallerySearchTask
 import com.owncloud.android.ui.fragment.GalleryFragmentBottomSheetDialog.MediaState
 import com.owncloud.android.ui.fragment.helper.ColumnCount
+import com.owncloud.android.ui.fragment.helper.GalleryPaginationState
 import com.owncloud.android.ui.fragment.helper.GalleryPinchListener
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -79,7 +79,9 @@ class GalleryFragment :
 
     private val showPaginationLoader = Runnable { binding?.paginationLoader.setVisibleIf(true) }
 
-    private var isLoadingNextPage = false
+    private var shownItemCount = 0
+
+    private var paginationState = GalleryPaginationState.IDLE
         set(value) {
             if (field == value) {
                 return
@@ -169,8 +171,7 @@ class GalleryFragment :
 
     override fun onPause() {
         super.onPause()
-        photoSearchTask?.cancel()
-        isLoadingNextPage = false
+        cancelGallerySearchTask()
         savedScrollState = recyclerView?.layoutManager?.onSaveInstanceState()
         savedLoadedItemCount = loadedItemCount
         savedMediaState = bottomSheet?.currMediaState
@@ -180,6 +181,14 @@ class GalleryFragment :
         val v = super.onCreateView(inflater, container, savedInstanceState)
 
         recyclerView?.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+            override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                if (newState == RecyclerView.SCROLL_STATE_DRAGGING &&
+                    paginationState == GalleryPaginationState.FAILED
+                ) {
+                    paginationState = GalleryPaginationState.IDLE
+                }
+            }
+
             override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                 loadMoreWhenEndReached(recyclerView, dy)
             }
@@ -249,7 +258,7 @@ class GalleryFragment :
 
     override fun onRefresh() {
         super.onRefresh()
-        isLoadingNextPage = false
+        restartPagination()
         handleSearchEvent()
     }
 
@@ -283,7 +292,7 @@ class GalleryFragment :
     }
 
     private fun searchAndDisplay() {
-        if (isLoadingNextPage || endDate > 0) {
+        if (paginationState == GalleryPaginationState.LOADING || endDate > 0) {
             // fix an issue when the method is called after loading the gallery and pressing play on a movie
             // to avoid reloading, check if endDate has already a value which is not -1 or 0
             return
@@ -297,7 +306,7 @@ class GalleryFragment :
         val loader = binding?.paginationLoader ?: return
         loader.removeCallbacks(showPaginationLoader)
 
-        if (isLoadingNextPage && galleryAdapter?.isEmpty() == false) {
+        if (paginationState == GalleryPaginationState.LOADING && galleryAdapter?.isEmpty() == false) {
             loader.postDelayed(showPaginationLoader, PAGINATION_LOADER_DELAY_IN_MS)
         } else {
             loader.setVisibleIf(false)
@@ -307,26 +316,27 @@ class GalleryFragment :
     fun searchCompleted(result: GallerySearchTask.Result) {
         if (!isAdded) return
 
-        isLoadingNextPage = false
+        photoSearchTask = null
+        paginationState = result.toPaginationState()
 
         if (result.resultCode == RemoteOperationResult.ResultCode.OUT_OF_MEMORY) {
             setEmptyListMessage(EmptyListState.OUT_OF_MEMORY)
             return
         }
 
-        if (result.lastTimestamp > -1) {
-            endDate = result.lastTimestamp
+        if (result.nextEndDate > -1) {
+            endDate = result.nextEndDate
         }
 
-        if (galleryAdapter?.isEmpty() == true) {
-            setEmptyListMessage(SearchType.GALLERY_SEARCH)
-        }
-
-        if (!result.emptySearch) {
-            showAllGalleryItems()
-        }
+        showAllGalleryItems()
 
         Log_OC.d(this, "End gallery search")
+    }
+
+    private fun GallerySearchTask.Result.toPaginationState(): GalleryPaginationState = when {
+        !isSuccess -> GalleryPaginationState.FAILED
+        emptySearch || nextEndDate >= endDate -> GalleryPaginationState.END_REACHED
+        else -> GalleryPaginationState.IDLE
     }
 
     override fun selectMediaFolder() {
@@ -352,7 +362,7 @@ class GalleryFragment :
 
     private fun searchAndDisplayAfterChangingFolder() {
         // TODO: Fix folder change, it seems it doesn't work at all
-        isLoadingNextPage = false
+        restartPagination()
         loadedItemCount = INITIAL_GALLERY_WINDOW
         restoreScrollPending = false
         clearSavedViewState()
@@ -367,7 +377,7 @@ class GalleryFragment :
             return
         }
 
-        isLoadingNextPage = true
+        paginationState = GalleryPaginationState.LOADING
 
         photoSearchTask = GallerySearchTask(
             this,
@@ -378,54 +388,71 @@ class GalleryFragment :
         ).execute()
     }
 
-    private fun loadMoreWhenEndReached(recyclerView: RecyclerView, dy: Int) {
-        if (dy <= 0 || isLoadingNextPage) {
-            // scrolling up or search query already active, do not search gallery
-            return
-        }
+    private fun cancelGallerySearchTask() {
+        photoSearchTask?.cancel()
+        photoSearchTask = null
 
-        if (recyclerView.layoutManager !is GridLayoutManager) {
-            Log_OC.e(TAG, "can't load more; layout manager is not LinearLayoutManager or GridLayoutManager")
-            return
-        }
-
-        val gridLayoutManager = recyclerView.layoutManager as GridLayoutManager
-        val totalItemCount: Int = gridLayoutManager.getItemCount()
-        val lastVisibleItem: Int = gridLayoutManager.findLastCompletelyVisibleItemPosition()
-        val visibleItemCount: Int = gridLayoutManager.childCount
-
-        if (lastVisibleItem <= 0) {
-            return
-        }
-
-        val lastFile = galleryAdapter?.getItem(lastVisibleItem - 1) ?: return
-        val lastItemTimestamp = lastFile.modificationTimestamp / MILLIS_PER_SECOND
-
-        // if we have already older media in the gallery then retrieve file in chronological order to fill the gap
-        if (lastItemTimestamp < this.endDate) {
-            if (BuildConfig.DEBUG) {
-                Log_OC.d(this, "Gallery swipe: retrieve items to check the chronology")
-            }
-
-            runGallerySearchTask()
-            // no more files in the gallery, retrieve the next ones
-        } else if ((totalItemCount - visibleItemCount) <= (lastVisibleItem + MAX_ITEMS_PER_ROW) &&
-            (totalItemCount - visibleItemCount) > 0
-        ) {
-            if (BuildConfig.DEBUG) {
-                Log_OC.d(this, "Gallery swipe: retrieve items because end of gallery display")
-            }
-
-            // Almost reached the end, widen the display window and continue to load new photos
-            endDate = lastItemTimestamp
-            loadedItemCount += GALLERY_WINDOW_INCREMENT
-            showAllGalleryItems()
-            runGallerySearchTask()
+        if (paginationState == GalleryPaginationState.LOADING) {
+            paginationState = GalleryPaginationState.IDLE
         }
     }
 
+    private fun restartPagination() {
+        cancelGallerySearchTask()
+
+        paginationState = GalleryPaginationState.IDLE
+    }
+
+    private fun loadMoreWhenEndReached(recyclerView: RecyclerView, dy: Int) {
+        if (dy <= 0) return
+
+        val layoutManager = recyclerView.layoutManager as? GridLayoutManager ?: return
+        val lastVisibleItem = layoutManager.findLastVisibleItemPosition()
+        if (lastVisibleItem == RecyclerView.NO_POSITION) return
+
+        if (lastVisibleItem >= layoutManager.itemCount - LOAD_MORE_THRESHOLD_ROWS) {
+            loadMore()
+            return
+        }
+
+        if (isNotYetSynced(lastVisibleItem)) {
+            loadNextPage()
+        }
+    }
+
+    private fun isNotYetSynced(position: Int): Boolean {
+        val file = galleryAdapter?.getItem(position) ?: return false
+
+        return file.modificationTimestamp / MILLIS_PER_SECOND < endDate
+    }
+
+    private fun loadMoreIfListEndVisible() {
+        val recyclerView = recyclerView ?: return
+        if (recyclerView.canScrollVertically(SCROLL_DIRECTION_DOWN)) return
+
+        loadMore()
+    }
+
+    private fun loadMore() {
+        expandGalleryWindow()
+
+        loadNextPage()
+    }
+
+    private fun expandGalleryWindow() {
+        if (shownItemCount < loadedItemCount) return
+
+        loadedItemCount += GALLERY_WINDOW_INCREMENT
+        showAllGalleryItems()
+    }
+
+    private fun loadNextPage() {
+        if (paginationState != GalleryPaginationState.IDLE) return
+
+        runGallerySearchTask()
+    }
+
     override fun updateMediaContent(mediaState: MediaState) {
-        isLoadingNextPage = false
         loadedItemCount = INITIAL_GALLERY_WINDOW
         restoreScrollPending = false
         clearSavedViewState()
@@ -455,9 +482,11 @@ class GalleryFragment :
 
             withContext(Dispatchers.Main) {
                 if (galleryItems.isEmpty()) {
-                    setEmptyListMessage(SearchType.GALLERY_SEARCH)
+                    showEmptyGalleryMessage()
                 }
+                shownItemCount = items.size
                 galleryAdapter?.updateList(galleryItems)
+                updatePaginationLoader()
                 updateSubtitle(mediaState)
                 scrollToAnchorFile()
 
@@ -468,7 +497,17 @@ class GalleryFragment :
                         recyclerView?.layoutManager?.onRestoreInstanceState(state)
                     }
                 }
+
+                recyclerView?.post { loadMoreIfListEndVisible() }
             }
+        }
+    }
+
+    private fun showEmptyGalleryMessage() {
+        if (paginationState == GalleryPaginationState.LOADING) {
+            setEmptyListMessage(EmptyListState.LOADING)
+        } else {
+            setEmptyListMessage(SearchType.GALLERY_SEARCH)
         }
     }
 
@@ -576,7 +615,8 @@ class GalleryFragment :
     }
 
     companion object {
-        private const val MAX_ITEMS_PER_ROW = 10
+        private const val LOAD_MORE_THRESHOLD_ROWS = 20
+        private const val SCROLL_DIRECTION_DOWN = 1
         private const val MIN_COLUMNS = 1
         private const val FRAGMENT_TAG_BOTTOM_SHEET = "data"
         private const val ITEM_VIEW_CACHE_SIZE = 8
