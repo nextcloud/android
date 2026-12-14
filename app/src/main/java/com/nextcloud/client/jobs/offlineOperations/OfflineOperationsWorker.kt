@@ -16,6 +16,7 @@ import com.nextcloud.client.jobs.offlineOperations.repository.OfflineOperationsR
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.model.OfflineOperationType
 import com.nextcloud.repository.ClientRepository
+import com.nextcloud.utils.ResultParser.data
 import com.nextcloud.utils.extensions.isNetworkAndServerAvailableSuspended
 import com.nextcloud.utils.extensions.isTheSameAs
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -150,7 +151,8 @@ class OfflineOperationsWorker(
             }
         } else {
             if (operation.isCreate()) {
-                getExecutionPath(operation)?.let { getRemoteFile(it, client) }?.let { saveRemoteFile(it) }
+                getExecutionPath(operation)?.let { readRemoteFile(it, client).data(RemoteFile::class.java) }
+                    ?.let { saveRemoteFile(it) }
             }
             repository.updateNextOperations(operation)
         }
@@ -252,7 +254,20 @@ class OfflineOperationsWorker(
             return@withContext null
         }
 
-        val remoteFile = getRemoteFile(path, client)
+        val operationType = operation.type
+        if (operationType is OfflineOperationType.CreateFile && !File(operationType.localPath).exists()) {
+            Log_OC.w(TAG, "⚠️ Local file no longer exists, removing operation id=${operation.id}")
+            deleteOperation(operation)
+            return@withContext null
+        }
+
+        val remoteResult = readRemoteFile(path, client)
+        if (!remoteResult.isSuccess && remoteResult.code != RemoteOperationResult.ResultCode.FILE_NOT_FOUND) {
+            Log_OC.w(TAG, "⚠️ Skipped: cannot read remote state, code=${remoteResult.code}, id=${operation.id}")
+            return@withContext null
+        }
+
+        val remoteFile = remoteResult.data(RemoteFile::class.java)
         val ocFile = fileDataStorageManager.getFileByDecryptedRemotePath(path)
 
         if (operation.type is OfflineOperationType.CreateFolder && remoteFile != null) {
@@ -261,7 +276,6 @@ class OfflineOperationsWorker(
             return@withContext null
         }
 
-        val operationType = operation.type
         if (operationType is OfflineOperationType.CreateFile && remoteFile != null) {
             handleExistingRemoteFile(operation, operationType.localPath, remoteFile, ocFile)
             return@withContext null
@@ -354,19 +368,14 @@ class OfflineOperationsWorker(
     // endregion
 
     @Suppress("DEPRECATION")
-    private fun getRemoteFile(remotePath: String, client: OwnCloudClient): RemoteFile? {
+    private fun readRemoteFile(remotePath: String, client: OwnCloudClient): RemoteOperationResult<*> {
         val mimeType = MimeTypeUtil.getMimeTypeFromPath(remotePath)
         val isFolder = MimeTypeUtil.isFolder(mimeType)
-        val result = if (isFolder) {
+
+        return if (isFolder) {
             ReadFolderRemoteOperation(remotePath).execute(client)
         } else {
             ReadFileRemoteOperation(remotePath).execute(client)
-        }
-
-        return if (result.isSuccess) {
-            result.data[0] as? RemoteFile
-        } else {
-            null
         }
     }
 
