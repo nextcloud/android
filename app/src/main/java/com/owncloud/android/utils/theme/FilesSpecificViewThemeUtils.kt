@@ -67,35 +67,49 @@ class FilesSpecificViewThemeUtils @Inject constructor(
     }
 
     fun createAvatar(type: ShareType?, avatar: ImageView, context: Context) {
-        fun createAvatarBase(@DrawableRes icon: Int, @Px padding: Int = AvatarPadding.SMALL) = avatar.apply {
-            setImageResource(icon)
-            background = ResourcesCompat.getDrawable(context.resources, R.drawable.round_bgnd, null)
-            cropToPadding = true
-            scaleType = ImageView.ScaleType.CENTER_INSIDE
-            setPadding(padding, padding, padding, padding)
-        }
-
-        fun createThemedAvatar(@DrawableRes icon: Int, @Px padding: Int = AvatarPadding.SMALL) {
-            createAvatarBase(icon, padding)
-            androidViewThemeUtils.colorImageViewBackgroundAndIcon(avatar)
-        }
-
         when (type) {
-            ShareType.GROUP, ShareType.FEDERATED_GROUP -> createThemedAvatar(R.drawable.ic_group)
+            ShareType.GROUP, ShareType.FEDERATED_GROUP -> createThemedAvatar(avatar, context, R.drawable.ic_group)
 
-            ShareType.ROOM -> createThemedAvatar(R.drawable.ic_talk, AvatarPadding.LARGE)
+            ShareType.ROOM -> createThemedAvatar(avatar, context, R.drawable.ic_talk, AvatarPadding.LARGE)
 
-            ShareType.EMAIL -> createThemedAvatar(R.drawable.ic_email, AvatarPadding.LARGE)
+            ShareType.EMAIL -> createThemedAvatar(avatar, context, R.drawable.ic_email, AvatarPadding.LARGE)
 
-            ShareType.PUBLIC_LINK -> createThemedAvatar(R.drawable.ic_link, AvatarPadding.LARGE)
+            ShareType.PUBLIC_LINK -> createThemedAvatar(avatar, context, R.drawable.ic_link, AvatarPadding.LARGE)
 
-            ShareType.CIRCLE -> createAvatarBase(R.drawable.ic_circles).run {
+            ShareType.CIRCLE -> createAvatarBase(avatar, context, R.drawable.ic_circles).run {
                 background.colorFilter = srcInColorFilter(context.getColor(R.color.nc_grey))
                 drawable.mutate().colorFilter = srcInColorFilter(context.getColor(R.color.icon_on_nc_grey))
             }
 
             else -> Log_OC.d(TAG, "Unknown share type")
         }
+    }
+
+    fun createOverflowAvatar(avatar: ImageView, context: Context) =
+        createThemedAvatar(avatar, context, R.drawable.ic_people)
+
+    private fun createAvatarBase(
+        avatar: ImageView,
+        context: Context,
+        @DrawableRes icon: Int,
+        @Px padding: Int = AvatarPadding.SMALL
+    ) = avatar.apply {
+        setImageResource(icon)
+        background = ResourcesCompat.getDrawable(context.resources, R.drawable.round_bgnd, null)
+        cropToPadding = true
+        scaleType = ImageView.ScaleType.CENTER_INSIDE
+        setPadding(padding, padding, padding, padding)
+    }
+
+    private fun createThemedAvatar(
+        avatar: ImageView,
+        context: Context,
+        @DrawableRes icon: Int,
+        @Px padding: Int = AvatarPadding.SMALL
+    ) {
+        createAvatarBase(avatar, context, icon, padding)
+
+        androidViewThemeUtils.colorImageViewBackgroundAndIcon(avatar)
     }
 
     fun themeFastScrollerBuilder(context: Context, builder: FastScrollerBuilder): FastScrollerBuilder =

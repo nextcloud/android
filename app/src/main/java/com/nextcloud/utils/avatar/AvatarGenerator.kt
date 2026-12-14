@@ -66,8 +66,7 @@ class AvatarGenerator @Inject constructor(
         avatarRadius: Float,
         callContext: Any,
         displayName: String? = userId,
-        user: User = currentAccountProvider.user,
-        avatarBorder: Int = 0
+        user: User = currentAccountProvider.user
     ) {
         (callContext as? View)?.contentDescription = user.toPlatformAccount().hashCode().toString()
 
@@ -75,7 +74,7 @@ class AvatarGenerator @Inject constructor(
         val hasUserId = userId.isNotEmpty()
 
         val placeholder = if (hasUserId) {
-            createInitialAvatar(displayName, avatarRadius - avatarBorder)
+            createInitialAvatar(displayName, avatarRadius)
         } else {
             createLinkAvatar(callContext)
         }
