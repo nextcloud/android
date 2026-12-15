@@ -387,6 +387,9 @@ dependencies {
 
     // region Media3
     implementation(libs.bundles.media3)
+    constraints {
+        implementation(transitive.guava)
+    }
     // endregion
 
     // region Room
