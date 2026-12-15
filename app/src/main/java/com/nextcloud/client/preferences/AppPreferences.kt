@@ -49,7 +49,6 @@ interface AppPreferences {
 
     var lockPreference: AppLock
 
-
     val passCode: Array<String?>
 
     /**
@@ -116,7 +115,6 @@ interface AppPreferences {
     fun setSortFoldersBeforeFiles(enabled: Boolean)
 
     fun setSortFavoritesFirst(enabled: Boolean)
-
 
     fun getFolderLayout(layout: FolderLayout): String
     fun setFolderLayout(layout: FolderLayout, layoutName: String)

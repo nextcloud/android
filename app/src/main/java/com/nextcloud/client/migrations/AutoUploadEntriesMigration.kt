@@ -105,8 +105,20 @@ class AutoUploadEntriesMigration @Inject constructor(
 
         Log_OC.i(TAG, "Migrate synced_folders records for image/video split")
         val contentResolver = context.contentResolver
-        val imageMediaFolders = MediaProvider.getImageFolders(contentResolver, MEDIA_FOLDER_ITEM_LIMIT, null, preferences, true)
-        val videoMediaFolders = MediaProvider.getVideoFolders(contentResolver, MEDIA_FOLDER_ITEM_LIMIT, null, preferences, true)
+        val imageMediaFolders = MediaProvider.getImageFolders(
+            contentResolver,
+            MEDIA_FOLDER_ITEM_LIMIT,
+            null,
+            preferences,
+            true
+        )
+        val videoMediaFolders = MediaProvider.getVideoFolders(
+            contentResolver,
+            MEDIA_FOLDER_ITEM_LIMIT,
+            null,
+            preferences,
+            true
+        )
         val syncedFolders = syncedFolderProvider.syncedFolders
 
         syncedFolders.forEach { syncedFolder ->
