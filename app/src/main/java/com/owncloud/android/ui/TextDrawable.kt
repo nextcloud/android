@@ -42,7 +42,7 @@ class TextDrawable(private val text: String, color: BitmapUtils.Color, private v
         @VisibleForTesting
         @JvmStatic
         fun extractCharsFromDisplayName(displayName: String): String {
-            val trimmed = displayName.trim { it <= ' ' }
+            val trimmed = displayName.trim()
             if (trimmed.isEmpty()) return ""
 
             return trimmed
