@@ -116,7 +116,7 @@ class PreviewMediaPagerAdapter(
 
     fun getPositionByLocalId(localId: Long): Int = mediaFiles.indexOfFirst { it.localId == localId }
 
-    fun updateFile(position: Int, file: OCFile) {
+    fun onFileDownloaded(position: Int, file: OCFile) {
         if (position < 0 || position >= mediaFiles.size) {
             return
         }
@@ -125,10 +125,15 @@ class PreviewMediaPagerAdapter(
         obsoletePositions.add(position)
         mediaFiles[position] = file
 
-        if (!file.isAudioOrVideo()) {
+        if (file.needsNewPageAfterDownload()) {
             downloadedFileIds.add(file.fileId)
         }
     }
+
+    // Unencrypted audio and video already stream in PreviewPlaybackFragment before the download finishes;
+    // giving them a new page would recreate the player and restart playback. Encrypted files cannot be streamed
+    // and wait in PreviewMediaDownloadFragment, so they always need the new page.
+    private fun OCFile.needsNewPageAfterDownload(): Boolean = isEncrypted || !isAudioOrVideo()
 
     fun pendingErrorAt(position: Int): Boolean = downloadErrors.contains(position)
 

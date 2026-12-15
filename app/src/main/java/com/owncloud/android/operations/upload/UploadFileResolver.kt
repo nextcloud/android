@@ -82,7 +82,7 @@ class UploadFileResolver(private val operation: UploadFileOperation) {
         file.apply {
             creationTimestamp = remoteFile.creationTimestamp
             fileLength = remoteFile.length
-            mimeType = remoteFile.mimeType
+            if (!isEncrypted) mimeType = remoteFile.mimeType
             modificationTimestamp = remoteFile.modifiedTimestamp
             modificationTimestampAtLastSyncForData = remoteFile.modifiedTimestamp
             etag = remoteFile.etag
