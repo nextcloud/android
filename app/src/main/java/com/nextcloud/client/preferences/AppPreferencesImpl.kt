@@ -201,7 +201,7 @@ class AppPreferencesImpl(
     override var darkThemeMode: DarkMode
         get() = try {
             DarkMode.valueOf(getString(PREF__DARK_THEME, DarkMode.SYSTEM.name))
-        } catch (e: ClassCastException) {
+        } catch (_: ClassCastException) {
             preferences.edit { putString(PREF__DARK_THEME, DarkMode.SYSTEM.name) }
             DarkMode.SYSTEM
         }
@@ -335,9 +335,8 @@ class AppPreferencesImpl(
 
     override fun startAutoUploadOnStart(): Boolean {
         val lastRunTime = preferences.getLong(AUTO_PREF__LAST_AUTO_UPLOAD_ON_START, 0L)
-        if (lastRunTime == 0L) return true
-
-        return System.currentTimeMillis() - lastRunTime >= AUTO_UPLOAD_ON_START_DEBOUNCE.inWholeMilliseconds
+        return lastRunTime == 0L ||
+            System.currentTimeMillis() - lastRunTime >= AUTO_UPLOAD_ON_START_DEBOUNCE.inWholeMilliseconds
     }
 
     override fun setLastAutoUploadOnStartTime(timeInMillisecond: Long) =
