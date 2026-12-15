@@ -12,6 +12,8 @@ import android.content.SharedPreferences;
 import com.nextcloud.client.account.UserAccountManager;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
 
+import kotlinx.coroutines.CoroutineScope;
+
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -47,6 +49,9 @@ public class TestAppPreferences {
         @Mock
         private ArbitraryDataProvider arbitraryDataProvider;
 
+        @Mock
+        private CoroutineScope applicationScope;
+
         private AppPreferencesImpl appPreferences;
 
         @Before
@@ -54,7 +59,11 @@ public class TestAppPreferences {
             MockitoAnnotations.initMocks(this);
             when(editor.remove(anyString())).thenReturn(editor);
             when(sharedPreferences.edit()).thenReturn(editor);
-            appPreferences = new AppPreferencesImpl(testContext, sharedPreferences, userAccountManager, arbitraryDataProvider);
+            appPreferences = new AppPreferencesImpl(testContext,
+                                                    sharedPreferences,
+                                                    userAccountManager,
+                                                    arbitraryDataProvider,
+                                                    applicationScope);
         }
 
         @Test
