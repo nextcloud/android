@@ -242,7 +242,7 @@ class AppPreferencesImpl(
 
     override fun removeLegacyPreferences() = preferences.edit { LEGACY_PREFERENCE_KEYS.forEach { remove(it) } }
 
-    override fun clear() = preferences.edit().clear().apply()
+    override fun clear() = preferences.edit(true) { clear() }
 
     override fun getStoragePath(defaultPath: String): String = getString(STORAGE_PATH, defaultPath)
 
