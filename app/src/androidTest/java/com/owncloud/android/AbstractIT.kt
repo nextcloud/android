@@ -16,6 +16,7 @@ import android.content.Context
 import android.os.Build
 import android.view.View
 import androidx.fragment.app.DialogFragment
+import androidx.preference.PreferenceManager
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.accessibility.AccessibilityChecks
 import androidx.test.espresso.contrib.DrawerActions
@@ -33,6 +34,7 @@ import com.nextcloud.client.account.UserAccountManagerImpl
 import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.network.ConnectivityManagerFactory
 import com.nextcloud.client.network.ConnectivityService
+import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.client.preferences.DarkMode
 import com.nextcloud.common.NextcloudClient
@@ -320,9 +322,17 @@ abstract class AbstractIT {
             }
 
             darkMode = DARK
-            AppPreferencesImpl.fromContext(targetContext).darkThemeMode = DarkMode.DARK
+            createAppPreferences().darkThemeMode = DarkMode.DARK
             DarkMode.DARK.setTheme()
         }
+
+        @JvmStatic
+        protected fun createAppPreferences(): AppPreferences = AppPreferencesImpl(
+            targetContext,
+            PreferenceManager.getDefaultSharedPreferences(targetContext),
+            UserAccountManagerImpl.fromContext(targetContext),
+            ArbitraryDataProviderImpl(targetContext)
+        )
 
         @JvmStatic
         protected fun <T> rethrowClientSetupFailure(setup: () -> T): T = try {

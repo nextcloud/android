@@ -2,12 +2,7 @@
  * Nextcloud - Android Client
  *
  * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
- * SPDX-FileCopyrightText: 2023 TSI-mc
- * SPDX-FileCopyrightText: 2022 Álvaro Brey <alvaro@alvarobrey.com>
- * SPDX-FileCopyrightText: 2019 Tobias Kaminsky <tobias@kaminsky.me>
- * SPDX-FileCopyrightText: 2019 Chris Narkiewicz <hello@ezaquarii.com>
- * SPDX-FileCopyrightText: 2016 Andy Scherzinger <info@andy-scherzinger.de>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package com.nextcloud.client.preferences
 
@@ -16,16 +11,13 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
-import androidx.preference.PreferenceManager
 import com.google.gson.Gson
 import com.google.gson.reflect.TypeToken
 import com.nextcloud.appReview.AppReviewShownModel
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
-import com.nextcloud.client.account.UserAccountManagerImpl
 import com.nextcloud.client.jobs.LogEntry
 import com.owncloud.android.datamodel.ArbitraryDataProvider
-import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.ui.activity.PassCodeActivity
@@ -454,24 +446,6 @@ class AppPreferencesImpl(
         private val gson = Gson()
         private val logEntryListType = object : TypeToken<List<LogEntry>>() {}.type
         private val arbitraryDataWriter: ExecutorService = Executors.newSingleThreadExecutor()
-
-        /**
-         * This is a temporary workaround to access app preferences in places that cannot use dependency injection yet.
-         * Use injected component via [AppPreferences] interface.
-         *
-         * WARNING: this creates new instance! it does not return app-wide singleton
-         *
-         * @param context Context used to create shared preferences
-         * @return New instance of app preferences component
-         */
-        @JvmStatic
-        @Deprecated("Inject AppPreferences instead")
-        fun fromContext(context: Context): AppPreferences = AppPreferencesImpl(
-            context,
-            PreferenceManager.getDefaultSharedPreferences(context),
-            UserAccountManagerImpl.fromContext(context),
-            ArbitraryDataProviderImpl(context)
-        )
 
         fun shutdown() = arbitraryDataWriter.shutdown()
 

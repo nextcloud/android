@@ -24,7 +24,6 @@ import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import com.facebook.testing.screenshot.internal.TestNameDetector
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.test.Flaky
 import com.nextcloud.test.withSelectedText
 import com.nextcloud.utils.extensions.removeFileExtension
@@ -105,8 +104,7 @@ class ReceiveExternalFilesActivityIT : AbstractIT() {
         val intent = createSendIntent(imageFile)
 
         // Store the folder in preferences, so the activity starts from there.
-        @Suppress("DEPRECATION")
-        val preferences = AppPreferencesImpl.fromContext(targetContext)
+        val preferences = createAppPreferences()
         preferences.lastUploadPath = mainFolder.remotePath
 
         launchActivity<ReceiveExternalFilesActivity>(intent).use {
@@ -224,8 +222,7 @@ class ReceiveExternalFilesActivityIT : AbstractIT() {
         val intent = createSendIntent(testFiles)
 
         // Store the folder in preferences, so the activity starts from there.
-        @Suppress("DEPRECATION")
-        val preferences = AppPreferencesImpl.fromContext(targetContext)
+        val preferences = createAppPreferences()
         preferences.lastUploadPath = mainFolder.remotePath
 
         // In the multi-upload case the rename field is hidden and no view requests focus, so the

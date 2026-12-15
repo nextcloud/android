@@ -12,7 +12,6 @@ import androidx.test.core.app.launchActivity
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nextcloud.client.account.UserAccountManagerImpl
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.SearchResultEntry
@@ -38,10 +37,9 @@ class UnifiedSearchListAdapterIT : AbstractIT() {
     private lateinit var thumbnailGenerator: ThumbnailGenerator
     private lateinit var preferences: AppPreferences
 
-    @Suppress("DEPRECATION")
     @Before
     fun setup() {
-        preferences = AppPreferencesImpl.fromContext(targetContext)
+        preferences = createAppPreferences()
     }
 
     // region Fake Data
