@@ -15,4 +15,6 @@ interface ThumbnailCreator<T : Any> {
     fun mimeType(file: T): String?
 
     fun tagId(file: T): String
+
+    fun cancel() = Unit
 }

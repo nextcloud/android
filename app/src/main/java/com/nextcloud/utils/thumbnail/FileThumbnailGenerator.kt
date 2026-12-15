@@ -92,6 +92,7 @@ class FileThumbnailGenerator @Inject constructor(
         if (cached == null || file.isUpdateThumbnailNeeded) {
             generate(file, view, arguments)
         } else {
+            ThumbnailsCacheManager.getBitmapWorkerTask(view)?.cancel()
             show(cached, file, view, arguments)
         }
 

@@ -40,6 +40,9 @@ class ServerFileThumbnailCreator(
 
     private val context = context.applicationContext
 
+    @Volatile
+    private var request: GetMethod? = null
+
     companion object {
         private const val TAG = "ServerFileThumbnailCreator"
         private const val CORE_PREVIEW_PATH = "/index.php/core/preview"
@@ -90,6 +93,10 @@ class ServerFileThumbnailCreator(
         is OCFile -> file.fileId.toString()
         is TrashbinFile -> file.remoteId.toString()
         else -> ""
+    }
+
+    override fun cancel() {
+        request?.abort()
     }
 
     @Suppress("DEPRECATION")
@@ -144,7 +151,6 @@ class ServerFileThumbnailCreator(
     private fun download(client: OwnCloudClient, file: ServerFileInterface, px: Int): Bitmap? {
         Log_OC.d(TAG, "Attempting to download thumbnail from server for file: ${file.fileName}")
         var thumbnail: Bitmap? = null
-        var getMethod: GetMethod? = null
 
         try {
             val uri = previewUri(client, file, px)
@@ -154,7 +160,7 @@ class ServerFileThumbnailCreator(
                 setRequestHeader(COOKIE_HEADER, SAME_SITE_COOKIES)
                 setRequestHeader(RemoteOperation.OCS_API_HEADER, RemoteOperation.OCS_API_HEADER_VALUE)
             }
-            getMethod = method
+            request = method
 
             val status = client.executeMethod(
                 method,
@@ -177,7 +183,8 @@ class ServerFileThumbnailCreator(
         } catch (e: Exception) {
             Log_OC.e(TAG, "Exception downloading thumbnail for file: ${file.fileName}", e)
         } finally {
-            getMethod?.releaseConnection()
+            request?.releaseConnection()
+            request = null
         }
 
         return thumbnail

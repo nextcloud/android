@@ -93,6 +93,7 @@ class ThumbnailGenerationJob<T : Any> @JvmOverloads constructor(
 
     fun cancel() {
         job?.cancel()
+        creator.cancel()
     }
 
     private fun Bitmap?.withVideoOverlay(mimeType: String?): Bitmap? {
