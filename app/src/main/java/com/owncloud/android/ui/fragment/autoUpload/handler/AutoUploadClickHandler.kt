@@ -12,6 +12,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.upload.FileUploadHelper
+import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -32,6 +33,7 @@ class AutoUploadClickHandler(
     private val itemFactory: AutoUploadDisplayItemFactory,
     private val persistence: AutoUploadPersistence,
     private val dialogs: AutoUploadDialogs,
+    private val preferences: AppPreferences,
     private val getAdapter: () -> AutoUploadFolderAdapter,
     private val onItemVisibilityChanged: () -> Unit
 ) : AutoUploadFolderClickListener {
@@ -41,7 +43,7 @@ class AutoUploadClickHandler(
     fun onCreateCustomFolderClick(activity: AppCompatActivity, accountName: String) {
         Log_OC.d(TAG, "Show custom folder dialog")
         if (!PermissionUtil.checkStoragePermission(activity)) {
-            PermissionUtil.requestStoragePermissionIfNeeded(activity)
+            PermissionUtil.requestStoragePermissionIfNeeded(activity, preferences)
             return
         }
 

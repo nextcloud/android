@@ -8,7 +8,6 @@ package com.owncloud.android.datamodel
 
 import android.content.ContentResolver
 import android.content.ContentValues
-import android.content.Context
 import android.database.Cursor
 import com.nextcloud.client.account.User
 import com.nextcloud.client.core.Clock
@@ -16,7 +15,6 @@ import com.nextcloud.client.database.NextcloudDatabase
 import com.nextcloud.client.database.dao.AutoUploadFolderDao
 import com.nextcloud.client.database.entity.toAutoUploadFolder
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.client.preferences.SubFolderRule
 import com.owncloud.android.datamodel.MediaFolderType.Companion.getById
 import com.owncloud.android.datamodel.AutoUploadFolderObserver.start
@@ -133,7 +131,7 @@ class AutoUploadFolderProvider(
         )
     }
 
-    fun updateAutoUploadPaths(context: Context?) {
+    fun updateAutoUploadPaths() {
         for (syncedFolder in syncedFolders) {
             var localPath = syncedFolder.localPath ?: continue
             if (!File(localPath).exists()) {
@@ -151,14 +149,14 @@ class AutoUploadFolderProvider(
             }
         }
 
-        context?.let { AppPreferencesImpl.fromContext(it).setAutoUploadPathsUpdateEnabled(true) }
+        preferences.isAutoUploadPathsUpdateEnabled = true
     }
 
     fun deleteSyncedFoldersNotInList(ids: MutableList<Long?>?): Int = resolver.delete(
         ProviderMeta.ProviderTableMeta.CONTENT_URI_SYNCED_FOLDERS,
         "${ProviderMeta.ProviderTableMeta._ID} NOT IN (?)",
         arrayOf(ids.toString())
-    ).also { if (it > 0) preferences.setLegacyClean(true) }
+    ).also { if (it > 0) preferences.isLegacyClean = true }
 
     fun deleteSyncedFolder(id: Long): Int = resolver.delete(
         ProviderMeta.ProviderTableMeta.CONTENT_URI_SYNCED_FOLDERS,

@@ -52,6 +52,9 @@ import com.owncloud.android.ui.adapter.UserListAdapter
 import com.owncloud.android.ui.adapter.UserListItem
 import com.owncloud.android.ui.dialog.AccountRemovalDialog.Companion.newInstance
 import com.owncloud.android.ui.events.AccountRemovedEvent
+import com.owncloud.android.ui.fragment.userInfo.UserInfoFragment
+import com.owncloud.android.ui.navigation.NavigatorActivity
+import com.owncloud.android.ui.navigation.NavigatorScreen
 import com.owncloud.android.ui.navigation.model.ActionBarStyle
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -141,11 +144,11 @@ class ManageAccountsActivity :
         }
 
         val bundle = data.extras
-        if (bundle == null || !bundle.containsKey(UserInfoActivity.KEY_ACCOUNT)) {
+        if (bundle == null || !bundle.containsKey(UserInfoFragment.KEY_ACCOUNT)) {
             return
         }
 
-        val account = bundle.getParcelableArgument(UserInfoActivity.KEY_ACCOUNT, Account::class.java) ?: return
+        val account = bundle.getParcelableArgument(UserInfoFragment.KEY_ACCOUNT, Account::class.java) ?: return
         val user = accountManager.getUser(account.name).orElseThrow { RuntimeException() }
         accountName = account.name
         performAccountRemoval(user)
@@ -414,8 +417,8 @@ class ManageAccountsActivity :
 
     @Suppress("DEPRECATION")
     private fun openAccount(user: User) {
-        val intent = Intent(this, UserInfoActivity::class.java).apply {
-            putExtra(UserInfoActivity.KEY_ACCOUNT, user)
+        val intent = NavigatorActivity.intent(this, NavigatorScreen.UserInfo).apply {
+            putExtra(UserInfoFragment.KEY_ACCOUNT, user)
 
             val oca = user.toOwnCloudAccount()
             putExtra(UserListAdapter.KEY_DISPLAY_NAME, oca.displayName)
@@ -427,11 +430,11 @@ class ManageAccountsActivity :
     @Suppress("DEPRECATION")
     @VisibleForTesting
     fun showUser(user: User, userInfo: UserInfo?) {
-        val intent = Intent(this, UserInfoActivity::class.java).apply {
+        val intent = NavigatorActivity.intent(this, NavigatorScreen.UserInfo).apply {
             val oca = user.toOwnCloudAccount()
-            putExtra(UserInfoActivity.KEY_ACCOUNT, user)
+            putExtra(UserInfoFragment.KEY_ACCOUNT, user)
             putExtra(UserListAdapter.KEY_DISPLAY_NAME, oca.displayName)
-            putExtra(UserInfoActivity.KEY_USER_DATA, userInfo)
+            putExtra(UserInfoFragment.KEY_USER_DATA, userInfo)
         }
 
         startActivityForResult(intent, UserListAdapter.KEY_USER_INFO_REQUEST_CODE)

@@ -38,7 +38,6 @@ import com.nextcloud.client.network.NetworkChangeListener
 import com.nextcloud.client.notifications.AppNotificationChannels
 import com.nextcloud.client.onboarding.OnboardingService
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.client.systembars.SystemBarBackgroundCallbacks
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
 import com.nextcloud.utils.extensions.registerBroadcastReceiver
@@ -217,7 +216,7 @@ open class MainApp :
     private fun initSyncOperations() {
         autoUploadEntriesMigration.migrate()
 
-        if (!preferences.isAutoUploadInitialized()) {
+        if (!preferences.isAutoUploadInitialized) {
             preferences.setAutoUploadInit(true)
         }
 
@@ -382,8 +381,8 @@ open class MainApp :
         backgroundJobManager.schedulePeriodicAutoUpload()
         backgroundJobManager.schedulePeriodicHealthStatus()
 
-        if (preferences.isTwoWaySyncEnabled()) {
-            backgroundJobManager.scheduleInternal2WaySync(preferences.getTwoWaySyncInterval())
+        if (preferences.isTwoWaySyncEnabled) {
+            backgroundJobManager.scheduleInternal2WaySync(preferences.twoWaySyncInterval)
         }
 
         backgroundJobManager.startPeriodicallyOfflineOperation()
@@ -400,7 +399,6 @@ open class MainApp :
     override fun onTerminate() {
         super.onTerminate()
         connectivityService.removeListener(this)
-        AppPreferencesImpl.shutdown()
     }
 
     companion object {

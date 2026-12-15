@@ -154,7 +154,7 @@ android {
             enableUnitTestCoverage = coverage
             enableAndroidTestCoverage = coverage
             optimization {
-                enable = enableR8
+                enable = false
             }
             ndk {
                 abiFilters += if (ciBuild) allAbis else localDebugAbis

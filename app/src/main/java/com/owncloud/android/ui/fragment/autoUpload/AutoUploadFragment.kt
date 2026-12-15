@@ -22,6 +22,7 @@ import com.nextcloud.client.core.Clock
 import com.nextcloud.client.device.PowerManagementService
 import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.network.ConnectivityService
+import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.ui.component.powerSettings.PowerSettingsBanners
 import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.extensions.setVisibleIf
@@ -76,6 +77,8 @@ class AutoUploadFragment :
 
     @Inject lateinit var serverBranding: ServerBranding
 
+    @Inject lateinit var preferences: AppPreferences
+
     lateinit var adapter: AutoUploadFolderAdapter
 
     private var binding: FragmentAutoUploadBinding? = null
@@ -120,7 +123,7 @@ class AutoUploadFragment :
         val binding = binding ?: return
 
         setupHelpers(activity)
-        PermissionUtil.requestStoragePermissionIfNeeded(activity)
+        PermissionUtil.requestStoragePermissionIfNeeded(activity, preferences)
         setupList(activity, binding)
         if (serverBranding.themingEnabled()) {
             activity.theme.applyStyle(R.style.FallbackThemingTheme, true)
@@ -186,13 +189,14 @@ class AutoUploadFragment :
             getString(R.string.instant_upload_path)
         )
         val persistence = AutoUploadPersistence(syncedFolderProvider, backgroundJobManager)
-        itemsLoader = AutoUploadItemsLoader(syncedFolderProvider, itemFactory)
+        itemsLoader = AutoUploadItemsLoader(syncedFolderProvider, itemFactory, preferences)
         dialogs = AutoUploadDialogs(this, viewThemeUtils, syncedFolderProvider, backgroundJobManager)
         clickHandler = AutoUploadClickHandler(
             this,
             itemFactory,
             persistence,
             dialogs,
+            preferences,
             getAdapter = { adapter },
             onItemVisibilityChanged = { emptyContent?.checkAndShowEmptyListContent() }
         )

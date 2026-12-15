@@ -15,6 +15,7 @@ import com.nextcloud.client.editimage.EditImageActivity
 import com.nextcloud.client.etm.EtmActivity
 import com.nextcloud.client.etm.pages.EtmBackgroundJobsFragment
 import com.nextcloud.client.jobs.BackgroundJobManagerImpl
+import com.nextcloud.client.jobs.MediaFoldersDetectionWork
 import com.nextcloud.client.jobs.NotificationWork
 import com.nextcloud.client.jobs.TestJob
 import com.nextcloud.client.jobs.transfer.FileTransferService
@@ -65,7 +66,6 @@ import com.owncloud.android.ui.activity.ManageAccountsActivity
 import com.owncloud.android.ui.activity.ManageSpaceActivity
 import com.owncloud.android.ui.activity.PassCodeActivity
 import com.owncloud.android.ui.activity.ReceiveExternalFilesActivity
-import com.owncloud.android.ui.activity.ReceiveExternalFilesActivity.DialogInputUploadFilename
 import com.owncloud.android.ui.activity.RequestCredentialsActivity
 import com.owncloud.android.ui.activity.RichDocumentsEditorWebView
 import com.owncloud.android.ui.activity.SettingsActivity
@@ -75,7 +75,6 @@ import com.owncloud.android.ui.activity.SsoGrantPermissionActivity
 import com.owncloud.android.ui.activity.TextEditorWebView
 import com.owncloud.android.ui.activity.ToolbarActivity
 import com.owncloud.android.ui.activity.UploadFilesActivity
-import com.owncloud.android.ui.activity.UserInfoActivity
 import com.owncloud.android.ui.dialog.AccountRemovalDialog
 import com.owncloud.android.ui.dialog.AppPassCodeDialog
 import com.owncloud.android.ui.dialog.AutoUploadPreferenceDialogFragment
@@ -89,6 +88,8 @@ import com.owncloud.android.ui.dialog.IndeterminateProgressDialog
 import com.owncloud.android.ui.dialog.LoadingDialog
 import com.owncloud.android.ui.dialog.LocalStoragePathPickerDialogFragment
 import com.owncloud.android.ui.dialog.MultipleAccountsDialog
+import com.owncloud.android.ui.dialog.ReceiveExternalFilesInputDialog
+import com.owncloud.android.ui.dialog.ReceiveExternalFilesNoAccountDialog
 import com.owncloud.android.ui.dialog.RemoveFilesDialogFragment
 import com.owncloud.android.ui.dialog.RenameFileDialogFragment
 import com.owncloud.android.ui.dialog.SendFilesDialog
@@ -127,6 +128,7 @@ import com.owncloud.android.ui.fragment.localfilelist.LocalFileListFragment
 import com.owncloud.android.ui.fragment.notifications.NotificationsFragment
 import com.owncloud.android.ui.fragment.autoUpload.AutoUploadFragment
 import com.owncloud.android.ui.fragment.uploadList.UploadListFragment
+import com.owncloud.android.ui.fragment.userInfo.UserInfoFragment
 import com.owncloud.android.ui.navigation.NavigatorActivity
 import com.owncloud.android.ui.preview.media.PreviewMediaDownloadFragment
 import com.owncloud.android.ui.preview.pdf.PreviewBitmapActivity
@@ -160,6 +162,9 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun notificationFragment(): NotificationsFragment
+
+    @ContributesAndroidInjector
+    fun userInfoFragment(): UserInfoFragment
 
     @ContributesAndroidInjector
     fun authenticatorActivity(): AuthenticatorActivity
@@ -243,9 +248,6 @@ internal interface ComponentsModule {
     fun uploadFilesActivity(): UploadFilesActivity
 
     @ContributesAndroidInjector
-    fun userInfoActivity(): UserInfoActivity
-
-    @ContributesAndroidInjector
     fun whatsNewActivity(): WhatsNewActivity
 
     @ContributesAndroidInjector
@@ -324,13 +326,19 @@ internal interface ComponentsModule {
     fun multipleAccountsDialog(): MultipleAccountsDialog
 
     @ContributesAndroidInjector
-    fun dialogInputUploadFilename(): DialogInputUploadFilename
+    fun receiveExternalFilesInputDialog(): ReceiveExternalFilesInputDialog
+
+    @ContributesAndroidInjector
+    fun receiveExternalFilesNoAccountDialog(): ReceiveExternalFilesNoAccountDialog
 
     @ContributesAndroidInjector
     fun bootupBroadcastReceiver(): BootupBroadcastReceiver
 
     @ContributesAndroidInjector
     fun notificationWorkBroadcastReceiver(): NotificationWork.NotificationReceiver
+
+    @ContributesAndroidInjector
+    fun mediaFoldersDetectionWorkBroadcastReceiver(): MediaFoldersDetectionWork.NotificationReceiver
 
     @ContributesAndroidInjector
     fun fileContentProvider(): FileContentProvider

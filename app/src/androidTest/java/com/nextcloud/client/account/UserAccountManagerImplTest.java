@@ -11,7 +11,6 @@ import android.accounts.AccountManager;
 import android.os.Bundle;
 
 import com.nextcloud.client.preferences.AppPreferences;
-import com.nextcloud.client.preferences.AppPreferencesImpl;
 import com.owncloud.android.AbstractOnServerIT;
 import com.owncloud.android.datamodel.OCFile;
 import com.owncloud.android.lib.common.accounts.AccountUtils;
@@ -35,7 +34,7 @@ public class UserAccountManagerImplTest extends AbstractOnServerIT {
 
     @Test
     public void updateOneAccount() {
-        AppPreferences appPreferences = AppPreferencesImpl.fromContext(targetContext);
+        AppPreferences appPreferences = createAppPreferences();
         UserAccountManagerImpl sut = new UserAccountManagerImpl(targetContext, accountManager);
         assertEquals(1, sut.getAccounts().length);
         assertFalse(appPreferences.isUserIdMigrated());

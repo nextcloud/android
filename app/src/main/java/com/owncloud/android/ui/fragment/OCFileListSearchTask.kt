@@ -174,8 +174,8 @@ class OCFileListSearchTask(
             return FileStorageUtils.sortOcFolderDescDateModifiedWithoutFavoritesFirst(list)
         }
 
-        val foldersBeforeFiles = preferences.isSortFoldersBeforeFiles()
-        val favoritesFirst = preferences.isSortFavoritesFirst()
+        val foldersBeforeFiles = preferences.isSortFoldersBeforeFiles
+        val favoritesFirst = preferences.isSortFavoritesFirst
 
         val sortOrder = when (searchType) {
             SearchType.FAVORITE_SEARCH -> {
@@ -244,7 +244,7 @@ class OCFileListSearchTask(
                 }
             }
 
-            preferences.setPhotoSearchTimestamp(System.currentTimeMillis())
+            preferences.photoSearchTimestamp = System.currentTimeMillis()
             storageManager.saveVirtuals(contentValuesList)
 
             return@withContext resultFiles

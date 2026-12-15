@@ -33,7 +33,7 @@ class DetailsSettingsCategory(
         category.bindOrRemove(
             fragment.findPreference<TwoStatePreference>(SHOW_ECOSYSTEM_APPS_KEY),
             !resources.getBoolean(R.bool.is_branded_client)
-        ) { preferences.setShowEcosystemApps(it.isChecked) }
+        ) { preferences.isShowEcosystemApps = it.isChecked }
 
         if (preferences.isShowMediaScanNotifications) {
             category.removePreferenceRecursively(PREFERENCE_SHOW_MEDIA_SCAN_NOTIFICATIONS)

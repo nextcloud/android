@@ -10,8 +10,7 @@ package com.owncloud.android.utils;
 import android.content.Context;
 
 import com.nextcloud.client.account.UserAccountManager;
-import com.nextcloud.client.preferences.AppPreferencesImpl;
-import com.owncloud.android.MainApp;
+import com.nextcloud.client.preferences.AppPreferences;
 import com.owncloud.android.datamodel.SignatureVerification;
 
 import java.security.Key;
@@ -22,13 +21,14 @@ public final class PushUtils {
     private PushUtils() {
     }
 
-    public static void pushRegistrationToServer(final UserAccountManager accountManager, final String pushToken) {
+    public static void pushRegistrationToServer(final UserAccountManager accountManager,
+                                                final String pushToken,
+                                                final AppPreferences preferences) {
         // do nothing
     }
 
-    public static void reinitKeys(UserAccountManager accountManager) {
-        Context context = MainApp.getAppContext();
-        AppPreferencesImpl.fromContext(context).setKeysReInitEnabled();
+    public static void reinitKeys(UserAccountManager accountManager, AppPreferences preferences) {
+        preferences.setKeysReInitEnabled();
     }
 
     public static Key readKeyFromFile(boolean readPublicKey) {

@@ -344,7 +344,7 @@ class GalleryFragment :
             val chosenFolder = data?.getParcelableArgument(FolderPickerActivity.EXTRA_FOLDER, OCFile::class.java)
 
             if (chosenFolder != null) {
-                preferences.setLastSelectedMediaFolder(chosenFolder.remotePath)
+                preferences.lastSelectedMediaFolder = chosenFolder.remotePath
                 searchAndDisplayAfterChangingFolder()
             }
         }
@@ -444,7 +444,7 @@ class GalleryFragment :
 
         showGalleryJob?.cancel()
         showGalleryJob = lifecycleScope.launch(Dispatchers.Default) {
-            val remotePath = preferences.getLastSelectedMediaFolder()
+            val remotePath = preferences.lastSelectedMediaFolder
             val items = requireContainerActivity().storageManager.getGalleryItemsPageSuspended(
                 remotePath,
                 mimeFilter,

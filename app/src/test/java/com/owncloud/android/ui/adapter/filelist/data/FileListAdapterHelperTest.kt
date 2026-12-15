@@ -102,10 +102,10 @@ class FileListAdapterHelperTest {
         folderFirst: Boolean = true,
         favFirst: Boolean = false
     ) {
-        every { preferences.isShowHiddenFilesEnabled() } returns showHidden
+        every { preferences.isShowHiddenFilesEnabled } returns showHidden
         every { preferences.getSortOrderByFolder(any()) } returns sort
-        every { preferences.isSortFoldersBeforeFiles() } returns folderFirst
-        every { preferences.isSortFavoritesFirst() } returns favFirst
+        every { preferences.isSortFoldersBeforeFiles } returns folderFirst
+        every { preferences.isSortFavoritesFirst } returns favFirst
     }
 
     @Test

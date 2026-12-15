@@ -300,7 +300,7 @@ class FileDisplayActivity :
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             requestNotificationPermission(this)
         } else {
-            requestStoragePermissionIfNeeded(this)
+            requestStoragePermissionIfNeeded(this, preferences)
         }
 
         if (savedInstanceState == null) {
@@ -400,7 +400,7 @@ class FileDisplayActivity :
 
         dialog.dismiss()
         supportFragmentManager.beginTransaction().remove(fragment).commitNowAllowingStateLoss()
-        requestStoragePermissionIfNeeded(this)
+        requestStoragePermissionIfNeeded(this, preferences)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -457,7 +457,7 @@ class FileDisplayActivity :
     private fun resetInvalidStoragePath() {
         val defaultStoragePath = Environment.getExternalStorageDirectory().absolutePath
         val storagePath = preferences.getStoragePath(defaultStoragePath)
-        if (preferences.isStoragePathValid() || File(storagePath).exists()) return
+        if (preferences.isStoragePathValid || File(storagePath).exists()) return
 
         preferences.setStoragePath(defaultStoragePath)
         preferences.setStoragePathValid()
@@ -647,7 +647,7 @@ class FileDisplayActivity :
     // region Permissions
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         when (requestCode) {
-            PermissionUtil.PERMISSIONS_POST_NOTIFICATIONS -> requestStoragePermissionIfNeeded(this)
+            PermissionUtil.PERMISSIONS_POST_NOTIFICATIONS -> requestStoragePermissionIfNeeded(this, preferences)
 
             PermissionUtil.PERMISSIONS_EXTERNAL_STORAGE -> if (grantResults.isPermissionGranted()) {
                 EventBus.getDefault().post(TokenPushEvent())
@@ -2617,10 +2617,10 @@ class FileDisplayActivity :
 
     @Subscribe(threadMode = ThreadMode.BACKGROUND)
     fun onMessageEvent(event: TokenPushEvent) {
-        if (preferences.isKeysReInitEnabled()) {
-            PushUtils.pushRegistrationToServer(userAccountManager, preferences.getPushToken())
+        if (preferences.isKeysReInitEnabled) {
+            PushUtils.pushRegistrationToServer(userAccountManager, preferences.pushToken, preferences)
         } else {
-            PushUtils.reinitKeys(userAccountManager)
+            PushUtils.reinitKeys(userAccountManager, preferences)
         }
     }
     // endregion

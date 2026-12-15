@@ -16,6 +16,7 @@ import android.content.Context
 import android.os.Build
 import android.view.View
 import androidx.fragment.app.DialogFragment
+import androidx.preference.PreferenceManager
 import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.accessibility.AccessibilityChecks
 import androidx.test.espresso.contrib.DrawerActions
@@ -33,6 +34,7 @@ import com.nextcloud.client.account.UserAccountManagerImpl
 import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.network.ConnectivityManagerFactory
 import com.nextcloud.client.network.ConnectivityService
+import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.client.preferences.DarkMode
 import com.nextcloud.common.NextcloudClient
@@ -58,6 +60,9 @@ import com.owncloud.android.lib.resources.status.OwnCloudVersion
 import com.owncloud.android.operations.CreateFolderOperation
 import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.utils.FileStorageUtils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.apache.commons.io.FileUtils
 import org.junit.After
 import org.junit.Assert.assertTrue
@@ -259,6 +264,8 @@ abstract class AbstractIT {
             AuthenticatorException::class.java
         )
 
+        private val appPreferencesScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
         private val instrumentation: Instrumentation
             get() = InstrumentationRegistry.getInstrumentation()
 
@@ -320,9 +327,18 @@ abstract class AbstractIT {
             }
 
             darkMode = DARK
-            AppPreferencesImpl.fromContext(targetContext).setDarkThemeMode(DarkMode.DARK)
+            createAppPreferences().darkThemeMode = DarkMode.DARK
             DarkMode.DARK.setTheme()
         }
+
+        @JvmStatic
+        protected fun createAppPreferences(): AppPreferences = AppPreferencesImpl(
+            targetContext,
+            PreferenceManager.getDefaultSharedPreferences(targetContext),
+            UserAccountManagerImpl.fromContext(targetContext),
+            ArbitraryDataProviderImpl(targetContext),
+            appPreferencesScope
+        )
 
         @JvmStatic
         protected fun <T> rethrowClientSetupFailure(setup: () -> T): T = try {

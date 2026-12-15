@@ -420,7 +420,7 @@ class FileListAdapter(
 
     fun prepareForSearchData(searchType: SearchType) {
         this.searchType = searchType
-        preferences.setPhotoSearchTimestamp(0)
+        preferences.photoSearchTimestamp = 0
 
         val type = when (searchType) {
             SearchType.FAVORITE_SEARCH -> VirtualFolderType.FAVORITE
