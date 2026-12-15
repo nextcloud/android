@@ -25,15 +25,17 @@ import com.owncloud.android.ui.activity.settings.AppLockSettings
 import com.owncloud.android.ui.fragment.FolderLayout
 import com.owncloud.android.ui.fragment.OCFileListFragment
 import com.owncloud.android.utils.FileSortOrder
-import java.util.concurrent.ExecutorService
-import java.util.concurrent.Executors
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.minutes
 
 class AppPreferencesImpl(
     private val context: Context,
     private val preferences: SharedPreferences,
     private val userAccountManager: UserAccountManager,
-    private val arbitraryDataProvider: ArbitraryDataProvider
+    private val arbitraryDataProvider: ArbitraryDataProvider,
+    private val applicationScope: CoroutineScope
 ) : AppPreferences {
 
     override fun setKeysReInitEnabled() = preferences.edit { putBoolean(PREF__KEYS_REINIT, true) }
@@ -368,8 +370,11 @@ class AppPreferencesImpl(
         return value.ifEmpty { defaultValue }
     }
 
-    private fun storeValueInBackground(accountName: String, key: String, value: String) =
-        arbitraryDataWriter.execute { arbitraryDataProvider.storeOrUpdateKeyValue(accountName, key, value) }
+    private fun storeValueInBackground(accountName: String, key: String, value: String) {
+        applicationScope.launch(arbitraryDataWriteDispatcher) {
+            arbitraryDataProvider.storeOrUpdateKeyValue(accountName, key, value)
+        }
+    }
 
     companion object {
         const val STORAGE_PATH = "storage_path"
@@ -444,9 +449,7 @@ class AppPreferencesImpl(
 
         private val gson = Gson()
         private val logEntryListType = object : TypeToken<List<LogEntry>>() {}.type
-        private val arbitraryDataWriter: ExecutorService = Executors.newSingleThreadExecutor()
-
-        fun shutdown() = arbitraryDataWriter.shutdown()
+        private val arbitraryDataWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
 
         private fun getKeyFromFolder(preferenceName: String, folder: OCFile?): String =
             "${preferenceName}_${folder?.fileId ?: FileDataStorageManager.ROOT_PARENT_ID.toLong()}"

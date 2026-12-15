@@ -15,6 +15,7 @@ import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import dagger.Module
 import dagger.Provides
+import kotlinx.coroutines.CoroutineScope
 import javax.inject.Singleton
 
 @Module
@@ -30,6 +31,13 @@ class PreferencesModule {
         context: Context,
         sharedPreferences: SharedPreferences,
         userAccountManager: UserAccountManager,
-        arbitraryDataProvider: ArbitraryDataProvider
-    ): AppPreferences = AppPreferencesImpl(context, sharedPreferences, userAccountManager, arbitraryDataProvider)
+        arbitraryDataProvider: ArbitraryDataProvider,
+        @ApplicationScope applicationScope: CoroutineScope
+    ): AppPreferences = AppPreferencesImpl(
+        context,
+        sharedPreferences,
+        userAccountManager,
+        arbitraryDataProvider,
+        applicationScope
+    )
 }
