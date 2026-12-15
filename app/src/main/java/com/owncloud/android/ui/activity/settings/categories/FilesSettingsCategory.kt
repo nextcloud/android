@@ -30,6 +30,7 @@ class FilesSettingsCategory(
             showHiddenFilesEnabled
         ) { preferences.setShowHiddenFilesEnabled(it.isChecked) }
 
+        bindSwitch(SHOW_RECOMMENDATIONS_KEY, preferences::setShowRecommendationsEnabled)
         bindSwitch(SORT_FOLDERS_BEFORE_FILES_KEY, preferences::setSortFoldersBeforeFiles)
         bindSwitch(SORT_FAVORITES_FIRST_KEY, preferences::setSortFavoritesFirst)
     }
@@ -43,6 +44,7 @@ class FilesSettingsCategory(
     companion object {
         private const val CATEGORY_KEY = "files"
         private const val SHOW_HIDDEN_FILES_KEY = "show_hidden_files"
+        private const val SHOW_RECOMMENDATIONS_KEY = "show_recommendations_pref"
         private const val SORT_FOLDERS_BEFORE_FILES_KEY = "sort_folders_before_files"
         private const val SORT_FAVORITES_FIRST_KEY = "sort_favorites_first"
     }

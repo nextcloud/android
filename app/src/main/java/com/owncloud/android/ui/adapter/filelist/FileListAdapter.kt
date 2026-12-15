@@ -643,8 +643,11 @@ class FileListAdapter(
 
     private fun shouldShowMoreOptions(): Boolean = !(isMultiSelect() || hideItemOptions)
 
-    private fun shouldShowRecommendedFiles(): Boolean =
-        recommendedFiles.isNotEmpty() && currentDirectory?.isRootDirectory == true
+    private fun shouldShowRecommendedFiles(): Boolean = shouldDisplayRecommendedFiles(
+        preferences.isShowRecommendationsEnabled,
+        recommendedFiles,
+        currentDirectory
+    )
 
     private fun visibleRecommendedFilesAdapterFor(file: OCFile): RecommendedFilesAdapter? =
         recommendedFilesAdapter.takeIf { shouldShowRecommendedFiles() && file.isRecommendedFile }
@@ -663,3 +666,11 @@ class FileListAdapter(
         private const val FOOTER_ITEM_COUNT = 1
     }
 }
+
+internal fun shouldDisplayRecommendedFiles(
+    showRecommendations: Boolean,
+    recommendations: List<OCFile>,
+    currentDirectory: OCFile?
+): Boolean = showRecommendations &&
+    recommendations.isNotEmpty() &&
+    currentDirectory?.isRootDirectory == true
