@@ -1,33 +1,18 @@
 /*
  * Nextcloud - Android Client
  *
- * SPDX-FileCopyrightText: 2016 Andy Scherzinger
- * SPDX-FileCopyrightText: 2016 Nextcloud
- * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-package com.owncloud.android.ui.decoration;
+package com.owncloud.android.ui.decoration
 
-import android.graphics.Rect;
-import android.view.View;
+import android.graphics.Rect
+import android.view.View
+import androidx.recyclerview.widget.RecyclerView
 
-import androidx.recyclerview.widget.RecyclerView;
-import androidx.recyclerview.widget.RecyclerView.ItemDecoration;
+class MediaGridItemDecoration(private val space: Int) : RecyclerView.ItemDecoration() {
 
-/**
- * Decoration for media grid items.
- */
-public class MediaGridItemDecoration extends ItemDecoration {
-    private int space;
-
-    public MediaGridItemDecoration(int space) {
-        this.space = space;
-    }
-
-    @Override
-    public void getItemOffsets(Rect outRect, View view, RecyclerView parent, RecyclerView.State state) {
-        outRect.right = space;
-        outRect.bottom = space;
-        outRect.left = space;
-        outRect.top = space;
+    override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
+        outRect.set(space, space, space, space)
     }
 }
