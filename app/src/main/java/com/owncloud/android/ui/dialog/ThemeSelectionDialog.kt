@@ -44,7 +44,7 @@ class ThemeSelectionDialog :
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         binding = DialogThemeSelectionBinding.inflate(layoutInflater)
 
-        selectedMode = preferences.darkThemeMode ?: DarkMode.SYSTEM
+        selectedMode = preferences.darkThemeMode
         val radioGroup = binding.themeRadioGroup
 
         viewThemeUtils.platform.run {
