@@ -62,7 +62,7 @@ class FileListAdapterHelper {
         preferences: AppPreferences,
         userId: String
     ): Pair<List<OCFile>, FileSortOrder> {
-        val showHiddenFiles = preferences.isShowHiddenFilesEnabled()
+        val showHiddenFiles = preferences.isShowHiddenFilesEnabled
         val hasMimeTypeFilter = limitToMimeType.isNotEmpty()
         val isRootAndPersonalOnly =
             OCFile.ROOT_PATH == directory.remotePath && fileListScope == FileListScope.PERSONAL
@@ -155,8 +155,8 @@ class FileListAdapterHelper {
         Dispatchers.IO
     ) {
         val sortOrder = preferences.getSortOrderByFolder(directory)
-        val foldersBeforeFiles: Boolean = preferences.isSortFoldersBeforeFiles()
-        val favoritesFirst: Boolean = preferences.isSortFavoritesFirst()
+        val foldersBeforeFiles: Boolean = preferences.isSortFoldersBeforeFiles
+        val favoritesFirst: Boolean = preferences.isSortFavoritesFirst
         return@withContext sortOrder.sortCloudFiles(files, foldersBeforeFiles, favoritesFirst) to sortOrder
     }
 

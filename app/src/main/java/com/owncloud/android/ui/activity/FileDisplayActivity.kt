@@ -457,7 +457,7 @@ class FileDisplayActivity :
     private fun resetInvalidStoragePath() {
         val defaultStoragePath = Environment.getExternalStorageDirectory().absolutePath
         val storagePath = preferences.getStoragePath(defaultStoragePath)
-        if (preferences.isStoragePathValid() || File(storagePath).exists()) return
+        if (preferences.isStoragePathValid || File(storagePath).exists()) return
 
         preferences.setStoragePath(defaultStoragePath)
         preferences.setStoragePathValid()
@@ -2617,8 +2617,8 @@ class FileDisplayActivity :
 
     @Subscribe(threadMode = ThreadMode.BACKGROUND)
     fun onMessageEvent(event: TokenPushEvent) {
-        if (preferences.isKeysReInitEnabled()) {
-            PushUtils.pushRegistrationToServer(userAccountManager, preferences.getPushToken())
+        if (preferences.isKeysReInitEnabled) {
+            PushUtils.pushRegistrationToServer(userAccountManager, preferences.pushToken)
         } else {
             PushUtils.reinitKeys(userAccountManager)
         }

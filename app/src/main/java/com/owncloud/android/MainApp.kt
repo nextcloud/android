@@ -217,7 +217,7 @@ open class MainApp :
     private fun initSyncOperations() {
         autoUploadEntriesMigration.migrate()
 
-        if (!preferences.isAutoUploadInitialized()) {
+        if (!preferences.isAutoUploadInitialized) {
             preferences.setAutoUploadInit(true)
         }
 
@@ -382,8 +382,8 @@ open class MainApp :
         backgroundJobManager.schedulePeriodicAutoUpload()
         backgroundJobManager.schedulePeriodicHealthStatus()
 
-        if (preferences.isTwoWaySyncEnabled()) {
-            backgroundJobManager.scheduleInternal2WaySync(preferences.getTwoWaySyncInterval())
+        if (preferences.isTwoWaySyncEnabled) {
+            backgroundJobManager.scheduleInternal2WaySync(preferences.twoWaySyncInterval)
         }
 
         backgroundJobManager.startPeriodicallyOfflineOperation()

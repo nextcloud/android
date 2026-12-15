@@ -107,7 +107,7 @@ class ReceiveExternalFilesActivityIT : AbstractIT() {
         // Store the folder in preferences, so the activity starts from there.
         @Suppress("DEPRECATION")
         val preferences = AppPreferencesImpl.fromContext(targetContext)
-        preferences.setLastUploadPath(mainFolder.remotePath)
+        preferences.lastUploadPath = mainFolder.remotePath
 
         launchActivity<ReceiveExternalFilesActivity>(intent).use {
             val expectedMainFolderTitle = (getCurrentActivity() as ToolbarActivity).getActionBarTitle(mainFolder, false)
@@ -226,7 +226,7 @@ class ReceiveExternalFilesActivityIT : AbstractIT() {
         // Store the folder in preferences, so the activity starts from there.
         @Suppress("DEPRECATION")
         val preferences = AppPreferencesImpl.fromContext(targetContext)
-        preferences.setLastUploadPath(mainFolder.remotePath)
+        preferences.lastUploadPath = mainFolder.remotePath
 
         // In the multi-upload case the rename field is hidden and no view requests focus, so the
         // activity window never gains focus on the CI emulator and Espresso's onView(...) fails with

@@ -21,7 +21,6 @@ import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.network.NetworkModule
 import com.nextcloud.client.onboarding.OnboardingModule
 import com.nextcloud.client.player.PlayerModule
-import com.nextcloud.client.preferences.PreferencesModule
 import com.owncloud.android.MainApp
 import com.owncloud.android.operations.synchronize.TwoWaySyncOperation
 import com.owncloud.android.ui.ThemeableSwitchPreference

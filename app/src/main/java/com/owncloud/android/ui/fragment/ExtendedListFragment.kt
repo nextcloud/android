@@ -147,7 +147,7 @@ open class ExtendedListFragment :
         val binding = ListFragmentBinding.inflate(inflater, container, false)
         this.binding = binding
 
-        gridColumns = limitToGridColumnRange(preferences.getGridColumns())
+        gridColumns = limitToGridColumnRange(preferences.gridColumns)
         setupRecyclerView(binding)
         setupSwipeRefreshLayout(binding.swipeContainingList)
         sortButton = findAndThemeActivityButton(R.id.sort_button)
@@ -257,7 +257,7 @@ open class ExtendedListFragment :
         }
 
         override fun onScaleEnd(detector: ScaleGestureDetector) {
-            preferences.setGridColumns(gridColumns)
+            preferences.gridColumns = gridColumns
         }
     }
     //endregion

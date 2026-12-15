@@ -59,7 +59,7 @@ class FolderThumbnailGenerator @Inject constructor(
     fun getFolderIcon(folder: OCFile): LayerDrawable {
         val isAutoUploadFolder =
             AutoUploadFolderObserver.isAutoUploadFolder(folder, accountManager.user)
-        val isDarkModeActive = preferences.isDarkModeEnabled()
+        val isDarkModeActive = preferences.isDarkModeEnabled
 
         val overlayIconId = folder.getFileOverlayIconId(isAutoUploadFolder)
         return MimeTypeUtil.getFolderIcon(isDarkModeActive, overlayIconId, context, viewThemeUtils)

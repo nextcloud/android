@@ -32,8 +32,8 @@ class PreviewMediaFilesLoader(
 
         preferences.getSortOrderByFolder(parentFolder).sortCloudFiles(
             mediaFiles,
-            preferences.isSortFoldersBeforeFiles(),
-            preferences.isSortFavoritesFirst()
+            preferences.isSortFoldersBeforeFiles,
+            preferences.isSortFavoritesFirst
         )
     }
 
@@ -47,14 +47,14 @@ class PreviewMediaFilesLoader(
 
             preferences.getSortOrderByType(FileSortOrder.Type.favoritesListView).sortCloudFiles(
                 mediaFiles,
-                preferences.isSortFoldersBeforeFiles(),
-                preferences.isSortFavoritesFirst()
+                preferences.isSortFoldersBeforeFiles,
+                preferences.isSortFavoritesFirst
             )
         }
 
     private fun readVirtualFolder(type: VirtualFolderType, mediaState: MediaState?): List<OCFile> {
         val source = if (type == VirtualFolderType.GALLERY) {
-            val mediaFolderPath = preferences.getLastSelectedMediaFolder()
+            val mediaFolderPath = preferences.lastSelectedMediaFolder
             storageManager.allGalleryItems.filter { it.remotePath.startsWith(mediaFolderPath) }
         } else {
             storageManager.getVirtualFolderContent(type, false)

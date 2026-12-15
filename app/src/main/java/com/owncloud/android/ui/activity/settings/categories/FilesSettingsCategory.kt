@@ -28,7 +28,7 @@ class FilesSettingsCategory(
         category.bindOrRemove(
             fragment.findPreference<TwoStatePreference>(SHOW_HIDDEN_FILES_KEY),
             showHiddenFilesEnabled
-        ) { preferences.setShowHiddenFilesEnabled(it.isChecked) }
+        ) { preferences.isShowHiddenFilesEnabled = it.isChecked }
 
         bindSwitch(SORT_FOLDERS_BEFORE_FILES_KEY, preferences::setSortFoldersBeforeFiles)
         bindSwitch(SORT_FAVORITES_FIRST_KEY, preferences::setSortFavoritesFirst)
