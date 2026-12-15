@@ -132,7 +132,7 @@ class ShareActivity :
             val overlayIconId = file.getFileOverlayIconId(isAutoUploadFolder)
             binding.shareFileIcon.setImageDrawable(
                 MimeTypeUtil.getFolderIcon(
-                    preferences.isDarkModeEnabled(),
+                    preferences.isDarkModeEnabled,
                     overlayIconId,
                     this,
                     viewThemeUtils

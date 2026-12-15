@@ -72,7 +72,7 @@ class PlaybackFilesRepository @Inject constructor(
     private fun observeGalleryPlaybackFiles(fileType: PlaybackFileType): Flow<PlaybackFiles> =
         observeData(ProviderTableMeta.CONTENT_URI, true) {
             withContext(Dispatchers.IO) {
-                val mediaFolderPath = preferences.getLastSelectedMediaFolder()
+                val mediaFolderPath = preferences.lastSelectedMediaFolder
                 storageManager.allGalleryItems
                     .asSequence()
                     .filter { it.remotePath.startsWith(mediaFolderPath) }

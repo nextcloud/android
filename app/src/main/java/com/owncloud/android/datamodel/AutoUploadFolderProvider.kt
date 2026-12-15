@@ -151,14 +151,14 @@ class AutoUploadFolderProvider(
             }
         }
 
-        context?.let { AppPreferencesImpl.fromContext(it).setAutoUploadPathsUpdateEnabled(true) }
+        context?.let { AppPreferencesImpl.fromContext(it).isAutoUploadPathsUpdateEnabled = true }
     }
 
     fun deleteSyncedFoldersNotInList(ids: MutableList<Long?>?): Int = resolver.delete(
         ProviderMeta.ProviderTableMeta.CONTENT_URI_SYNCED_FOLDERS,
         "${ProviderMeta.ProviderTableMeta._ID} NOT IN (?)",
         arrayOf(ids.toString())
-    ).also { if (it > 0) preferences.setLegacyClean(true) }
+    ).also { if (it > 0) preferences.isLegacyClean = true }
 
     fun deleteSyncedFolder(id: Long): Int = resolver.delete(
         ProviderMeta.ProviderTableMeta.CONTENT_URI_SYNCED_FOLDERS,

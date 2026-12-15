@@ -42,7 +42,7 @@ class UploadListMenuProvider(
     }
 
     private fun updateGlobalPauseIcon(item: MenuItem) {
-        val paused = preferences.isGlobalUploadPaused()
+        val paused = preferences.isGlobalUploadPaused
         item.setIcon(if (paused) R.drawable.ic_global_resume else R.drawable.ic_global_pause)
         item.title = context.getString(
             if (paused) {
@@ -54,8 +54,8 @@ class UploadListMenuProvider(
     }
 
     private fun toggleGlobalPause(item: MenuItem) {
-        val paused = !preferences.isGlobalUploadPaused()
-        preferences.setGlobalUploadPaused(paused)
+        val paused = !preferences.isGlobalUploadPaused
+        preferences.isGlobalUploadPaused = paused
         updateGlobalPauseIcon(item)
 
         if (paused) {

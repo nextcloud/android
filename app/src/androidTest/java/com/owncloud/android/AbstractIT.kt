@@ -320,7 +320,7 @@ abstract class AbstractIT {
             }
 
             darkMode = DARK
-            AppPreferencesImpl.fromContext(targetContext).setDarkThemeMode(DarkMode.DARK)
+            AppPreferencesImpl.fromContext(targetContext).darkThemeMode = DarkMode.DARK
             DarkMode.DARK.setTheme()
         }
 
