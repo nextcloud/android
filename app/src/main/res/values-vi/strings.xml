@@ -232,6 +232,7 @@
     <string name="drawer_item_home">Trang nhất</string>
     <string name="drawer_item_notifications">Thông báo</string>
     <string name="drawer_item_on_device">Trên thiết bị</string>
+    <string name="drawer_item_personal_files">Tệp tin cá nhân</string>
     <string name="drawer_item_shared">Chia sẻ</string>
     <string name="drawer_item_trashbin">File đã bị xóa</string>
     <string name="drawer_item_uploads_list">Tải lên</string>

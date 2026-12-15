@@ -1246,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Kargatzeak huts egin du, hasi saioa berriz</string>
     <string name="uploader_upload_failed_sync_conflict_error">Gatazka fitxategia igotzean</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Aukeratu %1$s fitxategiaren zein bertsio gorde nahi duzun</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Aukeratu %1$s-ren zein bertsio mantendu nahi duzun. Kargetatik kendu edo berrekin dezakezu</string>
     <string name="uploader_upload_failed_ticker">igotzeak huts egin du</string>
     <string name="uploader_upload_files_behaviour">Kargatze aukera:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Mugitu fitxategia %1$s karpetara</string>
