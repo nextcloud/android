@@ -351,12 +351,7 @@ class AppPreferencesImpl(
         (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
 
-    private fun getFolderPreference(
-        user: User,
-        preferenceName: String,
-        folder: OCFile?,
-        defaultValue: String
-    ): String {
+    private fun getFolderPreference(user: User, preferenceName: String, folder: OCFile?, defaultValue: String): String {
         if (user.isAnonymous || folder == null) return defaultValue
 
         val storageManager = FileDataStorageManager(user, context.contentResolver)
