@@ -1,106 +1,82 @@
 /*
- * Nextcloud Android client application
+ * Nextcloud - Android Client
  *
- *   @author Bartosz Przybylski
- *   Copyright (C) 2015 Bartosz Przybylski
- *   Copyright (C) 2015 ownCloud Inc.
- *   Copyright (C) 2016 Nextcloud.
- *
- * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
+package com.owncloud.android.ui.whatsnew
 
-package com.owncloud.android.ui.whatsnew;
+import android.content.Context
+import android.graphics.drawable.TransitionDrawable
+import android.util.AttributeSet
+import android.view.Gravity
+import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import androidx.core.content.res.ResourcesCompat
+import com.nextcloud.android.common.ui.theme.utils.ColorRole
+import com.owncloud.android.MainApp
+import com.owncloud.android.R
+import com.owncloud.android.utils.theme.ViewThemeUtils
+import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
-import android.content.Context;
-import android.graphics.drawable.TransitionDrawable;
-import android.util.AttributeSet;
-import android.view.Gravity;
-import android.view.ViewGroup;
-import android.widget.FrameLayout;
-import android.widget.ImageView;
-import android.widget.LinearLayout;
+class ProgressIndicator @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : FrameLayout(context, attrs, defStyleAttr) {
 
-import com.nextcloud.android.common.ui.theme.utils.ColorRole;
-import com.owncloud.android.MainApp;
-import com.owncloud.android.R;
-import com.owncloud.android.utils.theme.ViewThemeUtils;
-
-import javax.inject.Inject;
-
-import androidx.core.content.res.ResourcesCompat;
-
-/**
- * Progress indicator visualizing the actual progress with dots.
- */
-public class ProgressIndicator extends FrameLayout {
-
-    protected LinearLayout mDotsContainer;
-
-    protected int mNumberOfSteps = -1;
-    protected int mCurrentStep = -1;
-
-    @Inject ViewThemeUtils.Factory viewThemeUtilsFactory;
-    private ViewThemeUtils viewThemeUtils;
-
-    public ProgressIndicator(Context context) {
-        super(context);
-        setup();
+    companion object {
+        private const val NO_STEP = -1
+        private const val FIRST_STEP = 1
+        private val TRANSITION_DURATION = 500.milliseconds
     }
 
-    public ProgressIndicator(Context context, AttributeSet attrs) {
-        super(context, attrs);
-        setup();
+    @Inject
+    lateinit var viewThemeUtilsFactory: ViewThemeUtils.Factory
+
+    private val viewThemeUtils: ViewThemeUtils
+    private val dotsContainer = LinearLayout(context).apply { gravity = Gravity.CENTER }
+    private var numberOfSteps = NO_STEP
+    private var currentStep = NO_STEP
+
+    init {
+        MainApp.getAppComponent().inject(this)
+        viewThemeUtils = viewThemeUtilsFactory.withPrimaryAsBackground()
+
+        addView(dotsContainer, LayoutParams(MATCH_PARENT, MATCH_PARENT))
     }
 
-    public ProgressIndicator(Context context, AttributeSet attrs, int defStyleAttr) {
-        super(context, attrs, defStyleAttr);
-        setup();
+    fun hasNextStep(): Boolean = currentStep in FIRST_STEP until numberOfSteps
+
+    fun setNumberOfSteps(steps: Int) {
+        numberOfSteps = steps
+        currentStep = NO_STEP
+        dotsContainer.removeAllViews()
+        repeat(steps) { dotsContainer.addView(createDot()) }
+
+        animateToStep(FIRST_STEP)
     }
 
+    fun animateToStep(step: Int) {
+        if (step !in FIRST_STEP..numberOfSteps) return
+        if (step == currentStep) return
 
-    public boolean hasNextStep() {
-        return mNumberOfSteps > mCurrentStep;
-    }
-
-    public void setNumberOfSteps(int steps) {
-        mNumberOfSteps = steps;
-        mDotsContainer.removeAllViews();
-        for (int i = 0; i < steps; ++i) {
-            ImageView iv = new ImageView(getContext());
-            iv.setImageDrawable(ResourcesCompat.getDrawable(getContext().getResources(), R.drawable.whats_new_progress_transition, null));
-            viewThemeUtils.platform.colorImageView(iv, ColorRole.ON_PRIMARY);
-            mDotsContainer.addView(iv);
-        }
-        animateToStep(1);
-    }
-
-    public void animateToStep(int step) {
-        if (step < 1 || step > mNumberOfSteps) {
-            return;
+        if (currentStep != NO_STEP) {
+            dotTransition(currentStep).resetTransition()
         }
 
-        if (mCurrentStep != -1) {
-            ImageView prevDot = (ImageView) mDotsContainer.getChildAt(mCurrentStep - 1);
-            TransitionDrawable transition = (TransitionDrawable) prevDot.getDrawable();
-            transition.resetTransition();
-        }
-
-        mCurrentStep = step;
-        ImageView dot = (ImageView) mDotsContainer.getChildAt(step - 1);
-        TransitionDrawable transition = (TransitionDrawable) dot.getDrawable();
-        transition.startTransition(500);
+        currentStep = step
+        dotTransition(step).startTransition(TRANSITION_DURATION.inWholeMilliseconds.toInt())
     }
 
-    private void setup() {
-        MainApp.getAppComponent().inject(this);
-        viewThemeUtils = viewThemeUtilsFactory.withPrimaryAsBackground();
-        mDotsContainer = new LinearLayout(getContext());
-        mDotsContainer.setGravity(Gravity.CENTER);
-        FrameLayout.LayoutParams params = generateDefaultLayoutParams();
-        params.width = ViewGroup.LayoutParams.MATCH_PARENT;
-        params.height = ViewGroup.LayoutParams.MATCH_PARENT;
-        mDotsContainer.setLayoutParams(params);
-        addView(mDotsContainer);
+    private fun createDot() = ImageView(context).apply {
+        setImageDrawable(ResourcesCompat.getDrawable(context.resources, R.drawable.whats_new_progress_transition, null))
+        viewThemeUtils.platform.colorImageView(this, ColorRole.ON_PRIMARY)
     }
 
+    private fun dotTransition(step: Int): TransitionDrawable =
+        (dotsContainer.getChildAt(step - 1) as ImageView).drawable as TransitionDrawable
 }
