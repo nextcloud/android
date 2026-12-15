@@ -10,6 +10,7 @@ package com.owncloud.android.operations.upload
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFolderMetadataFileV1
 import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedFolderMetadataFile
+import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.model.RemoteFile
 import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.utils.MimeType
@@ -19,6 +20,8 @@ import java.io.File
 class UploadFileResolver(private val operation: UploadFileOperation) {
 
     companion object {
+        private const val TAG = "UploadFileResolver"
+
         @JvmStatic
         fun obtainNewOCFileToUpload(remotePath: String?, localPath: String?, mimeType: String?): OCFile =
             OCFile(remotePath).apply {
@@ -82,7 +85,16 @@ class UploadFileResolver(private val operation: UploadFileOperation) {
         file.apply {
             creationTimestamp = remoteFile.creationTimestamp
             fileLength = remoteFile.length
-            if (!isEncrypted) mimeType = remoteFile.mimeType
+            // The server only stores the encrypted blob of an encrypted file and reports it as
+            // application/octet-stream, so the type detected before the upload is kept.
+            if (isEncrypted) {
+                Log_OC.d(
+                    TAG,
+                    "Keeping $mimeType for encrypted $decryptedRemotePath, server reports ${remoteFile.mimeType}"
+                )
+            } else {
+                mimeType = remoteFile.mimeType
+            }
             modificationTimestamp = remoteFile.modifiedTimestamp
             modificationTimestampAtLastSyncForData = remoteFile.modifiedTimestamp
             etag = remoteFile.etag
