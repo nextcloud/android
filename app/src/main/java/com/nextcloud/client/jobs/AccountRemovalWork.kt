@@ -165,7 +165,7 @@ class AccountRemovalWork(
             PushUtils.KEY_PUSH,
             updatedPushConfigurationJson
         )
-        PushUtils.pushRegistrationToServer(userAccountManager, newPushConfigurationState.pushToken)
+        PushUtils.pushRegistrationToServer(userAccountManager, newPushConfigurationState.pushToken, preferences)
     }
 
     private fun removeSyncedFolders(context: Context, user: User, clock: Clock) {

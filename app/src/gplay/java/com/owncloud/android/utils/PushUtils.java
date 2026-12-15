@@ -18,7 +18,6 @@ import android.util.Base64;
 
 import com.nextcloud.client.account.UserAccountManager;
 import com.nextcloud.client.preferences.AppPreferences;
-import com.nextcloud.client.preferences.AppPreferencesImpl;
 import com.nextcloud.common.NextcloudClient;
 import com.owncloud.android.MainApp;
 import com.owncloud.android.R;
@@ -85,8 +84,8 @@ public final class PushUtils {
         return "";
     }
 
-    private static int generateRsa2048KeyPair() {
-        migratePushKeys();
+    private static int generateRsa2048KeyPair(AppPreferences preferences) {
+        migratePushKeys(preferences);
         String keyPath = MainApp.getAppContext().getFilesDir().getAbsolutePath() + File.separator +
                 MainApp.getDataFolder() + File.separator + KEYPAIR_FOLDER;
 
@@ -167,12 +166,14 @@ public final class PushUtils {
         }
     }
 
-    public static void pushRegistrationToServer(final UserAccountManager accountManager, final String token) {
+    public static void pushRegistrationToServer(final UserAccountManager accountManager,
+                                                final String token,
+                                                final AppPreferences preferences) {
         arbitraryDataProvider = new ArbitraryDataProviderImpl(MainApp.getAppContext());
 
         if (!TextUtils.isEmpty(MainApp.getAppContext().getResources().getString(R.string.push_server_url)) &&
                 !TextUtils.isEmpty(token)) {
-            PushUtils.generateRsa2048KeyPair();
+            PushUtils.generateRsa2048KeyPair(preferences);
             String pushTokenHash = PushUtils.generateSHA512Hash(token).toLowerCase(Locale.ROOT);
             PublicKey devicePublicKey = (PublicKey) PushUtils.readKeyFromFile(true);
             if (devicePublicKey != null) {
@@ -339,7 +340,7 @@ public final class PushUtils {
         return -1;
     }
 
-    public static void reinitKeys(final UserAccountManager accountManager) {
+    public static void reinitKeys(final UserAccountManager accountManager, final AppPreferences preferences) {
         Context context = MainApp.getAppContext();
         Account[] accounts = accountManager.getAccounts();
         for (Account account : accounts) {
@@ -353,15 +354,13 @@ public final class PushUtils {
         FileUtils.deleteQuietly(privateKeyFile);
         FileUtils.deleteQuietly(publicKeyFile);
 
-        AppPreferences preferences = AppPreferencesImpl.fromContext(context);
         String pushToken = preferences.getPushToken();
-        pushRegistrationToServer(accountManager, pushToken);
+        pushRegistrationToServer(accountManager, pushToken, preferences);
         preferences.setKeysReInitEnabled();
     }
 
-    private static void migratePushKeys() {
+    private static void migratePushKeys(AppPreferences preferences) {
         Context context = MainApp.getAppContext();
-        AppPreferences preferences = AppPreferencesImpl.fromContext(context);
         if (!preferences.isKeysMigrationEnabled()) {
             String oldKeyPath = MainApp.getStoragePath() + File.separator + MainApp.getDataFolder()
                     + File.separator + "nc-keypair";

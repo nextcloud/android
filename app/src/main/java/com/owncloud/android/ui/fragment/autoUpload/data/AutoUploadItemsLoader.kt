@@ -7,6 +7,7 @@
 package com.owncloud.android.ui.fragment.autoUpload.data
 
 import androidx.appcompat.app.AppCompatActivity
+import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.extensions.filterEnabledOrWithoutEnabledParent
 import com.nextcloud.utils.extensions.sortAutoUploadFolderItems
 import com.owncloud.android.datamodel.MediaFolder
@@ -19,7 +20,8 @@ import java.io.File
 
 class AutoUploadItemsLoader(
     private val syncedFolderProvider: AutoUploadFolderProvider,
-    private val itemFactory: AutoUploadDisplayItemFactory
+    private val itemFactory: AutoUploadDisplayItemFactory,
+    private val preferences: AppPreferences
 ) {
 
     fun load(
@@ -36,8 +38,8 @@ class AutoUploadItemsLoader(
 
     private fun getMediaFolders(activity: AppCompatActivity, itemLimit: Int): List<MediaFolder> {
         val contentResolver = activity.contentResolver
-        return MediaProvider.getImageFolders(contentResolver, itemLimit, activity, false) +
-            MediaProvider.getVideoFolders(contentResolver, itemLimit, activity, false)
+        return MediaProvider.getImageFolders(contentResolver, itemLimit, activity, preferences, false) +
+            MediaProvider.getVideoFolders(contentResolver, itemLimit, activity, preferences, false)
     }
 
     private fun getAutoUploadFoldersAndDeleteObsolete(accountName: String): List<AutoUploadFolder> {

@@ -30,7 +30,6 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.core.Clock
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
@@ -46,7 +45,9 @@ import com.owncloud.android.ui.navigation.NavigatorScreen
 import com.owncloud.android.ui.notifications.NotificationUtils
 import com.owncloud.android.utils.AutoUploadFolderUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
+import dagger.android.AndroidInjection
 import java.util.Random
+import javax.inject.Inject
 
 class MediaFoldersDetectionWork(
     private val context: Context,
@@ -81,12 +82,14 @@ class MediaFoldersDetectionWork(
             contentResolver,
             1,
             null,
+            preferences,
             true
         )
         val videoMediaFolders = MediaProvider.getVideoFolders(
             contentResolver,
             1,
             null,
+            preferences,
             true
         )
         val imageMediaFolderPaths: MutableList<String> = ArrayList()
@@ -266,10 +269,17 @@ class MediaFoldersDetectionWork(
     }
 
     class NotificationReceiver : BroadcastReceiver() {
+        private lateinit var preferences: AppPreferences
+
+        @Inject
+        fun inject(preferences: AppPreferences) {
+            this.preferences = preferences
+        }
+
         override fun onReceive(context: Context, intent: Intent) {
+            AndroidInjection.inject(this, context)
             val action = intent.action
             val notificationId = intent.getIntExtra(NOTIFICATION_ID, 0)
-            val preferences = AppPreferencesImpl.fromContext(context)
             if (DISABLE_DETECTION_CLICK == action) {
                 Log_OC.d(this, "Disable media scan notifications")
                 preferences.isShowMediaScanNotifications = false

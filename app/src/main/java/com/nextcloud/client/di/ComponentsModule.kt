@@ -15,6 +15,7 @@ import com.nextcloud.client.editimage.EditImageActivity
 import com.nextcloud.client.etm.EtmActivity
 import com.nextcloud.client.etm.pages.EtmBackgroundJobsFragment
 import com.nextcloud.client.jobs.BackgroundJobManagerImpl
+import com.nextcloud.client.jobs.MediaFoldersDetectionWork
 import com.nextcloud.client.jobs.NotificationWork
 import com.nextcloud.client.jobs.TestJob
 import com.nextcloud.client.jobs.transfer.FileTransferService
@@ -335,6 +336,9 @@ internal interface ComponentsModule {
 
     @ContributesAndroidInjector
     fun notificationWorkBroadcastReceiver(): NotificationWork.NotificationReceiver
+
+    @ContributesAndroidInjector
+    fun mediaFoldersDetectionWorkBroadcastReceiver(): MediaFoldersDetectionWork.NotificationReceiver
 
     @ContributesAndroidInjector
     fun fileContentProvider(): FileContentProvider

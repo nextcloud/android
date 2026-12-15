@@ -100,7 +100,7 @@ public class NCFirebaseMessagingService extends FirebaseMessagingService {
 
         if (!TextUtils.isEmpty(getResources().getString(R.string.push_server_url))) {
             preferences.setPushToken(newToken);
-            PushUtils.pushRegistrationToServer(accountManager, preferences.getPushToken());
+            PushUtils.pushRegistrationToServer(accountManager, preferences.getPushToken(), preferences);
         }
     }
 }
