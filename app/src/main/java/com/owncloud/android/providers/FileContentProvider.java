@@ -23,7 +23,6 @@ import android.database.Cursor;
 import android.database.SQLException;
 import android.database.sqlite.SQLiteDatabase;
 import android.net.Uri;
-import android.os.Binder;
 import android.text.TextUtils;
 
 import com.nextcloud.client.core.Clock;
@@ -96,10 +95,6 @@ public class FileContentProvider extends ContentProvider {
 
     @Override
     public int delete(@NonNull Uri uri, String where, String[] whereArgs) {
-        if (isCallerNotAllowed(uri)) {
-            return -1;
-        }
-
         int count;
         Set<Long> parentIds;
         SupportSQLiteDatabase db = mDbHelper.getWritableDatabase();
@@ -120,10 +115,6 @@ public class FileContentProvider extends ContentProvider {
     }
 
     private int delete(SupportSQLiteDatabase db, Uri uri, String where, String... whereArgs) {
-        if (isCallerNotAllowed(uri)) {
-            return -1;
-        }
-
         // verify where for public paths
         switch (mUriMatcher.match(uri)) {
             case ROOT_DIRECTORY:
@@ -216,10 +207,6 @@ public class FileContentProvider extends ContentProvider {
 
     @Override
     public Uri insert(@NonNull Uri uri, ContentValues values) {
-        if (isCallerNotAllowed(uri)) {
-            return null;
-        }
-
         Uri newUri;
         SupportSQLiteDatabase db = mDbHelper.getWritableDatabase();
         db.beginTransaction();
@@ -433,20 +420,6 @@ public class FileContentProvider extends ContentProvider {
     @Override
     public Cursor query(@NonNull Uri uri, String[] projection, String selection, String[] selectionArgs,
                         String sortOrder) {
-
-        // skip check for files as they need to be queried to get access via document provider
-        switch (mUriMatcher.match(uri)) {
-            case ROOT_DIRECTORY:
-            case SINGLE_FILE:
-            case DIRECTORY:
-                break;
-
-            default:
-                if (isCallerNotAllowed(uri)) {
-                    return null;
-                }
-        }
-
         Cursor result;
         SupportSQLiteDatabase db = mDbHelper.getReadableDatabase();
         db.beginTransaction();
@@ -550,10 +523,6 @@ public class FileContentProvider extends ContentProvider {
 
     @Override
     public int update(@NonNull Uri uri, ContentValues values, String selection, String[] selectionArgs) {
-        if (isCallerNotAllowed(uri)) {
-            return -1;
-        }
-
         int count;
         Set<Long> parentIds;
         SupportSQLiteDatabase db = mDbHelper.getWritableDatabase();
