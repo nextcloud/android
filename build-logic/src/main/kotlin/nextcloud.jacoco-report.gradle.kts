@@ -9,14 +9,16 @@ plugins {
     jacoco
 }
 
+val jacocoVersion = "0.8.14"
+
 jacoco {
-    toolVersion = "0.8.14"
+    toolVersion = jacocoVersion
 }
 
 configurations.configureEach {
     resolutionStrategy.eachDependency {
         if (requested.group == "org.jacoco") {
-            useVersion(jacoco.toolVersion)
+            useVersion(jacocoVersion)
         }
     }
 }
