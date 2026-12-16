@@ -8,6 +8,8 @@
 [versions]
 # CVE-2026-102554, pulled in by androidx.media3:media3-common
 guava = "33.7.2-android"
+jsoup = "1.23.1"
 
 [libraries]
 guava = { module = "com.google.guava:guava", version.ref = "guava" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup"}

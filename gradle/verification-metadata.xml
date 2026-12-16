@@ -585,6 +585,7 @@
             <trusting group="org.jsoup" name="jsoup" version="1.15.3"/>
             <trusting group="org.jsoup" name="jsoup" version="1.16.1"/>
             <trusting group="org.jsoup" name="jsoup" version="1.22.1"/>
+            <trusting group="org.jsoup" name="jsoup" version="1.23.1"/>
          </trusted-key>
          <trusted-key id="F3BD845679DD6A30F3F50F91597852B0B140F0BC">
             <trusting group="com.caverock" name="androidsvg" version="1.4"/>
