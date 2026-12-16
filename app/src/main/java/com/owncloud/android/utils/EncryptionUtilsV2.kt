@@ -16,6 +16,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.utils.CmsSignatureVerifier
 import com.nextcloud.utils.autoRename.AutoRename
 import com.nextcloud.utils.e2ee.E2EVersionHelper
+import com.nextcloud.utils.e2ee.MetadataSignerCertificateResolver
 import com.nextcloud.utils.extensions.showToast
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
@@ -166,6 +167,7 @@ class EncryptionUtilsV2 {
 
         var filesDropCountBefore = 0
         var filesBefore = 0
+        val signerUsers: List<DecryptedUser>
         val decryptedFolderMetadataFile = if (parent.isEncrypted) {
             // we are in a subfolder, decrypt information is in top most encrypted folder
             val topMostMetadata = retrieveTopMostMetadata(
@@ -178,6 +180,8 @@ class EncryptionUtilsV2 {
                 context,
                 arbitraryDataProvider
             )
+
+            signerUsers = topMostMetadata.users
 
             val decryptedMetadata = decryptMetadata(metadataFile.metadata, topMostMetadata.metadata.metadataKey)
             decryptedMetadata.metadataKey = topMostMetadata.metadata.metadataKey
@@ -198,6 +202,7 @@ class EncryptionUtilsV2 {
             val decryptedMetadataKey = decryptMetadataKey(encryptedUser, privateKey)
 
             val users = metadataFile.users.map { transformUser(it) }.toMutableList()
+            signerUsers = users
 
             val decryptedMetadata = decryptMetadata(
                 metadataFile.metadata,
@@ -235,7 +240,21 @@ class EncryptionUtilsV2 {
             )
         }
 
-        if (!verifyMetadata(metadataFile, decryptedFolderMetadataFile, counterInDatabase, signature)) {
+        val trustedCertificates = MetadataSignerCertificateResolver().resolve(
+            users = signerUsers,
+            ownUserId = userId,
+            ownCertificate = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.CERTIFICATE),
+            serverPublicKey = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.SERVER_PUBLIC_KEY)
+        )
+
+        val isMetadataValid = verifyMetadata(
+            metadataFile,
+            decryptedFolderMetadataFile,
+            counterInDatabase,
+            signature,
+            trustedCertificates
+        )
+        if (!isMetadataValid) {
             throw IllegalStateException("Metadata is corrupt!")
         }
 
@@ -846,7 +865,8 @@ class EncryptionUtilsV2 {
         encryptedFolderMetadataFile: EncryptedFolderMetadataFile,
         decryptedFolderMetadataFile: DecryptedFolderMetadataFile,
         counterInDatabase: Long,
-        signature: String
+        signature: String,
+        trustedCertificates: List<X509Certificate>
     ): Boolean {
         val counterInServer = decryptedFolderMetadataFile.metadata.counter
         if (counterInServer < counterInDatabase) {
@@ -856,10 +876,9 @@ class EncryptionUtilsV2 {
         }
 
         val message = EncryptionUtils.serializeJSON(encryptedFolderMetadataFile, true)
-        val certs = decryptedFolderMetadataFile.users.map { EncryptionUtils.convertCertFromString(it.certificate) }
         val signedData = getSignedData(signature, message)
 
-        if (certs.isNotEmpty() && !verifySignedData(signedData, certs)) {
+        if (!verifySignedData(signedData, trustedCertificates)) {
             MainApp.showMessage(R.string.e2e_signature_does_not_match)
             return false
         }
