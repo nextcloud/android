@@ -614,17 +614,6 @@ public class FileContentProvider extends ContentProvider {
         return results;
     }
 
-    private boolean isCallerNotAllowed(Uri uri) {
-        return switch (mUriMatcher.match(uri)) {
-            case SHARES, CAPABILITIES, UPLOADS, SYNCED_FOLDERS, EXTERNAL_LINKS, VIRTUAL, FILESYSTEM -> {
-                String callingPackage = mContext.getPackageManager().getNameForUid(Binder.getCallingUid());
-                yield callingPackage == null || !callingPackage.equals(mContext.getPackageName());
-            }
-            default -> false;
-        };
-    }
-
-
     static class VerificationUtils {
 
         private static boolean isValidColumnName(@NonNull String columnName) {
