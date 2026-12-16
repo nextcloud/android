@@ -9,12 +9,23 @@
 #include <android/log.h>
 #include <openssl/bio.h>
 #include <openssl/cms.h>
+#include <openssl/evp.h>
 #include <openssl/pem.h>
 #include <openssl/x509.h>
 #include <cstring>
 
 #define LOG_TAG "CmsVerifier"
 #define LOGE(...) __android_log_print(ANDROID_LOG_ERROR, LOG_TAG, __VA_ARGS__)
+
+static bool isSignedWithKeyOf(CMS_SignerInfo* signerInfo, X509* trustedCert) {
+    EVP_PKEY* signerKey = nullptr;
+    CMS_SignerInfo_get0_algs(signerInfo, &signerKey, nullptr, nullptr, nullptr);
+    if (signerKey == nullptr) {
+        return false;
+    }
+
+    return EVP_PKEY_eq(signerKey, X509_get0_pubkey(trustedCert)) == 1;
+}
 
 extern "C" JNIEXPORT jboolean JNICALL
 Java_com_nextcloud_utils_CmsSignatureVerifier_verifySignedData(
@@ -86,7 +97,7 @@ Java_com_nextcloud_utils_CmsSignatureVerifier_verifySignedData(
 
         for (int j = 0; j < numSigners; ++j) {
             CMS_SignerInfo* signerInfo = sk_CMS_SignerInfo_value(signerInfos, j);
-            if (CMS_SignerInfo_cert_cmp(signerInfo, certX509) == 0) {
+            if (isSignedWithKeyOf(signerInfo, certX509)) {
                 matched = JNI_TRUE;
                 break;
             }
