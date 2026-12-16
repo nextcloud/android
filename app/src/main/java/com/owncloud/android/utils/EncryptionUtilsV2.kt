@@ -16,6 +16,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.utils.CmsSignatureVerifier
 import com.nextcloud.utils.autoRename.AutoRename
 import com.nextcloud.utils.e2ee.E2EVersionHelper
+import com.nextcloud.utils.e2ee.MetadataSignerCertificateResolver
 import com.nextcloud.utils.extensions.showToast
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
@@ -877,7 +878,7 @@ class EncryptionUtilsV2 {
         val message = EncryptionUtils.serializeJSON(encryptedFolderMetadataFile, true)
         val signedData = getSignedData(signature, message)
 
-        if (certs.isNotEmpty() && !verifySignedData(signedData, certs)) {
+        if (!verifySignedData(signedData, trustedCertificates)) {
             MainApp.showMessage(R.string.e2e_signature_does_not_match)
             return false
         }
