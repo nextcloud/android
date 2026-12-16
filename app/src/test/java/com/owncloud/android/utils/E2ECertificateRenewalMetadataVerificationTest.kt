@@ -82,7 +82,9 @@ class E2ECertificateRenewalMetadataVerificationTest {
         val signature = sut.getMessageSignature(renewedCertificate, keyPair.private, message)
         val decryptedMetadata = buildDecryptedMetadata(toPem(oldCertificate))
 
-        assertTrue(sut.verifyMetadata(encryptedMetadata, decryptedMetadata, INITIAL_COUNTER, signature))
+        assertTrue(
+            sut.verifyMetadata(encryptedMetadata, decryptedMetadata, INITIAL_COUNTER, signature, listOf(oldCertificate))
+        )
     }
 
     @Test
@@ -95,7 +97,9 @@ class E2ECertificateRenewalMetadataVerificationTest {
         val signature = sut.getMessageSignature(oldCertificate, keyPair.private, message)
         val decryptedMetadata = buildDecryptedMetadata(toPem(oldCertificate))
 
-        assertTrue(sut.verifyMetadata(encryptedMetadata, decryptedMetadata, INITIAL_COUNTER, signature))
+        assertTrue(
+            sut.verifyMetadata(encryptedMetadata, decryptedMetadata, INITIAL_COUNTER, signature, listOf(oldCertificate))
+        )
     }
 
     @Test

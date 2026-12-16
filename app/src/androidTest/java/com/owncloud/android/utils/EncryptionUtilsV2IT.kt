@@ -91,6 +91,8 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         -----END CERTIFICATE-----
     """.trimIndent()
 
+    private val enc1TrustedCertificates = listOf(EncryptionUtils.convertCertFromString(enc1Cert))
+
     private val enc2Cert = """
         -----BEGIN CERTIFICATE-----
         MIIC7DCCAdSgAwIBAgIBADANBgkqhkiG9w0BAQUFADAPMQ0wCwYDVQQDDARlbmMz
@@ -410,7 +412,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
 
         val signature = encryptionUtilsV2.getMessageSignature(enc1Cert, enc1PrivateKey, encrypted)
 
-        encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 0, signature)
+        encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 0, signature, enc1TrustedCertificates)
 
         assertTrue(true) // if we reach this, test is successful
     }
@@ -683,7 +685,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         )
         val signature = encryptionUtilsV2.getMessageSignature(enc1Cert, enc1PrivateKey, encrypted)
 
-        val result = encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 0, signature)
+        val result = encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 0, signature, enc1TrustedCertificates)
 
         assertTrue(result)
         assertEquals(0, metadataFile.metadata.files.size)
@@ -738,7 +740,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
 
         val signature = encryptionUtilsV2.getMessageSignature(enc1Cert, enc1PrivateKey, encrypted)
 
-        val result = encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 0, signature)
+        val result = encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 0, signature, enc1TrustedCertificates)
 
         assertTrue(result)
         assertEquals(1, metadataFile.metadata.files.size)
@@ -766,7 +768,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         val signature = encryptionUtilsV2.getMessageSignature(enc1Cert, enc1PrivateKey, encrypted)
 
         // counter in metadata is 1, passing oldCounter=2 should fail
-        val result = encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 2, signature)
+        val result = encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 2, signature, enc1TrustedCertificates)
 
         assertFalse(result)
     }
@@ -795,7 +797,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
             metadata = encrypted.metadata.copy(ciphertext = encrypted.metadata.ciphertext.reversed())
         )
 
-        val result = encryptionUtilsV2.verifyMetadata(tampered, metadataFile, 0, signature)
+        val result = encryptionUtilsV2.verifyMetadata(tampered, metadataFile, 0, signature, enc1TrustedCertificates)
 
         assertFalse(result)
     }
@@ -823,7 +825,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
 
         val signature = encryptionUtilsV2.getMessageSignature(enc1Cert, enc1PrivateKey, encrypted)
 
-        val result = encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 0, signature)
+        val result = encryptionUtilsV2.verifyMetadata(encrypted, metadataFile, 0, signature, enc1TrustedCertificates)
 
         assertFalse(result)
     }
