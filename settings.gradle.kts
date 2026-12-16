@@ -28,6 +28,11 @@ pluginManagement {
 @Suppress("UnstableApiUsage")
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    versionCatalogs {
+        create("transitive") {
+            from(files("gradle/transitive.versions.toml"))
+        }
+    }
     repositories {
         google {
             content {
