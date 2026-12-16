@@ -32,7 +32,6 @@ import kotlinx.coroutines.withContext
 import org.apache.commons.httpclient.HttpStatus
 import java.security.GeneralSecurityException
 import java.security.KeyPair
-import java.security.cert.CertificateException
 import javax.inject.Inject
 
 @Suppress("TooGenericExceptionCaught", "ReturnCount", "DEPRECATION")
@@ -117,7 +116,7 @@ class E2EEKeyInspector @Inject constructor(
             }
 
             return@withContext DownloadKeyResult.CompareKeys(
-                same = haveSamePublicKey(storedCertificate, remoteCertificate)
+                same = certificateValidator.haveSamePublicKey(storedCertificate, remoteCertificate)
             )
         }
 
@@ -135,16 +134,9 @@ class E2EEKeyInspector @Inject constructor(
         }
 
         arbitraryDataProvider.storeOrUpdateKeyValue(user, EncryptionUtils.SERVER_PUBLIC_KEY, serverPublicKey)
-        return DownloadKeyResult.CompareKeys(same = haveSamePublicKey(storedCertificate, remoteCertificate))
-    }
-
-    private fun haveSamePublicKey(firstCertificate: String, secondCertificate: String): Boolean = try {
-        val firstPublicKey = EncryptionUtils.convertPublicKeyFromString(firstCertificate)
-        val secondPublicKey = EncryptionUtils.convertPublicKeyFromString(secondCertificate)
-        firstPublicKey.encoded.contentEquals(secondPublicKey.encoded)
-    } catch (e: CertificateException) {
-        Log_OC.w(TAG, "certificate could not be parsed: $e")
-        false
+        return DownloadKeyResult.CompareKeys(
+            same = certificateValidator.haveSamePublicKey(storedCertificate, remoteCertificate)
+        )
     }
 
     suspend fun canDecryptFolderMetadata(folder: OCFile, capability: OCCapability): Boolean =
