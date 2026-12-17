@@ -8,18 +8,15 @@
  */
 package com.nextcloud.client.jobs
 
-import android.app.DownloadManager
 import android.app.NotificationManager
-import android.app.PendingIntent
 import android.content.ContentResolver
 import android.content.Context
-import android.content.Intent
-import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
 import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.worker.WorkerFilesPayload
+import com.nextcloud.client.notifications.action.NotificationActions
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -64,7 +61,7 @@ class FilesExportWork(
         val storageManager = FileDataStorageManager(user, contentResolver)
 
         try {
-            val (succeeded, failed) = exportFiles(fileIds, storageManager)
+            val [succeeded, failed] = exportFiles(fileIds, storageManager)
             notificationManager.cancel(NOTIFICATION_ID)
             showSummaryNotification(succeeded, failed)
         } finally {
@@ -155,18 +152,11 @@ class FilesExportWork(
             else -> resources.getQuantityString(R.plurals.export_partially_failed, succeeded, succeeded)
         }
 
-        val pendingIntent = PendingIntent.getActivity(
-            context,
-            NOTIFICATION_ID,
-            Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).apply { flags = FLAG_ACTIVITY_NEW_TASK },
-            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
         val notification = NotificationCompat.Builder(context, NotificationUtils.NOTIFICATION_CHANNEL_DOWNLOAD)
             .setSmallIcon(R.drawable.notification_icon)
             .setContentTitle(message)
             .setAutoCancel(true)
-            .addAction(NotificationCompat.Action(null, context.getString(R.string.locate_folder), pendingIntent))
+            .addAction(NotificationActions.LOCATE_FOLDER.action(context))
             .also { viewThemeUtils.androidx.themeNotificationCompatBuilder(context, it) }
             .build()
 

@@ -7,6 +7,7 @@
 
 package com.nextcloud.client.notifications.action
 
+import android.app.DownloadManager
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -22,7 +23,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
         when (intent.action) {
             NotificationActions.LOCATE_FOLDER.key -> {
-                // your specific code
+                Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
         }
     }

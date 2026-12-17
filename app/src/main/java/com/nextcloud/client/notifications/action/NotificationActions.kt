@@ -10,11 +10,23 @@ package com.nextcloud.client.notifications.action
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.core.app.NotificationCompat
+import com.owncloud.android.R
 
 enum class NotificationActions(val requestCode: Int, val key: String) {
     LOCATE_FOLDER(179, "LOCATE_FOLDER");
 
-    fun pendingIntent(context: Context): PendingIntent =
+    fun action(context: Context): NotificationCompat.Action {
+        return when (this) {
+            LOCATE_FOLDER -> NotificationCompat.Action(
+                null,
+                context.getString(R.string.locate_folder),
+                pendingIntent(context)
+            )
+        }
+    }
+
+    private fun pendingIntent(context: Context): PendingIntent =
         PendingIntent.getBroadcast(
             context,
             requestCode,
