@@ -21,7 +21,8 @@ enum class NotificationAction(@StringRes private val titleRes: Int, @DrawableRes
     LOCATE_FOLDER(R.string.locate_folder),
     DISABLE_MEDIA_FOLDER_DETECTION(R.string.disable_new_media_folder_detection_notifications, R.drawable.ic_close),
     CANCEL_FOLDER_DOWNLOAD(R.string.common_cancel, R.drawable.ic_cancel),
-    CANCEL_FILE_DOWNLOAD(R.string.common_cancel, R.drawable.ic_cancel);
+    CANCEL_FILE_DOWNLOAD(R.string.common_cancel, R.drawable.ic_cancel),
+    CANCEL_OFFLINE_OPERATION(R.string.common_cancel, R.drawable.ic_delete);
 
     fun toAction(context: Context, notificationId: Int, extras: Bundle = Bundle.EMPTY): NotificationCompat.Action {
         val intent = Intent(context, NotificationActionReceiver::class.java)
@@ -43,5 +44,6 @@ enum class NotificationAction(@StringRes private val titleRes: Int, @DrawableRes
         const val EXTRA_NOTIFICATION_ID = "notification_id"
         const val EXTRA_ACCOUNT_NAME = "account_name"
         const val EXTRA_FILE_ID = "file_id"
+        const val EXTRA_OFFLINE_OPERATION_ID = "offline_operation_id"
     }
 }

@@ -295,9 +295,6 @@
             android:name="com.nextcloud.client.notifications.action.SyncConflictNotificationBroadcastReceiver"
             android:exported="false" />
         <receiver
-            android:name="com.nextcloud.client.jobs.offlineOperations.receiver.OfflineOperationReceiver"
-            android:exported="false" />
-        <receiver
             android:name=".operations.upload.UploadFileBroadcastReceiver"
             android:exported="false" />
         <receiver
