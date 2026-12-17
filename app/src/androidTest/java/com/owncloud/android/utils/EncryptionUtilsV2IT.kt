@@ -28,6 +28,7 @@ import com.owncloud.android.operations.RefreshFolderOperation
 import com.owncloud.android.util.EncryptionTestIT
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertTrue
+import org.junit.After
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Test
@@ -93,6 +94,10 @@ class EncryptionUtilsV2IT : EncryptionIT() {
 
     private val enc1TrustedCertificates = listOf(EncryptionUtils.convertCertFromString(enc1Cert))
 
+    private val serverCertificateAuthority by lazy { TestServerCertificateAuthority() }
+
+    private val enc1ServerIssuedCert by lazy { serverCertificateAuthority.issue(enc1Cert) }
+
     private val enc2Cert = """
         -----BEGIN CERTIFICATE-----
         MIIC7DCCAdSgAwIBAgIBADANBgkqhkiG9w0BAQUFADAPMQ0wCwYDVQQDDARlbmMz
@@ -113,6 +118,8 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         BHkuQHqKEwP8kkWugIFj3TMcy9dYtXfMXWvzFaDoE4s=
         -----END CERTIFICATE-----
     """.trimIndent()
+
+    private val enc2ServerIssuedCert by lazy { serverCertificateAuthority.issue(enc2Cert) }
 
     private val enc2PrivateKey = """
         MIIEvQIBADANBgkqhkiG9w0BAQEFAASCBKcwggSjAgEAAoIBAQCP/N3gvxBd8TqH
@@ -142,6 +149,21 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         UzeD8jMeAWPNt4DZCtA4ossNYcXIMKqBVFKOANMvAAvLMpVdlNYSucNnTSQcLwI6
         2J9mW5WvAAaG+j28Q/GKSuE=
     """.trimIndent()
+
+    @After
+    fun removeStoredKeys() {
+        arbitraryDataProvider.deleteKeyForAccount(user.accountName, EncryptionUtils.CERTIFICATE)
+        arbitraryDataProvider.deleteKeyForAccount(user.accountName, EncryptionUtils.SERVER_PUBLIC_KEY)
+    }
+
+    private fun storeKeys(ownCertificate: String) {
+        arbitraryDataProvider.storeOrUpdateKeyValue(user.accountName, EncryptionUtils.CERTIFICATE, ownCertificate)
+        arbitraryDataProvider.storeOrUpdateKeyValue(
+            user.accountName,
+            EncryptionUtils.SERVER_PUBLIC_KEY,
+            serverCertificateAuthority.publicKey
+        )
+    }
 
     // Decryption derives the metadata version from the stored server capability, so align it with the fixture.
     private fun setE2EECapabilityVersion(version: E2EVersion) {
@@ -257,7 +279,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
             parentId = storageManager.getFileByDecryptedRemotePath("/")?.fileId ?: throw IllegalStateException()
         }
 
-        val metadataFile = generateDecryptedFolderMetadataFile(enc1, enc1Cert)
+        val metadataFile = generateDecryptedFolderMetadataFile(enc1, enc1ServerIssuedCert)
         setE2EECapabilityVersion(E2EVersion.fromValue(metadataFile.version))
 
         val encrypted = encryptionUtilsV2.encryptFolderMetadataFile(
@@ -273,6 +295,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         )
 
         val signature = encryptionUtilsV2.getMessageSignature(enc1Cert, enc1PrivateKey, encrypted)
+        storeKeys(enc1ServerIssuedCert)
 
         val decrypted = encryptionUtilsV2.decryptFolderMetadataFile(
             encrypted,
@@ -499,9 +522,9 @@ class EncryptionUtilsV2IT : EncryptionIT() {
             parentId = storageManager.getFileByDecryptedRemotePath("/")?.fileId ?: throw IllegalStateException()
         }
 
-        var metadataFile = generateDecryptedFolderMetadataFile(enc1, enc1Cert)
+        var metadataFile = generateDecryptedFolderMetadataFile(enc1, enc1ServerIssuedCert)
 
-        metadataFile = encryptionUtilsV2.addShareeToMetadata(metadataFile, enc2.accountName, enc2Cert, null)
+        metadataFile = encryptionUtilsV2.addShareeToMetadata(metadataFile, enc2.accountName, enc2ServerIssuedCert, null)
 
         val encryptedMetadataFile = encryptionUtilsV2.encryptFolderMetadataFile(
             metadataFile,
@@ -516,6 +539,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         )
 
         val signature = encryptionUtilsV2.getMessageSignature(enc1Cert, enc1PrivateKey, encryptedMetadataFile)
+        storeKeys(enc1ServerIssuedCert)
 
         val decryptedByEnc1 = encryptionUtilsV2.decryptFolderMetadataFile(
             encryptedMetadataFile,
@@ -532,6 +556,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         )
         assertEquals(metadataFile.metadata, decryptedByEnc1.metadata)
 
+        storeKeys(enc2ServerIssuedCert)
         val decryptedByEnc2 = encryptionUtilsV2.decryptFolderMetadataFile(
             encryptedMetadataFile,
             enc2.accountName,
@@ -925,7 +950,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
     @Throws(Exception::class, Throwable::class)
     fun encryptionMetadataV2() {
         val decryptedFolderMetadata1: DecryptedFolderMetadataFile =
-            EncryptionTestUtils().generateFolderMetadataV2(client.userId, EncryptionTestIT.certificate)
+            EncryptionTestUtils().generateFolderMetadataV2(client.userId, enc1ServerIssuedCert)
         setE2EECapabilityVersion(E2EVersion.fromValue(decryptedFolderMetadata1.version))
         val root = OCFile("/")
         storageManager.saveFile(root)
@@ -951,6 +976,7 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         )
 
         val signature = encryptionUtilsV2.getMessageSignature(enc1Cert, enc1PrivateKey, encryptedFolderMetadata1)
+        storeKeys(enc1ServerIssuedCert)
 
         // serialize
         val encryptedJson = EncryptionUtils.serializeJSON(encryptedFolderMetadata1, true)
