@@ -30,7 +30,8 @@ import com.owncloud.android.utils.EncryptionUtilsV2
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.apache.commons.httpclient.HttpStatus
-import java.security.cert.CertificateException
+import java.security.GeneralSecurityException
+import java.security.KeyPair
 import javax.inject.Inject
 
 @Suppress("TooGenericExceptionCaught", "ReturnCount", "DEPRECATION")
@@ -48,6 +49,31 @@ class E2EEKeyInspector @Inject constructor(
     fun isLocalKeysAbsent(): Boolean =
         arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.PRIVATE_KEY).isEmpty() ||
             arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.CERTIFICATE).isEmpty()
+
+    fun discardCertificateNotMatchingPrivateKey() {
+        val user = accountManager.user
+        val privateKey = arbitraryDataProvider.getValue(user, EncryptionUtils.PRIVATE_KEY)
+        val certificate = arbitraryDataProvider.getValue(user, EncryptionUtils.CERTIFICATE)
+        if (privateKey.isEmpty() || certificate.isEmpty()) return
+
+        val isMatching = try {
+            val keyPair = KeyPair(
+                EncryptionUtils.convertPublicKeyFromString(certificate),
+                EncryptionUtils.PEMtoPrivateKey(privateKey)
+            )
+            EncryptionUtils.isMatchingKeys(keyPair, certificate)
+        } catch (e: GeneralSecurityException) {
+            Log_OC.e(TAG, "stored keys could not be parsed: $e")
+            return
+        } catch (e: IllegalArgumentException) {
+            Log_OC.e(TAG, "stored keys could not be decoded: $e")
+            return
+        }
+        if (isMatching) return
+
+        Log_OC.w(TAG, "stored certificate does not belong to the stored private key, discarding it")
+        arbitraryDataProvider.deleteKeyForAccount(user.accountName, EncryptionUtils.CERTIFICATE)
+    }
 
     suspend fun fetchCapabilities(): Boolean = withContext(Dispatchers.IO) {
         val result = GetCapabilitiesOperation(storageManager).execute(context).isSuccess
@@ -90,7 +116,7 @@ class E2EEKeyInspector @Inject constructor(
             }
 
             return@withContext DownloadKeyResult.CompareKeys(
-                same = haveSamePublicKey(storedCertificate, remoteCertificate)
+                same = certificateValidator.haveSamePublicKey(storedCertificate, remoteCertificate)
             )
         }
 
@@ -108,16 +134,9 @@ class E2EEKeyInspector @Inject constructor(
         }
 
         arbitraryDataProvider.storeOrUpdateKeyValue(user, EncryptionUtils.SERVER_PUBLIC_KEY, serverPublicKey)
-        return DownloadKeyResult.CompareKeys(same = haveSamePublicKey(storedCertificate, remoteCertificate))
-    }
-
-    private fun haveSamePublicKey(firstCertificate: String, secondCertificate: String): Boolean = try {
-        val firstPublicKey = EncryptionUtils.convertPublicKeyFromString(firstCertificate)
-        val secondPublicKey = EncryptionUtils.convertPublicKeyFromString(secondCertificate)
-        firstPublicKey.encoded.contentEquals(secondPublicKey.encoded)
-    } catch (e: CertificateException) {
-        Log_OC.w(TAG, "certificate could not be parsed: $e")
-        false
+        return DownloadKeyResult.CompareKeys(
+            same = certificateValidator.haveSamePublicKey(storedCertificate, remoteCertificate)
+        )
     }
 
     suspend fun canDecryptFolderMetadata(folder: OCFile, capability: OCCapability): Boolean =

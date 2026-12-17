@@ -60,7 +60,7 @@
     <string name="app_config_enforce_protection_title">Beveiliging verplichten</string>
     <string name="app_config_proxy_host_title">Proxyhostnaam</string>
     <string name="app_config_proxy_port_title">Proxypoort</string>
-    <string name="app_widget_description">Toont één widget van dashboard</string>
+    <string name="app_widget_description">Geeft één widget van het dashboard weer</string>
     <string name="appbar_search_in">Zoeken in %s</string>
     <string name="appear_offline">Als offline weergeven</string>
     <string name="assistant_output_generation_warning_text">De hier getoonde uitvoer is gegenereerd door AI. Controleer deze altijd op juistheid.</string>
@@ -442,7 +442,7 @@
     <string name="error_creating_file">Fout bij het maken van het bestand</string>
     <string name="error_creating_file_from_template">Fout bij het maken van een bestand op basis van een sjabloon</string>
     <string name="error_fetching_sharees">Kon ontvangers van het gedeelde niet ophalen.</string>
-    <string name="error_file_actions">Fout bij tonen bestandsacties</string>
+    <string name="error_file_actions">Fout bij weergeven bestandsacties</string>
     <string name="error_file_lock">Fout bij het wijzigen van de status van de bestandsvergrendeling</string>
     <string name="error_reading_file">Fout bij lezen van bestand</string>
     <string name="error_report_issue_action">Rapporteren</string>
@@ -452,7 +452,7 @@
     <string name="error_retrieving_templates">Fout bij ophalen sjablonen</string>
     <string name="error_saving_local_file">Fout bij opslaan van lokaal bestand</string>
     <string name="error_setting_status_message">Fout bij instellen statusbericht!</string>
-    <string name="error_showing_encryption_dialog">Fout bij het tonen van het venster voor het instellen van versleuteling!</string>
+    <string name="error_showing_encryption_dialog">Fout bij het weergeven van het venster voor het instellen van versleuteling!</string>
     <string name="error_starting_direct_camera_upload">Fout bij starten camera</string>
     <string name="error_starting_doc_scan">Fout bij het starten van documentscan</string>
     <string name="error_uploading_direct_camera_upload">Uploaden van gemaakte media mislukt</string>
@@ -508,7 +508,7 @@
     <string name="file_keep">Behouden</string>
     <string name="file_list_empty">Upload je inhoud of synchroniseer met je apparaten.</string>
     <string name="file_list_empty_favorite_headline">Nog niets als favoriet gemarkeerd</string>
-    <string name="file_list_empty_favorites_filter_list">Als favoriet gemarkeerde bestanden en mappen worden hier getoond.</string>
+    <string name="file_list_empty_favorites_filter_list">Als favoriet gemarkeerde bestanden en mappen worden hier weergegeven.</string>
     <string name="file_list_empty_gallery">Geen afbeeldingen of video\'s gevonden</string>
     <string name="file_list_empty_headline">Hier geen bestanden</string>
     <string name="file_list_empty_headline_search">Geen resultaten in deze map</string>
@@ -516,10 +516,10 @@
     <string name="file_list_empty_local_search">Geen overeenkomstig bestand of map gevonden</string>
     <string name="file_list_empty_moving">Het is hier leeg. Je kunt een map toevoegen.</string>
     <string name="file_list_empty_on_device">Gedownloade bestanden en mappen zie je hier.</string>
-    <string name="file_list_empty_recent_files_description">Bestanden en mappen die je recent gewijzigd hebt, worden hier getoond.</string>
+    <string name="file_list_empty_recent_files_description">Bestanden en mappen die je recent gewijzigd hebt, worden hier weergegeven.</string>
     <string name="file_list_empty_recent_files_headline">Geen recent gewijzigde bestanden</string>
     <string name="file_list_empty_search">Misschien staat het in een andere map?</string>
-    <string name="file_list_empty_shared">Bestanden en mappen die je deelt, worden hier getoond.</string>
+    <string name="file_list_empty_shared">Bestanden en mappen die je deelt, worden hier weergegeven.</string>
     <string name="file_list_empty_shared_headline">Nog niets gedeeld</string>
     <string name="file_list_empty_unified_search_no_results">Geen resultaten gevonden voor je zoekopdracht</string>
     <string name="file_list_empty_unified_search_start_search">Begin met zoeken</string>
@@ -735,23 +735,23 @@
     <string name="note_could_not_sent">Kon notitie niet versturen</string>
     <string name="note_icon_hint">Notitiepictogram</string>
     <string name="notification_action_failed">Kan de actie niet uitvoeren.</string>
-    <string name="notification_channel_background_operations_description">Meldingen met de resultaten van achtergrondoperaties tonen</string>
+    <string name="notification_channel_background_operations_description">Meldingen met de resultaten van achtergrondoperaties weergeven</string>
     <string name="notification_channel_background_operations_name">Achtergrondtaken</string>
     <string name="notification_channel_content_observer_description">Detecteert lokale bestandswijzigingen</string>
     <string name="notification_channel_content_observer_name_short">Inhoudsbewaking</string>
-    <string name="notification_channel_download_description">Toont downloadvoortgang</string>
+    <string name="notification_channel_download_description">Geeft de downloadvoortgang weer</string>
     <string name="notification_channel_download_name_short">Downloads</string>
-    <string name="notification_channel_file_sync_description">Toont de voortgang en resultaten van bestandssynchronisatie</string>
+    <string name="notification_channel_file_sync_description">Geeft de voortgang en resultaten van bestandssynchronisatie weer</string>
     <string name="notification_channel_file_sync_name">Bestandssynchronisatie</string>
-    <string name="notification_channel_general_description">Toont meldingen voor nieuwe mediamappen en dergelijke</string>
+    <string name="notification_channel_general_description">Meldingen weergeven voor nieuwe mediamappen en dergelijke</string>
     <string name="notification_channel_general_name">Algemene meldingen</string>
     <string name="notification_channel_media_description">Voortgang van muziekspeler</string>
     <string name="notification_channel_media_name">Mediaspeler</string>
     <string name="notification_channel_offline_operations_description">Geeft de voortgang weer van offline bestandsbewerkingen</string>
     <string name="notification_channel_offline_operations_name_short">Offline taken</string>
-    <string name="notification_channel_push_description">Toont pushmeldingen verstuurd door de server: als je wordt vermeld in reacties, of als je een deellink ontvangt of als een beheerder een aankondiging plaatst.</string>
+    <string name="notification_channel_push_description">Pushmeldingen van de server weergeven: als je wordt vermeld in reacties, als je een deellink ontvangt of als een beheerder een aankondiging plaatst.</string>
     <string name="notification_channel_push_name">Pushmeldingen</string>
-    <string name="notification_channel_upload_description">Toont uploadvoortgang</string>
+    <string name="notification_channel_upload_description">Geeft de uploadvoortgang weer</string>
     <string name="notification_channel_upload_name_short">Uploads</string>
     <string name="notification_icon">Meldingenpictogram</string>
     <string name="notification_icon_description">Er zijn ongelezen meldingen</string>
@@ -838,8 +838,8 @@
     <string name="prefs_davx5_setup_error">Onverwachte fout tijdens het instellen van DAVx⁵ (voorheen bekend als DAVdroid)</string>
     <string name="prefs_e2e_active">End-to-end-versleuteling is ingesteld!</string>
     <string name="prefs_e2e_mnemonic">E2E-geheugensteun</string>
-    <string name="prefs_e2e_no_device_credentials">Om de geheugensteun te tonen moet je apparaatinloggegevens inschakelen.</string>
-    <string name="prefs_enable_media_scan_notifications">Mediascanmeldingen tonen</string>
+    <string name="prefs_e2e_no_device_credentials">Om de geheugensteun weer te geven moet je apparaatinloggegevens inschakelen.</string>
+    <string name="prefs_enable_media_scan_notifications">Mediascanmeldingen weergeven</string>
     <string name="prefs_enable_media_scan_notifications_summary">Nieuw gevonden mediamappen melden</string>
     <string name="prefs_gpl_v2">GNU General Public License, versie 2</string>
     <string name="prefs_help">Help</string>
@@ -867,7 +867,7 @@
     <string name="prefs_remove_e2e_keys_and_files">Versleutelde bestanden en sleutels verwijderen</string>
     <string name="prefs_renew_e2e_certificate">Versleutelingscertificaat vernieuwen</string>
     <string name="prefs_setup_e2e">End-to-end-versleuteling instellen</string>
-    <string name="prefs_show_ecosystem_apps">Appwisselaar tonen</string>
+    <string name="prefs_show_ecosystem_apps">Appwisselaar weergeven</string>
     <string name="prefs_show_ecosystem_apps_summary">Suggesties voor Nextcloud-apps in de navigatiekop</string>
     <string name="prefs_show_hidden_files">Verborgen bestanden weergeven</string>
     <string name="prefs_sourcecode">Broncode ophalen</string>
@@ -884,7 +884,7 @@
     <string name="preview_image_description">Voorvertoning van afbeelding</string>
     <string name="preview_image_downloading_image_for_edit">Afbeelding downloaden om het bewerkingsscherm te openen. Een ogenblik geduld…</string>
     <string name="preview_image_error_no_local_file">Er is geen lokaal bestand om te bekijken</string>
-    <string name="preview_image_error_unknown_format">Kan afbeelding niet tonen</string>
+    <string name="preview_image_error_unknown_format">Kan afbeelding niet weergeven</string>
     <string name="preview_image_file_is_not_downloaded">Bestand is niet gedownload</string>
     <string name="preview_media_unhandled_http_code_message">Het bestand is vergrendeld door een andere gebruiker of een ander proces en kan daarom niet worden verwijderd. Probeer het later opnieuw.</string>
     <string name="preview_sorry">Sorry</string>
@@ -973,7 +973,7 @@
     <string name="set_online_status">Onlinestatus</string>
     <string name="set_online_status_bottom_sheet_error_message">Instellen status mislukt!</string>
     <string name="set_picture_as">Afbeelding gebruiken als</string>
-    <string name="setup_e2e">Tijdens het instellen van end-to-end-versleuteling ontvang je een willekeurige geheugensteun van 12 woorden, die je nodig hebt om je bestanden op andere apparaten te openen. Deze wordt alleen op dit apparaat opgeslagen en kan in dit scherm opnieuw worden getoond. Noteer hem op een veilige plek!</string>
+    <string name="setup_e2e">Tijdens het instellen van end-to-end-versleuteling ontvang je een willekeurige geheugensteun van 12 woorden, die je nodig hebt om je bestanden op andere apparaten te openen. Deze wordt alleen op dit apparaat opgeslagen en kan in dit scherm opnieuw worden weergegeven. Noteer hem op een veilige plek!</string>
     <string name="share">Delen</string>
     <string name="share_allow_download_and_sync_permission">Downloaden en synchroniseren toestaan</string>
     <string name="share_cannot_update_empty_note">Kon de deling niet bijwerken. Voeg een notitie toe en probeer het opnieuw.</string>
@@ -1028,10 +1028,10 @@
     <string name="shared_with_you_by">Gedeeld met je door %1$s</string>
     <string name="sharee_add_failed">Toevoegen ontvanger mislukt</string>
     <string name="sharee_already_added_to_file">Delen is mislukt. Het bestand of map is al gedeeld met deze persoon of groep.</string>
-    <string name="show_all">Alles tonen</string>
-    <string name="show_images">Foto\'s tonen</string>
-    <string name="show_less">Minder tonen</string>
-    <string name="show_video">Video\'s tonen</string>
+    <string name="show_all">Alles weergeven</string>
+    <string name="show_images">Foto\'s weergeven</string>
+    <string name="show_less">Minder weergeven</string>
+    <string name="show_video">Video\'s weergeven</string>
     <string name="sign_tos_failed">Controleer de gebruiksvoorwaarden zelf!</string>
     <string name="signup_with_provider">Registreren bij provider</string>
     <string name="single_sign_on_request_token" formatted="true">Toestaan dat %1$s je Nextcloud-account %2$s gebruikt?</string>
@@ -1057,7 +1057,7 @@
     <string name="ssl_validator_label_validity_to">Aan:</string>
     <string name="ssl_validator_no_info_about_error">- Geen informatie over de fout</string>
     <string name="ssl_validator_not_saved">Het certificaat kon niet worden opgeslagen</string>
-    <string name="ssl_validator_null_cert">Het certificaat kon niet worden getoond.</string>
+    <string name="ssl_validator_null_cert">Het certificaat kon niet worden weergegeven.</string>
     <string name="ssl_validator_question">Wil je dit certificaat alsnog vertrouwen?</string>
     <string name="ssl_validator_reason_cert_expired">- Het servercertificaat is verlopen</string>
     <string name="ssl_validator_reason_cert_not_trusted">- Het servercertificaat wordt niet vertrouwd</string>
@@ -1397,8 +1397,8 @@
         <item quantity="other">%1$d items</item>
     </plurals>
     <plurals name="synced_folders_show_hidden_folders">
-        <item quantity="one">%1$d verborgen map tonen</item>
-        <item quantity="other">%1$d verborgen mappen tonen</item>
+        <item quantity="one">%1$d verborgen map weergeven</item>
+        <item quantity="other">%1$d verborgen mappen weergeven</item>
     </plurals>
     <plurals name="items_selected_count">
         <item quantity="one">%d geselecteerd</item>

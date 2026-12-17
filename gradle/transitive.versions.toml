@@ -1,0 +1,15 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Minimum versions for transitive dependencies, applied as Gradle dependency constraints.
+# Renovate ignores this file: bump an entry only when a vulnerable version needs to be raised,
+# and remove it once the dependency that pulls it in ships a fixed version.
+
+[versions]
+# CVE-2026-102554, pulled in by androidx.media3:media3-common
+guava = "33.7.2-android"
+jsoup = "1.23.1"
+
+[libraries]
+guava = { module = "com.google.guava:guava", version.ref = "guava" }
+jsoup = { module = "org.jsoup:jsoup", version.ref = "jsoup"}

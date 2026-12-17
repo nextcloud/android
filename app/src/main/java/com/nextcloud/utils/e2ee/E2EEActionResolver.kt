@@ -54,6 +54,7 @@ class E2EEActionResolver @Inject constructor(
     suspend fun checkKeys(): E2EEKeyCheck = withContext(Dispatchers.IO) { resolveKeyCheck() }
 
     private suspend fun resolveKeyCheck(): E2EEKeyCheck {
+        inspector.discardCertificateNotMatchingPrivateKey()
         val keysAbsentLocally = inspector.isLocalKeysAbsent()
 
         if (!inspector.fetchCapabilities()) {

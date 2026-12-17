@@ -10,11 +10,11 @@ import android.content.Context
 import android.widget.ImageView
 import com.nextcloud.utils.extensions.getSmallThumbnail
 import com.nextcloud.utils.extensions.mimeType
+import com.nextcloud.utils.thumbnail.job.LocalFileThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
+import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.AsyncThumbnailDrawable
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTaskObject
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -59,15 +59,15 @@ object LocalFileThumbnailBinder {
     }
 
     private fun generateThumbnail(file: File, thumbnailView: ImageView, context: Context) {
-        val task = ThumbnailGenerationTask(thumbnailView)
+        val job = ThumbnailGenerationJob(context, LocalFileThumbnailCreator(), thumbnailView)
         val placeholder = if (MimeTypeUtil.isVideo(file.mimeType)) {
             ThumbnailsCacheManager.mDefaultVideo
         } else {
             ThumbnailsCacheManager.mDefaultImg
         }
 
-        thumbnailView.setImageDrawable(AsyncThumbnailDrawable(context.resources, placeholder, task))
-        task.execute(ThumbnailGenerationTaskObject(file, null))
+        thumbnailView.setImageDrawable(ThumbnailJobDrawable(context.resources, placeholder, job))
+        job.execute(file)
         Log_OC.v(TAG, "Executing task to generate a new thumbnail")
     }
 }
