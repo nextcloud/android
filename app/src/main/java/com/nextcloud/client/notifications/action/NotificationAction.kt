@@ -25,7 +25,9 @@ enum class NotificationAction(@StringRes private val titleRes: Int, @DrawableRes
     CANCEL_OFFLINE_OPERATION(R.string.common_cancel, R.drawable.ic_delete),
     PAUSE_UPLOAD(R.string.pause_upload, R.drawable.ic_cancel),
     CANCEL_UPLOAD(R.string.cancel_upload, R.drawable.ic_delete),
-    RESOLVE_SYNC_CONFLICTS(R.string.sync_conflict_notification_action_title, R.drawable.ic_cloud_upload);
+    RESOLVE_SYNC_CONFLICTS(R.string.sync_conflict_notification_action_title, R.drawable.ic_cloud_upload),
+    ALLOW_ALL_FILES_ACCESS(R.string.upload_missing_storage_permission_allow_file_access),
+    OPEN_APP_PERMISSIONS(R.string.upload_missing_storage_permission_app_permissions);
 
     fun toAction(context: Context, notificationId: Int, extras: Bundle = Bundle.EMPTY): NotificationCompat.Action {
         val intent = Intent(context, NotificationActionReceiver::class.java)

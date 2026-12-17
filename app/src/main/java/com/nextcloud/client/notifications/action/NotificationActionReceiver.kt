@@ -12,6 +12,10 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.core.net.toUri
 import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.jobs.download.FileDownloadWorker
 import com.nextcloud.client.jobs.upload.FileUploadHelper
@@ -62,6 +66,8 @@ class NotificationActionReceiver : BroadcastReceiver() {
             NotificationAction.CANCEL_OFFLINE_OPERATION -> cancelOfflineOperation(context, intent)
             NotificationAction.PAUSE_UPLOAD, NotificationAction.CANCEL_UPLOAD -> stopUpload(intent, action)
             NotificationAction.RESOLVE_SYNC_CONFLICTS -> openUploadList(context)
+            NotificationAction.ALLOW_ALL_FILES_ACCESS -> openAllFilesAccessSettings(context)
+            NotificationAction.OPEN_APP_PERMISSIONS -> openAppInfo(context)
         }
     }
 
@@ -127,6 +133,27 @@ class NotificationActionReceiver : BroadcastReceiver() {
     private fun openUploadList(context: Context) {
         val intent = NavigatorActivity.intent(context, NavigatorScreen.UploadList)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        context.startActivity(intent)
+    }
+
+    private fun openAllFilesAccessSettings(context: Context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
+            openAppInfo(context)
+            return
+        }
+
+        val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
+            .setData("package:${context.packageName}".toUri())
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        context.startActivity(intent)
+    }
+
+    private fun openAppInfo(context: Context) {
+        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+            .setData(Uri.fromParts("package", context.packageName, null))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 
         context.startActivity(intent)
     }
