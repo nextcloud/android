@@ -248,6 +248,11 @@ class RefreshFolderOperation private constructor(
             return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
         }
 
+        if (result.code == ResultCode.FILE_NOT_FOUND && !storageManager.fileExists(latestLocalFolder.fileId)) {
+            Log_OC.d(TAG, "[$folderPath] removed locally, last sync date not saved")
+            return result
+        }
+
         latestLocalFolder.lastSyncDateForData = System.currentTimeMillis()
         storageManager.saveFile(latestLocalFolder)
 
