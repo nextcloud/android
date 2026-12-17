@@ -18,7 +18,8 @@ import com.owncloud.android.R
 
 enum class NotificationAction(@StringRes private val titleRes: Int, @DrawableRes private val iconRes: Int? = null) {
     LOCATE_FOLDER(R.string.locate_folder),
-    DISABLE_MEDIA_FOLDER_DETECTION(R.string.disable_new_media_folder_detection_notifications, R.drawable.ic_close);
+    DISABLE_MEDIA_FOLDER_DETECTION(R.string.disable_new_media_folder_detection_notifications, R.drawable.ic_close),
+    CANCEL_FOLDER_DOWNLOAD(R.string.common_cancel, R.drawable.ic_cancel);
 
     fun toAction(context: Context, notificationId: Int): NotificationCompat.Action {
         val intent = Intent(context, NotificationActionReceiver::class.java)

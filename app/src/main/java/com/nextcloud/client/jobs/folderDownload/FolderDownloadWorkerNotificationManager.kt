@@ -8,11 +8,10 @@
 package com.nextcloud.client.jobs.folderDownload
 
 import android.app.Notification
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.work.ForegroundInfo
 import com.nextcloud.client.jobs.notification.WorkerNotificationManager
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.nextcloud.utils.extensions.mainThread
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
@@ -49,11 +48,7 @@ class FolderDownloadWorkerNotificationManager(
             if (progress != null) {
                 setProgress(PROGRESS_PERCENTAGE_MAX, progress, false)
                 if (showCancel) {
-                    addAction(
-                        R.drawable.ic_cancel,
-                        context.getString(R.string.common_cancel),
-                        getCancelPendingIntent()
-                    )
+                    addAction(NotificationAction.CANCEL_FOLDER_DOWNLOAD.toAction(context, NOTIFICATION_ID))
                 }
             } else {
                 setProgress(0, 0, false)
@@ -61,17 +56,6 @@ class FolderDownloadWorkerNotificationManager(
 
             setAutoCancel(true)
         }.build()
-
-    private fun getCancelPendingIntent(): PendingIntent {
-        val intent = Intent(context, FolderDownloadWorkerReceiver::class.java)
-
-        return PendingIntent.getBroadcast(
-            context,
-            Random.nextInt(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
 
     @Suppress("MagicNumber")
     fun showProgressNotification(folderName: String, filename: String, currentIndex: Int, totalFileSize: Int) {

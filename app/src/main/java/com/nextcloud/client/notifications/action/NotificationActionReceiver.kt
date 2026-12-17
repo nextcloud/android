@@ -12,6 +12,7 @@ import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.preferences.AppPreferences
 import dagger.android.AndroidInjection
 import javax.inject.Inject
@@ -25,6 +26,9 @@ class NotificationActionReceiver : BroadcastReceiver() {
     @Inject
     lateinit var preferences: AppPreferences
 
+    @Inject
+    lateinit var backgroundJobManager: BackgroundJobManager
+
     override fun onReceive(context: Context, intent: Intent) {
         val action = NotificationAction.entries.find { it.name == intent.action } ?: return
 
@@ -34,6 +38,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
         when (action) {
             NotificationAction.LOCATE_FOLDER -> openDownloads(context)
             NotificationAction.DISABLE_MEDIA_FOLDER_DETECTION -> preferences.isShowMediaScanNotifications = false
+            NotificationAction.CANCEL_FOLDER_DOWNLOAD -> backgroundJobManager.cancelFolderDownload()
         }
     }
 
