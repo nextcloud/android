@@ -1,18 +1,15 @@
 /*
  * Nextcloud - Android Client
  *
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
  * SPDX-FileCopyrightText: 2020 Chris Narkiewicz <hello@ezaquarii.com>
  * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
  */
 package com.nextcloud.client.jobs
 
 import android.Manifest
-import android.accounts.AuthenticatorException
-import android.accounts.OperationCanceledException
-import android.app.Activity
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -23,21 +20,19 @@ import android.util.Base64
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import androidx.core.net.toUri
+import androidx.core.os.bundleOf
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.google.gson.Gson
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.integrations.deck.DeckApi
+import com.nextcloud.client.notifications.action.NotificationAction
+import com.nextcloud.client.notifications.action.NotificationScreenAction
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.DecryptedPushMessage
-import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.OwnCloudClientFactory
-import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
-import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.utils.Log_OC
-import com.owncloud.android.lib.resources.notifications.DeleteNotificationRemoteOperation
 import com.owncloud.android.lib.resources.notifications.GetNotificationRemoteOperation
 import com.owncloud.android.lib.resources.notifications.models.Notification
 import com.owncloud.android.ui.activity.FileDisplayActivity
@@ -46,20 +41,11 @@ import com.owncloud.android.ui.navigation.NavigatorScreen
 import com.owncloud.android.ui.notifications.NotificationUtils
 import com.owncloud.android.utils.PushUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
-import dagger.android.AndroidInjection
-import org.apache.commons.httpclient.HttpMethod
-import org.apache.commons.httpclient.HttpStatus
-import org.apache.commons.httpclient.methods.DeleteMethod
-import org.apache.commons.httpclient.methods.GetMethod
-import org.apache.commons.httpclient.methods.PutMethod
-import org.apache.commons.httpclient.methods.Utf8PostMethod
-import java.io.IOException
 import java.security.GeneralSecurityException
 import java.security.PrivateKey
 import java.security.SecureRandom
 import javax.crypto.BadPaddingException
 import javax.crypto.Cipher
-import javax.inject.Inject
 
 class NotificationWork constructor(
     private val context: Context,
@@ -75,10 +61,7 @@ class NotificationWork constructor(
         const val KEY_NOTIFICATION_ACCOUNT = "KEY_NOTIFICATION_ACCOUNT"
         const val KEY_NOTIFICATION_SUBJECT = "subject"
         const val KEY_NOTIFICATION_SIGNATURE = "signature"
-        private const val KEY_NOTIFICATION_ACTION_LINK = "KEY_NOTIFICATION_ACTION_LINK"
-        private const val KEY_NOTIFICATION_ACTION_TYPE = "KEY_NOTIFICATION_ACTION_TYPE"
-        private const val PUSH_NOTIFICATION_ID = "PUSH_NOTIFICATION_ID"
-        private const val NUMERIC_NOTIFICATION_ID = "NUMERIC_NOTIFICATION_ID"
+        private const val SERVER_ACTION_TYPE_WEB = "WEB"
     }
 
     @Suppress("NestedBlockDepth", "CyclomaticComplexMethod", "LongMethod") // legacy code
@@ -164,7 +147,6 @@ class NotificationWork constructor(
             )
         }
 
-        val pushNotificationId = randomId.nextInt()
         val notificationBuilder = NotificationCompat.Builder(context, NotificationUtils.NOTIFICATION_CHANNEL_PUSH)
             .setSmallIcon(R.drawable.notification_icon)
             .setLargeIcon(BitmapFactory.decodeResource(context.resources, R.drawable.notification_icon))
@@ -179,47 +161,29 @@ class NotificationWork constructor(
 
         viewThemeUtils.androidx.themeNotificationCompatBuilder(context, notificationBuilder)
 
-        // Remove
         if (notification.getActions().isEmpty()) {
-            val disableDetection = Intent(context, NotificationReceiver::class.java)
-            disableDetection.putExtra(NUMERIC_NOTIFICATION_ID, notification.getNotificationId())
-            disableDetection.putExtra(PUSH_NOTIFICATION_ID, pushNotificationId)
-            disableDetection.putExtra(KEY_NOTIFICATION_ACCOUNT, user.accountName)
-            val disableIntent = PendingIntent.getBroadcast(
-                context,
-                pushNotificationId,
-                disableDetection,
-                PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
-            notificationBuilder.addAction(
-                NotificationCompat.Action(
-                    R.drawable.ic_close,
-                    context.getString(R.string.remove_push_notification),
-                    disableIntent
-                )
-            )
+            val extras = bundleOf(NotificationAction.EXTRA_ACCOUNT_NAME to user.accountName)
+            val notificationId = notification.getNotificationId()
+            val removeAction = NotificationAction.REMOVE_SERVER_NOTIFICATION.toAction(context, notificationId, extras)
+            notificationBuilder.addAction(removeAction)
         } else {
-            // Actions
             for (action in notification.getActions()) {
-                val actionIntent = Intent(context, NotificationReceiver::class.java)
-                actionIntent.putExtra(NUMERIC_NOTIFICATION_ID, notification.getNotificationId())
-                actionIntent.putExtra(PUSH_NOTIFICATION_ID, pushNotificationId)
-                actionIntent.putExtra(KEY_NOTIFICATION_ACCOUNT, user.accountName)
-                actionIntent.putExtra(KEY_NOTIFICATION_ACTION_LINK, action.link)
-                actionIntent.putExtra(KEY_NOTIFICATION_ACTION_TYPE, action.type)
-                val actionPendingIntent = PendingIntent.getBroadcast(
-                    context,
-                    randomId.nextInt(),
-                    actionIntent,
-                    PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                val extras = bundleOf(
+                    NotificationAction.EXTRA_ACCOUNT_NAME to user.accountName,
+                    NotificationAction.EXTRA_SERVER_ACTION_TYPE to action.type,
+                    NotificationAction.EXTRA_SERVER_ACTION_LINK to action.link
                 )
-                var icon: Int
-                icon = if (action.primary) {
-                    R.drawable.ic_check_circle
+                val notificationId = notification.getNotificationId()
+                val requestCode = randomId.nextInt()
+                val icon = if (action.primary) R.drawable.ic_check_circle else R.drawable.ic_check_circle_outline
+                val serverAction = if (action.type == SERVER_ACTION_TYPE_WEB) {
+                    NotificationScreenAction.OPEN_SERVER_NOTIFICATION_LINK
+                        .toAction(context, notificationId, requestCode, action.label, icon, extras)
                 } else {
-                    R.drawable.ic_check_circle_outline
+                    NotificationAction.EXECUTE_SERVER_NOTIFICATION_ACTION
+                        .toAction(context, notificationId, requestCode, action.label, icon, extras)
                 }
-                notificationBuilder.addAction(NotificationCompat.Action(icon, action.label, actionPendingIntent))
+                notificationBuilder.addAction(serverAction)
             }
         }
         notificationBuilder.setPublicVersion(
@@ -268,110 +232,6 @@ class NotificationWork constructor(
             }
         } catch (e: Exception) {
             Log_OC.e(this, "Error creating account", e)
-        }
-    }
-
-    class NotificationReceiver : BroadcastReceiver() {
-        private lateinit var accountManager: UserAccountManager
-
-        /**
-         * This is a workaround for a Dagger compiler bug - it cannot inject
-         * into a nested Kotlin class for some reason, but the helper
-         * works.
-         */
-        @Inject
-        fun inject(accountManager: UserAccountManager) {
-            this.accountManager = accountManager
-        }
-
-        @Suppress("CyclomaticComplexMethod") // legacy code
-        override fun onReceive(context: Context, intent: Intent) {
-            AndroidInjection.inject(this, context)
-            val numericNotificationId = intent.getIntExtra(NUMERIC_NOTIFICATION_ID, 0)
-            val accountName = intent.getStringExtra(KEY_NOTIFICATION_ACCOUNT)
-            if (numericNotificationId != 0) {
-                Thread(
-                    Runnable {
-                        val notificationManager = context.getSystemService(
-                            Activity.NOTIFICATION_SERVICE
-                        ) as NotificationManager
-                        var oldNotification: android.app.Notification? = null
-                        for (statusBarNotification in notificationManager.activeNotifications) {
-                            if (numericNotificationId == statusBarNotification.id) {
-                                oldNotification = statusBarNotification.notification
-                                break
-                            }
-                        }
-                        cancel(context, numericNotificationId)
-                        try {
-                            val optionalUser = accountManager.getUser(accountName)
-                            if (optionalUser.isPresent) {
-                                val user = optionalUser.get()
-                                val client = OwnCloudClientManagerFactory.getDefaultSingleton()
-                                    .getClientFor(user.toOwnCloudAccount(), context)
-                                val nextcloudClient = OwnCloudClientFactory.createNextcloudClient(user, context)
-                                val actionType = intent.getStringExtra(KEY_NOTIFICATION_ACTION_TYPE)
-                                val actionLink = intent.getStringExtra(KEY_NOTIFICATION_ACTION_LINK)
-                                val success: Boolean = if (!actionType.isNullOrEmpty() && !actionLink.isNullOrEmpty()) {
-                                    val resultCode = executeAction(actionType, actionLink, client, context)
-                                    resultCode == HttpStatus.SC_OK || resultCode == HttpStatus.SC_ACCEPTED
-                                } else {
-                                    DeleteNotificationRemoteOperation(numericNotificationId)
-                                        .execute(nextcloudClient).isSuccess
-                                }
-                                if (success) {
-                                    if (oldNotification == null) {
-                                        cancel(context, numericNotificationId)
-                                    }
-                                } else {
-                                    notificationManager.notify(numericNotificationId, oldNotification)
-                                }
-                            }
-                        } catch (e: IOException) {
-                            Log_OC.e(TAG, "Error initializing client", e)
-                        } catch (e: OperationCanceledException) {
-                            Log_OC.e(TAG, "Error initializing client", e)
-                        } catch (e: AuthenticatorException) {
-                            Log_OC.e(TAG, "Error initializing client", e)
-                        }
-                    }
-                ).start()
-            }
-        }
-
-        private fun executeAction(
-            actionType: String,
-            actionLink: String,
-            client: OwnCloudClient,
-            context: Context
-        ): Int {
-            if (actionType == "WEB") {
-                val browserIntent = Intent(Intent.ACTION_VIEW, actionLink.toUri()).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                }
-                context.startActivity(browserIntent)
-                return HttpStatus.SC_OK
-            }
-
-            val method: HttpMethod = when (actionType) {
-                "GET" -> GetMethod(actionLink)
-                "POST" -> Utf8PostMethod(actionLink)
-                "DELETE" -> DeleteMethod(actionLink)
-                "PUT" -> PutMethod(actionLink)
-                else -> return 0 // do nothing
-            }
-            method.setRequestHeader(RemoteOperation.OCS_API_HEADER, RemoteOperation.OCS_API_HEADER_VALUE)
-            try {
-                return client.executeMethod(method)
-            } catch (e: IOException) {
-                Log_OC.e(TAG, "Execution of notification action failed: $e")
-            }
-            return 0
-        }
-
-        private fun cancel(context: Context, notificationId: Int) {
-            val notificationManager = context.getSystemService(Activity.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.cancel(notificationId)
         }
     }
 }
