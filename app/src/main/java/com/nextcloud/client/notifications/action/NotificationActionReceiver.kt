@@ -7,7 +7,6 @@
 
 package com.nextcloud.client.notifications.action
 
-import android.app.DownloadManager
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -15,16 +14,18 @@ import android.content.Intent
 
 class NotificationActionReceiver : BroadcastReceiver() {
 
+    companion object {
+        private const val NO_NOTIFICATION_ID = -1
+    }
+
     override fun onReceive(context: Context, intent: Intent) {
-        val notificationId = intent.getIntExtra(NotificationActions.EXTRA_NOTIFICATION_ID, -1)
-        if (notificationId != -1) {
+        val action = NotificationAction.entries.find { it.name == intent.action } ?: return
+
+        val notificationId = intent.getIntExtra(NotificationAction.EXTRA_NOTIFICATION_ID, NO_NOTIFICATION_ID)
+        if (notificationId != NO_NOTIFICATION_ID) {
             context.getSystemService(NotificationManager::class.java).cancel(notificationId)
         }
 
-        when (intent.action) {
-            NotificationActions.LOCATE_FOLDER.key -> {
-                Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-            }
-        }
+        action.onReceive(context)
     }
 }
