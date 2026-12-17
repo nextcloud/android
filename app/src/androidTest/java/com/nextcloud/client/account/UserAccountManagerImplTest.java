@@ -13,6 +13,8 @@ import android.os.Bundle;
 import com.nextcloud.client.preferences.AppPreferences;
 import com.owncloud.android.AbstractOnServerIT;
 import com.owncloud.android.datamodel.OCFile;
+import com.owncloud.android.lib.common.OwnCloudAccount;
+import com.owncloud.android.lib.common.OwnCloudClientManagerFactory;
 import com.owncloud.android.lib.common.accounts.AccountUtils;
 
 import org.junit.Before;
@@ -33,13 +35,15 @@ public class UserAccountManagerImplTest extends AbstractOnServerIT {
     }
 
     @Test
-    public void updateOneAccount() {
+    public void updateOneAccount() throws Exception {
         AppPreferences appPreferences = createAppPreferences();
         UserAccountManagerImpl sut = new UserAccountManagerImpl(targetContext, accountManager);
         assertEquals(1, sut.getAccounts().length);
         assertFalse(appPreferences.isUserIdMigrated());
 
         Account account = sut.getAccounts()[0];
+        OwnCloudClientManagerFactory.getDefaultSingleton()
+            .getNextcloudClientFor(new OwnCloudAccount(account, targetContext), targetContext);
 
         // for testing remove userId
         accountManager.setUserData(account, AccountUtils.Constants.KEY_USER_ID, null);
