@@ -15,8 +15,8 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.nextcloud.client.jobs.notification.WorkerNotificationManager
 import com.nextcloud.client.jobs.upload.FileUploadHelper
-import com.nextcloud.client.jobs.upload.UploadBroadcastAction
 import com.nextcloud.client.notifications.AppWideNotificationManager
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.nextcloud.utils.extensions.isConflict
 import com.nextcloud.utils.extensions.isFileSpecificError
 import com.owncloud.android.R
@@ -25,6 +25,7 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.UploadFileOperation
+import com.owncloud.android.operations.upload.notificationAction
 import com.owncloud.android.ui.activity.ConflictsResolveActivity
 import com.owncloud.android.utils.ErrorMessageAdapter
 import kotlinx.coroutines.Dispatchers
@@ -154,7 +155,7 @@ object UploadErrorNotificationManager {
             )
 
             // actions for all error types
-            addAction(UploadBroadcastAction.PauseAndCancel(operation).cancelAction(context))
+            addAction(operation.notificationAction(context, NotificationAction.CANCEL_UPLOAD))
 
             if (result.code.isConflict()) {
                 addAction(

@@ -12,10 +12,22 @@ import android.content.Context
 import android.content.Intent
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.owncloud.android.R
 import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.operations.UploadFileOperation.MISSING_FILE_PERMISSION_NOTIFICATION_ID
 import com.owncloud.android.ui.notifications.NotificationUtils
+
+fun UploadFileOperation.notificationAction(context: Context, action: NotificationAction): NotificationCompat.Action {
+    val extras = bundleOf(
+        NotificationAction.EXTRA_UPLOAD_ID to ocUploadId,
+        NotificationAction.EXTRA_ACCOUNT_NAME to user.accountName,
+        NotificationAction.EXTRA_REMOTE_PATH to remotePath
+    )
+
+    return action.toAction(context, ocUploadId.toInt(), extras)
+}
 
 fun UploadFileOperation.showStoragePermissionNotification() {
     val notificationManager = ContextCompat.getSystemService(context, NotificationManager::class.java)
