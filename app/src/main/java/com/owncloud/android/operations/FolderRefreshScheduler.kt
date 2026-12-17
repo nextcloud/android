@@ -47,16 +47,19 @@ class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
     }
 
     fun onFolderSyncFinished(result: RemoteOperationResult<*>) {
-        // SYNC_CONFLICT still stores the listing; only kept-in-sync files conflicted. Treating it as a failure
-        // would keep polling at the maximum interval in that folder.
-        val isFolderSaved = result.isSuccess || result.code == RemoteOperationResult.ResultCode.SYNC_CONFLICT
-        pollInterval = if (isFolderSaved) {
+        val previousInterval = pollInterval
+        pollInterval = if (result.isSuccess) {
             ETAG_POLL_INTERVAL
         } else {
             (pollInterval * 2).coerceAtMost(MAX_ETAG_POLL_INTERVAL)
         }
 
         Log_OC.d(TAG, "folder sync finished: ${result.code}, next eTag poll in $pollInterval")
+
+        // needed to take immediate reaction
+        if (job != null && pollInterval < previousInterval) {
+            start()
+        }
     }
 
     fun stop() {
