@@ -13,7 +13,6 @@ import com.owncloud.android.ui.dialog.setupEncryption.CertificateValidator
 import com.owncloud.android.utils.EncryptionUtils
 import java.security.cert.X509Certificate
 
-
 class MetadataSignerCertificateResolver(
     private val certificateValidator: CertificateValidator = CertificateValidator()
 ) {

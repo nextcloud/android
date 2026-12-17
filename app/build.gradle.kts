@@ -387,9 +387,6 @@ dependencies {
 
     // region Media3
     implementation(libs.bundles.media3)
-    constraints {
-        implementation(transitive.guava)
-    }
     // endregion
 
     // region Room
@@ -552,4 +549,11 @@ dependencies {
 
     // kotlinx.serialization
     implementation(libs.kotlinx.serialization.json)
+
+    // region transitive dependencies
+    constraints {
+        implementation(transitive.guava)
+        implementation(transitive.jsoup)
+    }
+    // endregion
 }
