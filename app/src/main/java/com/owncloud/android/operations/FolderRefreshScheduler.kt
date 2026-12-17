@@ -74,6 +74,11 @@ class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
             return
         }
 
+        if (activity.isSyncingFolder(currentDir)) {
+            Log_OC.d(TAG, "eTag poll → sync of '${currentDir.remotePath}' still running, skipped")
+            return
+        }
+
         val localEtag = currentDir.etag ?: ""
 
         Log_OC.d(TAG, "eTag poll → checking '${currentDir.remotePath}' (local eTag='$localEtag')")

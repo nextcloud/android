@@ -1517,6 +1517,8 @@ class FileDisplayActivity :
         }
     }
 
+    fun isSyncingFolder(folder: OCFile): Boolean = folderSyncOperation?.folderPath == folder.remotePath
+
     fun refreshFolderSilently(folder: OCFile) {
         if (searchQuery.isNotEmpty() || !hasWindowFocus()) return
 

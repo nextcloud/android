@@ -125,7 +125,7 @@ class RefreshFolderOperation private constructor(
 
     val forgottenLocalFiles: MutableMap<String, String> = HashMap()
 
-    private val folderPath = localFolder?.remotePath
+    val folderPath = localFolder?.remotePath
 
     private val contentSyncConflicts = AtomicInteger()
     private val contentSyncFailures = AtomicInteger()
