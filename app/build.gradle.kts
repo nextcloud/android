@@ -472,7 +472,9 @@ dependencies {
     // endregion
 
     // region Crypto
-    implementation(libs.conscrypt.android)
+    listOf("generic", "huawei", "versionDev", "qa").forEach { flavor ->
+        add("${flavor}Implementation", libs.conscrypt.android)
+    }
     implementation(libs.android.openssl)
     // endregion
 
