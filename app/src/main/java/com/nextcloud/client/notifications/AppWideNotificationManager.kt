@@ -16,7 +16,7 @@ import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.nextcloud.client.notifications.action.SyncConflictNotificationBroadcastReceiver
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.navigation.NavigatorActivity
@@ -35,7 +35,6 @@ object AppWideNotificationManager {
     private const val TAG = "AppWideNotificationManager"
 
     private const val UPLOAD_LIST_REQUEST_CODE = 16
-    private const val SYNC_CONFLICT_NOTIFICATION_INTENT_ACTION_REQ_CODE = 17
 
     private const val SYNC_CONFLICT_NOTIFICATION_ID = 112
     private const val QUOTA_EXCEEDED_NOTIFICATION_ID = 113
@@ -55,17 +54,7 @@ object AppWideNotificationManager {
 
     fun showSyncConflictNotification(context: Context) {
         val pendingIntent = getUploadListPendingIntent(context)
-
-        val actionIntent = Intent(context, SyncConflictNotificationBroadcastReceiver::class.java).apply {
-            putExtra(SyncConflictNotificationBroadcastReceiver.NOTIFICATION_ID, SYNC_CONFLICT_NOTIFICATION_ID)
-        }
-
-        val actionPendingIntent = PendingIntent.getBroadcast(
-            context,
-            SYNC_CONFLICT_NOTIFICATION_INTENT_ACTION_REQ_CODE,
-            actionIntent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val resolveAction = NotificationAction.RESOLVE_SYNC_CONFLICTS.toAction(context, SYNC_CONFLICT_NOTIFICATION_ID)
 
         val notification = NotificationCompat.Builder(context, NotificationUtils.NOTIFICATION_CHANNEL_UPLOAD)
             .setSmallIcon(R.drawable.uploads)
@@ -75,11 +64,7 @@ object AppWideNotificationManager {
                 NotificationCompat.BigTextStyle()
                     .bigText(context.getString(R.string.sync_conflict_notification_description))
             )
-            .addAction(
-                R.drawable.ic_cloud_upload,
-                context.getString(R.string.sync_conflict_notification_action_title),
-                actionPendingIntent
-            )
+            .addAction(resolveAction)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setOnlyAlertOnce(true)
