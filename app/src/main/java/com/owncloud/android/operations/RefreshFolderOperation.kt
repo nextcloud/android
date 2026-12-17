@@ -231,6 +231,11 @@ class RefreshFolderOperation private constructor(
             checkResult
         }
 
+        if (cancellationRequested.get()) {
+            Log_OC.d(TAG, "[$folderPath] cancelled, database not updated")
+            return result
+        }
+
         if (result.isSuccess) {
             runContentSynchronizations()
         } else {
@@ -494,12 +499,11 @@ class RefreshFolderOperation private constructor(
 
         applyDecryptedMetadata(folder, metadata, e2eVersion)
 
-        UnifiedShareSharees.fillBlocking(user, updatedFiles)
+        if (cancellationRequested.get()) return result
 
-        if (cancellationRequested.get()) {
-            Log_OC.d(TAG, "[$folderPath] cancelled, database not updated")
-            return result
-        }
+        UnifiedShareSharees.fillBlocking(user, updatedFiles, cancellationRequested)
+
+        if (cancellationRequested.get()) return result
 
         storageManager.saveFolder(remoteFolder, updatedFiles, localFilesByRemotePath.values)
         children = updatedFiles

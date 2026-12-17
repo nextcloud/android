@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.time.Duration
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.Duration.Companion.minutes
@@ -44,7 +45,7 @@ object UnifiedShareSharees {
     private val clock = ClockImpl()
     private val unifiedShareSupport = ConcurrentHashMap<String, Pair<Duration, Boolean>>()
 
-    suspend fun fill(user: User, files: List<OCFile>) {
+    suspend fun fill(user: User, files: List<OCFile>, cancellationRequested: AtomicBoolean = AtomicBoolean(false)) {
         if (files.isEmpty()) {
             return
         }
@@ -62,6 +63,8 @@ object UnifiedShareSharees {
                 .map { file ->
                     async {
                         requestLimit.withPermit {
+                            if (cancellationRequested.get()) return@withPermit
+
                             runCatching { repository.fetchSharees(file) }
                         }
                     }
@@ -71,9 +74,9 @@ object UnifiedShareSharees {
     }
 
     @JvmStatic
-    fun fillBlocking(user: User, files: List<OCFile>) {
+    fun fillBlocking(user: User, files: List<OCFile>, cancellationRequested: AtomicBoolean = AtomicBoolean(false)) {
         runCatching {
-            runBlocking { fill(user, files) }
+            runBlocking { fill(user, files, cancellationRequested) }
         }
     }
 
