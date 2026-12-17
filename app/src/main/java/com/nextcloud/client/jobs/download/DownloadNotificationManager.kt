@@ -10,7 +10,9 @@ package com.nextcloud.client.jobs.download
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.core.os.bundleOf
 import com.nextcloud.client.jobs.notification.WorkerNotificationManager
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.nextcloud.utils.numberFormatter.NumberFormatter
 import com.owncloud.android.R
 import com.owncloud.android.operations.DownloadFileOperation
@@ -30,35 +32,20 @@ class DownloadNotificationManager(id: Int, private val context: Context, viewThe
 
     fun prepareForStart(operation: DownloadFileOperation) {
         currentOperationTitle = operation.file.fileName
+        val cancelExtras = bundleOf(
+            NotificationAction.EXTRA_ACCOUNT_NAME to operation.user.accountName,
+            NotificationAction.EXTRA_FILE_ID to operation.file.fileId
+        )
 
         notificationBuilder.run {
             setContentTitle(currentOperationTitle)
             setOngoing(false)
             setProgress(100, 0, operation.size < 0)
             clearActions()
-            addAction(
-                R.drawable.ic_cancel,
-                context.getString(R.string.common_cancel),
-                getCancelPendingIntent(operation)
-            )
+            addAction(NotificationAction.CANCEL_FILE_DOWNLOAD.toAction(context, getId(), cancelExtras))
         }
 
         showNotification()
-    }
-
-    private fun getCancelPendingIntent(operation: DownloadFileOperation): PendingIntent {
-        val intent = Intent(context, FileDownloadCancelReceiver::class.java).apply {
-            putExtra(FileDownloadCancelReceiver.ACCOUNT_NAME, operation.user.accountName)
-            putExtra(FileDownloadCancelReceiver.FILE_ID, operation.file.fileId)
-            setPackage(context.packageName)
-        }
-
-        return PendingIntent.getBroadcast(
-            context,
-            getId(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
     }
 
     fun prepareForResult() {

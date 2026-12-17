@@ -13,14 +13,18 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import com.nextcloud.client.jobs.BackgroundJobManager
+import com.nextcloud.client.jobs.download.FileDownloadWorker
 import com.nextcloud.client.preferences.AppPreferences
+import com.owncloud.android.lib.common.utils.Log_OC
 import dagger.android.AndroidInjection
 import javax.inject.Inject
 
 class NotificationActionReceiver : BroadcastReceiver() {
 
     companion object {
+        private const val TAG = "NotificationActionReceiver"
         private const val NO_NOTIFICATION_ID = -1
+        private const val INVALID_FILE_ID = -1L
     }
 
     @Inject
@@ -39,6 +43,7 @@ class NotificationActionReceiver : BroadcastReceiver() {
             NotificationAction.LOCATE_FOLDER -> openDownloads(context)
             NotificationAction.DISABLE_MEDIA_FOLDER_DETECTION -> preferences.isShowMediaScanNotifications = false
             NotificationAction.CANCEL_FOLDER_DOWNLOAD -> backgroundJobManager.cancelFolderDownload()
+            NotificationAction.CANCEL_FILE_DOWNLOAD -> cancelFileDownload(intent)
         }
     }
 
@@ -47,6 +52,17 @@ class NotificationActionReceiver : BroadcastReceiver() {
         if (notificationId == NO_NOTIFICATION_ID) return
 
         context.getSystemService(NotificationManager::class.java).cancel(notificationId)
+    }
+
+    private fun cancelFileDownload(intent: Intent) {
+        val accountName = intent.getStringExtra(NotificationAction.EXTRA_ACCOUNT_NAME)
+        if (accountName.isNullOrEmpty()) return
+
+        val fileId = intent.getLongExtra(NotificationAction.EXTRA_FILE_ID, INVALID_FILE_ID)
+        if (fileId == INVALID_FILE_ID) return
+
+        Log_OC.d(TAG, "cancelling download of file: $fileId")
+        FileDownloadWorker.cancelOperation(accountName, fileId)
     }
 
     private fun openDownloads(context: Context) {

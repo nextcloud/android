@@ -567,10 +567,6 @@
             </intent-filter>
         </receiver>
 
-        <receiver
-            android:name="com.nextcloud.client.jobs.download.FileDownloadCancelReceiver"
-            android:exported="false" />
-
         <activity
             android:name=".ui.activity.CopyToClipboardActivity"
             android:exported="false"
