@@ -9,7 +9,7 @@ plugins {
     jacoco
 }
 
-val jacocoVersion = "0.8.14"
+val jacocoVersion = "0.8.16"
 
 jacoco {
     toolVersion = jacocoVersion
