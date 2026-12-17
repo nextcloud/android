@@ -23,7 +23,6 @@ import com.nextcloud.utils.e2ee.E2EVersionHelper.isV2Plus
 import com.nextcloud.utils.extensions.eTagChanged
 import com.nextcloud.utils.extensions.isDownloadedFileChanged
 import com.nextcloud.utils.extensions.matchesMimeType
-import com.nextcloud.utils.share.UnifiedShareSharees
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -503,10 +502,6 @@ class RefreshFolderOperation private constructor(
         }
 
         applyDecryptedMetadata(folder, metadata, e2eVersion)
-
-        if (cancellationRequested.get()) return result
-
-        UnifiedShareSharees.fillBlocking(user, updatedFiles, cancellationRequested)
 
         if (cancellationRequested.get()) return result
 

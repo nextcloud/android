@@ -17,7 +17,6 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.matchesMimeType
-import com.nextcloud.utils.share.UnifiedShareSharees
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -212,7 +211,6 @@ class OCFileListSearchTask(
             var cachedClient: Account? = null
 
             val files = data.filterIsInstance<RemoteFile>().mapNotNull(::toLocalOCFile)
-            UnifiedShareSharees.fill(currentUser, files)
 
             for (file in files) {
                 try {
