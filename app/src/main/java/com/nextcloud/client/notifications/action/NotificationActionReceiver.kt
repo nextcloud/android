@@ -7,10 +7,12 @@
 
 package com.nextcloud.client.notifications.action
 
+import android.app.DownloadManager
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import com.nextcloud.client.preferences.AppPreferences
 import dagger.android.AndroidInjection
 import javax.inject.Inject
 
@@ -21,18 +23,30 @@ class NotificationActionReceiver : BroadcastReceiver() {
     }
 
     @Inject
-    lateinit var dependencies: NotificationActionDependencies
+    lateinit var preferences: AppPreferences
 
     override fun onReceive(context: Context, intent: Intent) {
         val action = NotificationAction.entries.find { it.name == intent.action } ?: return
 
         AndroidInjection.inject(this, context)
+        cancelNotification(context, intent)
 
-        val notificationId = intent.getIntExtra(NotificationAction.EXTRA_NOTIFICATION_ID, NO_NOTIFICATION_ID)
-        if (notificationId != NO_NOTIFICATION_ID) {
-            context.getSystemService(NotificationManager::class.java).cancel(notificationId)
+        when (action) {
+            NotificationAction.LOCATE_FOLDER -> openDownloads(context)
+            NotificationAction.DISABLE_MEDIA_FOLDER_DETECTION -> preferences.isShowMediaScanNotifications = false
         }
+    }
 
-        action.onReceive(context, dependencies)
+    private fun cancelNotification(context: Context, intent: Intent) {
+        val notificationId = intent.getIntExtra(NotificationAction.EXTRA_NOTIFICATION_ID, NO_NOTIFICATION_ID)
+        if (notificationId == NO_NOTIFICATION_ID) return
+
+        context.getSystemService(NotificationManager::class.java).cancel(notificationId)
+    }
+
+    private fun openDownloads(context: Context) {
+        val intent = Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        context.startActivity(intent)
     }
 }
