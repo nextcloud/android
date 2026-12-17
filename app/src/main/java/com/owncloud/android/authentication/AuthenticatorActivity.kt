@@ -52,6 +52,7 @@ import androidx.lifecycle.lifecycleScope
 import com.blikoon.qrcodescanner.QrCodeActivity
 import com.google.gson.Gson
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
+import com.nextcloud.android.lib.resources.users.model.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.device.DeviceInfo
 import com.nextcloud.client.di.Injectable
@@ -87,7 +88,6 @@ import com.owncloud.android.databinding.AccountSetupWebviewBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.lib.common.OwnCloudCredentials
 import com.owncloud.android.lib.common.OwnCloudCredentialsFactory
-import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.lib.common.accounts.AccountUtils
 import com.owncloud.android.lib.common.network.CertificateCombinedException
 import com.owncloud.android.lib.common.operations.OnRemoteOperationListener
@@ -96,7 +96,6 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.status.OwnCloudVersion
-import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation
 import com.owncloud.android.operations.DetectAuthenticationMethodOperation.AuthenticationMethod
 import com.owncloud.android.operations.GetCapabilitiesOperation
 import com.owncloud.android.operations.GetServerInfoOperation
@@ -761,11 +760,6 @@ open class AuthenticatorActivity :
             is GetServerInfoOperation -> if (operation.hashCode().toLong() == waitingForOpId) {
                 onGetServerInfoFinish(result)
             }
-
-            is GetUserInfoRemoteOperation -> {
-                @Suppress("UNCHECKED_CAST")
-                onGetUserNameFinish(result as RemoteOperationResult<UserInfo?>)
-            }
         }
     }
 
@@ -901,27 +895,7 @@ open class AuthenticatorActivity :
         }
     }
 
-    private fun onGetUserNameFinish(result: RemoteOperationResult<UserInfo?>) {
-        waitingForOpId = NO_PENDING_OPERATION
-
-        if (result.isSuccess) {
-            if (saveAccount(result)) {
-                finish()
-            }
-            return
-        }
-
-        val statusText = if (result.code == ResultCode.MAINTENANCE_MODE) {
-            R.string.maintenance_mode
-        } else {
-            R.string.auth_fail_get_user_name
-        }
-        authStatus = AuthenticatorStatus(R.drawable.ic_alert, getString(statusText))
-        showAuthStatus()
-        Log_OC.e(TAG, "User info: request failed, code=${result.code}, ${result.logMessage}")
-    }
-
-    private fun onCredentialsChecked(result: RemoteOperationResult<UserInfo?>) {
+    private fun onCredentialsChecked(result: RemoteOperationResult<User>) {
         waitingForOpId = NO_PENDING_OPERATION
         dismissWaitingDialog()
 
@@ -932,7 +906,7 @@ open class AuthenticatorActivity :
         }
     }
 
-    private fun onCredentialsAccepted(result: RemoteOperationResult<UserInfo?>) {
+    private fun onCredentialsAccepted(result: RemoteOperationResult<User>) {
         Log_OC.d(TAG, "Credential check: succeeded, saving account")
 
         val isAccountSaved = saveAccount(result)
@@ -952,7 +926,7 @@ open class AuthenticatorActivity :
         showAuthStatus()
     }
 
-    private fun onCredentialsServerError(result: RemoteOperationResult<UserInfo?>) {
+    private fun onCredentialsServerError(result: RemoteOperationResult<User>) {
         Log_OC.e(TAG, "Credential check: server error, code=${result.code}, ${result.logMessage}")
         serverInfo = ServerInfo()
 
@@ -965,7 +939,7 @@ open class AuthenticatorActivity :
         }
     }
 
-    private fun onCredentialsRejected(result: RemoteOperationResult<UserInfo?>) {
+    private fun onCredentialsRejected(result: RemoteOperationResult<User>) {
         Log_OC.e(TAG, "Credential check: rejected, code=${result.code}, ${result.logMessage}")
         if (accountSetupWebviewBinding != null) {
             restartLoginFlow()
@@ -999,7 +973,7 @@ open class AuthenticatorActivity :
     // endregion
 
     // region Account
-    private fun saveAccount(result: RemoteOperationResult<UserInfo?>): Boolean {
+    private fun saveAccount(result: RemoteOperationResult<User>): Boolean {
         if (authenticatorAction == ACTION_CREATE) {
             return createAccount(result)
         }
@@ -1022,7 +996,7 @@ open class AuthenticatorActivity :
         }
     }
 
-    private fun isLoggedInUserOfAccount(result: RemoteOperationResult<UserInfo?>): Boolean {
+    private fun isLoggedInUserOfAccount(result: RemoteOperationResult<User>): Boolean {
         val account = account ?: return false
         val accountUserId = accountStore.userId(account)
         if (accountUserId.isNullOrEmpty()) {
@@ -1086,7 +1060,7 @@ open class AuthenticatorActivity :
 
     @SuppressFBWarnings("DMI")
     @SuppressLint("TrulyRandom")
-    protected fun createAccount(authResult: RemoteOperationResult<UserInfo?>): Boolean {
+    protected fun createAccount(authResult: RemoteOperationResult<User>): Boolean {
         val accountType = MainApp.getAccountType(this)
 
         authResult.lastPermanentLocation?.let { serverInfo.mBaseUrl = trimWebdavSuffix(it) }
@@ -1100,14 +1074,14 @@ open class AuthenticatorActivity :
             return false
         }
 
-        val userInfo = authResult.resultData
-        if (userInfo == null) {
+        val user = authResult.resultData
+        if (user == null) {
             Log_OC.e(TAG, "Account: cannot create $accountName, user info is missing")
             return false
         }
 
         account = newAccount
-        val authenticatorResult = accountStore.addAccount(newAccount, appPassword, loginName, serverInfo, userInfo)
+        val authenticatorResult = accountStore.addAccount(newAccount, appPassword, loginName, serverInfo, user)
 
         setAccountAuthenticatorResult(authenticatorResult.extras)
         setResult(RESULT_OK, authenticatorResult)

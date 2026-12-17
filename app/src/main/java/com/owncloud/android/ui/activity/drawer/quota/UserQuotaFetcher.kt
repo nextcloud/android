@@ -6,18 +6,19 @@
  */
 package com.owncloud.android.ui.activity.drawer.quota
 
-import com.owncloud.android.lib.common.Quota
-import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation
-import com.owncloud.android.ui.activity.BaseActivity
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import com.nextcloud.android.lib.resources.users.UserRepository
+import com.nextcloud.android.lib.resources.users.model.UserQuota
+import com.nextcloud.client.account.UserAccountManager
 
-class UserQuotaFetcher(private val activity: BaseActivity) {
+class UserQuotaFetcher(
+    private val userAccountManager: UserAccountManager,
+    private val userRepository: suspend () -> UserRepository?
+) {
 
-    suspend fun fetch(): Quota? = withContext(Dispatchers.IO) {
-        if (activity.userAccountManager.user.isAnonymous) return@withContext null
-        val client = activity.clientRepository.getNextcloudClient() ?: return@withContext null
-        val result = GetUserInfoRemoteOperation().execute(client)
-        if (result.isSuccess) result.resultData?.quota else null
+    suspend fun fetch(): UserQuota? {
+        if (userAccountManager.user.isAnonymous) return null
+        val repository = userRepository() ?: return null
+        val result = repository.getCurrentUser()
+        return if (result.isSuccess) result.resultData?.quota else null
     }
 }

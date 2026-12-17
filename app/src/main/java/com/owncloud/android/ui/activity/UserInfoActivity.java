@@ -34,16 +34,16 @@ import com.nextcloud.client.preferences.AppPreferences;
 import com.nextcloud.common.NextcloudClient;
 import com.nextcloud.utils.GlideHelper;
 import com.nextcloud.utils.extensions.BundleExtensionsKt;
+import com.nextcloud.utils.extensions.NextcloudClientExtensionsKt;
+import com.nextcloud.utils.extensions.RemoteUserExtensionsKt;
 import com.nextcloud.utils.text.LinkFormatter;
 import com.owncloud.android.R;
 import com.owncloud.android.databinding.UserInfoLayoutBinding;
 import com.owncloud.android.lib.common.OwnCloudAccount;
 import com.owncloud.android.lib.common.OwnCloudClientFactory;
-import com.owncloud.android.lib.common.UserInfo;
 import com.owncloud.android.lib.common.accounts.AccountUtils;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.lib.common.utils.Log_OC;
-import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation;
 import com.owncloud.android.ui.activity.drawer.DrawerActivity;
 import com.owncloud.android.ui.adapter.UserInfoAdapter;
 import com.owncloud.android.ui.dialog.AccountRemovalDialog;
@@ -85,7 +85,7 @@ public class UserInfoActivity extends DrawerActivity implements Injectable {
     @Inject AppPreferences preferences;
     private float mCurrentAccountAvatarRadiusDimension;
 
-    private UserInfo userInfo;
+    private com.nextcloud.android.lib.resources.users.model.User userInfo;
     private User user;
     private UserInfoLayoutBinding binding;
 
@@ -107,9 +107,9 @@ public class UserInfoActivity extends DrawerActivity implements Injectable {
         }
 
         if (savedInstanceState != null && savedInstanceState.containsKey(KEY_USER_DATA)) {
-            userInfo = BundleExtensionsKt.getParcelableArgument(savedInstanceState, KEY_USER_DATA, UserInfo.class);
+            userInfo = readUserInfo(savedInstanceState);
         } else if (bundle.containsKey(KEY_ACCOUNT)) {
-            userInfo =  BundleExtensionsKt.getParcelableArgument(bundle, KEY_USER_DATA, UserInfo.class);
+            userInfo = readUserInfo(bundle);
         }
 
         mCurrentAccountAvatarRadiusDimension = getResources().getDimension(R.dimen.user_icon_radius);
@@ -250,7 +250,7 @@ public class UserInfoActivity extends DrawerActivity implements Injectable {
     }
 
 
-    private void populateUserInfoUi(UserInfo userInfo) {
+    private void populateUserInfoUi(com.nextcloud.android.lib.resources.users.model.User userInfo) {
         binding.userinfoUsername.setText(user.getAccountName());
         binding.userinfoIcon.setTag(user.getAccountName());
         avatarGenerator.setAccountAvatar(user,
@@ -295,7 +295,7 @@ public class UserInfoActivity extends DrawerActivity implements Injectable {
         }
     }
 
-    private LinkedList<UserInfoAdapter.UserInfoDetailsItem> createUserInfoDetails(UserInfo userInfo) {
+    private LinkedList<UserInfoAdapter.UserInfoDetailsItem> createUserInfoDetails(com.nextcloud.android.lib.resources.users.model.User userInfo) {
         LinkedList<UserInfoAdapter.UserInfoDetailsItem> result = new LinkedList<>();
 
         addToListIfNeeded(result, R.drawable.ic_phone, userInfo.getPhone(), R.string.user_info_phone);
@@ -309,15 +309,13 @@ public class UserInfoActivity extends DrawerActivity implements Injectable {
         return result;
     }
 
-    private LinkedList<UserInfoAdapter.UserInfoDetailsItem> createGroupInfoDetails(UserInfo userInfo) {
+    private LinkedList<UserInfoAdapter.UserInfoDetailsItem> createGroupInfoDetails(com.nextcloud.android.lib.resources.users.model.User userInfo) {
         LinkedList<UserInfoAdapter.UserInfoDetailsItem> result = new LinkedList<>();
 
-        if (userInfo.getGroups() != null) {
-            final ArrayList<String> sortedGroups = new ArrayList<>(userInfo.getGroups());
-            Collections.sort(sortedGroups);
-            addToListIfNeeded(result, R.drawable.ic_group, String.join(", ", sortedGroups),
-                              R.string.user_info_groups);
-        }
+        final ArrayList<String> sortedGroups = new ArrayList<>(userInfo.getGroups());
+        Collections.sort(sortedGroups);
+        addToListIfNeeded(result, R.drawable.ic_group, String.join(", ", sortedGroups),
+                          R.string.user_info_groups);
 
         return result;
     }
@@ -348,7 +346,8 @@ public class UserInfoActivity extends DrawerActivity implements Injectable {
                 return;
             }
 
-            RemoteOperationResult<UserInfo> result = new GetUserInfoRemoteOperation().execute(nextcloudClient);
+            RemoteOperationResult<com.nextcloud.android.lib.resources.users.model.User> result =
+                NextcloudClientExtensionsKt.getCurrentUserBlocking(nextcloudClient);
 
             if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
                 if (result.isSuccess() && result.getResultData() != null) {
@@ -374,8 +373,14 @@ public class UserInfoActivity extends DrawerActivity implements Injectable {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         if (userInfo != null) {
-            outState.putParcelable(KEY_USER_DATA, userInfo);
+            outState.putString(KEY_USER_DATA, RemoteUserExtensionsKt.toJson(userInfo));
         }
+    }
+
+    @Nullable
+    private static com.nextcloud.android.lib.resources.users.model.User readUserInfo(Bundle bundle) {
+        String json = bundle.getString(KEY_USER_DATA);
+        return json == null ? null : RemoteUserExtensionsKt.toRemoteUserOrNull(json);
     }
 
     @Subscribe(threadMode = ThreadMode.BACKGROUND)

@@ -15,14 +15,14 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.navigation.NavigationView
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
+import com.nextcloud.android.lib.resources.users.UserRemoteRepository
+import com.nextcloud.android.lib.resources.users.model.UserQuota
 import com.nextcloud.utils.GlideHelper
 import com.nextcloud.utils.HumanReadableFormatter
 import com.nextcloud.utils.mdm.MDMConfig
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.ExternalLink
 import com.owncloud.android.lib.common.ExternalLinkType
-import com.owncloud.android.lib.common.Quota
-import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation
 import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.activity.drawer.externallinks.ExternalLinkOpener
 import kotlinx.coroutines.launch
@@ -30,17 +30,19 @@ import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 class DrawerQuotaController(private val activity: DrawerActivity, private val externalLinkOpener: ExternalLinkOpener) {
-    private val quotaFetcher = UserQuotaFetcher(activity)
+    private val quotaFetcher = UserQuotaFetcher(activity.userAccountManager) {
+        activity.clientRepository.getNextcloudClient()?.let(::UserRemoteRepository)
+    }
 
     private var quotaView: LinearLayout? = null
     private var quotaProgressBar: LinearProgressIndicator? = null
     private var quotaTextPercentage: TextView? = null
     private var quotaTextLink: TextView? = null
 
-    private val Quota.isDisplayable: Boolean
+    private val UserQuota.isDisplayable: Boolean
         get() = quota > 0 ||
-            quota == GetUserInfoRemoteOperation.SPACE_UNLIMITED ||
-            quota == GetUserInfoRemoteOperation.QUOTA_LIMIT_INFO_NOT_AVAILABLE
+            quota == UserQuota.SPACE_UNLIMITED ||
+            quota == UserQuota.QUOTA_LIMIT_INFO_NOT_AVAILABLE
 
     fun setupViews(navigationView: NavigationView) {
         quotaView = findQuotaViewById(navigationView, R.id.drawer_quota)
@@ -86,8 +88,8 @@ class DrawerQuotaController(private val activity: DrawerActivity, private val ex
     private fun <T : View> findQuotaViewById(navigationView: NavigationView, @IdRes id: Int): T? =
         navigationView.getHeaderView(0)?.findViewById(id) ?: activity.findViewById(id)
 
-    private fun showQuotaInformation(quota: Quota) {
-        quotaTextPercentage?.text = if (quota.quota == GetUserInfoRemoteOperation.SPACE_UNLIMITED) {
+    private fun showQuotaInformation(quota: UserQuota) {
+        quotaTextPercentage?.text = if (quota.quota == UserQuota.SPACE_UNLIMITED) {
             activity.getString(R.string.drawer_quota_unlimited, HumanReadableFormatter.formatBytes(quota.used))
         } else {
             activity.getString(

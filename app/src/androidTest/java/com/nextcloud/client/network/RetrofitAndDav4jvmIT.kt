@@ -11,13 +11,12 @@ import at.bitfire.dav4jvm.Response
 import at.bitfire.dav4jvm.property.DisplayName
 import at.bitfire.dav4jvm.property.ResourceType
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
-import com.nextcloud.android.lib.resources.users.UserApi
+import com.nextcloud.android.lib.resources.users.UserRemoteRepository
 import com.nextcloud.common.OkHttpMethodBase
 import com.owncloud.android.AbstractIT.nextcloudClient
 import com.owncloud.android.AbstractOnServerIT
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
 import com.owncloud.android.lib.common.operations.RemoteOperation
-import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import okhttp3.Credentials
@@ -40,34 +39,15 @@ import java.net.HttpURLConnection
  */
 class RetrofitAndDav4jvmIT : AbstractOnServerIT() {
     @Test
-    fun retrofitFetchesSameUserAsRemoteOperation() {
-        val userApi = buildRetrofit().create(UserApi::class.java)
+    fun testFetchUserNoQuota() = runBlocking {
+        nextcloudClient.credentials = Credentials.basic("user1", "user1")
 
-        val response = userApi.getUser(FORMAT_JSON).execute()
+        val result = UserRemoteRepository(nextcloudClient).getCurrentUser()
 
-        assertTrue("HTTP ${response.code()}", response.isSuccessful)
-        val user = response.body()?.ocs?.data
-        assertNotNull(user)
-
-        val legacyResult = GetUserInfoRemoteOperation().execute(nextcloudClient)
-        assertTrue(legacyResult.isSuccess)
-        assertEquals(legacyResult.resultData.id, user?.id)
-        assertEquals(legacyResult.resultData.displayName, user?.displayName)
-    }
-
-    @Test
-    fun retrofitSuspendFunctionReturnsBodyOrThrowsHttpException() {
-        val userApi = buildRetrofit().create(UserApi::class.java)
-        val unauthorizedApi = buildRetrofit(Credentials.basic(INVALID_LOGIN, INVALID_LOGIN)).create(UserApi::class.java)
-
-        // suspend functions run the call on OkHttp's dispatcher, so no Dispatchers.IO switch is needed
-        val user = runBlocking { userApi.fetchUser(FORMAT_JSON).ocs.data }
-        val error = assertThrows(HttpException::class.java) {
-            runBlocking { unauthorizedApi.fetchUser(FORMAT_JSON) }
-        }
-
-        assertEquals(nextcloudClient.userId, user.id)
-        assertEquals(HttpURLConnection.HTTP_UNAUTHORIZED, error.code())
+        assertTrue(result.logMessage, result.isSuccess)
+        assertEquals("user1", result.resultData.id)
+        assertEquals("User One", result.resultData.displayName)
+        assertEquals(QUOTA_UNLIMITED, result.resultData.quota?.quota)
     }
 
     @Test
@@ -135,6 +115,8 @@ class RetrofitAndDav4jvmIT : AbstractOnServerIT() {
         private const val FOLDER_NAME = "files-dav4jvmShowcase"
         private const val DEPTH_ONE = 1
         private const val INVALID_LOGIN = "invalid"
+        private const val QUOTA_UNLIMITED = -3L
+        private const val QUOTA_1GB = 1073741824L
 
         private val json = Json { ignoreUnknownKeys = true }
     }

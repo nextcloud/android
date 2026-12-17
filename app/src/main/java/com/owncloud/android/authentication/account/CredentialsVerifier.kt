@@ -12,19 +12,19 @@ package com.owncloud.android.authentication.account
 import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
+import com.nextcloud.android.lib.resources.users.UserRemoteRepository
+import com.nextcloud.android.lib.resources.users.model.User
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudClientFactory
 import com.owncloud.android.lib.common.OwnCloudCredentials
-import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.resources.files.ExistenceCheckRemoteOperation
-import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class CredentialsVerifier(private val context: Context) {
 
-    suspend fun verify(url: String, credentials: OwnCloudCredentials): RemoteOperationResult<UserInfo?> =
+    suspend fun verify(url: String, credentials: OwnCloudCredentials): RemoteOperationResult<User> =
         withContext(Dispatchers.IO) {
             val uri = url.toUri()
             val nextcloudClient = OwnCloudClientFactory.createNextcloudClient(
@@ -35,33 +35,32 @@ class CredentialsVerifier(private val context: Context) {
                 true
             )
 
-            val userInfoResult: RemoteOperationResult<UserInfo?> =
-                GetUserInfoRemoteOperation().execute(nextcloudClient)
-            if (!userInfoResult.isSuccess) {
-                return@withContext userInfoResult
+            val userResult = UserRemoteRepository(nextcloudClient).getCurrentUser()
+            if (!userResult.isSuccess) {
+                return@withContext userResult
             }
 
-            checkRootFolderAccess(uri, credentials, userInfoResult.resultData)
+            checkRootFolderAccess(uri, credentials, userResult.resultData)
         }
 
     @Suppress("DEPRECATION")
     private fun checkRootFolderAccess(
         uri: Uri,
         credentials: OwnCloudCredentials,
-        userInfo: UserInfo?
-    ): RemoteOperationResult<UserInfo?> {
+        user: User
+    ): RemoteOperationResult<User> {
         val client = OwnCloudClientFactory.createOwnCloudClient(uri, context, true).apply {
-            userId = userInfo?.id
+            userId = user.id
             this.credentials = credentials
         }
         val operation = ExistenceCheckRemoteOperation(OCFile.ROOT_PATH, SUCCESS_IF_ABSENT)
 
         @Suppress("UNCHECKED_CAST")
-        val result = operation.execute(client) as RemoteOperationResult<UserInfo?>
+        val result = operation.execute(client) as RemoteOperationResult<User>
         if (operation.wasRedirected()) {
             result.lastPermanentLocation = operation.redirectionPath.lastPermanentLocation
         }
-        result.setResultData(userInfo)
+        result.setResultData(user)
         return result
     }
 

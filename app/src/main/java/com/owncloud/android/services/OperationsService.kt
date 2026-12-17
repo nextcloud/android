@@ -41,7 +41,6 @@ import com.owncloud.android.lib.resources.files.RestoreFileVersionRemoteOperatio
 import com.owncloud.android.lib.resources.files.model.FileVersion
 import com.owncloud.android.lib.resources.shares.OCShare
 import com.owncloud.android.lib.resources.shares.ShareType
-import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation
 import com.owncloud.android.operations.CheckCurrentCredentialsOperation
 import com.owncloud.android.operations.CopyFileOperation
 import com.owncloud.android.operations.CreateFolderOperation
@@ -219,8 +218,6 @@ class OperationsService : Service() {
         }
 
         ACTION_GET_SERVER_INFO -> GetServerInfoOperation(serverUrl, this)
-
-        ACTION_GET_USER_NAME -> GetUserInfoRemoteOperation()
 
         ACTION_RENAME -> RenameFileOperation(
             intent.getStringExtra(EXTRA_REMOTE_PATH),
@@ -477,7 +474,6 @@ class OperationsService : Service() {
         const val ACTION_UPDATE_SHARE_NOTE = "UPDATE_SHARE_NOTE"
         const val ACTION_UPDATE_SHARE_INFO = "UPDATE_SHARE_INFO"
         const val ACTION_GET_SERVER_INFO = "GET_SERVER_INFO"
-        const val ACTION_GET_USER_NAME = "GET_USER_NAME"
         const val ACTION_RENAME = "RENAME"
         const val ACTION_REMOVE = "REMOVE"
         const val ACTION_CREATE_FOLDER = "CREATE_FOLDER"

@@ -13,8 +13,9 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
+import com.nextcloud.android.lib.resources.users.model.User
+import com.nextcloud.utils.extensions.toJson
 import com.owncloud.android.AbstractIT
-import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.utils.ScreenshotTest
 import org.junit.Test
 
@@ -27,19 +28,17 @@ class UserInfoActivityIT : AbstractIT() {
         val intent = Intent(targetContext, UserInfoActivity::class.java).apply {
             putExtra(UserInfoActivity.KEY_ACCOUNT, user)
 
-            val userInfo = UserInfo(
-                "test",
-                true,
-                "Firstname Familyname",
-                "oss@rocks.com",
-                "+49 7613 672 255",
-                "Awesome Place Av.",
-                "https://www.nextcloud.com",
-                "nextclouders",
-                null,
-                null
+            val userInfo = User(
+                id = "test",
+                enabled = true,
+                displayName = "Firstname Familyname",
+                email = "oss@rocks.com",
+                phone = "+49 7613 672 255",
+                address = "Awesome Place Av.",
+                website = "https://www.nextcloud.com",
+                twitter = "nextclouders"
             )
-            putExtra(UserInfoActivity.KEY_USER_DATA, userInfo)
+            putExtra(UserInfoActivity.KEY_USER_DATA, userInfo.toJson())
         }
 
         launchActivity<UserInfoActivity>(intent).use { scenario ->

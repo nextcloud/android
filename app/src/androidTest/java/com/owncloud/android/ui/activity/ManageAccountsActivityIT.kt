@@ -13,9 +13,9 @@ import androidx.test.espresso.Espresso.onView
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
+import com.nextcloud.android.lib.resources.users.model.User as RemoteUser
+import com.nextcloud.android.lib.resources.users.model.UserQuota
 import com.owncloud.android.AbstractIT
-import com.owncloud.android.lib.common.Quota
-import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.utils.ScreenshotTest
 import org.junit.Test
 
@@ -41,17 +41,16 @@ class ManageAccountsActivityIT : AbstractIT() {
         launchActivity<ManageAccountsActivity>().use { scenario ->
             scenario.onActivity { sut ->
                 val user = sut.accountManager.user
-                val userInfo = UserInfo(
-                    "test",
-                    true,
-                    "Test User",
-                    "test@nextcloud.com",
-                    "+49 123 456",
-                    "Address 123, Berlin",
-                    "https://www.nextcloud.com",
-                    "https://twitter.com/Nextclouders",
-                    Quota(),
-                    ArrayList()
+                val userInfo = RemoteUser(
+                    id = "test",
+                    enabled = true,
+                    displayName = "Test User",
+                    email = "test@nextcloud.com",
+                    phone = "+49 123 456",
+                    address = "Address 123, Berlin",
+                    website = "https://www.nextcloud.com",
+                    twitter = "https://twitter.com/Nextclouders",
+                    quota = UserQuota()
                 )
                 sut.showUser(user, userInfo)
             }

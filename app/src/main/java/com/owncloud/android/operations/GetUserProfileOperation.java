@@ -12,13 +12,13 @@ package com.owncloud.android.operations;
 import android.accounts.Account;
 import android.accounts.AccountManager;
 
+import com.nextcloud.android.lib.resources.users.model.User;
 import com.nextcloud.common.NextcloudClient;
+import com.nextcloud.utils.extensions.NextcloudClientExtensionsKt;
 import com.owncloud.android.MainApp;
 import com.owncloud.android.datamodel.FileDataStorageManager;
-import com.owncloud.android.lib.common.UserInfo;
 import com.owncloud.android.lib.common.accounts.AccountUtils;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
-import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation;
 import com.owncloud.android.operations.common.SyncOperation;
 
 /**
@@ -44,17 +44,17 @@ public class GetUserProfileOperation extends SyncOperation {
      *              Call {@link RemoteOperationResult#getData()}.get(0) to get it.
      */
     @Override
-    public RemoteOperationResult<UserInfo> run(NextcloudClient client) {
+    public RemoteOperationResult<User> run(NextcloudClient client) {
 
         // get display name
-        RemoteOperationResult<UserInfo> result = new GetUserInfoRemoteOperation().execute(client);
+        RemoteOperationResult<User> result = NextcloudClientExtensionsKt.getCurrentUserBlocking(client);
 
         if (result.isSuccess()) {
             // store display name with account data
             AccountManager accountManager = AccountManager.get(MainApp.getAppContext());
-            UserInfo userInfo = result.getResultData();
+            User user = result.getResultData();
             Account storedAccount = getStorageManager().user.toPlatformAccount();
-            accountManager.setUserData(storedAccount, AccountUtils.Constants.KEY_DISPLAY_NAME, userInfo.getDisplayName());
+            accountManager.setUserData(storedAccount, AccountUtils.Constants.KEY_DISPLAY_NAME, user.getDisplayName());
         }
         return result;
     }

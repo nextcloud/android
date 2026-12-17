@@ -32,12 +32,14 @@ import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.common.collect.Sets
+import com.nextcloud.android.lib.resources.users.model.User as RemoteUser
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.jobs.download.FileDownloadEventBroadcaster
 import com.nextcloud.client.jobs.download.FileDownloadHelper
 import com.nextcloud.client.onboarding.FirstRunActivity
 import com.nextcloud.utils.extensions.getParcelableArgument
+import com.nextcloud.utils.extensions.toJson
 import com.nextcloud.utils.mdm.MDMConfig.multiAccountSupport
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
@@ -45,7 +47,6 @@ import com.owncloud.android.authentication.AuthenticatorActivity
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.FileDataStorageManager
-import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.adapter.UserListAdapter
@@ -426,12 +427,12 @@ class ManageAccountsActivity :
 
     @Suppress("DEPRECATION")
     @VisibleForTesting
-    fun showUser(user: User, userInfo: UserInfo?) {
+    fun showUser(user: User, userInfo: RemoteUser?) {
         val intent = Intent(this, UserInfoActivity::class.java).apply {
             val oca = user.toOwnCloudAccount()
             putExtra(UserInfoActivity.KEY_ACCOUNT, user)
             putExtra(UserListAdapter.KEY_DISPLAY_NAME, oca.displayName)
-            putExtra(UserInfoActivity.KEY_USER_DATA, userInfo)
+            putExtra(UserInfoActivity.KEY_USER_DATA, userInfo?.toJson())
         }
 
         startActivityForResult(intent, UserListAdapter.KEY_USER_INFO_REQUEST_CODE)

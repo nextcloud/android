@@ -23,6 +23,7 @@ import com.nextcloud.android.common.core.utils.AccountNameUtils;
 import com.nextcloud.client.onboarding.FirstRunActivity;
 import com.nextcloud.common.NextcloudClient;
 import com.nextcloud.utils.extensions.AccountExtensionsKt;
+import com.nextcloud.utils.extensions.NextcloudClientExtensionsKt;
 import com.nmc.android.ui.LauncherActivity;
 import com.owncloud.android.MainApp;
 import com.owncloud.android.R;
@@ -32,12 +33,10 @@ import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
 import com.owncloud.android.datamodel.OCFile;
 import com.owncloud.android.lib.common.OwnCloudAccount;
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory;
-import com.owncloud.android.lib.common.UserInfo;
 import com.owncloud.android.lib.common.accounts.AccountUtils;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.lib.common.utils.Log_OC;
 import com.owncloud.android.lib.resources.status.OwnCloudVersion;
-import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation;
 
 import java.io.IOException;
 import java.net.URI;
@@ -386,7 +385,6 @@ public class UserAccountManagerImpl implements UserAccountManager {
         Account[] ocAccounts = accountManager.getAccountsByType(MainApp.getAccountType(context));
         String userId;
         String displayName;
-        GetUserInfoRemoteOperation remoteUserNameOperation = new GetUserInfoRemoteOperation();
         int failed = 0;
         for (Account account : ocAccounts) {
             String storedUserId = accountManager.getUserData(account, com.owncloud.android.lib.common.accounts.AccountUtils.Constants.KEY_USER_ID);
@@ -402,12 +400,13 @@ public class UserAccountManagerImpl implements UserAccountManager {
                     .getDefaultSingleton()
                     .getNextcloudClientFor(ocAccount, context);
 
-                RemoteOperationResult<UserInfo> result = remoteUserNameOperation.execute(nextcloudClient);
+                RemoteOperationResult<com.nextcloud.android.lib.resources.users.model.User> result =
+                    NextcloudClientExtensionsKt.getCurrentUserBlocking(nextcloudClient);
 
                 if (result.isSuccess()) {
-                    UserInfo userInfo = result.getResultData();
-                    userId = userInfo.getId();
-                    displayName = userInfo.getDisplayName();
+                    com.nextcloud.android.lib.resources.users.model.User remoteUser = result.getResultData();
+                    userId = remoteUser.getId();
+                    displayName = remoteUser.getDisplayName();
                 } else {
                     // skip account, try it next time
                     Log_OC.e(TAG, "Error while getting username for account: " + account.name);

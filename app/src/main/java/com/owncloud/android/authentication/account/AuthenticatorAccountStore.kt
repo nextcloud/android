@@ -13,11 +13,11 @@ import android.content.Intent
 import android.os.Bundle
 import android.preference.PreferenceManager
 import androidx.core.content.edit
+import com.nextcloud.android.lib.resources.users.model.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.utils.extensions.buildAccount
 import com.owncloud.android.lib.common.OwnCloudAccount
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
-import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.lib.common.accounts.AccountUtils
 import com.owncloud.android.operations.GetServerInfoOperation.ServerInfo
 
@@ -41,7 +41,7 @@ class AuthenticatorAccountStore(
         appPassword: String?,
         loginName: String?,
         serverInfo: ServerInfo,
-        userInfo: UserInfo
+        user: User
     ): Intent {
         platformAccountManager.addAccountExplicitly(account, appPassword, null)
         platformAccountManager.notifyAccountAuthenticated(account)
@@ -52,7 +52,7 @@ class AuthenticatorAccountStore(
             putExtra(AccountManager.KEY_ACCOUNT_NAME, account.name)
             putExtra(AccountManager.KEY_USERDATA, loginName)
         }
-        storeUserData(account, serverInfo, userInfo)
+        storeUserData(account, serverInfo, user)
         return authenticatorResult
     }
 
@@ -82,12 +82,12 @@ class AuthenticatorAccountStore(
         }
     }
 
-    private fun storeUserData(account: Account, serverInfo: ServerInfo, userInfo: UserInfo) {
+    private fun storeUserData(account: Account, serverInfo: ServerInfo, user: User) {
         platformAccountManager.run {
             setUserData(account, AccountUtils.Constants.KEY_OC_VERSION, serverInfo.mVersion.version)
             setUserData(account, AccountUtils.Constants.KEY_OC_BASE_URL, serverInfo.mBaseUrl)
-            setUserData(account, AccountUtils.Constants.KEY_DISPLAY_NAME, userInfo.displayName)
-            setUserData(account, AccountUtils.Constants.KEY_USER_ID, userInfo.id)
+            setUserData(account, AccountUtils.Constants.KEY_DISPLAY_NAME, user.displayName)
+            setUserData(account, AccountUtils.Constants.KEY_USER_ID, user.id)
             setUserData(
                 account,
                 AccountUtils.Constants.KEY_OC_ACCOUNT_VERSION,
