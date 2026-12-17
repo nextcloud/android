@@ -74,7 +74,12 @@ class RichDocumentDownloader(private val activity: AppCompatActivity) {
 
             val disposition = response.header(CONTENT_DISPOSITION_HEADER)
             val resolvedName = resolveFileName(disposition)
-            val result = saveToDownloads(body, resolvedName)
+            val result = try {
+                saveToDownloads(body, resolvedName)
+            } catch (e: Exception) {
+                Log_OC.e(TAG, "Failed to save downloaded document $resolvedName", e)
+                false
+            }
             showMessage(result)
         }
     }
