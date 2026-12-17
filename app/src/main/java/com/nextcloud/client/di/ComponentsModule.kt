@@ -335,9 +335,6 @@ internal interface ComponentsModule {
     fun bootupBroadcastReceiver(): BootupBroadcastReceiver
 
     @ContributesAndroidInjector
-    fun notificationWorkBroadcastReceiver(): NotificationWork.NotificationReceiver
-
-    @ContributesAndroidInjector
     fun notificationActionReceiver(): NotificationActionReceiver
 
     @ContributesAndroidInjector

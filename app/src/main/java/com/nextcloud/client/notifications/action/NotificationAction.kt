@@ -17,7 +17,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.owncloud.android.R
 
-enum class NotificationAction(@StringRes private val titleRes: Int, @DrawableRes private val iconRes: Int? = null) {
+enum class NotificationAction(
+    @StringRes private val titleRes: Int? = null,
+    @DrawableRes private val iconRes: Int? = null
+) {
     LOCATE_FOLDER(R.string.locate_folder),
     DISABLE_MEDIA_FOLDER_DETECTION(R.string.disable_new_media_folder_detection_notifications, R.drawable.ic_close),
     CANCEL_FOLDER_DOWNLOAD(R.string.common_cancel, R.drawable.ic_cancel),
@@ -27,22 +30,34 @@ enum class NotificationAction(@StringRes private val titleRes: Int, @DrawableRes
     CANCEL_UPLOAD(R.string.cancel_upload, R.drawable.ic_delete),
     RESOLVE_SYNC_CONFLICTS(R.string.sync_conflict_notification_action_title, R.drawable.ic_cloud_upload),
     ALLOW_ALL_FILES_ACCESS(R.string.upload_missing_storage_permission_allow_file_access),
-    OPEN_APP_PERMISSIONS(R.string.upload_missing_storage_permission_app_permissions);
+    OPEN_APP_PERMISSIONS(R.string.upload_missing_storage_permission_app_permissions),
+    REMOVE_SERVER_NOTIFICATION(R.string.remove_push_notification, R.drawable.ic_close),
+    EXECUTE_SERVER_NOTIFICATION_ACTION;
 
-    fun toAction(context: Context, notificationId: Int, extras: Bundle = Bundle.EMPTY): NotificationCompat.Action {
+    fun toAction(context: Context, notificationId: Int, extras: Bundle = Bundle.EMPTY): NotificationCompat.Action =
+        toAction(context, notificationId, notificationId, titleRes?.let { context.getString(it) }, iconRes, extras)
+
+    fun toAction(
+        context: Context,
+        notificationId: Int,
+        requestCode: Int,
+        title: CharSequence?,
+        @DrawableRes icon: Int?,
+        extras: Bundle
+    ): NotificationCompat.Action {
         val intent = Intent(context, NotificationActionReceiver::class.java)
             .setAction(name)
             .putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             .putExtras(extras)
         val pendingIntent = PendingIntent.getBroadcast(
             context,
-            notificationId,
+            requestCode,
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val icon = iconRes?.let { IconCompat.createWithResource(context, it) }
+        val iconCompat = icon?.let { IconCompat.createWithResource(context, it) }
 
-        return NotificationCompat.Action(icon, context.getString(titleRes), pendingIntent)
+        return NotificationCompat.Action(iconCompat, title, pendingIntent)
     }
 
     companion object {
@@ -52,5 +67,7 @@ enum class NotificationAction(@StringRes private val titleRes: Int, @DrawableRes
         const val EXTRA_OFFLINE_OPERATION_ID = "offline_operation_id"
         const val EXTRA_UPLOAD_ID = "upload_id"
         const val EXTRA_REMOTE_PATH = "remote_path"
+        const val EXTRA_SERVER_ACTION_TYPE = "server_action_type"
+        const val EXTRA_SERVER_ACTION_LINK = "server_action_link"
     }
 }

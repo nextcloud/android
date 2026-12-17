@@ -8,6 +8,7 @@
 package com.nextcloud.client.notifications.action
 
 import android.app.DownloadManager
+import android.app.Notification
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -52,11 +53,16 @@ class NotificationActionReceiver : BroadcastReceiver() {
     @Inject
     lateinit var uploadsStorageManager: UploadsStorageManager
 
+    @Inject
+    lateinit var serverNotificationActionHandler: ServerNotificationActionHandler
+
     override fun onReceive(context: Context, intent: Intent) {
         val action = NotificationAction.entries.find { it.name == intent.action } ?: return
 
         AndroidInjection.inject(this, context)
-        cancelNotification(context, intent)
+
+        val notificationId = intent.getIntExtra(NotificationAction.EXTRA_NOTIFICATION_ID, NO_NOTIFICATION_ID)
+        val dismissedNotification = dismissNotification(context, notificationId)
 
         when (action) {
             NotificationAction.LOCATE_FOLDER -> openDownloads(context)
@@ -68,14 +74,19 @@ class NotificationActionReceiver : BroadcastReceiver() {
             NotificationAction.RESOLVE_SYNC_CONFLICTS -> openUploadList(context)
             NotificationAction.ALLOW_ALL_FILES_ACCESS -> openAllFilesAccessSettings(context)
             NotificationAction.OPEN_APP_PERMISSIONS -> openAppInfo(context)
+            NotificationAction.REMOVE_SERVER_NOTIFICATION, NotificationAction.EXECUTE_SERVER_NOTIFICATION_ACTION ->
+                serverNotificationActionHandler.handle(intent, notificationId, dismissedNotification)
         }
     }
 
-    private fun cancelNotification(context: Context, intent: Intent) {
-        val notificationId = intent.getIntExtra(NotificationAction.EXTRA_NOTIFICATION_ID, NO_NOTIFICATION_ID)
-        if (notificationId == NO_NOTIFICATION_ID) return
+    private fun dismissNotification(context: Context, notificationId: Int): Notification? {
+        if (notificationId == NO_NOTIFICATION_ID) return null
 
-        context.getSystemService(NotificationManager::class.java).cancel(notificationId)
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        val notification = notificationManager.activeNotifications.find { it.id == notificationId }?.notification
+        notificationManager.cancel(notificationId)
+
+        return notification
     }
 
     private fun cancelFileDownload(intent: Intent) {

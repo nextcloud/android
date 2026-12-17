@@ -292,9 +292,6 @@
             android:name="com.nextcloud.client.notifications.action.NotificationActionReceiver"
             android:exported="false" />
         <receiver
-            android:name="com.nextcloud.client.jobs.NotificationWork$NotificationReceiver"
-            android:exported="false" />
-        <receiver
             android:name="com.nextcloud.client.widget.DashboardWidgetProvider"
             android:exported="false">
             <intent-filter>
