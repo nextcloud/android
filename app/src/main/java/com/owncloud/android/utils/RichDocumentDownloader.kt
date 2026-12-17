@@ -97,7 +97,14 @@ class RichDocumentDownloader(private val activity: AppCompatActivity) {
 
         return try {
             tempFile.outputStream().use { output -> body.byteStream().copyTo(output) }
-            FileExportUtils().exportFile(filename, mimeType, activity.contentResolver, null, tempFile)
+            FileExportUtils().exportFile(
+                filename,
+                mimeType,
+                activity.contentResolver,
+                null,
+                tempFile,
+                ExportSourceKind.EXTERNAL_FILE
+            )
             true
         } finally {
             tempFile.delete()

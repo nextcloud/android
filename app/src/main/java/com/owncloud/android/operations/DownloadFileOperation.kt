@@ -25,6 +25,7 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.DownloadFileRemoteOperation
 import com.owncloud.android.utils.EncryptionUtils
+import com.owncloud.android.utils.ExportSourceKind
 import com.owncloud.android.utils.FileExportUtils
 import com.owncloud.android.utils.FileStorageUtils
 import java.io.File
@@ -257,7 +258,14 @@ class DownloadFileOperation(
         currentResult: RemoteOperationResult<Unit>
     ): RemoteOperationResult<Unit> {
         file.mimeType?.let {
-            FileExportUtils().exportFile(file.fileName, it, operationContext.contentResolver, null, tmpFile)
+            FileExportUtils().exportFile(
+                file.fileName,
+                it,
+                operationContext.contentResolver,
+                file,
+                tmpFile,
+                ExportSourceKind.FRESH_DOWNLOAD
+            )
         }
         if (!tmpFile.delete()) Log_OC.e(TAG, "Deletion of ${tmpFile.absolutePath} failed!")
         return currentResult

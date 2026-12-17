@@ -24,6 +24,7 @@ import com.nextcloud.client.core.Clock
 import com.nextcloud.client.logger.LogEntry
 import com.owncloud.android.R
 import com.owncloud.android.ui.notifications.NotificationUtils
+import com.owncloud.android.utils.ExportSourceKind
 import com.owncloud.android.utils.FileExportUtils
 import java.io.File
 import java.security.SecureRandom
@@ -94,7 +95,8 @@ class LogsEmailSender(private val context: Context, private val clock: Clock, pr
             "text/plain",
             context.contentResolver,
             null,
-            file
+            file,
+            ExportSourceKind.EXTERNAL_FILE
         )
         showSuccessNotification(1)
     }
