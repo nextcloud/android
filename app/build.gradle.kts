@@ -80,6 +80,7 @@ val ndkEnv = rootDir.resolve("ndk.env").readLines().associate { line ->
 val ncTestServerUsername = providers.gradleProperty("NC_TEST_SERVER_USERNAME").get()
 val ncTestServerPassword = providers.gradleProperty("NC_TEST_SERVER_PASSWORD").get()
 val ncTestServerBaseUrl = providers.gradleProperty("NC_TEST_SERVER_BASEURL").get()
+val ncTestTlsServerBaseUrl = providers.gradleProperty("NC_TEST_TLS_SERVER_BASEURL").orNull
 
 android {
     namespace = "com.owncloud.android"
@@ -134,6 +135,9 @@ android {
             "TEST_SERVER_PASSWORD" to ncTestServerPassword,
             "disableAnalytics" to "true"
         )
+        ncTestTlsServerBaseUrl?.takeIf { it.isNotBlank() }?.let {
+            testInstrumentationRunnerArguments["TEST_TLS_SERVER_URL"] = it
+        }
     }
 
     buildTypes {
