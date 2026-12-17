@@ -1,6 +1,7 @@
 /*
  * Nextcloud - Android Client
  *
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
  * SPDX-FileCopyrightText: 2020 Chris Narkiewicz <hello@ezaquarii.com>
  * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
  */
@@ -27,6 +28,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.integrations.deck.DeckApi
 import com.nextcloud.client.notifications.action.NotificationAction
+import com.nextcloud.client.notifications.action.NotificationScreenAction
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.DecryptedPushMessage
 import com.owncloud.android.lib.common.OwnCloudClientFactory
@@ -59,6 +61,7 @@ class NotificationWork constructor(
         const val KEY_NOTIFICATION_ACCOUNT = "KEY_NOTIFICATION_ACCOUNT"
         const val KEY_NOTIFICATION_SUBJECT = "subject"
         const val KEY_NOTIFICATION_SIGNATURE = "signature"
+        private const val SERVER_ACTION_TYPE_WEB = "WEB"
     }
 
     @Suppress("NestedBlockDepth", "CyclomaticComplexMethod", "LongMethod") // legacy code
@@ -170,15 +173,16 @@ class NotificationWork constructor(
                     NotificationAction.EXTRA_SERVER_ACTION_TYPE to action.type,
                     NotificationAction.EXTRA_SERVER_ACTION_LINK to action.link
                 )
+                val notificationId = notification.getNotificationId()
+                val requestCode = randomId.nextInt()
                 val icon = if (action.primary) R.drawable.ic_check_circle else R.drawable.ic_check_circle_outline
-                val serverAction = NotificationAction.EXECUTE_SERVER_NOTIFICATION_ACTION.toAction(
-                    context,
-                    notification.getNotificationId(),
-                    randomId.nextInt(),
-                    action.label,
-                    icon,
-                    extras
-                )
+                val serverAction = if (action.type == SERVER_ACTION_TYPE_WEB) {
+                    NotificationScreenAction.OPEN_SERVER_NOTIFICATION_LINK
+                        .toAction(context, notificationId, requestCode, action.label, icon, extras)
+                } else {
+                    NotificationAction.EXECUTE_SERVER_NOTIFICATION_ACTION
+                        .toAction(context, notificationId, requestCode, action.label, icon, extras)
+                }
                 notificationBuilder.addAction(serverAction)
             }
         }

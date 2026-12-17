@@ -12,6 +12,7 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import com.nextcloud.client.notifications.action.NotificationAction
+import com.nextcloud.client.notifications.action.NotificationScreenAction
 import com.owncloud.android.R
 import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.operations.UploadFileOperation.MISSING_FILE_PERMISSION_NOTIFICATION_ID
@@ -38,9 +39,9 @@ fun UploadFileOperation.showStoragePermissionNotification() {
     }
 
     val allowAllFilesAccessAction =
-        NotificationAction.ALLOW_ALL_FILES_ACCESS.toAction(context, MISSING_FILE_PERMISSION_NOTIFICATION_ID)
+        NotificationScreenAction.ALLOW_ALL_FILES_ACCESS.toAction(context, MISSING_FILE_PERMISSION_NOTIFICATION_ID)
     val appPermissionsAction =
-        NotificationAction.OPEN_APP_PERMISSIONS.toAction(context, MISSING_FILE_PERMISSION_NOTIFICATION_ID)
+        NotificationScreenAction.OPEN_APP_PERMISSIONS.toAction(context, MISSING_FILE_PERMISSION_NOTIFICATION_ID)
 
     val notificationBuilder =
         NotificationCompat.Builder(context, NotificationUtils.NOTIFICATION_CHANNEL_UPLOAD)

@@ -7,16 +7,11 @@
 
 package com.nextcloud.client.notifications.action
 
-import android.app.DownloadManager
 import android.app.Notification
 import android.app.NotificationManager
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
-import androidx.core.net.toUri
 import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.jobs.download.FileDownloadWorker
 import com.nextcloud.client.jobs.upload.FileUploadHelper
@@ -26,8 +21,6 @@ import com.nextcloud.model.OfflineOperationType
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.lib.common.utils.Log_OC
-import com.owncloud.android.ui.navigation.NavigatorActivity
-import com.owncloud.android.ui.navigation.NavigatorScreen
 import dagger.android.AndroidInjection
 import javax.inject.Inject
 
@@ -65,15 +58,11 @@ class NotificationActionReceiver : BroadcastReceiver() {
         val dismissedNotification = dismissNotification(context, notificationId)
 
         when (action) {
-            NotificationAction.LOCATE_FOLDER -> openDownloads(context)
             NotificationAction.DISABLE_MEDIA_FOLDER_DETECTION -> preferences.isShowMediaScanNotifications = false
             NotificationAction.CANCEL_FOLDER_DOWNLOAD -> backgroundJobManager.cancelFolderDownload()
             NotificationAction.CANCEL_FILE_DOWNLOAD -> cancelFileDownload(intent)
             NotificationAction.CANCEL_OFFLINE_OPERATION -> cancelOfflineOperation(context, intent)
             NotificationAction.PAUSE_UPLOAD, NotificationAction.CANCEL_UPLOAD -> stopUpload(intent, action)
-            NotificationAction.RESOLVE_SYNC_CONFLICTS -> openUploadList(context)
-            NotificationAction.ALLOW_ALL_FILES_ACCESS -> openAllFilesAccessSettings(context)
-            NotificationAction.OPEN_APP_PERMISSIONS -> openAppInfo(context)
             NotificationAction.REMOVE_SERVER_NOTIFICATION, NotificationAction.EXECUTE_SERVER_NOTIFICATION_ACTION ->
                 serverNotificationActionHandler.handle(intent, notificationId, dismissedNotification)
         }
@@ -139,39 +128,5 @@ class NotificationActionReceiver : BroadcastReceiver() {
             accountName,
             UploadsStorageManager.UploadStatus.UPLOAD_CANCELLED
         )
-    }
-
-    private fun openUploadList(context: Context) {
-        val intent = NavigatorActivity.intent(context, NavigatorScreen.UploadList)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
-
-        context.startActivity(intent)
-    }
-
-    private fun openAllFilesAccessSettings(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            openAppInfo(context)
-            return
-        }
-
-        val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION)
-            .setData("package:${context.packageName}".toUri())
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-        context.startActivity(intent)
-    }
-
-    private fun openAppInfo(context: Context) {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-            .setData(Uri.fromParts("package", context.packageName, null))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-        context.startActivity(intent)
-    }
-
-    private fun openDownloads(context: Context) {
-        val intent = Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-        context.startActivity(intent)
     }
 }

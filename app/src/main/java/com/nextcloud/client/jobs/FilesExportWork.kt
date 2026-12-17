@@ -16,7 +16,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.worker.WorkerFilesPayload
-import com.nextcloud.client.notifications.action.NotificationAction
+import com.nextcloud.client.notifications.action.NotificationScreenAction
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -156,7 +156,7 @@ class FilesExportWork(
             .setSmallIcon(R.drawable.notification_icon)
             .setContentTitle(message)
             .setAutoCancel(true)
-            .addAction(NotificationAction.LOCATE_FOLDER.toAction(context, NOTIFICATION_ID))
+            .addAction(NotificationScreenAction.LOCATE_FOLDER.toAction(context, NOTIFICATION_ID))
             .also { viewThemeUtils.androidx.themeNotificationCompatBuilder(context, it) }
             .build()
 

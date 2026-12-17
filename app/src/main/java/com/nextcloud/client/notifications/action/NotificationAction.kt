@@ -21,16 +21,12 @@ enum class NotificationAction(
     @StringRes private val titleRes: Int? = null,
     @DrawableRes private val iconRes: Int? = null
 ) {
-    LOCATE_FOLDER(R.string.locate_folder),
     DISABLE_MEDIA_FOLDER_DETECTION(R.string.disable_new_media_folder_detection_notifications, R.drawable.ic_close),
     CANCEL_FOLDER_DOWNLOAD(R.string.common_cancel, R.drawable.ic_cancel),
     CANCEL_FILE_DOWNLOAD(R.string.common_cancel, R.drawable.ic_cancel),
     CANCEL_OFFLINE_OPERATION(R.string.common_cancel, R.drawable.ic_delete),
     PAUSE_UPLOAD(R.string.pause_upload, R.drawable.ic_cancel),
     CANCEL_UPLOAD(R.string.cancel_upload, R.drawable.ic_delete),
-    RESOLVE_SYNC_CONFLICTS(R.string.sync_conflict_notification_action_title, R.drawable.ic_cloud_upload),
-    ALLOW_ALL_FILES_ACCESS(R.string.upload_missing_storage_permission_allow_file_access),
-    OPEN_APP_PERMISSIONS(R.string.upload_missing_storage_permission_app_permissions),
     REMOVE_SERVER_NOTIFICATION(R.string.remove_push_notification, R.drawable.ic_close),
     EXECUTE_SERVER_NOTIFICATION_ACTION;
 

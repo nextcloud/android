@@ -13,7 +13,6 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
-import androidx.core.net.toUri
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.ApplicationScope
@@ -85,11 +84,6 @@ class ServerNotificationActionHandler @Inject constructor(
     }
 
     private fun executeAction(user: User, actionType: String, actionLink: String): Boolean {
-        if (actionType == "WEB") {
-            openInBrowser(actionLink)
-            return true
-        }
-
         val method: HttpMethod = when (actionType) {
             "GET" -> GetMethod(actionLink)
             "POST" -> Utf8PostMethod(actionLink)
@@ -108,11 +102,5 @@ class ServerNotificationActionHandler @Inject constructor(
         }
 
         return status == HttpStatus.SC_OK || status == HttpStatus.SC_ACCEPTED
-    }
-
-    private fun openInBrowser(link: String) {
-        val intent = Intent(Intent.ACTION_VIEW, link.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-
-        context.startActivity(intent)
     }
 }

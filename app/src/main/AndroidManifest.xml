@@ -291,6 +291,13 @@
         <receiver
             android:name="com.nextcloud.client.notifications.action.NotificationActionReceiver"
             android:exported="false" />
+        <activity
+            android:name="com.nextcloud.client.notifications.action.NotificationScreenActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <receiver
             android:name="com.nextcloud.client.widget.DashboardWidgetProvider"
             android:exported="false">

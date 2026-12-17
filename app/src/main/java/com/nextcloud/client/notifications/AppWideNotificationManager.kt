@@ -16,7 +16,7 @@ import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
-import com.nextcloud.client.notifications.action.NotificationAction
+import com.nextcloud.client.notifications.action.NotificationScreenAction
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.navigation.NavigatorActivity
@@ -54,7 +54,8 @@ object AppWideNotificationManager {
 
     fun showSyncConflictNotification(context: Context) {
         val pendingIntent = getUploadListPendingIntent(context)
-        val resolveAction = NotificationAction.RESOLVE_SYNC_CONFLICTS.toAction(context, SYNC_CONFLICT_NOTIFICATION_ID)
+        val resolveAction =
+            NotificationScreenAction.RESOLVE_SYNC_CONFLICTS.toAction(context, SYNC_CONFLICT_NOTIFICATION_ID)
 
         val notification = NotificationCompat.Builder(context, NotificationUtils.NOTIFICATION_CHANNEL_UPLOAD)
             .setSmallIcon(R.drawable.uploads)
