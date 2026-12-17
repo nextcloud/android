@@ -17,6 +17,10 @@ import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import com.owncloud.android.R
 
+/**
+ * Notification actions that open a screen, handled by [NotificationScreenActionActivity].
+ * Use [NotificationAction] for actions that run in the background without opening a screen.
+ */
 enum class NotificationScreenAction(
     @StringRes private val titleRes: Int? = null,
     @DrawableRes private val iconRes: Int? = null

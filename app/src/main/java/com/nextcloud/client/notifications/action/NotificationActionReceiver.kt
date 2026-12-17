@@ -59,10 +59,15 @@ class NotificationActionReceiver : BroadcastReceiver() {
 
         when (action) {
             NotificationAction.DISABLE_MEDIA_FOLDER_DETECTION -> preferences.isShowMediaScanNotifications = false
+
             NotificationAction.CANCEL_FOLDER_DOWNLOAD -> backgroundJobManager.cancelFolderDownload()
+
             NotificationAction.CANCEL_FILE_DOWNLOAD -> cancelFileDownload(intent)
+
             NotificationAction.CANCEL_OFFLINE_OPERATION -> cancelOfflineOperation(context, intent)
+
             NotificationAction.PAUSE_UPLOAD, NotificationAction.CANCEL_UPLOAD -> stopUpload(intent, action)
+
             NotificationAction.REMOVE_SERVER_NOTIFICATION, NotificationAction.EXECUTE_SERVER_NOTIFICATION_ACTION ->
                 serverNotificationActionHandler.handle(intent, notificationId, dismissedNotification)
         }

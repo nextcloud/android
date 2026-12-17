@@ -61,7 +61,7 @@ class FilesExportWork(
         val storageManager = FileDataStorageManager(user, contentResolver)
 
         try {
-            val [succeeded, failed] = exportFiles(fileIds, storageManager)
+            val (succeeded, failed) = exportFiles(fileIds, storageManager)
             notificationManager.cancel(NOTIFICATION_ID)
             showSummaryNotification(succeeded, failed)
         } finally {
