@@ -494,7 +494,7 @@ open class AuthenticatorActivity :
 
         val account = account
         if (account == null) {
-            serverInfo.mBaseUrl = getString(R.string.webview_login_url).trim { it <= ' ' }
+            serverInfo.mBaseUrl = getString(R.string.webview_login_url).trim()
             serverInfo.mIsSslConn = serverInfo.mBaseUrl.startsWith(HTTPS_PROTOCOL)
             return
         }
@@ -708,7 +708,7 @@ open class AuthenticatorActivity :
     private fun checkOcServer() {
         val binding = accountSetupBinding
         val hostUrl = binding?.hostUrlInput?.text?.toString()
-        var uri: String = if (hostUrl.isNullOrEmpty()) serverInfo.mBaseUrl else hostUrl.trim { it <= ' ' }
+        var uri: String = if (hostUrl.isNullOrEmpty()) serverInfo.mBaseUrl else hostUrl.trim()
 
         serverInfo = ServerInfo()
 
@@ -834,7 +834,7 @@ open class AuthenticatorActivity :
     private val isHostUrlPlainHttp: Boolean
         get() = accountSetupBinding?.hostUrlInput?.text
             ?.toString()
-            ?.trim { it <= ' ' }
+            ?.trim()
             ?.lowercase()
             ?.startsWith(HTTP_PROTOCOL) == true
 
