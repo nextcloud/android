@@ -11,9 +11,11 @@ import android.app.PendingIntent
 import android.content.Context
 import androidx.core.app.NotificationCompat
 import com.nextcloud.client.jobs.notification.WorkerNotificationManager
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.nextcloud.utils.numberFormatter.NumberFormatter
 import com.owncloud.android.R
 import com.owncloud.android.operations.UploadFileOperation
+import com.owncloud.android.operations.upload.notificationAction
 import com.owncloud.android.ui.notifications.NotificationUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 
@@ -56,8 +58,8 @@ class UploadNotificationManager(private val context: Context, viewThemeUtils: Vi
                 NotificationCompat.BigTextStyle()
                     .bigText(context.getString(R.string.upload_notification_manager_content_intent_description))
             )
-            addAction(UploadBroadcastAction.PauseAndCancel(operation).pauseAction(context))
-            addAction(UploadBroadcastAction.PauseAndCancel(operation).cancelAction(context))
+            addAction(operation.notificationAction(context, NotificationAction.PAUSE_UPLOAD))
+            addAction(operation.notificationAction(context, NotificationAction.CANCEL_UPLOAD))
             setContentIntent(startIntent)
         }
 

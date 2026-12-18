@@ -289,23 +289,15 @@
             tools:replace="android:exported" />
 
         <receiver
-            android:name="com.nextcloud.client.notifications.action.SyncConflictNotificationBroadcastReceiver"
+            android:name="com.nextcloud.client.notifications.action.NotificationActionReceiver"
             android:exported="false" />
-        <receiver
-            android:name="com.nextcloud.client.jobs.offlineOperations.receiver.OfflineOperationReceiver"
-            android:exported="false" />
-        <receiver
-            android:name=".operations.upload.UploadFileBroadcastReceiver"
-            android:exported="false" />
-        <receiver
-            android:name="com.nextcloud.client.jobs.MediaFoldersDetectionWork$NotificationReceiver"
-            android:exported="false" />
-        <receiver
-            android:name="com.nextcloud.client.jobs.upload.FileUploadBroadcastReceiver"
-            android:exported="false" />
-        <receiver
-            android:name="com.nextcloud.client.jobs.NotificationWork$NotificationReceiver"
-            android:exported="false" />
+        <activity
+            android:name="com.nextcloud.client.notifications.action.NotificationScreenActionActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <receiver
             android:name="com.nextcloud.client.widget.DashboardWidgetProvider"
             android:exported="false">
@@ -566,14 +558,6 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-
-        <receiver
-            android:name="com.nextcloud.client.jobs.folderDownload.FolderDownloadWorkerReceiver"
-            android:exported="false" />
-
-        <receiver
-            android:name="com.nextcloud.client.jobs.download.FileDownloadCancelReceiver"
-            android:exported="false" />
 
         <activity
             android:name=".ui.activity.CopyToClipboardActivity"
