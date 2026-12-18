@@ -2155,7 +2155,7 @@ class FileDisplayActivity :
             removedFile == currentLeftFragment.file
         ) {
             file = storageManager.getFileById(removedFile.parentId)
-            resetScrollingAndUpdateActionBar()
+            if (currentLeftFragment is FileDetailFragment) navigateBack() else resetScrollingAndUpdateActionBar()
         }
 
         if (currentLeftFragment is OCFileListFragment) {

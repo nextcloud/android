@@ -27,7 +27,7 @@ class FileDetailPreview(private val toolbarActivity: ToolbarActivity) {
     }
 
     private fun getThumbnail(file: OCFile): Bitmap? {
-        if (!MimeTypeUtil.isImageOrVideo(file.mimeType)) return null
+        if (!file.isPreviewAvailable && !MimeTypeUtil.isImageOrVideo(file.mimeType)) return null
         val thumbnail = file.getBigThumbnail() ?: file.getSmallThumbnail() ?: return null
 
         return thumbnail.withVideoOverlay(file)
