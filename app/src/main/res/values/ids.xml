@@ -40,6 +40,8 @@
     <item name="action_select_images_from_account" type="id"/>
     <item name="action_add_to_album" type="id"/>
     <item name="action_edit_tags" type="id"/>
+    <item name="action_enable_internal_two_way_sync" type="id"/>
+    <item name="action_disable_internal_two_way_sync" type="id"/>
     <item name="action_share_album" type="id"/>
     <item name="action_rename_album" type="id"/>
     <item name="action_delete_album" type="id"/>
