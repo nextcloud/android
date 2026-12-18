@@ -359,6 +359,17 @@ class PreviewMediaActivity :
     public override fun onStart() {
         super.onStart()
         registerReceivers()
+
+        val shownFile = viewPager?.currentItem?.let { previewMediaPagerAdapter?.getFileAt(it) }
+        if (shownFile != null && !storageManager.fileExists(shownFile.fileId)) {
+            if ((previewMediaPagerAdapter?.itemCount ?: 0) <= 1) {
+                backToDisplayActivity()
+            } else {
+                updateViewPagerAfterDeletionAndAdvanceForward()
+            }
+            return
+        }
+
         initializeContent()
     }
 
