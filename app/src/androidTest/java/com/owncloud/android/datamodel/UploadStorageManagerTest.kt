@@ -68,7 +68,7 @@ class UploadStorageManagerTest : AbstractIT() {
     @Test
     fun testDeleteAllUploads() {
         // Clean
-        for (user in userAccountManager.getAllUsers()) {
+        for (user in userAccountManager.allUsers) {
             uploadsStorageManager.removeUserUploads(user)
         }
         val accountRowsA = 3

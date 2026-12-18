@@ -69,7 +69,7 @@ class AccountRemovalDialog :
         viewThemeUtils.platform.themeRadioButton(binding.radioLocalRemove)
         viewThemeUtils.platform.themeRadioButton(binding.radioRequestDeletion)
         alertDialog.themeButtons(viewThemeUtils)
-        binding.userName.text = UserAccountManager.getDisplayName(user)
+        binding.userName.text = user?.let(UserAccountManager::getDisplayName)
         binding.account.text = user?.let { LinkFormatter.toUnicodeDomain(it.accountName) }
     }
 

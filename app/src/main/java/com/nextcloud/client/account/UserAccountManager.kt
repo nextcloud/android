@@ -4,160 +4,70 @@
  * SPDX-FileCopyrightText: 2019 Chris Narkiewicz <hello@ezaquarii.com>
  * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
  */
-package com.nextcloud.client.account;
+package com.nextcloud.client.account
 
-import android.accounts.Account;
-import android.accounts.AccountManager;
-import android.app.Activity;
-import android.content.Context;
-import android.content.Intent;
+import android.accounts.Account
+import android.accounts.AccountManager
+import android.app.Activity
+import android.content.Context
+import com.nextcloud.android.common.core.utils.AccountNameUtils
+import com.owncloud.android.MainApp
+import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.lib.common.OwnCloudAccount
+import com.owncloud.android.lib.common.accounts.AccountUtils
+import com.owncloud.android.lib.resources.status.OwnCloudVersion
+import java.util.Optional
 
-import com.nextcloud.android.common.core.utils.AccountNameUtils;
-import com.owncloud.android.MainApp;
-import com.owncloud.android.datamodel.OCFile;
-import com.owncloud.android.lib.common.OwnCloudAccount;
-import com.owncloud.android.lib.common.accounts.AccountUtils;
-import com.owncloud.android.lib.resources.status.OwnCloudVersion;
+interface UserAccountManager : CurrentAccountProvider {
+    val context: Context?
 
-import java.util.List;
-import java.util.Optional;
+    val currentOwnCloudAccount: OwnCloudAccount?
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
+    val accounts: Array<Account>
 
-public interface UserAccountManager extends CurrentAccountProvider {
+    val allUsers: List<User>
 
-    int ACCOUNT_VERSION = 1;
-    int ACCOUNT_VERSION_WITH_PROPER_ID = 2;
-    String ACCOUNT_USES_STANDARD_PASSWORD = "ACCOUNT_USES_STANDARD_PASSWORD";
-    String PENDING_FOR_REMOVAL = "PENDING_FOR_REMOVAL";
+    val anonymousUser: User
 
-    @Nullable
-    Context getContext();
+    fun removeAllAccounts()
 
-    @Nullable
-    OwnCloudAccount getCurrentOwnCloudAccount();
+    fun removeUser(user: User): Boolean
 
-    /**
-     * Remove all NextCloud accounts from OS account manager.
-     */
-    void removeAllAccounts();
+    fun getUser(accountName: CharSequence?): Optional<User>
 
-    /**
-     * Remove registered user.
-     *
-     * @param user user to remove
-     * @return true if account was removed successfully, false otherwise
-     */
-    boolean removeUser(User user);
+    fun exists(account: Account?): Boolean
 
-    /**
-     * Get configured NextCloud's user accounts.
-     *
-     * @return Array of accounts or empty array, if accounts are not configured.
-     */
-    @NonNull
-    Account[] getAccounts();
+    fun migrateUserId(): Boolean
 
-    /**
-     * Get configured nextcloud user accounts
-     * @return List of users or empty list, if users are not registered.
-     */
-    @NonNull
-    List<User> getAllUsers();
+    fun getAccountByName(name: String?): Account
 
-    /**
-     * Get user with a specific account name.
-     *
-     * @param accountName Account name of the requested user
-     * @return User or empty optional if user does not exist.
-     */
-    @NonNull
-    Optional<User> getUser(CharSequence accountName);
+    fun setCurrentOwnCloudAccount(accountName: String?): Boolean
 
+    fun setCurrentOwnCloudAccount(user: User?): Boolean
 
-    User getAnonymousUser();
+    @Deprecated("Use User.server.version")
+    fun getServerVersion(account: Account?): OwnCloudVersion
 
-    /**
-     * Check if Nextcloud account is registered in {@link android.accounts.AccountManager}
-     *
-     * @param account Account to check for
-     * @return true if account is registered, false otherwise
-     */
-    boolean exists(Account account);
+    fun resetOwnCloudAccount()
 
-    /**
-     * Verifies that every account has userId set and sets the user id if not.
-     * This migration is idempotent and can be run multiple times until
-     * all accounts are migrated.
-     *
-     * @return true if migration was successful, false if any account failed to be migrated
-     */
-    boolean migrateUserId();
+    @Deprecated("Use userOwnsFile(OCFile, User)")
+    fun accountOwnsFile(file: OCFile, account: Account?): Boolean
 
-    @Nullable
-    Account getAccountByName(String name);
+    fun userOwnsFile(file: OCFile, user: User): Boolean
 
-    boolean setCurrentOwnCloudAccount(String accountName);
+    fun startAccountCreation(activity: Activity?)
 
-    boolean setCurrentOwnCloudAccount(User user);
+    companion object {
+        const val ACCOUNT_VERSION: Int = 1
+        const val ACCOUNT_VERSION_WITH_PROPER_ID: Int = 2
+        const val ACCOUNT_USES_STANDARD_PASSWORD: String = "ACCOUNT_USES_STANDARD_PASSWORD"
+        const val PENDING_FOR_REMOVAL: String = "PENDING_FOR_REMOVAL"
 
-    /**
-     * Access the version of the OC server corresponding to an account SAVED IN THE ACCOUNTMANAGER
-     *
-     * @param account ownCloud account
-     * @return Version of the OC server corresponding to account, according to the data saved
-     * in the system AccountManager
-     */
-    @Deprecated
-    @NonNull
-    OwnCloudVersion getServerVersion(Account account);
+        @JvmStatic
+        fun getUsername(user: User): String = AccountNameUtils.getUserPart(user.accountName)
 
-    void resetOwnCloudAccount();
-
-    /**
-     * Checks if an account owns the file (file's ownerId is the same as account name)
-     *
-     * @param file File to check
-     * @param account account to compare
-     * @return false if ownerId is not set or owner is a different account
-     */
-    @Deprecated
-    boolean accountOwnsFile(OCFile file, Account account);
-
-    /**
-     * Checks if an account owns the file (file's ownerId is the same as account name)
-     *
-     * @param file File to check
-     * @param user user to check against
-     * @return false if ownerId is not set or owner is a different account
-     */
-    boolean userOwnsFile(OCFile file, User user);
-
-    /**
-     * Extract username from account.
-     * <p>
-     * Full account name is in form of "username@nextcloud.domain".
-     *
-     * @param user user instance
-     * @return User name (without domain) or null, if name cannot be extracted.
-     */
-    static String getUsername(User user) {
-        return AccountNameUtils.getUserPart(user.getAccountName());
+        @JvmStatic
+        fun getDisplayName(user: User): String? = AccountManager.get(MainApp.getAppContext())
+            .getUserData(user.toPlatformAccount(), AccountUtils.Constants.KEY_DISPLAY_NAME)
     }
-
-    @Nullable
-    static String getDisplayName(User user) {
-        return AccountManager.get(MainApp.getAppContext()).getUserData(user.toPlatformAccount(),
-                                                                       AccountUtils.Constants.KEY_DISPLAY_NAME);
-    }
-
-    /**
-     * Launch account registration activity.
-     * <p>
-     * This method returns immediately. Authenticator activity will be launched asynchronously.
-     *
-     * @param activity Activity used to launch authenticator flow via {@link Activity#startActivity(Intent)}
-     */
-    void startAccountCreation(Activity activity);
 }

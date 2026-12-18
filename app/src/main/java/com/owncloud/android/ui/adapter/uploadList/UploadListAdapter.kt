@@ -77,7 +77,7 @@ class UploadListAdapter(
 
     private val uploadListSections = UploadListSection.sections()
     private var latestLoadId = 0
-    private val showUser: Boolean = accountManager.getAccounts().size > 1
+    private val showUser: Boolean = accountManager.accounts.size > 1
     private val uploadHelper = FileUploadHelper.instance()
     private var uploadProgressListener: UploadProgressListener? = null
     private var notificationManager: NotificationManager? = null
