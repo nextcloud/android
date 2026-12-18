@@ -44,6 +44,7 @@ import com.owncloud.android.lib.resources.files.ReadFolderRemoteOperation
 import com.owncloud.android.lib.resources.files.model.RemoteFile
 import com.owncloud.android.lib.resources.status.E2EVersion
 import com.owncloud.android.lib.resources.users.GetPredefinedStatusesRemoteOperation
+import com.owncloud.android.operations.externalstorage.ExternalStorageChecker
 import com.owncloud.android.syncadapter.FileSyncAdapter
 import com.owncloud.android.utils.DataHolderUtil
 import com.owncloud.android.utils.EncryptionUtils
@@ -130,6 +131,7 @@ class RefreshFolderOperation private constructor(
     private val contentSyncConflicts = AtomicInteger()
     private val contentSyncFailures = AtomicInteger()
     private val cancellationRequested = AtomicBoolean(false)
+    private val externalStorageChecker = ExternalStorageChecker(cancellationRequested)
     private val contentSyncOperations = mutableListOf<SynchronizeFileOperation>()
 
     @Volatile
@@ -243,6 +245,11 @@ class RefreshFolderOperation private constructor(
             return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
         }
 
+        // When the eTag changed, fetchAndSyncRemoteFolder removes the folder from the database if the server answers
+        // 404, which happens when it is deleted after the eTag check. saveFile inserts a missing row, so saving here
+        // would bring the deleted folder back.
+        if (!storageManager.fileExists(latestLocalFolder.remotePath)) return result
+
         latestLocalFolder.lastSyncDateForData = System.currentTimeMillis()
         storageManager.saveFile(latestLocalFolder)
 
@@ -351,6 +358,8 @@ class RefreshFolderOperation private constructor(
         }
 
         val result = ReadFileRemoteOperation(folder.remotePath).execute(client)
+        externalStorageChecker.checkFailureIfNecessaryReadParentFolder(result, client, folder)?.let { return it }
+
         if (!result.isSuccess) {
             onCheckForChangesFailed(result, folder)
             return result
@@ -382,6 +391,8 @@ class RefreshFolderOperation private constructor(
     private fun fetchAndSyncRemoteFolder(client: OwnCloudClient, folder: OCFile): RemoteOperationResult<Any> {
         val remotePath = folder.remotePath
         val result = ReadFolderRemoteOperation(remotePath).execute(client)
+        externalStorageChecker.checkFailureIfNecessaryReadParentFolder(result, client, folder)?.let { return it }
+
         if (!result.isSuccess) {
             logFailure("folder fetch", result)
             if (result.code == ResultCode.FILE_NOT_FOUND) {

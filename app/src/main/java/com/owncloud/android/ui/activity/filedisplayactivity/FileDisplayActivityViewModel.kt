@@ -14,6 +14,7 @@ import androidx.work.WorkManager
 import com.nextcloud.client.jobs.BackgroundJobManagerImpl
 import com.nextcloud.client.jobs.folderDownload.FolderDownloadWorker
 import com.nextcloud.client.jobs.offlineOperations.OfflineOperationsWorker
+import com.owncloud.android.ui.activity.filedisplayactivity.model.ExternalStorageAuthRequest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +29,8 @@ import javax.inject.Inject
 class FileDisplayActivityViewModel @Inject constructor(private val workManager: WorkManager) : ViewModel() {
 
     private val currentFolderId = MutableStateFlow<Long?>(null)
+
+    var pendingExternalStorageAuth: ExternalStorageAuthRequest? = null
 
     suspend fun observeOfflineWorker(onComplete: () -> Unit) {
         workManager

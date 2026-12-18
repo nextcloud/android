@@ -33,6 +33,7 @@ import android.os.Bundle
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
@@ -82,9 +83,9 @@ import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.authentication.PassCodeManager
 import com.owncloud.android.databinding.FilesBinding
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
@@ -114,12 +115,14 @@ import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayDialogs
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDisplayUploadHandler
 import com.owncloud.android.ui.activity.filedisplayactivity.FileDownloadIndicator
 import com.owncloud.android.ui.activity.filedisplayactivity.LocalIntentReceiver
+import com.owncloud.android.ui.activity.filedisplayactivity.externalstorage.ExternalStorageAuthHandler
 import com.owncloud.android.ui.asynctasks.FetchRemoteFileTask
 import com.owncloud.android.ui.asynctasks.GetRemoteFileTask
 import com.owncloud.android.ui.dialog.DeleteBatchTracker
 import com.owncloud.android.ui.dialog.SendShareDialog.SendShareDialogDownloader
 import com.owncloud.android.ui.dialog.SortingOrderDialogFragment.OnSortingOrderListener
 import com.owncloud.android.ui.dialog.StoragePermissionDialogFragment
+import com.owncloud.android.ui.dialog.externalstorage.repository.ExternalStorageRepository
 import com.owncloud.android.ui.events.SearchEvent
 import com.owncloud.android.ui.events.SyncEventFinished
 import com.owncloud.android.ui.events.TokenPushEvent
@@ -209,6 +212,9 @@ class FileDisplayActivity :
     @Inject
     lateinit var viewModelFactory: ViewModelFactory
 
+    @Inject
+    lateinit var externalStorageRepository: ExternalStorageRepository
+
     private val viewModel by viewModels<FileDisplayActivityViewModel> { viewModelFactory }
 
     private lateinit var binding: FilesBinding
@@ -217,7 +223,9 @@ class FileDisplayActivity :
 
     private val dialogs by lazy { FileDisplayDialogs(this, viewThemeUtils) }
     private val uploadHandler by lazy { FileDisplayUploadHandler(this, connectivityService, fileDataStorageManager) }
-
+    private val externalStorageAuthHandler by lazy {
+        ExternalStorageAuthHandler(this, externalStorageRepository, viewModel)
+    }
     private val syncReceiver = LocalIntentReceiver(::onSyncBroadcastReceived)
     private val uploadCompletedReceiver = LocalIntentReceiver(::onUploadCompleted)
     private val downloadStartedReceiver = LocalIntentReceiver(::onDownloadStarted)
@@ -291,6 +299,7 @@ class FileDisplayActivity :
         observeWorkers()
         registerBackPressCallback()
         setupDrawer(menuItemId)
+        externalStorageAuthHandler.registerResultListeners { listOfFilesFragment?.let(::browseUp) }
     }
 
     override fun onPostCreate(savedInstanceState: Bundle?) {
@@ -1546,10 +1555,13 @@ class FileDisplayActivity :
             syncChangedDownloadedFiles
         )
         folderSyncOperation = operation
+        val syncStartedAt = SystemClock.elapsedRealtime()
         operation.execute(
             account,
             this,
-            { finishedOperation, _ -> onFolderSyncOperationFinished(finishedOperation) },
+            { finishedOperation, result ->
+                onFolderSyncOperationFinished(finishedOperation, result, folder, syncStartedAt)
+            },
             handler,
             null
         )
@@ -1557,10 +1569,21 @@ class FileDisplayActivity :
         fetchRecommendedFilesIfNeeded(ignoreETag, folder)
     }
 
-    private fun onFolderSyncOperationFinished(operation: RemoteOperation<*>) {
+    private fun onFolderSyncOperationFinished(
+        operation: RemoteOperation<*>,
+        result: RemoteOperationResult<*>,
+        folder: OCFile,
+        syncStartedAt: Long
+    ) {
         if (operation !== folderSyncOperation) return
 
         folderSyncOperation = null
+
+        if (externalStorageAuthHandler.mayRequireCredentials(folder, result)) {
+            externalStorageAuthHandler.requestCredentials(folder, syncStartedAt, ::onSyncFinished)
+            return
+        }
+
         onSyncFinished()
     }
 
