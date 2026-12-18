@@ -74,25 +74,6 @@
 
         </androidx.constraintlayout.widget.ConstraintLayout>
 
-        <LinearLayout
-            android:id="@+id/syncBlock"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <com.google.android.material.divider.MaterialDivider
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content" />
-
-            <com.google.android.material.checkbox.MaterialCheckBox
-                android:id="@+id/folder_sync_button"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="@string/two_way_sync_file_details_enable"
-                android:textAppearance="?attr/textAppearanceBodyLarge" />
-
-        </LinearLayout>
-
         <com.google.android.material.divider.MaterialDivider
             android:layout_width="match_parent"
             android:layout_height="wrap_content" />

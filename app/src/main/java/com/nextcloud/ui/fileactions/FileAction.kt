@@ -73,7 +73,19 @@ enum class FileAction(
     ADD_TO_ALBUM(R.id.action_add_to_album, R.string.add_to_album, R.drawable.ic_album),
 
     // Tags
-    EDIT_TAGS(R.id.action_edit_tags, R.string.edit_tags, R.drawable.ic_tag);
+    EDIT_TAGS(R.id.action_edit_tags, R.string.edit_tags, R.drawable.ic_tag),
+
+    // Internal two way sync
+    ENABLE_INTERNAL_TWO_WAY_SYNC(
+        R.id.action_enable_internal_two_way_sync,
+        R.string.two_way_sync_file_details_enable,
+        R.drawable.ic_cloud_sync_on
+    ),
+    DISABLE_INTERNAL_TWO_WAY_SYNC(
+        R.id.action_disable_internal_two_way_sync,
+        R.string.two_way_sync_file_details_disable,
+        R.drawable.ic_cloud_sync_off
+    );
 
     constructor(id: Int, title: Int) : this(id, title, null)
 

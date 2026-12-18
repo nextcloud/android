@@ -241,12 +241,8 @@ class FileDetailFragment :
     private fun setupFileDetailViews() {
         val binding = binding ?: return
         viewThemeUtils.material.colorProgressBar(binding.progressBar, ColorRole.PRIMARY)
-        viewThemeUtils.platform.themeCheckbox(binding.folderSyncButton)
         progressListener = DownloadProgressListener(binding.progressBar)
-        binding.run {
-            listOf(cancelBtn, folderSyncButton)
-                .forEach { it.setOnClickListener(this@FileDetailFragment) }
-        }
+        binding.cancelBtn.setOnClickListener(this)
     }
 
     private fun collectDownloadProgress() {
@@ -307,14 +303,14 @@ class FileDetailFragment :
             if (refresh) {
                 file = containerStorageManager.getFileByEncryptedRemotePath(file?.remotePath)
             }
-            showFileDetails(containerStorageManager, transferring)
+            showFileDetails(transferring)
         }
 
         setupViewPager()
         view?.invalidate()
     }
 
-    private fun showFileDetails(containerStorageManager: FileDataStorageManager, transferring: Boolean) {
+    private fun showFileDetails(transferring: Boolean) {
         val binding = binding
         val file = file
         val user = user
@@ -324,21 +320,6 @@ class FileDetailFragment :
         setFilePreview(file)
         updateTransferProgress(binding, file, user, transferring)
         requireActivity().findViewById<FloatingActionButton>(R.id.fab_main)?.hide()
-        binding.syncBlock.isVisible = file.isFolder
-        updateFolderSyncButton(binding, file, containerStorageManager)
-    }
-
-    private fun updateFolderSyncButton(
-        binding: FileDetailsFragmentBinding,
-        file: OCFile,
-        containerStorageManager: FileDataStorageManager
-    ) {
-        if (file.isInternalFolderSync) {
-            binding.folderSyncButton.isChecked = true
-        } else if (containerStorageManager.isPartOfInternalTwoWaySync(file)) {
-            binding.folderSyncButton.isChecked = true
-            binding.folderSyncButton.isEnabled = false
-        }
     }
 
     private fun setActionbarSubtitle(file: OCFile) {
@@ -437,7 +418,6 @@ class FileDetailFragment :
         val file = file ?: return
         when (v.id) {
             R.id.cancelBtn -> (containerActivity as? FileDisplayActivity)?.cancelTransference(file)
-            R.id.folder_sync_button -> updateInternalFolderSync(file)
             else -> Log_OC.e(TAG, "Incorrect view clicked!")
         }
     }
@@ -448,19 +428,31 @@ class FileDetailFragment :
             file,
             true,
             FileAction.getFileDetailActions(file),
-            listOf(FileAction.EDIT_TAGS)
+            listOfNotNull(FileAction.EDIT_TAGS, getInternalTwoWaySyncAction(file))
         )
             .setResultListener(childFragmentManager, this) { itemId -> onFileActionSelected(itemId) }
             .show(childFragmentManager, FTAG_FILE_ACTIONS)
     }
 
-    private fun onFileActionSelected(@IdRes itemId: Int) {
-        if (itemId == R.id.action_edit_tags) {
-            showTagManagement()
-            return
-        }
+    private fun getInternalTwoWaySyncAction(file: OCFile): FileAction? {
+        if (!file.isFolder) return null
+        if (file.isInternalFolderSync) return FileAction.DISABLE_INTERNAL_TWO_WAY_SYNC
+        if (storageManager.isPartOfInternalTwoWaySync(file)) return null
 
+        return FileAction.ENABLE_INTERNAL_TWO_WAY_SYNC
+    }
+
+    private fun onFileActionSelected(@IdRes itemId: Int) {
         val file = file ?: return
+        when (itemId) {
+            R.id.action_edit_tags -> showTagManagement()
+            R.id.action_enable_internal_two_way_sync -> updateInternalFolderSync(file, true)
+            R.id.action_disable_internal_two_way_sync -> updateInternalFolderSync(file, false)
+            else -> handleFileAction(file, itemId)
+        }
+    }
+
+    private fun handleFileAction(file: OCFile, @IdRes itemId: Int) {
         val containerActivity = containerActivity ?: return
         val host = FileActionHost(
             containerActivity,
@@ -477,9 +469,8 @@ class FileDetailFragment :
         setActionbarSubtitle(file)
     }
 
-    private fun updateInternalFolderSync(file: OCFile) {
-        val binding = binding ?: return
-        file.internalFolderSyncTimestamp = if (binding.folderSyncButton.isChecked) {
+    private fun updateInternalFolderSync(file: OCFile, isEnabled: Boolean) {
+        file.internalFolderSyncTimestamp = if (isEnabled) {
             FOLDER_SYNC_ENABLED_TIMESTAMP
         } else {
             FOLDER_SYNC_DISABLED_TIMESTAMP
