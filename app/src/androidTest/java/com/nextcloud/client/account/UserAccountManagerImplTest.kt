@@ -20,6 +20,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.mock
 
 class UserAccountManagerImplTest : AbstractOnServerIT() {
 
@@ -53,18 +55,16 @@ class UserAccountManagerImplTest : AbstractOnServerIT() {
     @Test
     fun checkName() {
         val sut = UserAccountManagerImpl(targetContext, accountManager)
-        val accounts = listOf(
-            Account(OWNER_ACCOUNT_NAME, ACCOUNT_TYPE),
-            Account(OWNER_ACCOUNT_NAME, ACCOUNT_TYPE),
-            Account(LOWERCASE_OWNER_ACCOUNT_NAME, ACCOUNT_TYPE)
-        )
+        val users = listOf(OWNER_ACCOUNT_NAME, OWNER_ACCOUNT_NAME, LOWERCASE_OWNER_ACCOUNT_NAME).map { name ->
+            mock<User> { on { toPlatformAccount() } doReturn Account(name, ACCOUNT_TYPE) }
+        }
         val file = OCFile(FILE_PATH)
 
         file.ownerId = OWNER_ID
-        accounts.forEach { assertTrue(sut.accountOwnsFile(file, it)) }
+        users.forEach { assertTrue(sut.userOwnsFile(file, it)) }
 
         file.ownerId = LOWERCASE_OWNER_ID
-        accounts.forEach { assertTrue(sut.accountOwnsFile(file, it)) }
+        users.forEach { assertTrue(sut.userOwnsFile(file, it)) }
     }
 
     companion object {

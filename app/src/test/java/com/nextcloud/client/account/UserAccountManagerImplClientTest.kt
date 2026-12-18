@@ -5,12 +5,11 @@
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
-package com.nextcloud.utils.extensions
+package com.nextcloud.client.account
 
 import android.accounts.Account
+import android.accounts.AccountManager
 import android.content.Context
-import com.nextcloud.client.account.User
-import com.nextcloud.client.account.UserAccountManager
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.OwnCloudClientFactory
 import com.owncloud.android.lib.common.accounts.AccountUtils
@@ -21,15 +20,17 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.MockedStatic
 import org.mockito.Mockito
+import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.spy
 import org.mockito.kotlin.whenever
 import java.util.Optional
 
-class UserAccountManagerExtensionsTest {
+class UserAccountManagerImplClientTest {
 
     private val accountName = "test@server.com"
 
-    private lateinit var accountManager: UserAccountManager
+    private lateinit var accountManager: UserAccountManagerImpl
     private lateinit var context: Context
     private lateinit var platformAccount: Account
     private lateinit var client: OwnCloudClient
@@ -41,8 +42,7 @@ class UserAccountManagerExtensionsTest {
         platformAccount = mock()
         client = mock()
 
-        accountManager = mock()
-        whenever(accountManager.context).thenReturn(context)
+        accountManager = spy(UserAccountManagerImpl(context, mock<AccountManager>()))
 
         clientFactory = Mockito.mockStatic(OwnCloudClientFactory::class.java)
     }
@@ -62,7 +62,7 @@ class UserAccountManagerExtensionsTest {
 
     @Test
     fun `client is created for the current account when no account name is given`() {
-        whenever(accountManager.currentAccount).thenReturn(accountNamed(accountName))
+        doReturn(accountNamed(accountName)).whenever(accountManager).currentAccount
         givenRegisteredAccount()
         givenClientIsCreatedFor(platformAccount, context)
 
@@ -71,7 +71,7 @@ class UserAccountManagerExtensionsTest {
 
     @Test
     fun `no client is created for an unknown account`() {
-        whenever(accountManager.getUser(accountName)).thenReturn(Optional.empty())
+        doReturn(Optional.empty<User>()).whenever(accountManager).getUser(accountName)
 
         assertNull(accountManager.createOwncloudClient(accountName))
 
@@ -82,7 +82,7 @@ class UserAccountManagerExtensionsTest {
     fun `no client is created while the account has no base url yet`() {
         val anonymousUser = mock<User>()
         whenever(anonymousUser.isAnonymous).thenReturn(true)
-        whenever(accountManager.getUser(accountName)).thenReturn(Optional.of(anonymousUser))
+        doReturn(Optional.of(anonymousUser)).whenever(accountManager).getUser(accountName)
 
         assertNull(accountManager.createOwncloudClient(accountName))
 
@@ -115,6 +115,6 @@ class UserAccountManagerExtensionsTest {
         val user = mock<User>()
         whenever(user.isAnonymous).thenReturn(false)
         whenever(user.toPlatformAccount()).thenReturn(platformAccount)
-        whenever(accountManager.getUser(accountName)).thenReturn(Optional.of(user))
+        doReturn(Optional.of(user)).whenever(accountManager).getUser(accountName)
     }
 }

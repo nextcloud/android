@@ -1,9 +1,8 @@
 /*
  * Nextcloud - Android Client
  *
- * SPDX-FileCopyrightText: 2023-2024 TSI-mc <surinder.kumar@t-systems.com>
- * SPDX-FileCopyrightText: 2019 Chris Narkiewicz <hello@ezaquarii.com>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package com.nextcloud.client.account
 
@@ -27,6 +26,8 @@ import com.owncloud.android.authentication.AuthenticatorActivity
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudAccount
+import com.owncloud.android.lib.common.OwnCloudClient
+import com.owncloud.android.lib.common.OwnCloudClientFactory
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
 import com.owncloud.android.lib.common.accounts.AccountUtils
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -39,7 +40,7 @@ import javax.inject.Inject
 
 @Suppress("TooManyFunctions")
 class UserAccountManagerImpl @Inject constructor(
-    override val context: Context,
+    private val context: Context,
     private val accountManager: AccountManager
 ) : UserAccountManager {
 
@@ -163,6 +164,29 @@ class UserAccountManagerImpl @Inject constructor(
         return Optional.ofNullable(createUserFromAccount(getAccountByName(accountName.toString())))
     }
 
+    override fun createOwncloudClient(): OwnCloudClient? = createOwncloudClient(currentAccount.name)
+
+    @Suppress("DEPRECATION")
+    override fun createOwncloudClient(accountName: String): OwnCloudClient? {
+        val user = getUser(accountName).orElse(null)
+        if (user == null || user.isAnonymous) {
+            Log_OC.e(TAG, "account is not registered, cannot create client for: $accountName")
+            return null
+        }
+
+        return try {
+            val result = OwnCloudClientFactory.createOwnCloudClient(user.toPlatformAccount(), context)
+            Log_OC.i(TAG, "client created")
+            result
+        } catch (e: AccountUtils.AccountNotFoundException) {
+            Log_OC.e(TAG, "account removed while creating client for: $accountName", e)
+            null
+        } catch (e: Exception) {
+            Log_OC.e(TAG, "cannot create client: ", e)
+            null
+        }
+    }
+
     override fun getAccountByName(name: String?): Account = accounts.firstOrNull { it.name == name } ?: anonymousAccount
 
     override fun setCurrentOwnCloudAccount(accountName: String?): Boolean {
@@ -190,25 +214,15 @@ class UserAccountManagerImpl @Inject constructor(
         preferences.edit { putString(PREF_SELECT_OC_ACCOUNT, accountName) }
     }
 
-    @Deprecated("Use User.server.version")
-    override fun getServerVersion(account: Account?): OwnCloudVersion = account
-        ?.let { AccountManager.get(MainApp.getAppContext()).readServerVersion(it) }
-        ?: MainApp.MINIMUM_SUPPORTED_SERVER_VERSION
-
     private fun AccountManager.readServerVersion(account: Account): OwnCloudVersion =
         getUserData(account, AccountUtils.Constants.KEY_OC_VERSION)?.let { OwnCloudVersion(it) }
             ?: MainApp.MINIMUM_SUPPORTED_SERVER_VERSION
 
-    @Deprecated("Use userOwnsFile(OCFile, User)")
-    override fun accountOwnsFile(file: OCFile, account: Account?): Boolean = ownsFile(file, account)
-
-    override fun userOwnsFile(file: OCFile, user: User): Boolean = ownsFile(file, user.toPlatformAccount())
-
-    private fun ownsFile(file: OCFile, account: Account?): Boolean {
+    override fun userOwnsFile(file: OCFile, user: User): Boolean {
         val ownerId = file.ownerId
         if (ownerId.isNullOrEmpty()) return true
 
-        val userId = accountManager.getUserData(account, AccountUtils.Constants.KEY_USER_ID)
+        val userId = accountManager.getUserData(user.toPlatformAccount(), AccountUtils.Constants.KEY_USER_ID)
         if (userId.isNullOrEmpty()) return !file.isSharedWithMe
 
         return ownerId.equals(userId, ignoreCase = true)
@@ -247,7 +261,7 @@ class UserAccountManagerImpl @Inject constructor(
         return true
     }
 
-    override fun startAccountCreation(activity: Activity?) {
+    override fun startAccountCreation(activity: Activity) {
         if (activity is LauncherActivity || activity is FirstRunActivity) return
 
         val intent = Intent(context, AuthenticatorActivity::class.java).apply {

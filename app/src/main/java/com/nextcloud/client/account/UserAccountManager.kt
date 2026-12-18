@@ -1,26 +1,23 @@
 /*
  * Nextcloud - Android Client
  *
- * SPDX-FileCopyrightText: 2019 Chris Narkiewicz <hello@ezaquarii.com>
- * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
+ * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 package com.nextcloud.client.account
 
 import android.accounts.Account
 import android.accounts.AccountManager
 import android.app.Activity
-import android.content.Context
 import com.nextcloud.android.common.core.utils.AccountNameUtils
 import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudAccount
+import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.accounts.AccountUtils
-import com.owncloud.android.lib.resources.status.OwnCloudVersion
 import java.util.Optional
 
 interface UserAccountManager : CurrentAccountProvider {
-    val context: Context?
-
     val currentOwnCloudAccount: OwnCloudAccount?
 
     val accounts: Array<Account>
@@ -35,6 +32,10 @@ interface UserAccountManager : CurrentAccountProvider {
 
     fun getUser(accountName: CharSequence?): Optional<User>
 
+    fun createOwncloudClient(): OwnCloudClient?
+
+    fun createOwncloudClient(accountName: String): OwnCloudClient?
+
     fun exists(account: Account?): Boolean
 
     fun migrateUserId(): Boolean
@@ -45,17 +46,11 @@ interface UserAccountManager : CurrentAccountProvider {
 
     fun setCurrentOwnCloudAccount(user: User?): Boolean
 
-    @Deprecated("Use User.server.version")
-    fun getServerVersion(account: Account?): OwnCloudVersion
-
     fun resetOwnCloudAccount()
-
-    @Deprecated("Use userOwnsFile(OCFile, User)")
-    fun accountOwnsFile(file: OCFile, account: Account?): Boolean
 
     fun userOwnsFile(file: OCFile, user: User): Boolean
 
-    fun startAccountCreation(activity: Activity?)
+    fun startAccountCreation(activity: Activity)
 
     companion object {
         const val ACCOUNT_VERSION: Int = 1
