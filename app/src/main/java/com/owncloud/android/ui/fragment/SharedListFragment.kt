@@ -16,7 +16,6 @@ import com.nextcloud.client.logger.Logger
 import com.nextcloud.common.SessionTimeOut
 import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
-import com.nextcloud.utils.share.UnifiedShareSharees
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation
@@ -89,7 +88,6 @@ class SharedListFragment :
                 internalFolderSyncResult = partialFile.internalFolderSyncResult
             }
             FileStorageUtils.searchForLocalFileInDefaultPath(file, user.accountName)
-            UnifiedShareSharees.fill(user, listOf(file))
             val savedFile = requireContainerActivity().storageManager.saveFileWithParent(file, requireContext())
             savedFile
         } else {

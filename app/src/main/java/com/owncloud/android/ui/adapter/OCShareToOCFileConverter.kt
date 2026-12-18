@@ -9,7 +9,6 @@
 package com.owncloud.android.ui.adapter
 
 import com.nextcloud.client.account.User
-import com.nextcloud.utils.share.UnifiedShareSharees
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.shares.OCShare
@@ -66,7 +65,6 @@ object OCShareToOCFileConverter {
         }
 
         if (newShares.isEmpty()) {
-            UnifiedShareSharees.fill(user, cachedFiles)
             return@withContext cachedFiles
         }
 
@@ -74,7 +72,6 @@ object OCShareToOCFileConverter {
         val newFiles = buildOCFilesFromShares(newShares, storageManager).onEach { it.resolveStoragePath(baseSavePath) }
         val files = (cachedFiles + newFiles).distinctBy { it.remotePath }
 
-        UnifiedShareSharees.fill(user, files)
         newFiles.forEach(storageManager::saveFile)
         storageManager.saveShares(newShares, user.accountName)
 

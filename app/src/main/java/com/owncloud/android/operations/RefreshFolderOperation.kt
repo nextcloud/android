@@ -23,7 +23,6 @@ import com.nextcloud.utils.e2ee.E2EVersionHelper.isV2Plus
 import com.nextcloud.utils.extensions.eTagChanged
 import com.nextcloud.utils.extensions.isDownloadedFileChanged
 import com.nextcloud.utils.extensions.matchesMimeType
-import com.nextcloud.utils.share.UnifiedShareSharees
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -125,7 +124,7 @@ class RefreshFolderOperation private constructor(
 
     val forgottenLocalFiles: MutableMap<String, String> = HashMap()
 
-    private val folderPath = localFolder?.remotePath
+    val folderPath = localFolder?.remotePath
 
     private val contentSyncConflicts = AtomicInteger()
     private val contentSyncFailures = AtomicInteger()
@@ -231,6 +230,11 @@ class RefreshFolderOperation private constructor(
             checkResult
         }
 
+        if (cancellationRequested.get()) {
+            Log_OC.d(TAG, "[$folderPath] cancelled")
+            return result
+        }
+
         if (result.isSuccess) {
             runContentSynchronizations()
         } else {
@@ -241,6 +245,11 @@ class RefreshFolderOperation private constructor(
         if (latestLocalFolder == null) {
             Log_OC.e(TAG, "[$folderPath] missing in database, last sync date not saved")
             return RemoteOperationResult(ResultCode.FILE_NOT_FOUND)
+        }
+
+        if (result.code == ResultCode.FILE_NOT_FOUND && !storageManager.fileExists(latestLocalFolder.fileId)) {
+            Log_OC.d(TAG, "[$folderPath] removed locally, last sync date not saved")
+            return result
         }
 
         latestLocalFolder.lastSyncDateForData = System.currentTimeMillis()
@@ -494,12 +503,7 @@ class RefreshFolderOperation private constructor(
 
         applyDecryptedMetadata(folder, metadata, e2eVersion)
 
-        UnifiedShareSharees.fillBlocking(user, updatedFiles)
-
-        if (cancellationRequested.get()) {
-            Log_OC.d(TAG, "[$folderPath] cancelled, database not updated")
-            return result
-        }
+        if (cancellationRequested.get()) return result
 
         storageManager.saveFolder(remoteFolder, updatedFiles, localFilesByRemotePath.values)
         children = updatedFiles

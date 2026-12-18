@@ -1517,6 +1517,8 @@ class FileDisplayActivity :
         }
     }
 
+    fun isSyncingFolder(folder: OCFile): Boolean = folderSyncOperation?.folderPath == folder.remotePath
+
     fun refreshFolderSilently(folder: OCFile) {
         if (searchQuery.isNotEmpty() || !hasWindowFocus()) return
 
@@ -1549,7 +1551,7 @@ class FileDisplayActivity :
         operation.execute(
             account,
             this,
-            { finishedOperation, _ -> onFolderSyncOperationFinished(finishedOperation) },
+            { finishedOperation, result -> onFolderSyncOperationFinished(finishedOperation, result) },
             handler,
             null
         )
@@ -1557,10 +1559,11 @@ class FileDisplayActivity :
         fetchRecommendedFilesIfNeeded(ignoreETag, folder)
     }
 
-    private fun onFolderSyncOperationFinished(operation: RemoteOperation<*>) {
+    private fun onFolderSyncOperationFinished(operation: RemoteOperation<*>, result: RemoteOperationResult<*>) {
         if (operation !== folderSyncOperation) return
 
         folderSyncOperation = null
+        folderRefreshScheduler.onFolderSyncFinished(result)
         onSyncFinished()
     }
 
