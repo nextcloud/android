@@ -47,14 +47,22 @@ class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
     }
 
     fun onFolderSyncFinished(result: RemoteOperationResult<*>) {
+        Log_OC.d(TAG, "folder sync finished: ${result.code}")
+
+        updatePollInterval(isServerReachable = result.isSuccess)
+    }
+
+    private fun updatePollInterval(isServerReachable: Boolean) {
         val previousInterval = pollInterval
-        pollInterval = if (result.isSuccess) {
+        pollInterval = if (isServerReachable) {
             ETAG_POLL_INTERVAL
         } else {
             (pollInterval * 2).coerceAtMost(MAX_ETAG_POLL_INTERVAL)
         }
 
-        Log_OC.d(TAG, "folder sync finished: ${result.code}, next eTag poll in $pollInterval")
+        if (pollInterval == previousInterval) return
+
+        Log_OC.d(TAG, "eTag poll interval $previousInterval → $pollInterval")
 
         // needed to take immediate reaction
         if (job != null && pollInterval < previousInterval) {
@@ -119,6 +127,7 @@ class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
 
             RemoteOperationResult.ResultCode.ETAG_UNCHANGED -> {
                 Log_OC.d(TAG, "eTag poll → no change for '${currentDir.remotePath}'")
+                updatePollInterval(isServerReachable = true)
             }
 
             RemoteOperationResult.ResultCode.FILE_NOT_FOUND -> {

@@ -231,7 +231,7 @@ class RefreshFolderOperation private constructor(
         }
 
         if (cancellationRequested.get()) {
-            Log_OC.d(TAG, "[$folderPath] cancelled, database not updated")
+            Log_OC.d(TAG, "[$folderPath] cancelled")
             return result
         }
 
