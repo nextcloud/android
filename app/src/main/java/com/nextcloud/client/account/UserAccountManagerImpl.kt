@@ -2,7 +2,9 @@
  * Nextcloud - Android Client
  *
  * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
- * SPDX-License-Identifier: AGPL-3.0-or-later
+ * SPDX-FileCopyrightText: 2023-2024 TSI-mc <surinder.kumar@t-systems.com>
+ * SPDX-FileCopyrightText: 2019 Chris Narkiewicz <hello@ezaquarii.com>
+ * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
  */
 package com.nextcloud.client.account
 
@@ -69,11 +71,13 @@ class UserAccountManagerImpl @Inject constructor(
         }
 
     override fun removeAllAccounts() {
-        accounts.forEach { accountManager.removeAccount(it, null, null) }
+        accounts.forEach { accountManager.removeAccount(it, null, null, null) }
     }
 
     override fun removeUser(user: User): Boolean = try {
-        accountManager.removeAccount(user.toPlatformAccount(), null, null).result
+        accountManager.removeAccount(user.toPlatformAccount(), null, null, null)
+            .result
+            .getBoolean(AccountManager.KEY_BOOLEAN_RESULT)
     } catch (_: OperationCanceledException) {
         false
     } catch (_: AuthenticatorException) {
@@ -120,6 +124,7 @@ class UserAccountManagerImpl @Inject constructor(
         }
     }
 
+    @Suppress("OVERRIDE_DEPRECATION")
     override fun getCurrentAccount(): Account {
         val ocAccounts = accounts
         val selectedAccountName = preferences.getString(PREF_SELECT_OC_ACCOUNT, null)

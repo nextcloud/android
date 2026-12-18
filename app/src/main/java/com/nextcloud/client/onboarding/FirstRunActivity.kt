@@ -93,13 +93,10 @@ class FirstRunActivity :
                 if (RESULT_OK == result.resultCode) {
                     val data = result.data
                     val accountName = data?.getStringExtra(AccountManager.KEY_ACCOUNT_NAME)
-                    val account = userAccountManager.getAccountByName(accountName)
-                    if (account == null) {
+                    if (!userAccountManager.setCurrentOwnCloudAccount(accountName)) {
                         SnackbarUtil.show(this, R.string.account_creation_failed)
                         return@registerForActivityResult
                     }
-
-                    userAccountManager.setCurrentOwnCloudAccount(account.name)
 
                     val i = Intent(this, FileDisplayActivity::class.java)
                     i.action = FileDisplayActivity.RESTART

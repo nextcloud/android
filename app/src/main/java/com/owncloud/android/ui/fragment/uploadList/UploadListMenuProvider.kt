@@ -64,7 +64,7 @@ class UploadListMenuProvider(
         }
 
         val uploadHelper = FileUploadHelper.instance()
-        userAccountManager.allUsers.filterNotNull().forEach { user ->
+        userAccountManager.allUsers.forEach { user ->
             val ids = uploadsStorageManager.getCurrentUploadIds(user.accountName)
             uploadHelper.cancelAndRestartUploadJob(user, ids)
         }
