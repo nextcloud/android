@@ -69,13 +69,18 @@ class AutoUploadLocalDeletionWorker(
         syncedFolders
             .filterNotNull()
             .filter { it.isEnabled }
-            .filter { FileUtil.isFolderWritable(File(it.localPath)) }
-            .forEach {
-                val sharedFolderOwner = userAccountManager.getUser(it.account).get()
+            .filter { !it.localPath.isNullOrEmpty() && FileUtil.isFolderWritable(File(it.localPath)) }
+            .forEach { folder ->
+                val optionalUser = userAccountManager.getUser(folder.account)
+                if (!optionalUser.isPresent) {
+                    Log_OC.w(TAG, "Skipping folder ${folder.localPath}: user not found")
+                    return@forEach
+                }
+                val sharedFolderOwner = optionalUser.get()
                 users.add(sharedFolderOwner.accountName)
                 val fileDataStorageManager = FileDataStorageManager(sharedFolderOwner, context.contentResolver)
                 val op = DeleteUploadedFileOperation(
-                    it,
+                    folder,
                     context,
                     fileDataStorageManager
                 )
@@ -157,5 +162,5 @@ class AutoUploadLocalDeletionWorker(
             .setChannelId(NotificationUtils.NOTIFICATION_CHANNEL_BACKGROUND_OPERATIONS)
             .build()
 
-    private fun showNotification(notification: Notification) = notificationManager.showNotification()
+    private fun showNotification(notification: Notification) = notificationManager.showNotification(notification)
 }
