@@ -1089,7 +1089,7 @@
     <string name="sub_folder_rule_month">Jaar/Maand</string>
     <string name="sub_folder_rule_year">Jaar</string>
     <string name="subject_shared_with_you">\"%1$s\" is met je gedeeld</string>
-    <string name="subject_user_shared_with_you">%1$s deelde \"%2$s\" met jou</string>
+    <string name="subject_user_shared_with_you">%1$s heeft \"%2$s\" met jou gedeeld</string>
     <string name="subtitle_photos_only">Enkel foto\'s</string>
     <string name="subtitle_photos_videos">Foto\'s en video\'s</string>
     <string name="subtitle_videos_only">Enkel video\'s</string>
@@ -1306,7 +1306,7 @@
     <string name="wait_for_tmp_copy_from_private_storage">Bestand vanaf privéopslag kopiëren</string>
     <string name="warn_rename_extension">Wijzigen van de extensie kan ertoe leiden dat dit bestand in een andere applicatie wordt geopend</string>
     <string name="webview_not_available">Android System WebView ontbreekt of is uitgeschakeld op dit apparaat</string>
-    <string name="what_s_new_image">Afbeelding bij Wat is nieuw</string>
+    <string name="what_s_new_image">Afbeelding bij Wat is er nieuw</string>
     <string name="whats_new_skip">Overslaan</string>
     <string name="whats_new_title">Nieuw in %1$s</string>
     <string name="whats_your_status">Wat is jouw status?</string>
