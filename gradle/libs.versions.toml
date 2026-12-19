@@ -3,7 +3,7 @@
 
 [versions]
 androidCommonLibraryVersion = "580a84868ae2af10b2ace13dadc083f166047493"
-androidGifDrawableVersion = "1.2.32"
+androidGifDrawableVersion = "1.2.33"
 androidImageCropperVersion = "4.7.0"
 androidLibraryVersion ="9dcecebe70a576c4cc03e6999d00bfa840f76607"
 androidOpensslVersion = "3.5.10.1"
