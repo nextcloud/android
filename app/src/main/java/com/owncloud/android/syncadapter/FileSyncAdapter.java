@@ -52,6 +52,7 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 import androidx.annotation.PluralsRes;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.app.NotificationCompat;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
@@ -380,14 +381,19 @@ public class FileSyncAdapter extends AbstractOwnCloudSyncAdapter {
         }
 
         if (result != null) {
-            DataHolderUtil dataHolderUtil = DataHolderUtil.getInstance();
-            String dataHolderItemId = dataHolderUtil.nextItemId();
-            dataHolderUtil.save(dataHolderUtil.nextItemId(), result);
-            intent.putExtra(FileSyncAdapter.EXTRA_RESULT, dataHolderItemId);
+            intent.putExtra(FileSyncAdapter.EXTRA_RESULT, saveSyncResult(result));
         }
 
         intent.setPackage(getContext().getPackageName());
         LocalBroadcastManager.getInstance(getContext()).sendBroadcast(intent);
+    }
+
+    @VisibleForTesting
+    static String saveSyncResult(RemoteOperationResult<?> result) {
+        DataHolderUtil dataHolderUtil = DataHolderUtil.getInstance();
+        String dataHolderItemId = dataHolderUtil.nextItemId();
+        dataHolderUtil.save(dataHolderItemId, result);
+        return dataHolderItemId;
     }
 
 

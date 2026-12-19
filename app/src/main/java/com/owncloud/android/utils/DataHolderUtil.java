@@ -43,7 +43,7 @@ public class DataHolderUtil {
 
     public Object retrieve(String id) {
         WeakReference<Object> objectWeakReference = data.get(id);
-        return objectWeakReference.get();
+        return objectWeakReference != null ? objectWeakReference.get() : null;
     }
 
     public void delete(String id) {
