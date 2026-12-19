@@ -23,7 +23,9 @@ import com.nextcloud.client.core.Cancellable
 import com.nextcloud.client.core.Clock
 import com.nextcloud.client.logger.LogEntry
 import com.owncloud.android.R
+import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.notifications.NotificationUtils
+import com.owncloud.android.utils.ExportSourceKind
 import com.owncloud.android.utils.FileExportUtils
 import java.io.File
 import java.security.SecureRandom
@@ -32,6 +34,7 @@ import java.util.TimeZone
 class LogsEmailSender(private val context: Context, private val clock: Clock, private val runner: AsyncRunner) {
 
     private companion object {
+        private val TAG = LogsEmailSender::class.simpleName
         const val LOGS_MIME_TYPE = "text/plain"
     }
 
@@ -89,13 +92,20 @@ class LogsEmailSender(private val context: Context, private val clock: Clock, pr
     }
 
     private fun export(file: File) {
-        FileExportUtils().exportFile(
-            "Nextcloud Android Files Logs",
-            "text/plain",
-            context.contentResolver,
-            null,
-            file
-        )
+        try {
+            FileExportUtils().exportFile(
+                "Nextcloud Android Files Logs",
+                "text/plain",
+                context.contentResolver,
+                null,
+                file,
+                ExportSourceKind.EXTERNAL_FILE
+            )
+        } catch (e: Exception) {
+            Log_OC.e(TAG, "Log export failed", e)
+            showFailedNotification()
+            return
+        }
         showSuccessNotification(1)
     }
 
@@ -107,6 +117,10 @@ class LogsEmailSender(private val context: Context, private val clock: Clock, pr
                 successfulExports
             )
         )
+    }
+
+    private fun showFailedNotification() {
+        showNotification(context.resources.getQuantityString(R.plurals.export_failed, 1, 1))
     }
 
     private fun showNotification(message: String) {

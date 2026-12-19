@@ -47,7 +47,14 @@ class FileExportUtilsIT : AbstractIT() {
 
         assertFalse(expectedFile.exists())
 
-        sut.exportFile("export.txt", "/text/plain", targetContext.contentResolver, null, file)
+        sut.exportFile(
+            "export.txt",
+            "/text/plain",
+            targetContext.contentResolver,
+            null,
+            file,
+            ExportSourceKind.EXTERNAL_FILE
+        )
 
         assertTrue(expectedFile.exists())
         assertEquals(file.length(), expectedFile.length())
@@ -71,7 +78,14 @@ class FileExportUtilsIT : AbstractIT() {
 
         assertFalse(expectedFile.exists())
 
-        sut.exportFile("export.txt", "/text/plain", targetContext.contentResolver, ocFile, null)
+        sut.exportFile(
+            "export.txt",
+            "/text/plain",
+            targetContext.contentResolver,
+            ocFile,
+            null,
+            ExportSourceKind.EXTERNAL_FILE
+        )
 
         assertTrue(expectedFile.exists())
         assertEquals(file.length(), expectedFile.length())

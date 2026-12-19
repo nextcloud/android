@@ -26,6 +26,7 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.DownloadFileOperation
 import com.owncloud.android.operations.DownloadType
 import com.owncloud.android.ui.notifications.NotificationUtils
+import com.owncloud.android.utils.ExportSourceKind
 import com.owncloud.android.utils.FileExportUtils
 import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -42,6 +43,7 @@ class FilesExportWork(
 
     companion object {
         private const val NOTIFICATION_ID = 179
+        private const val GENERIC_MIME_TYPE = "application/octet-stream"
         const val FILES_TO_DOWNLOAD = "files_to_download"
         private val TAG = FilesExportWork::class.simpleName
     }
@@ -61,9 +63,12 @@ class FilesExportWork(
         val storageManager = FileDataStorageManager(user, contentResolver)
 
         try {
-            val (succeeded, failed) = exportFiles(fileIds, storageManager)
-            notificationManager.cancel(NOTIFICATION_ID)
-            showSummaryNotification(succeeded, failed)
+            val (succeeded, failed) = try {
+                exportFiles(fileIds, storageManager)
+            } finally {
+                notificationManager.cancel(NOTIFICATION_ID)
+            }
+            if (!isStopped) showSummaryNotification(succeeded, failed)
         } finally {
             WorkerFilesPayload.cleanup(path)
         }
@@ -72,7 +77,7 @@ class FilesExportWork(
     }
 
     @Suppress("DEPRECATION")
-    private suspend fun exportFiles(fileIDs: List<Long>, storageManager: FileDataStorageManager): Pair<Int, Int> =
+    internal suspend fun exportFiles(fileIDs: List<Long>, storageManager: FileDataStorageManager): Pair<Int, Int> =
         withContext(Dispatchers.IO) {
             val client = runCatching {
                 OwnCloudClientManagerFactory.getDefaultSingleton()
@@ -88,39 +93,51 @@ class FilesExportWork(
             var failed = 0
 
             files.forEachIndexed { index, ocFile ->
-                showProgressNotification(index, total, ocFile.fileName)
-
-                val exported = when {
-                    !FileStorageUtils.checkIfEnoughSpace(ocFile) -> false
-
-                    ocFile.isDown -> runCatching {
-                        fileExportUtils.exportFile(
-                            ocFile.fileName,
-                            checkNotNull(ocFile.mimeType),
-                            contentResolver,
-                            ocFile,
-                            null
-                        )
-                    }.onFailure { Log_OC.e(TAG, "Error exporting file", it) }.isSuccess
-
-                    client != null -> downloadFile(ocFile, client)
-
-                    else -> {
-                        Log_OC.e(TAG, "Skipping download, client unavailable: ${ocFile.remotePath}")
-                        false
-                    }
+                if (isStopped) {
+                    failed++
+                    Log_OC.i(TAG, "Export cancelled, skipping a file")
+                    return@forEachIndexed
                 }
 
-                if (exported) succeeded++ else failed++
+                showProgressNotification(index, total, ocFile.fileName)
+
+                if (exportOne(client, ocFile, fileExportUtils)) succeeded++ else failed++
             }
 
             return@withContext succeeded to failed
         }
 
     @Suppress("DEPRECATION")
+    internal suspend fun exportOne(client: OwnCloudClient?, ocFile: OCFile, fileExportUtils: FileExportUtils): Boolean =
+        when {
+            !FileStorageUtils.checkIfEnoughSpace(ocFile) -> false
+
+            ocFile.isDown -> runCatching {
+                fileExportUtils.exportFile(
+                    ocFile.fileName,
+                    ocFile.mimeType ?: GENERIC_MIME_TYPE,
+                    contentResolver,
+                    ocFile,
+                    null,
+                    ExportSourceKind.LOCAL_COPY,
+                    isCancelled = { isStopped }
+                )
+            }.onFailure { Log_OC.e(TAG, "Error exporting file", it) }.isSuccess
+
+            client != null -> downloadFile(ocFile, client)
+
+            else -> {
+                Log_OC.e(TAG, "Skipping download, client unavailable: ${ocFile.remotePath}")
+                false
+            }
+        }
+
+    @Suppress("DEPRECATION")
     private suspend fun downloadFile(file: OCFile, client: OwnCloudClient): Boolean = withContext(Dispatchers.IO) {
-        val operation = DownloadFileOperation(user, file, context)
-        operation.downloadType = DownloadType.EXPORT
+        val operation = DownloadFileOperation(user, file, context).apply {
+            downloadType = DownloadType.EXPORT
+            externalCancellation = { isStopped }
+        }
         return@withContext runCatching {
             operation.execute(client)?.isSuccess == true
         }.onFailure {

@@ -582,7 +582,7 @@ public final class EncryptionUtils {
                                    File decryptedFile,
                                    String authenticationTag,
                                    ArbitraryDataProvider arbitraryDataProvider,
-                                   User user) {
+                                   User user) throws IOException, BadPaddingException, IllegalBlockSizeException {
         try (FileInputStream inputStream = new FileInputStream(encryptedFile);
              FileOutputStream outputStream = new FileOutputStream(decryptedFile)) {
 
@@ -598,19 +598,14 @@ public final class EncryptionUtils {
             if (output != null) {
                 outputStream.write(output);
             }
-            inputStream.close();
-            outputStream.close();
-
-            if (!getAuthenticationTag(encryptedFile).equals(authenticationTag)) {
-                reportE2eError(arbitraryDataProvider, user);
-                throw new SecurityException("Tag not correct");
-            }
-
-            Log_OC.d(TAG, encryptedFile.getName() + "decrypted successfully");
-        } catch (IOException | BadPaddingException | IllegalBlockSizeException |
-                 SecurityException exception) {
-            Log_OC.d(TAG, "Error caught at decryptFile(): " + exception.getLocalizedMessage());
         }
+
+        if (!getAuthenticationTag(encryptedFile).equals(authenticationTag)) {
+            reportE2eError(arbitraryDataProvider, user);
+            throw new SecurityException("Tag not correct");
+        }
+
+        Log_OC.d(TAG, encryptedFile.getName() + "decrypted successfully");
     }
 
     /**
