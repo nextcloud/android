@@ -16,6 +16,7 @@ package com.owncloud.android.authentication
 
 import android.Manifest
 import android.accounts.Account
+import android.accounts.AccountAuthenticatorResponse
 import android.accounts.AccountManager
 import android.annotation.SuppressLint
 import android.content.ComponentName
@@ -39,6 +40,7 @@ import androidx.activity.addCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.annotation.VisibleForTesting
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
@@ -121,7 +123,7 @@ import javax.inject.Inject
  */
 @Suppress("LargeClass")
 open class AuthenticatorActivity :
-    AccountAuthenticatorActivity(),
+    AppCompatActivity(),
     OnRemoteOperationListener,
     OnEditorActionListener,
     OnSslUntrustedCertListener,
@@ -161,6 +163,9 @@ open class AuthenticatorActivity :
     private val accountStore by lazy { AuthenticatorAccountStore(this, AccountManager.get(this), accountManager) }
     private val loginFlow by lazy { LoginFlowV2(clientRepository, lifecycleScope, ::completeLoginFlow) }
 
+    private var accountManagerResponse: AccountAuthenticatorResponse? = null
+    private var accountManagerResult: Bundle? = null
+
     private var authenticatorAction = ACTION_CREATE
     private var account: Account? = null
     private var onlyAdd = false
@@ -193,6 +198,12 @@ open class AuthenticatorActivity :
     // region Lifecycle
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        accountManagerResponse = intent.getParcelableArgument(
+            AccountManager.KEY_ACCOUNT_AUTHENTICATOR_RESPONSE,
+            AccountAuthenticatorResponse::class.java
+        )
+        accountManagerResponse?.onRequestContinued()
+
         viewThemeUtils = viewThemeUtilsFactory.withPrimaryAsBackground()
         viewThemeUtils.platform.colorStatusBar(this, ContextCompat.getColor(this, R.color.primary))
 
@@ -318,6 +329,25 @@ open class AuthenticatorActivity :
         }
         ProcessLifecycleOwner.get().lifecycle.removeObserver(lifecycleEventObserver)
         super.onDestroy()
+    }
+
+    override fun finish() {
+        sendAccountManagerResult()
+
+        super.finish()
+    }
+
+    private fun sendAccountManagerResult() {
+        val response = accountManagerResponse ?: return
+        accountManagerResponse = null
+
+        val result = accountManagerResult
+        if (result == null) {
+            response.onError(AccountManager.ERROR_CODE_CANCELED, ACCOUNT_MANAGER_CANCELED_MESSAGE)
+            return
+        }
+
+        response.onResult(result)
     }
 
     private fun registerBackNavigation() {
@@ -1079,7 +1109,7 @@ open class AuthenticatorActivity :
         val account = checkNotNull(account)
         val response = accountStore.updateCredentials(account, appPassword)
 
-        setAccountAuthenticatorResult(response)
+        accountManagerResult = response
         setResult(RESULT_OK, Intent().putExtras(response))
         Log_OC.d(TAG, "Account: credentials updated for ${account.name}")
     }
@@ -1109,7 +1139,7 @@ open class AuthenticatorActivity :
         account = newAccount
         val authenticatorResult = accountStore.addAccount(newAccount, appPassword, loginName, serverInfo, userInfo)
 
-        setAccountAuthenticatorResult(authenticatorResult.extras)
+        accountManagerResult = authenticatorResult.extras
         setResult(RESULT_OK, authenticatorResult)
 
         DocumentsStorageProvider.notifyRootsChanged(this)
@@ -1260,6 +1290,7 @@ open class AuthenticatorActivity :
 
     companion object {
         private const val TAG = "AuthenticatorActivity"
+        private const val ACCOUNT_MANAGER_CANCELED_MESSAGE = "canceled"
 
         const val EXTRA_ACTION: String = "ACTION"
         const val EXTRA_ACCOUNT: String = "ACCOUNT"
