@@ -77,14 +77,13 @@ public final class ParcelFileDescriptorUtil {
                 } catch (IOException e) {
                     Log_OC.e(TAG, e.getMessage());
                 }
-            }
-            if (threadListener != null) {
-                threadListener.onThreadFinished(this);
-            }
-
-            if (httpMethod != null) {
-                Log_OC.i(TAG, "releaseConnection");
-                httpMethod.releaseConnection();
+                if (threadListener != null) {
+                    threadListener.onThreadFinished(this);
+                }
+                if (httpMethod != null) {
+                    Log_OC.i(TAG, "releaseConnection");
+                    httpMethod.releaseConnection();
+                }
             }
         }
     }
