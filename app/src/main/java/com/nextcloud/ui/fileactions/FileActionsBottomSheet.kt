@@ -344,8 +344,10 @@ class FileActionsBottomSheet :
             file: OCFile,
             isOverflow: Boolean,
             @IdRes
-            additionalToHide: List<Int>? = null
-        ): FileActionsBottomSheet = newInstance(1, listOf(file), isOverflow, additionalToHide, true, emptyList())
+            additionalToHide: List<Int>? = null,
+            additionalActions: List<FileAction> = emptyList()
+        ): FileActionsBottomSheet =
+            newInstance(1, listOf(file), isOverflow, additionalToHide, true, emptyList(), additionalActions)
 
         @JvmStatic
         @JvmOverloads
@@ -356,14 +358,16 @@ class FileActionsBottomSheet :
             @IdRes
             additionalToHide: List<Int>? = null,
             inSingleFileFragment: Boolean = false,
-            endpoints: List<Endpoint>
+            endpoints: List<Endpoint>,
+            additionalActions: List<FileAction> = emptyList()
         ): FileActionsBottomSheet = FileActionsBottomSheet().apply {
             val argsBundle = bundleOf(
                 FileActionsViewModel.ARG_ALL_FILES_COUNT to numberOfAllFiles,
                 FileActionsViewModel.ARG_FILES to ArrayList<OCFile>(files),
                 FileActionsViewModel.ARG_IS_OVERFLOW to isOverflow,
                 FileActionsViewModel.ARG_IN_SINGLE_FILE_FRAGMENT to inSingleFileFragment,
-                FileActionsViewModel.ARG_ENDPOINTS to java.util.ArrayList(endpoints)
+                FileActionsViewModel.ARG_ENDPOINTS to java.util.ArrayList(endpoints),
+                FileActionsViewModel.ARG_ADDITIONAL_ACTIONS to ArrayList(additionalActions.map { it.name })
             )
             additionalToHide?.let {
                 argsBundle.putIntArray(FileActionsViewModel.ARG_ADDITIONAL_FILTER, additionalToHide.toIntArray())
