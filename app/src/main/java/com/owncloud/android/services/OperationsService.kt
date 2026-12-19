@@ -424,7 +424,7 @@ class OperationsService : Service() {
     private fun Intent.requireStringExtra(key: String): String = requireNotNull(getStringExtra(key)) { "missing $key" }
 
     private fun toUser(account: Account?): User =
-        accountManager.getUser(account?.name.orEmpty()).orElseGet(accountManager::getAnonymousUser)
+        accountManager.getUser(account?.name.orEmpty()).orElseGet { accountManager.anonymousUser }
 
     fun dispatchResultToOperationListeners(operation: RemoteOperation<*>, result: RemoteOperationResult<*>) {
         val listenerCount = operationsBinder?.postResultToListeners(operation, result) ?: 0

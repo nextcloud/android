@@ -188,7 +188,7 @@ class DrawerActivityIT : AbstractIT() {
                 setUserData(account, AccountUtils.Constants.KEY_USER_ID, loginName)
             }
 
-            return requireNotNull(UserAccountManagerImpl.fromContext(targetContext).getAccountByName(accountName))
+            return UserAccountManagerImpl.fromContext(targetContext).getAccountByName(accountName)
         }
     }
 }

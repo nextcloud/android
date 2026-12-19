@@ -503,13 +503,16 @@ class FileDetailSharingFragment :
     }
 
     private fun setShareWithYou() {
+        val file = file ?: return
+        val user = user ?: return
+
         binding?.run {
             if (accountManager.userOwnsFile(file, user)) {
                 sharedWithYouContainer.visibility = View.GONE
                 return
             }
 
-            sharedWithYouUsername.text = String.format(getString(R.string.shared_with_you_by), file?.ownerDisplayName)
+            sharedWithYouUsername.text = String.format(getString(R.string.shared_with_you_by), file.ownerDisplayName)
             setupUserAvatar(sharedWithYouAvatar)
             setupNote(this)
         }
