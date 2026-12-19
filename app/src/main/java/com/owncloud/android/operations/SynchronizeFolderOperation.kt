@@ -21,7 +21,6 @@ import com.nextcloud.utils.ResultParser.list
 import com.nextcloud.utils.extensions.eTagChanged
 import com.nextcloud.utils.extensions.mainThread
 import com.nextcloud.utils.extensions.matchesMimeType
-import com.nextcloud.utils.share.UnifiedShareSharees
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFolderMetadataFileV1
@@ -231,7 +230,6 @@ class SynchronizeFolderOperation(
         }
 
         decryptFileName(metadata, folder)
-        UnifiedShareSharees.fillBlocking(user, mergedFiles)
 
         storageManager.saveFolder(remoteFolder, mergedFiles, localFilesByPath.values)
         folder.lastSyncDateForData = System.currentTimeMillis()

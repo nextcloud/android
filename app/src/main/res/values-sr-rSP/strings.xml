@@ -585,6 +585,7 @@
     <string name="unlock_file">Otključaj fajl</string>
     <string name="unread_comments">Postoje nepročitani komentari</string>
     <string name="unset_encrypted">Isključi šifrovanje</string>
+    <string name="unset_favorite">Izbaci iz omiljenih</string>
     <string name="unshare_link_forbidden_permissions">da ukinete deljenje ovog fajla</string>
     <string name="unsharing_failed">Uklanjanje deljenja nije uspelo</string>
     <string name="untrusted_domain">Pristup kroz domen koji nije od poverenja. Pogledajte dokumentaciju za još informacija.</string>

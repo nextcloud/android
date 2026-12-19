@@ -24,7 +24,6 @@ import androidx.annotation.IdRes
 import androidx.annotation.StringRes
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.toColorInt
-import androidx.core.os.BundleCompat
 import androidx.core.view.MenuProvider
 import androidx.core.view.isVisible
 import androidx.fragment.app.commit
@@ -49,6 +48,7 @@ import com.nextcloud.ui.fileactions.FileActionHandler
 import com.nextcloud.ui.fileactions.FileActionHost
 import com.nextcloud.ui.fileactions.FileActionsBottomSheet
 import com.nextcloud.ui.tags.TagManagementBottomSheet
+import com.nextcloud.ui.tags.TagManagementViewModel
 import com.nextcloud.utils.HumanReadableFormatter
 import com.nextcloud.utils.MenuUtils
 import com.nextcloud.utils.SnackbarUtil
@@ -123,6 +123,7 @@ class FileDetailFragment :
     private var toolbarActivity: ToolbarActivity? = null
     private var activeTab = ACTIVITIES_TAB_POSITION
     private var viewModel: FileDetailFragmentViewModel? = null
+    private var tagManagementViewModel: TagManagementViewModel? = null
 
     private val tabAdapter: FileDetailTabAdapter?
         get() = binding?.pager?.adapter as? FileDetailTabAdapter
@@ -144,6 +145,7 @@ class FileDetailFragment :
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         viewModel = ViewModelProvider(this, vmFactory)[FileDetailFragmentViewModel::class.java]
+        tagManagementViewModel = ViewModelProvider(this, vmFactory)[TagManagementViewModel::class.java]
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -261,10 +263,8 @@ class FileDetailFragment :
     }
 
     private fun listenForTagUpdates() {
-        childFragmentManager.setFragmentResultListener(
-            TagManagementBottomSheet.REQUEST_KEY,
-            viewLifecycleOwner
-        ) { _, result -> onTagsUpdated(result) }
+        val tagManagementViewModel = tagManagementViewModel ?: return
+        viewLifecycleOwner.collectWhenStarted(tagManagementViewModel.assignedTagsChanges) { onTagsUpdated(it) }
     }
 
     private fun addMenuProvider() {
@@ -520,14 +520,8 @@ class FileDetailFragment :
     // endregion
 
     // region Tags
-    private fun onTagsUpdated(result: Bundle) {
-        val updatedTags = BundleCompat.getParcelableArrayList(
-            result,
-            TagManagementBottomSheet.RESULT_KEY_TAGS,
-            Tag::class.java
-        )
-        val file = file
-        if (updatedTags == null || file == null) return
+    private fun onTagsUpdated(updatedTags: List<Tag>) {
+        val file = file ?: return
 
         file.tags = updatedTags
         storageManager.saveFile(file)
