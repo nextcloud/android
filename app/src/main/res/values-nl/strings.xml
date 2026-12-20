@@ -184,7 +184,7 @@
     <string name="calendars">Agenda\'s</string>
     <string name="cancel_upload">Annuleren</string>
     <string name="certificate_load_problem">Er is een probleem met het laden van het certificaat.</string>
-    <string name="changelog_dev_version">Wijzigingslog van de ontwikkelversie</string>
+    <string name="changelog_dev_version">Wijzigingsoverzicht van de ontwikkelversie</string>
     <string name="check_back_later_or_reload">Kom later terug of laad opnieuw.</string>
     <string name="checkbox">Aanvinkvakje</string>
     <string name="choose_local_folder">Lokale map kiezen…</string>
