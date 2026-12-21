@@ -44,6 +44,7 @@ import com.caverock.androidsvg.SVG
 import com.caverock.androidsvg.SVGParseException
 import com.github.chrisbanes.photoview.PhotoView
 import com.google.android.material.snackbar.Snackbar
+import com.nextcloud.android.common.ui.image.blurhash.BlurHash
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ConnectivityService
@@ -247,11 +248,9 @@ class PreviewMediaFragment :
         binding.image.visibility = View.GONE
         binding.emptyListProgress.visibility = View.VISIBLE
 
-        var thumbnail = file.getSmallThumbnail()
+        var thumbnail = file.getSmallThumbnail() ?: file.blurHash?.let { BlurHash.decodeBitmap(it) }
         if (thumbnail != null) {
-            binding.shimmer.visibility = View.VISIBLE
-            binding.shimmerThumbnail.setImageBitmap(thumbnail)
-            binding.image.visibility = View.GONE
+            binding.loadingThumbnail.setImageBitmap(thumbnail)
         } else {
             thumbnail = ThumbnailsCacheManager.mDefaultImg
         }

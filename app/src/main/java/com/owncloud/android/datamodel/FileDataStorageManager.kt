@@ -633,6 +633,7 @@ class FileDataStorageManager private constructor(
         put(ProviderTableMeta.FILE_METADATA_SIZE, gson.toJson(file.imageDimension))
         put(ProviderTableMeta.FILE_METADATA_GPS, gson.toJson(file.geoLocation))
         put(ProviderTableMeta.FILE_METADATA_LIVE_PHOTO, file.linkedFileIdForLivePhoto)
+        put(ProviderTableMeta.FILE_METADATA_BLURHASH, file.blurHash)
         put(ProviderTableMeta.FILE_E2E_COUNTER, file.e2eCounter)
     }
 
@@ -677,6 +678,7 @@ class FileDataStorageManager private constructor(
         richWorkspace = fileEntity.richWorkspace
         applyLockState(fileEntity)
         setLivePhoto(fileEntity.metadataLivePhoto)
+        blurHash = fileEntity.metadataBlurHash
         isHidden = fileEntity.hidden == 1
         setE2eCounter(fileEntity.e2eCounter)
         internalFolderSyncTimestamp = fileEntity.internalTwoWaySync ?: NO_INTERNAL_TWO_WAY_SYNC

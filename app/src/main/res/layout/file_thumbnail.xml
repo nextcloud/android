@@ -6,8 +6,7 @@
   ~ SPDX-FileCopyrightText: 2022 Nextcloud GmbH
   ~ SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
 -->
-<FrameLayout xmlns:app="http://schemas.android.com/apk/res-auto"
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     tools:ignore="MergeRootFrame"
     android:layout_width="wrap_content"
@@ -36,12 +35,5 @@
             android:visibility="gone"
             android:contentDescription="@string/video_overlay_icon" />
     </FrameLayout>
-
-    <com.elyeproj.loaderviewlibrary.LoaderImageView
-        android:id="@+id/thumbnail_shimmer"
-        android:layout_width="@dimen/file_icon_size"
-        android:layout_height="@dimen/file_icon_size"
-        android:visibility="gone"
-        app:corners="8" />
 </FrameLayout>
 

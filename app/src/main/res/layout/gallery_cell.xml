@@ -15,12 +15,6 @@
         android:layout_height="match_parent"
         android:visibility="gone" />
 
-    <com.elyeproj.loaderviewlibrary.LoaderImageView
-        android:id="@+id/shimmer"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:contentDescription="@null" />
-
     <ImageView
         android:id="@+id/thumbnail"
         android:layout_width="match_parent"

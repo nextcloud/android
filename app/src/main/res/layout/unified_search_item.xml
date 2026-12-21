@@ -47,13 +47,6 @@
                 app:tint="@color/text_color_inverse"
                 tools:visibility="visible" />
 
-            <com.elyeproj.loaderviewlibrary.LoaderImageView
-                android:id="@+id/thumbnail_shimmer"
-                android:layout_width="@dimen/file_icon_size"
-                android:layout_height="@dimen/file_icon_size"
-                android:visibility="gone"
-                app:corners="8" />
-
         </FrameLayout>
 
         <ImageView

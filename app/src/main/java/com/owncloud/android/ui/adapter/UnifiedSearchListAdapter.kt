@@ -12,7 +12,6 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.view.LayoutInflater
 import android.view.ViewGroup
-import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.afollestad.sectionedrecyclerview.SectionedRecyclerViewAdapter
 import com.afollestad.sectionedrecyclerview.SectionedViewHolder
@@ -246,17 +245,6 @@ class UnifiedSearchListAdapter(
             val index = getSectionIndex(section)
             val entry = sections.getOrNull(index)?.entries?.getOrNull(relativePosition) ?: return
             holder.bind(entry)
-        }
-    }
-
-    override fun onViewAttachedToWindow(holder: SectionedViewHolder) {
-        if (holder is UnifiedSearchItemViewHolder) {
-            holder.binding.thumbnailShimmer.run {
-                if (isVisible) {
-                    setImageResource(R.drawable.background)
-                    resetLoader()
-                }
-            }
         }
     }
 

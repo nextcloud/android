@@ -13,19 +13,15 @@ import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Drawable
-import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.toDrawable
-import com.elyeproj.loaderviewlibrary.LoaderImageView
+import com.nextcloud.android.common.ui.image.blurhash.BlurHash
 import com.nextcloud.client.account.UserAccountManager
-import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.model.OfflineOperationType
 import com.nextcloud.utils.extensions.getSmallThumbnailKey
 import com.nextcloud.utils.extensions.matchesMimeType
-import com.nextcloud.utils.extensions.startShimmer
-import com.nextcloud.utils.extensions.stopShimmer
 import com.nextcloud.utils.extensions.toFile
 import com.nextcloud.utils.thumbnail.job.LocalFileThumbnailCreator
 import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator
@@ -46,12 +42,10 @@ import com.owncloud.android.utils.theme.ViewThemeUtils
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
-import kotlin.math.roundToInt
 
 @Singleton
 class FileThumbnailGenerator @Inject constructor(
     private val storageManager: Provider<FileDataStorageManager>,
-    private val preferences: AppPreferences,
     private val viewThemeUtils: Provider<ViewThemeUtils>,
     private val context: Context,
     private val accountManager: UserAccountManager
@@ -59,7 +53,6 @@ class FileThumbnailGenerator @Inject constructor(
 
     companion object {
         private const val TAG = "FileThumbnailGenerator"
-        private const val SHIMMER_DELAY_MS = 100L
         private const val OFFLINE_ICON_SIZE = 105
         private const val OFFLINE_ICON_ALPHA = 100
     }
@@ -100,8 +93,6 @@ class FileThumbnailGenerator @Inject constructor(
     }
 
     private fun show(bitmap: Bitmap, file: OCFile, view: ImageView, arguments: ThumbnailArguments) {
-        view.stopShimmer(arguments.shimmer)
-
         if (MimeTypeUtil.isVideo(file.mimeType) && !arguments.hideVideoOverlay) {
             view.setImageBitmap(VideoOverlayGenerator.addOverlay(bitmap, context))
         } else {
@@ -139,7 +130,6 @@ class FileThumbnailGenerator @Inject constructor(
 
         val isImageOrVideo = file.matchesMimeType(MimeTypeUtil::isImage) || MimeTypeUtil.isVideo(file.mimeType)
         if (localFile == null || !isImageOrVideo) {
-            view.stopShimmer(arguments.shimmer)
             view.setImageDrawable(file.mimeIcon())
         } else if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(localFile, view)) {
             startJob(file, view, arguments, LocalFileThumbnailCreator(), localFile, localFile.hashCode())
@@ -175,10 +165,7 @@ class FileThumbnailGenerator @Inject constructor(
                 arguments.hideVideoOverlay
             ).apply {
                 listener = object : ThumbnailGenerationListener {
-                    override fun onSuccess() = view.stopShimmer(arguments.shimmer)
-
                     override fun onError() {
-                        view.stopShimmer(arguments.shimmer)
                         view.setImageDrawable(file.mimeIcon())
                         view.invalidate()
                         Log_OC.w(TAG, "setting thumbnail failed, using icon from mime type")
@@ -186,7 +173,6 @@ class FileThumbnailGenerator @Inject constructor(
                 }
             }
             view.setImageDrawable(ThumbnailJobDrawable(context.resources, file.placeholder(), job))
-            startShimmerLater(view, arguments.isGrid, arguments.shimmer)
             job.execute(target, scope)
             view.invalidate()
         } catch (e: Exception) {
@@ -194,35 +180,12 @@ class FileThumbnailGenerator @Inject constructor(
         }
     }
 
-    private fun startShimmerLater(view: ImageView, isGrid: Boolean, shimmer: LoaderImageView?) {
-        shimmer?.postDelayed({
-            if (view.drawable != null) {
-                return@postDelayed
-            }
-
-            if (isGrid) {
-                shimmer.resizeToGridCell(preferences.gridColumns)
-            }
-
-            view.startShimmer(shimmer)
-        }, SHIMMER_DELAY_MS)
-    }
-
-    private fun LoaderImageView.resizeToGridCell(columns: Float) {
-        val current = layoutParams as? FrameLayout.LayoutParams ?: return
-        val horizontalMargin = current.leftMargin + current.rightMargin
-        val screenWidth = context.resources.displayMetrics.widthPixels
-        val size = (screenWidth / columns - horizontalMargin).roundToInt()
-
-        layoutParams = FrameLayout.LayoutParams(size, size).apply {
-            setMargins(current.leftMargin, current.topMargin, current.rightMargin, current.bottomMargin)
-        }
-    }
-
     private fun OCFile.mimeIcon(): Drawable? =
         MimeTypeUtil.getFileTypeIcon(mimeType, fileName, context, viewThemeUtils.get())
 
-    private fun OCFile.placeholder(): Bitmap = synchronized(placeholders) {
+    private fun OCFile.placeholder(): Bitmap = blurHash?.let { BlurHash.decodeBitmap(it) } ?: mimePlaceholder()
+
+    private fun OCFile.mimePlaceholder(): Bitmap = synchronized(placeholders) {
         placeholders.getOrPut("${accountManager.user.accountName}:${mimeType.orEmpty()}") {
             val drawable = mimeIcon()
                 ?: ResourcesCompat.getDrawable(context.resources, R.drawable.file_image, null)

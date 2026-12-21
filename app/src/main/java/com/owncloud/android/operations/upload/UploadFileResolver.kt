@@ -92,6 +92,7 @@ class UploadFileResolver(private val operation: UploadFileOperation) {
             uploadTimestamp = remoteFile.uploadTimestamp
             isPreviewAvailable = remoteFile.isHasPreview
             imageDimension = remoteFile.imageDimension
+            blurHash = remoteFile.blurHash
             geoLocation = remoteFile.geoLocation
         }
     }

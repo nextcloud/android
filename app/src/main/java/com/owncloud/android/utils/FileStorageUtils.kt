@@ -255,6 +255,7 @@ object FileStorageUtils {
             lockToken = remote.lockToken
             tags = remote.tags()
             imageDimension = remote.imageDimension
+            blurHash = remote.blurHash
             geoLocation = remote.geoLocation
             setLivePhoto(remote.livePhoto)
             isHidden = remote.hidden

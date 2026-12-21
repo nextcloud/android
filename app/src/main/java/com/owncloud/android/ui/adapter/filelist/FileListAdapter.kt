@@ -21,7 +21,6 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.annotation.VisibleForTesting
-import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.upload.FileUploadHelper
@@ -31,9 +30,7 @@ import com.nextcloud.utils.avatar.AvatarGenerationListener
 import com.nextcloud.utils.avatar.AvatarGenerator
 import com.nextcloud.utils.date.DateFormatPattern
 import com.nextcloud.utils.e2ee.E2EVersionHelper
-import com.nextcloud.utils.extensions.stopShimmer
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
-import com.owncloud.android.R
 import com.owncloud.android.databinding.GridItemBinding
 import com.owncloud.android.databinding.ListFooterBinding
 import com.owncloud.android.databinding.ListHeaderBinding
@@ -224,21 +221,6 @@ class FileListAdapter(
             return
         }
         super.onBindViewHolder(holder, position, payloads)
-    }
-
-    override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
-        val thumbnailShimmer = (holder as? FileViewHolder)?.shimmerThumbnail ?: return
-        if (thumbnailShimmer.isVisible) {
-            thumbnailShimmer.setImageResource(R.drawable.background)
-            thumbnailShimmer.resetLoader()
-        }
-    }
-
-    override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
-        super.onViewRecycled(holder)
-        if (holder is FileViewHolder) {
-            holder.thumbnail.stopShimmer(holder.shimmerThumbnail)
-        }
     }
 
     override fun onAttachedToRecyclerView(recyclerView: RecyclerView) {

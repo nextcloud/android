@@ -138,7 +138,6 @@ class UnifiedSearchListAdapterIT : AbstractIT() {
         thumbnailGenerator = ThumbnailGenerator(
             fileThumbnailGenerator = FileThumbnailGenerator(
                 storageManager = Provider { sut.storageManager },
-                preferences = preferences,
                 viewThemeUtils = Provider { sut.viewThemeUtils },
                 context = targetContext,
                 accountManager = accountManager

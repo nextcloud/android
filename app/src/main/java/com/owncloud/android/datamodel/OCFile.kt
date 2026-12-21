@@ -90,6 +90,7 @@ class OCFile :
     var lockTimeout: Long = 0
     var lockToken: String? = null
     var imageDimension: ImageDimension? = null
+    var blurHash: String? = null
     var geoLocation: GeoLocation? = null
     var tags: List<Tag> = ArrayList()
     var e2eCounter: Long = -1
@@ -167,6 +168,7 @@ class OCFile :
         lockTimeout = source.readLong()
         lockToken = source.readString()
         linkedFileIdForLivePhoto = source.readString()
+        blurHash = source.readString()
     }
 
     override fun writeToParcel(dest: Parcel, flags: Int) {
@@ -213,6 +215,7 @@ class OCFile :
         dest.writeLong(lockTimeout)
         dest.writeString(lockToken)
         dest.writeString(linkedFileIdForLivePhoto)
+        dest.writeString(blurHash)
     }
 
     override fun describeContents(): Int = super.hashCode()

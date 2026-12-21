@@ -114,7 +114,6 @@ class ThumbnailGenerationJob<T : Any> @JvmOverloads constructor(
             listener?.onError()
         } else {
             setThumbnailIfViewUnchanged(imageViewReference.get(), file, thumbnail)
-            listener?.onSuccess()
         }
     }
 

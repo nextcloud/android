@@ -12,39 +12,34 @@ import android.graphics.Bitmap
 import android.graphics.drawable.GradientDrawable
 import android.util.TypedValue
 import android.view.Gravity
-import android.view.View
 import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import androidx.annotation.ColorInt
 import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
-import com.elyeproj.loaderviewlibrary.LoaderImageView
+import com.nextcloud.android.common.ui.image.blurhash.BlurHash
 import com.nextcloud.utils.OCFileUtils
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.utils.MimeTypeUtil
 
-fun ImageView.startShimmer(shimmer: LoaderImageView) {
-    shimmer.setImageResource(R.drawable.background)
-    shimmer.resetLoader()
-    setVisibility(View.GONE)
-    shimmer.setVisibility(View.VISIBLE)
-}
-
-fun ImageView.stopShimmer(shimmer: LoaderImageView?) {
-    shimmer?.let {
-        it.visibility = View.GONE
-    }
-    setVisibility(View.VISIBLE)
-}
-
 fun ImageView.setMediaPlaceholder(file: OCFile, iconInset: Int) {
+    foreground = null
+    setTag(R.id.media_thumbnail_file_id, null)
+
+    val blurHash = file.blurHash?.let { BlurHash.decodeBitmap(it) }
+    if (blurHash != null) {
+        scaleType = ImageView.ScaleType.CENTER_CROP
+        setPadding(0, 0, 0, 0)
+        background = null
+        setImageBitmap(blurHash)
+        return
+    }
+
     scaleType = ImageView.ScaleType.FIT_CENTER
     setPadding(iconInset, iconInset, iconInset, iconInset)
     setBackgroundResource(R.color.media_placeholder_background)
-    foreground = null
     setImageDrawable(OCFileUtils.getMediaPlaceholder(file))
-    setTag(R.id.media_thumbnail_file_id, null)
 }
 
 fun ImageView.setMediaThumbnail(file: OCFile, bitmap: Bitmap) {

@@ -103,7 +103,7 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
                 return
             }
 
-            setThumbnail(bitmap, file, imageView, listener)
+            setThumbnail(bitmap, file, imageView)
         } catch (_: Exception) {
             withContext(Dispatchers.Main) { listener.onError() }
         }
@@ -192,15 +192,12 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
     private suspend fun setThumbnail(
         bitmap: Bitmap,
         file: OCFile,
-        imageView: ImageView,
-        listener: GalleryImageGenerationListener
+        imageView: ImageView
     ) = withContext(Dispatchers.Main) {
         val tagId = file.fileId.toString()
 
         if (imageView.tag.toString() == tagId) {
             imageView.setMediaThumbnail(file, bitmap)
         }
-
-        listener.onSuccess()
     }
 }

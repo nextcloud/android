@@ -172,6 +172,7 @@ fun OCFile.toFileEntity(accountName: String): FileEntity = FileEntity(
     richWorkspace = richWorkspace,
     metadataSize = gson.toJson(imageDimension),
     metadataLivePhoto = linkedFileIdForLivePhoto,
+    metadataBlurHash = blurHash,
     locked = isLocked.toInt(),
     lockType = lockType?.value ?: NO_LOCK_TYPE,
     lockOwner = lockOwnerId,

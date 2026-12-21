@@ -38,7 +38,6 @@ import com.nextcloud.utils.avatar.AvatarGenerationListener
 import com.nextcloud.utils.avatar.AvatarGenerator
 import com.nextcloud.utils.text.DisplayTextFormatter
 import com.nextcloud.utils.text.SpanFormatter
-import com.nextcloud.utils.thumbnail.ThumbnailArguments
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FileActionsBottomSheetBinding
 import com.owncloud.android.databinding.FileActionsBottomSheetItemBinding
@@ -147,11 +146,7 @@ class FileActionsBottomSheet :
 
     private fun loadFileThumbnail(titleFile: OCFile?) {
         titleFile?.let {
-            thumbnailGenerator.setThumbnail(
-                it,
-                binding.thumbnailLayout.thumbnail,
-                ThumbnailArguments.withShimmer(binding.thumbnailLayout.thumbnailShimmer)
-            )
+            thumbnailGenerator.setThumbnail(it, binding.thumbnailLayout.thumbnail)
         }
     }
 

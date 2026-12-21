@@ -96,7 +96,6 @@ class GalleryRowHolder(
         applyCheckBox(checkbox, isChecked)
 
         fileListDelegate.bindGalleryRow(
-            shimmer,
             thumbnail,
             unsupported,
             file,
