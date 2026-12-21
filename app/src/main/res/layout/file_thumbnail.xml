@@ -13,27 +13,21 @@
     android:layout_height="wrap_content"
     tools:showIn="@layout/list_item">
 
-    <FrameLayout
+    <ImageView
+        android:id="@+id/thumbnail"
         android:layout_width="@dimen/file_icon_size"
         android:layout_height="@dimen/file_icon_size"
-        android:layout_gravity="center">
+        android:contentDescription="@null"
+        android:src="@drawable/folder" />
 
-        <ImageView
-            android:id="@+id/thumbnail"
-            android:layout_width="@dimen/file_icon_size"
-            android:layout_height="@dimen/file_icon_size"
-            android:contentDescription="@null"
-            android:src="@drawable/folder" />
-
-        <ImageView
-            android:id="@+id/videoOverlay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
-            android:layout_marginStart="2dp"
-            android:src="@drawable/video_white"
-            android:visibility="gone"
-            android:contentDescription="@string/video_overlay_icon" />
-    </FrameLayout>
+    <ImageView
+        android:id="@+id/videoOverlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginStart="2dp"
+        android:src="@drawable/video_white"
+        android:visibility="gone"
+        android:contentDescription="@string/video_overlay_icon" />
 </FrameLayout>
 
