@@ -13,6 +13,10 @@ import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.lib.common.utils.Log_OC
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.nio.file.AccessDeniedException
@@ -29,6 +33,7 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
     companion object {
         private const val TAG = "AutoUploadHelper"
         private const val MAX_DEPTH = 100
+        private const val SCANNED_FILES_CAPACITY = 64
     }
 
     suspend fun insertEntries(folder: AutoUploadFolder) {
@@ -85,6 +90,13 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
         var skipCount = 0
         var errorCount = 0
 
+        val scannedFiles = Channel<ScannedFile>(SCANNED_FILES_CAPACITY)
+        launch {
+            scannedFiles.consumeEach {
+                repository.insertOrReplace(it.localPath, it.lastModified, it.creationTime, folder)
+            }
+        }
+
         try {
             Files.walkFileTree(
                 path,
@@ -107,9 +119,11 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
                             val javaFile = file.toFile()
                             val lastModified = attrs?.lastModifiedTime()?.toMillis() ?: javaFile.lastModified()
                             val creationTime = attrs?.creationTime()?.toMillis()
-                            val localPath = file.toLocalPath()
+                            val scannedFile = ScannedFile(file.toLocalPath(), lastModified, creationTime)
 
-                            repository.insertOrReplace(localPath, lastModified, creationTime, folder)
+                            if (scannedFiles.trySendBlocking(scannedFile).isFailure) {
+                                return FileVisitResult.TERMINATE
+                            }
 
                             fileCount++
 
@@ -155,6 +169,8 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
             )
         } catch (e: Exception) {
             Log_OC.e(TAG, "Error walking file tree: ${folder.localPath}", e)
+        } finally {
+            scannedFiles.close()
         }
 
         return@withContext fileCount

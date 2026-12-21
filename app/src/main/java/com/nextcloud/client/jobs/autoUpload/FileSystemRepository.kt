@@ -192,23 +192,23 @@ class FileSystemRepository(
             }
         }
 
-    fun insertOrReplace(
+    suspend fun insertOrReplace(
         localPath: String?,
         lastModified: Long?,
         creationTime: Long?,
         syncedFolder: AutoUploadFolder,
         checkFileType: Boolean = false
-    ) {
+    ): Unit = withContext(Dispatchers.IO) {
         try {
             val file = AutoUploadFolderUtils.validateForAutoUpload(localPath)
             if (file == null) {
                 Log_OC.w(TAG, "file null, cannot insert or replace: $localPath")
-                return
+                return@withContext
             }
 
             if (checkFileType && !syncedFolder.isFileInFolderWithCorrectMediaType(file, localPath)) {
                 Log_OC.w(TAG, "synced folder not contains typed file: $localPath")
-                return
+                return@withContext
             }
 
             val entity = dao.getFileByPathAndFolder(localPath!!, syncedFolder.id.toString())
@@ -220,7 +220,7 @@ class FileSystemRepository(
             if (entity != null && hasNotChanged && fileSentForUpload) {
                 if (wasUploadFinished(entity, syncedFolder, localPath, file)) {
                     Log_OC.d(TAG, "File hasn't changed since last scan. skipping: $localPath")
-                    return
+                    return@withContext
                 }
 
                 Log_OC.w(TAG, "marked as sent but upload never finished, queueing again: $localPath")
@@ -231,10 +231,10 @@ class FileSystemRepository(
             }
 
             if (syncedFolder.shouldSkipFile(file, fileModified, creationTime, fileSentForUpload)) {
-                return
+                return@withContext
             }
 
-            val crc = getFileChecksum(file)
+            val crc = calculateCrc32(file)
             val newEntity = FilesystemEntity(
                 id = entity?.id,
                 localPath = localPath,
@@ -255,19 +255,19 @@ class FileSystemRepository(
         }
     }
 
-    private fun wasUploadFinished(
+    private suspend fun wasUploadFinished(
         entity: FilesystemEntity,
         syncedFolder: AutoUploadFolder,
         localPath: String,
         file: File
-    ): Boolean {
-        val upload = getUpload(entity, syncedFolder, localPath, file) ?: return true
+    ): Boolean = withContext(Dispatchers.IO) {
+        val upload = getUpload(entity, syncedFolder, localPath, file) ?: return@withContext true
 
-        return upload.status == UploadStatus.UPLOAD_SUCCEEDED.value ||
+        upload.status == UploadStatus.UPLOAD_SUCCEEDED.value ||
             upload.status == UploadStatus.UPLOAD_CANCELLED.value
     }
 
-    private fun deleteUnfinishedUpload(
+    private suspend fun deleteUnfinishedUpload(
         entity: FilesystemEntity,
         syncedFolder: AutoUploadFolder,
         localPath: String,
@@ -284,35 +284,37 @@ class FileSystemRepository(
         Log_OC.d(TAG, "deleted unfinished upload record of remotePath: $remotePath")
     }
 
-    private fun getUpload(
+    private suspend fun getUpload(
         entity: FilesystemEntity,
         syncedFolder: AutoUploadFolder,
         localPath: String,
         file: File
-    ): UploadEntity? {
-        val accountName = syncedFolder.account ?: return null
+    ): UploadEntity? = withContext(Dispatchers.IO) {
+        val accountName = syncedFolder.account ?: return@withContext null
 
         // the entity keeps the path the worker used
         val remotePath = entity.remotePath ?: syncFolderHelper.getAutoUploadRemotePath(syncedFolder, file)
 
-        return uploadsStorageManager.uploadDao.getUploadByAccountAndPaths(
+        uploadsStorageManager.uploadDao.getUploadByAccountAndPaths(
             accountName = accountName,
             localPath = localPath,
             remotePath = remotePath
         )
     }
 
-    private fun getFileChecksum(file: File): Long? = try {
-        file.inputStream().use { fis ->
-            val crc = CRC32()
-            val buffer = ByteArray(64 * BYTES_PER_KB)
-            var bytesRead: Int
-            while (fis.read(buffer).also { bytesRead = it } > 0) {
-                crc.update(buffer, 0, bytesRead)
+    private suspend fun calculateCrc32(file: File): Long? = withContext(Dispatchers.IO) {
+        try {
+            file.inputStream().use { fis ->
+                val crc = CRC32()
+                val buffer = ByteArray(64 * BYTES_PER_KB)
+                var bytesRead: Int
+                while (fis.read(buffer).also { bytesRead = it } > 0) {
+                    crc.update(buffer, 0, bytesRead)
+                }
+                crc.value
             }
-            crc.value
+        } catch (_: Exception) {
+            null
         }
-    } catch (_: Exception) {
-        null
     }
 }
