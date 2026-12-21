@@ -153,13 +153,13 @@ class MediaCastHelperImpl @Inject constructor(private val clientRepository: Clie
      * The receiver cannot authenticate against the server, so it gets a temporary direct link instead.
      */
     private suspend fun fetchStreamUrl(context: Context, fileId: Long): String? {
-        val client = clientRepository.getNextcloudClient() ?: return null
+        val client = clientRepository.getOwncloudClient() ?: return null
         val result = withContext(Dispatchers.IO) { StreamMediaFileOperation(fileId).execute(client) }
         if (!result.isSuccess) {
             Log_OC.e(TAG, "Failed to retrieve stream url for casting: ${result.getLogMessage(context)}")
             return null
         }
-        return result.resultData?.firstOrNull()
+        return result.data?.firstOrNull() as? String
     }
 
     private fun OCFile.toCastMetadata(): MediaMetadata {
