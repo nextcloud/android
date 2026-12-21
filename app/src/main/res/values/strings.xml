@@ -1117,6 +1117,8 @@
     <string name="trashbin_file_remove">Delete permanently</string>
     <string name="stream">Stream with…</string>
     <string name="stream_not_possible_headline">Internal streaming not possible</string>
+    <string name="cast">Cast</string>
+    <string name="cast_not_possible">Could not cast this file</string>
     <string name="folder_already_exists">Folder already exists</string>
     <string name="notification_icon">Notification icon</string>
     <string name="folder_confirm_create">Create</string>

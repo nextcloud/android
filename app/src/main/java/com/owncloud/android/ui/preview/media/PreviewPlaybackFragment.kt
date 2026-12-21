@@ -2,6 +2,7 @@
  * Nextcloud - Android Client
  *
  * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-FileCopyrightText: 2026 Daniele Verducci <daniele.verducci@nextcloud.com>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
@@ -25,6 +26,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.UserAccountManager
+import com.nextcloud.client.player.cast.MediaCastHelper
 import com.nextcloud.client.player.media3.PlaybackModel
 import com.nextcloud.client.player.media3.PlaybackQueueLoader
 import com.nextcloud.client.player.model.PlayerThumbnailLoader
@@ -103,6 +105,9 @@ class PreviewPlaybackFragment :
     @Inject
     lateinit var fileActionHandler: FileActionHandler
 
+    @Inject
+    lateinit var mediaCastHelper: MediaCastHelper
+
     private lateinit var binding: PreviewPlaybackFragmentBinding
     private lateinit var file: OCFile
     private lateinit var playbackFile: PlaybackFile
@@ -147,9 +152,13 @@ class PreviewPlaybackFragment :
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        mediaCastHelper.castMedia(viewLifecycleOwner, requireContext(), file, ::castStartPosition) {
+            playbackModel.pause()
+        }
         requireActivity().addMenuProvider(
             object : MenuProvider {
                 override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
+                    mediaCastHelper.addCastButton(requireContext(), menu)
                     menuInflater.inflate(R.menu.custom_menu_placeholder, menu)
                     val item = menu.findItem(R.id.custom_menu_placeholder_item)
                     item.icon?.let {
@@ -333,6 +342,12 @@ class PreviewPlaybackFragment :
     }
 
     private fun isCurrentItem(state: PlaybackState?): Boolean = state?.currentItemState?.file?.id == playbackFile.id
+
+    private fun castStartPosition(): Long = playbackModel.state
+        ?.takeIf(::isCurrentItem)
+        ?.currentItemState
+        ?.currentTimeInMilliseconds
+        ?: 0L
 
     private fun loadThumbnail() {
         viewLifecycleOwner.lifecycleScope.launch {
