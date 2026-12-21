@@ -24,6 +24,8 @@ enum class MediaFolderType(@JvmField val id: Int) {
 
     companion object {
         @JvmStatic
-        fun getById(id: Int): MediaFolderType = entries.firstOrNull { it.id == id } ?: CUSTOM
+        fun getById(id: Int): MediaFolderType {
+            return requireNotNull(entries.firstOrNull { it.id == id }) { "unknown media folder type id: $id" }
+        }
     }
 }
