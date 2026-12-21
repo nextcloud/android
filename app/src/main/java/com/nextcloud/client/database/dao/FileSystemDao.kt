@@ -47,7 +47,7 @@ interface FileSystemDao {
     suspend fun isBelongToAnyAutoFolder(localPath: String): Boolean
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    fun insertOrReplace(filesystemEntity: FilesystemEntity)
+    suspend fun insertOrReplace(filesystemEntity: FilesystemEntity)
 
     @Delete
     fun delete(entity: FilesystemEntity)
@@ -94,7 +94,7 @@ interface FileSystemDao {
     LIMIT 1
     """
     )
-    fun getFileByPathAndFolder(localPath: String, syncedFolderId: String): FilesystemEntity?
+    suspend fun getFileByPathAndFolder(localPath: String, syncedFolderId: String): FilesystemEntity?
 
     @Query(
         """
