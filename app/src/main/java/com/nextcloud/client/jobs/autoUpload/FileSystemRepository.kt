@@ -43,17 +43,19 @@ class FileSystemRepository(
     companion object {
         private const val TAG = "FilesystemRepository"
         const val BATCH_SIZE = 50
+
         private const val CRC32_BUFFER_SIZE = 64 * BYTES_PER_KB
-
         private val crc32Dispatcher = Dispatchers.IO.limitedParallelism(1)
-
-        // only used inside crc32Dispatcher, which runs one non-suspending read loop at a time
         private val crc32Buffer = ByteArray(CRC32_BUFFER_SIZE)
     }
 
     suspend fun isBelongToAnyAutoFolder(localPath: String): Boolean = dao.isBelongToAnyAutoFolder(localPath)
 
-    fun deleteAutoUploadAndUploadEntity(syncedFolder: AutoUploadFolder, localPath: String, entity: FilesystemEntity) {
+    suspend fun deleteAutoUploadAndUploadEntity(
+        syncedFolder: AutoUploadFolder,
+        localPath: String,
+        entity: FilesystemEntity
+    ) {
         Log_OC.d(TAG, "deleting auto upload entity and upload entity")
         val accountName = syncedFolder.account ?: return
 
