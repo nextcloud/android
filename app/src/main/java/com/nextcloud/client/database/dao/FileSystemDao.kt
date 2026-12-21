@@ -50,7 +50,7 @@ interface FileSystemDao {
     suspend fun insertOrReplace(filesystemEntity: FilesystemEntity)
 
     @Delete
-    fun delete(entity: FilesystemEntity)
+    suspend fun delete(entity: FilesystemEntity)
 
     @Query(
         """

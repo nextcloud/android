@@ -23,10 +23,13 @@ import com.owncloud.android.db.OCUpload
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.AutoUploadFolderUtils
 import java.io.File
+import java.io.IOException
 import java.util.zip.CRC32
 import com.nextcloud.utils.AppConstants.BYTES_PER_KB
 import com.nextcloud.utils.AppConstants.MILLIS_PER_SECOND
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 @Suppress("NestedBlockDepth", "MagicNumber")
@@ -40,6 +43,12 @@ class FileSystemRepository(
     companion object {
         private const val TAG = "FilesystemRepository"
         const val BATCH_SIZE = 50
+        private const val CRC32_BUFFER_SIZE = 64 * BYTES_PER_KB
+
+        private val crc32Dispatcher = Dispatchers.IO.limitedParallelism(1)
+
+        // only used inside crc32Dispatcher, which runs one non-suspending read loop at a time
+        private val crc32Buffer = ByteArray(CRC32_BUFFER_SIZE)
     }
 
     suspend fun isBelongToAnyAutoFolder(localPath: String): Boolean = dao.isBelongToAnyAutoFolder(localPath)
@@ -234,7 +243,16 @@ class FileSystemRepository(
                 return@withContext
             }
 
-            val crc = calculateCrc32(file)
+            val crc32 = calculateCrc32(file)?.toString()
+
+            if (entity != null && fileSentForUpload && crc32 != null && entity.crc32 == crc32) {
+                Log_OC.d(TAG, "Only the modification date changed, content is the same. skipping: $localPath")
+                dao.insertOrReplace(
+                    entity.copy(fileModified = fileModified, fileFoundRecently = System.currentTimeMillis())
+                )
+                return@withContext
+            }
+
             val newEntity = FilesystemEntity(
                 id = entity?.id,
                 localPath = localPath,
@@ -243,7 +261,7 @@ class FileSystemRepository(
                 fileFoundRecently = System.currentTimeMillis(),
                 fileSentForUpload = 0, // Reset to 0 to queue for upload
                 syncedFolderId = syncedFolder.id.toString(),
-                crc32 = crc?.toString(),
+                crc32 = crc32,
                 fileModified = fileModified
             )
 
@@ -251,6 +269,7 @@ class FileSystemRepository(
 
             dao.insertOrReplace(newEntity)
         } catch (e: Exception) {
+            if (e is CancellationException) throw e
             Log_OC.e(TAG, "Failed to insert/update file: $localPath", e)
         }
     }
@@ -302,18 +321,19 @@ class FileSystemRepository(
         )
     }
 
-    private suspend fun calculateCrc32(file: File): Long? = withContext(Dispatchers.IO) {
+    private suspend fun calculateCrc32(file: File): Long? = withContext(crc32Dispatcher) {
         try {
-            file.inputStream().use { fis ->
+            file.inputStream().use { input ->
                 val crc = CRC32()
-                val buffer = ByteArray(64 * BYTES_PER_KB)
                 var bytesRead: Int
-                while (fis.read(buffer).also { bytesRead = it } > 0) {
-                    crc.update(buffer, 0, bytesRead)
+                while (input.read(crc32Buffer).also { bytesRead = it } > 0) {
+                    ensureActive()
+                    crc.update(crc32Buffer, 0, bytesRead)
                 }
+
                 crc.value
             }
-        } catch (_: Exception) {
+        } catch (_: IOException) {
             null
         }
     }
