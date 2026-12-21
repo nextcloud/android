@@ -181,96 +181,20 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data android:scheme="http" />
+                <data android:scheme="https" />
                 <data
-                    android:host="*"
+                    android:host="@string/deeplink_host"
                     tools:ignore="AppLinkUrlError" />
+                <data
+                    android:host="@string/deeplink_subdomain_host"
+                    tools:ignore="AppLinkUrlError" />
+
                 <data android:pathPattern="/f/..*" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="http" />
-                <data
-                    android:host="*"
-                    tools:ignore="AppLinkUrlError" />
                 <data android:pathPattern="/..*/f/..*" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="http" />
-                <data
-                    android:host="*"
-                    tools:ignore="AppLinkUrlError" />
                 <data android:pathPattern="/..*/..*/f/..*" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="http" />
-                <data
-                    android:host="*"
-                    tools:ignore="AppLinkUrlError" />
                 <data android:pathPattern="/..*/..*/..*/f/..*" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="https" />
-                <data
-                    android:host="*"
-                    tools:ignore="AppLinkUrlError" />
-                <data android:pathPattern="/f/..*" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="https" />
-                <data
-                    android:host="*"
-                    tools:ignore="AppLinkUrlError" />
-                <data android:pathPattern="/..*/f/..*" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="https" />
-                <data
-                    android:host="*"
-                    tools:ignore="AppLinkUrlError" />
-                <data android:pathPattern="/..*/..*/f/..*" />
-            </intent-filter>
-            <intent-filter android:autoVerify="true">
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="https" />
-                <data
-                    android:host="*"
-                    tools:ignore="AppLinkUrlError" />
-                <data android:pathPattern="/..*/..*/..*/f/..*" />
-                <!-- path pattern to handle deep link -->
                 <data android:pathPattern="/app/..*" />
+                <data android:pathPattern="/..*/app/..*" />
             </intent-filter>
         </activity>
         <activity
