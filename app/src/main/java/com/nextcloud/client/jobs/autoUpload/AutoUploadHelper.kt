@@ -38,7 +38,7 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
 
     suspend fun insertEntries(folder: AutoUploadFolder) {
         when (folder.type) {
-            MediaFolderType.IMAGE, MediaFolderType.VIDEO -> repository.insertFromUri(folder.type, folder)
+            MediaFolderType.IMAGE, MediaFolderType.VIDEO -> repository.insertFromMediaStore(folder)
             MediaFolderType.CUSTOM -> insertCustomFolderIntoDB(folder)
         }
     }
@@ -91,7 +91,7 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
         var errorCount = 0
 
         val scannedFiles = Channel<ScannedFile>(SCANNED_FILES_CAPACITY)
-        launch {
+        val consumer = launch {
             scannedFiles.consumeEach {
                 repository.insertOrReplace(it.localPath, it.lastModified, it.creationTime, folder)
             }
@@ -161,17 +161,19 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
                     }
                 }
             )
-
-            Log_OC.d(
-                TAG,
-                "Scan complete for ${folder.localPath}: " +
-                    "$fileCount files processed, $skipCount skipped, $errorCount errors"
-            )
         } catch (e: Exception) {
             Log_OC.e(TAG, "Error walking file tree: ${folder.localPath}", e)
         } finally {
             scannedFiles.close()
         }
+
+        consumer.join()
+
+        Log_OC.d(
+            TAG,
+            "Scan complete for ${folder.localPath}: " +
+                "$fileCount files processed, $skipCount skipped, $errorCount errors"
+        )
 
         return@withContext fileCount
     }

@@ -16,18 +16,15 @@ import com.nextcloud.client.database.entity.FilesystemEntity
 import com.nextcloud.client.database.entity.UploadEntity
 import com.nextcloud.utils.extensions.shouldSkipFile
 import com.owncloud.android.datamodel.AutoUploadFolder
-import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
 import com.owncloud.android.db.OCUpload
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.AutoUploadFolderUtils
 import java.io.File
-import java.io.IOException
 import java.util.zip.CRC32
 import com.nextcloud.utils.AppConstants.BYTES_PER_KB
 import com.nextcloud.utils.AppConstants.MILLIS_PER_SECOND
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
@@ -46,7 +43,6 @@ class FileSystemRepository(
 
         private const val CRC32_BUFFER_SIZE = 64 * BYTES_PER_KB
         private val crc32Dispatcher = Dispatchers.IO.limitedParallelism(1)
-        private val crc32Buffer = ByteArray(CRC32_BUFFER_SIZE)
     }
 
     suspend fun isBelongToAnyAutoFolder(localPath: String): Boolean = dao.isBelongToAnyAutoFolder(localPath)
@@ -127,8 +123,8 @@ class FileSystemRepository(
         }
     }
 
-    suspend fun insertFromUri(type: MediaFolderType, syncedFolder: AutoUploadFolder) {
-        type.contentUris.forEach { insertFromUri(it, syncedFolder) }
+    suspend fun insertFromMediaStore(syncedFolder: AutoUploadFolder) {
+        syncedFolder.type.contentUris.forEach { insertFromUri(it, syncedFolder) }
     }
 
     suspend fun insertFromUri(uri: Uri, syncedFolder: AutoUploadFolder, checkFileType: Boolean = false): Unit =
@@ -271,7 +267,6 @@ class FileSystemRepository(
 
             dao.insertOrReplace(newEntity)
         } catch (e: Exception) {
-            if (e is CancellationException) throw e
             Log_OC.e(TAG, "Failed to insert/update file: $localPath", e)
         }
     }
@@ -327,15 +322,16 @@ class FileSystemRepository(
         try {
             file.inputStream().use { input ->
                 val crc = CRC32()
+                val buffer = ByteArray(CRC32_BUFFER_SIZE)
                 var bytesRead: Int
-                while (input.read(crc32Buffer).also { bytesRead = it } > 0) {
+                while (input.read(buffer).also { bytesRead = it } > 0) {
                     ensureActive()
-                    crc.update(crc32Buffer, 0, bytesRead)
+                    crc.update(buffer, 0, bytesRead)
                 }
 
                 crc.value
             }
-        } catch (_: IOException) {
+        } catch (_: Exception) {
             null
         }
     }
