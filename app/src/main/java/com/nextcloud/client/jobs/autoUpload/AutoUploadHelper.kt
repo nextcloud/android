@@ -7,7 +7,6 @@
 
 package com.nextcloud.client.jobs.autoUpload
 
-import android.provider.MediaStore
 import androidx.core.net.toUri
 import com.nextcloud.utils.extensions.toLocalPath
 import com.owncloud.android.datamodel.MediaFolderType
@@ -34,19 +33,8 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
 
     suspend fun insertEntries(folder: AutoUploadFolder) {
         when (folder.type) {
-            MediaFolderType.IMAGE -> {
-                repository.insertFromUri(MediaStore.Images.Media.INTERNAL_CONTENT_URI, folder)
-                repository.insertFromUri(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, folder)
-            }
-
-            MediaFolderType.VIDEO -> {
-                repository.insertFromUri(MediaStore.Video.Media.INTERNAL_CONTENT_URI, folder)
-                repository.insertFromUri(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, folder)
-            }
-
-            else -> {
-                insertCustomFolderIntoDB(folder)
-            }
+            MediaFolderType.IMAGE, MediaFolderType.VIDEO -> repository.insertFromUri(folder.type, folder)
+            MediaFolderType.CUSTOM -> insertCustomFolderIntoDB(folder)
         }
     }
 

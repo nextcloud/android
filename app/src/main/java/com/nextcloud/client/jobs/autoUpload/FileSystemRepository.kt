@@ -16,6 +16,7 @@ import com.nextcloud.client.database.entity.FilesystemEntity
 import com.nextcloud.client.database.entity.UploadEntity
 import com.nextcloud.utils.extensions.shouldSkipFile
 import com.owncloud.android.datamodel.AutoUploadFolder
+import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
 import com.owncloud.android.db.OCUpload
@@ -113,6 +114,10 @@ class FileSystemRepository(
         } catch (e: Exception) {
             Log_OC.e(TAG, "markFileAsHandled(): ${e.message}", e)
         }
+    }
+
+    suspend fun insertFromUri(type: MediaFolderType, syncedFolder: AutoUploadFolder) {
+        type.contentUris.forEach { insertFromUri(it, syncedFolder) }
     }
 
     suspend fun insertFromUri(uri: Uri, syncedFolder: AutoUploadFolder, checkFileType: Boolean = false): Unit =
