@@ -25,6 +25,8 @@ import java.io.File
 import java.util.zip.CRC32
 import com.nextcloud.utils.AppConstants.BYTES_PER_KB
 import com.nextcloud.utils.AppConstants.MILLIS_PER_SECOND
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Suppress("NestedBlockDepth", "MagicNumber")
 class FileSystemRepository(
@@ -113,75 +115,77 @@ class FileSystemRepository(
         }
     }
 
-    @JvmOverloads
-    fun insertFromUri(uri: Uri, syncedFolder: AutoUploadFolder, checkFileType: Boolean = false) {
-        val projection = arrayOf(
-            MediaStore.MediaColumns.DATA,
-            MediaStore.MediaColumns.DATE_MODIFIED,
-            MediaStore.MediaColumns.DATE_ADDED
-        )
+    suspend fun insertFromUri(uri: Uri, syncedFolder: AutoUploadFolder, checkFileType: Boolean = false): Unit =
+        withContext(
+            Dispatchers.IO
+        ) {
+            val projection = arrayOf(
+                MediaStore.MediaColumns.DATA,
+                MediaStore.MediaColumns.DATE_MODIFIED,
+                MediaStore.MediaColumns.DATE_ADDED
+            )
 
-        var syncedPath = syncedFolder.localPath
-        if (syncedPath.isNullOrEmpty()) {
-            Log_OC.w(TAG, "Synced folder path is null or empty")
-            return
-        }
-
-        if (!syncedPath.endsWith(File.separator)) {
-            syncedPath += File.separator
-        }
-
-        val selection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            "${MediaStore.MediaColumns.DATA} LIKE ? AND ${MediaStore.MediaColumns.IS_PENDING} = 0"
-        } else {
-            "${MediaStore.MediaColumns.DATA} LIKE ?"
-        }
-        val selectionArgs = arrayOf("$syncedPath%")
-
-        Log_OC.d(TAG, "Querying MediaStore for files in: $syncedPath, uri: $uri")
-
-        val cursor = context.contentResolver.query(
-            uri,
-            projection,
-            selection,
-            selectionArgs,
-            null
-        )
-
-        cursor?.use {
-            val idxData = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
-            val idxModified = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
-            val idxAdded = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED)
-
-            if (idxData == -1) {
-                Log_OC.e(TAG, "MediaStore column DATA missing — cannot process URI: $uri")
-                return
+            var syncedPath = syncedFolder.localPath
+            if (syncedPath.isNullOrEmpty()) {
+                Log_OC.w(TAG, "Synced folder path is null or empty")
+                return@withContext
             }
 
-            while (cursor.moveToNext()) {
-                val filePath = cursor.getString(idxData)
+            if (!syncedPath.endsWith(File.separator)) {
+                syncedPath += File.separator
+            }
 
-                val lastModifiedMs = if (idxModified != -1) {
-                    cursor.getLong(idxModified) * MILLIS_PER_SECOND
-                } else {
-                    null
+            val selection = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                "${MediaStore.MediaColumns.DATA} LIKE ? AND ${MediaStore.MediaColumns.IS_PENDING} = 0"
+            } else {
+                "${MediaStore.MediaColumns.DATA} LIKE ?"
+            }
+            val selectionArgs = arrayOf("$syncedPath%")
+
+            Log_OC.d(TAG, "Querying MediaStore for files in: $syncedPath, uri: $uri")
+
+            val cursor = context.contentResolver.query(
+                uri,
+                projection,
+                selection,
+                selectionArgs,
+                null
+            )
+
+            cursor?.use {
+                val idxData = cursor.getColumnIndex(MediaStore.MediaColumns.DATA)
+                val idxModified = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_MODIFIED)
+                val idxAdded = cursor.getColumnIndex(MediaStore.MediaColumns.DATE_ADDED)
+
+                if (idxData == -1) {
+                    Log_OC.e(TAG, "MediaStore column DATA missing — cannot process URI: $uri")
+                    return@use
                 }
 
-                val creationTimeMs = if (idxAdded != -1) {
-                    cursor.getLong(idxAdded) * MILLIS_PER_SECOND
-                } else {
-                    null
+                while (cursor.moveToNext()) {
+                    val filePath = cursor.getString(idxData)
+
+                    val lastModifiedMs = if (idxModified != -1) {
+                        cursor.getLong(idxModified) * MILLIS_PER_SECOND
+                    } else {
+                        null
+                    }
+
+                    val creationTimeMs = if (idxAdded != -1) {
+                        cursor.getLong(idxAdded) * MILLIS_PER_SECOND
+                    } else {
+                        null
+                    }
+
+                    Log_OC.d(
+                        TAG,
+                        "Found file: $filePath (created=$creationTimeMs, modified=$lastModifiedMs)"
+                    )
+
+                    insertOrReplace(filePath, lastModifiedMs, creationTimeMs, syncedFolder, checkFileType)
                 }
-
-                Log_OC.d(
-                    TAG,
-                    "Found file: $filePath (created=$creationTimeMs, modified=$lastModifiedMs)"
-                )
-
-                insertOrReplace(filePath, lastModifiedMs, creationTimeMs, syncedFolder, checkFileType)
             }
         }
-    }
 
     fun insertOrReplace(
         localPath: String?,
