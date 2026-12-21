@@ -42,7 +42,8 @@ class FileSystemRepository(
         const val BATCH_SIZE = 50
 
         private const val CRC32_BUFFER_SIZE = 64 * BYTES_PER_KB
-        private val crc32Dispatcher = Dispatchers.IO.limitedParallelism(1)
+        private const val MAX_PARALLEL_CRC32_READS = 2
+        private val crc32Dispatcher = Dispatchers.IO.limitedParallelism(MAX_PARALLEL_CRC32_READS)
     }
 
     suspend fun isBelongToAnyAutoFolder(localPath: String): Boolean = dao.isBelongToAnyAutoFolder(localPath)
