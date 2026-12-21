@@ -211,17 +211,14 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         null
     }
 
-    private suspend fun setThumbnail(
-        bitmap: Bitmap,
-        file: OCFile,
-        imageView: ImageView
-    ) = withContext(Dispatchers.Main) {
-        val tagId = file.fileId.toString()
+    private suspend fun setThumbnail(bitmap: Bitmap, file: OCFile, imageView: ImageView) =
+        withContext(Dispatchers.Main) {
+            val tagId = file.fileId.toString()
 
-        if (imageView.tag.toString() == tagId) {
-            setMediaThumbnail(imageView, file, bitmap)
+            if (imageView.tag.toString() == tagId) {
+                setMediaThumbnail(imageView, file, bitmap)
+            }
         }
-    }
 
     private fun setMediaThumbnail(imageView: ImageView, file: OCFile, bitmap: Bitmap) {
         imageView.scaleType = ImageView.ScaleType.CENTER_CROP
