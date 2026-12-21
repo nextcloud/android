@@ -242,9 +242,9 @@ class FileSystemRepository(
                 return@withContext
             }
 
-            val crc32 = if (hasNotChanged && entity.crc32 != null) entity.crc32 else calculateCrc32(file)?.toString()
+            val crc32 = resolveCrc32(entity, hasNotChanged, file)
 
-            if (entity != null && fileSentForUpload && crc32 != null && entity.crc32 == crc32) {
+            if (entity != null && hasSameContent(entity, fileSentForUpload, crc32)) {
                 Log_OC.d(TAG, "Only the modification date changed, content is the same. skipping: $localPath")
                 dao.insertOrReplace(
                     entity.copy(fileModified = fileModified, fileFoundRecently = System.currentTimeMillis())
@@ -318,6 +318,12 @@ class FileSystemRepository(
             remotePath = remotePath
         )
     }
+
+    private suspend fun resolveCrc32(entity: FilesystemEntity?, hasNotChanged: Boolean, file: File): String? =
+        if (hasNotChanged && entity?.crc32 != null) entity.crc32 else calculateCrc32(file)?.toString()
+
+    private fun hasSameContent(entity: FilesystemEntity, fileSentForUpload: Boolean, crc32: String?): Boolean =
+        fileSentForUpload && crc32 != null && entity.crc32 == crc32
 
     private suspend fun calculateCrc32(file: File): Long? = withContext(crc32Dispatcher) {
         try {
