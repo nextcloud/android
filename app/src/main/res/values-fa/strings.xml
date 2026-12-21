@@ -10,6 +10,7 @@
     <string name="action_edit">ویرایش</string>
     <string name="action_empty_notifications">پاک کردن همه اعلان‌ها</string>
     <string name="action_empty_trashbin">خالی کردن سطل زباله</string>
+    <string name="action_open_in_web_editor">باز کردن در ویرایشگر وب</string>
     <string name="action_send_share">ارسال/اشتراک‌گذاری</string>
     <string name="action_switch_grid_view">نمایش گرید</string>
     <string name="action_switch_list_view">نمایش فهرست</string>
@@ -29,12 +30,26 @@
     <string name="activity_chooser_send_file_title">ارسال</string>
     <string name="activity_chooser_title">ارسال لینک به ...</string>
     <string name="activity_icon">فعالیت</string>
+    <string name="add_media">افزودن رسانه</string>
     <string name="add_new_public_share">افزودن پیوند اشتراک‌گذاری عمومی جدید</string>
     <string name="add_new_secure_file_drop">یک دراپ فایل امن جدید اضافه کنید.</string>
     <string name="add_to_album">افزودن به آلبوم</string>
+    <string name="album_already_exists">آلبوم از قبل وجود دارد</string>
+    <string name="album_copy_file_conflict">از قبل وجود دارد.</string>
+    <string name="album_create_new_link">ایجاد پیوند جدید</string>
+    <string name="album_default_sharing_text">همه فقط می‌توانند مشاهده کنند</string>
     <string name="album_delete">حذف آلبوم</string>
+    <string name="album_delete_failed_message">حذف برخی از فایل‌ها ناموفق بود.</string>
+    <string name="album_file_added_message">فایل با موفقیت اضافه شد</string>
+    <string name="album_name_empty">نام آلبوم نمی‌تواند خالی باشد</string>
+    <string name="album_picker_toolbar_title">انتخاب آلبوم</string>
+    <string name="album_rename">تغییر نام آلبوم</string>
     <string name="album_rename_conflict">این نام قبلاً استفاده شده است.</string>
     <string name="album_share">اشتراک‌گذاری آلبوم</string>
+    <string name="album_share_link">اشتراک‌گذاری پیوند آلبوم</string>
+    <string name="album_stop_sharing">توقف اشتراک‌گذاری</string>
+    <string name="album_unsupported_file">رسانهٔ پشتیبانی‌نشده</string>
+    <string name="album_upload_from_account">انتخاب تصاویر از حساب</string>
     <string name="app_config_base_url_title">بی‌یوآرال</string>
     <string name="app_config_disable_clipboard_title">غیرفعال کردن کلیپ‌بورد</string>
     <string name="app_config_disable_intro_title">غیرفعال‌سازی معرفی</string>
@@ -70,8 +85,8 @@
     <string name="assistant_screen_task_output_empty_text">وظیفه هنوز آماده نیست.</string>
     <string name="assistant_screen_text_selected">متن از یک برنامه دیگر کپی شد</string>
     <string name="assistant_screen_top_bar_title">دستیار</string>
-    <string name="assistant_task_detail_screen_input_button_title">لطفاً ورودی را ارائه دهید.</string>
-    <string name="assistant_task_detail_screen_output_button_title">لطفاً رشته مورد نظر را برای ترجمه ارائه دهید.</string>
+    <string name="assistant_task_detail_screen_input_button_title">ورودی</string>
+    <string name="assistant_task_detail_screen_output_button_title">خروجی</string>
     <string name="assistant_task_status_failed">ناموفق</string>
     <string name="assistant_task_status_running">در حال اجرا</string>
     <string name="assistant_task_status_scheduled">زمان‌بندی‌شده</string>
@@ -120,16 +135,33 @@
     <string name="auto_upload_battery_saver_reason">ذخیره‌ساز باتری فعال است و ممکن است بارگذاری‌ها را متوقف کند.</string>
     <string name="auto_upload_delete_dialog_description">این کار پوشه و تنظیمات بارگذاری خودکار را حذف می‌کند. هرگونه بارگذاری ناتمام لغو خواهد شد.</string>
     <string name="auto_upload_delete_dialog_title">پوشه بارگذاری خودکار حذف شود؟</string>
-    <string name="auto_upload_file_behaviour_kept_in_folder">در پوشه اصلی و به صورت فقط‌خواندنی نگهداری شده است.</string>
+    <string name="auto_upload_file_behaviour_kept_in_folder">در پوشه اصلی نگه داشته می‌شود، چون فقط‌خواندنی است</string>
     <string name="auto_upload_low_battery_warning_info">باتری کم، آپلود ممکن است بیشتر طول بکشد</string>
     <string name="auto_upload_on_wifi">بارگذاری فقط روی Wi-Fi بی‌نهایت</string>
+    <string name="auto_upload_overview_empty_folder">پوشه خالی است</string>
     <string name="auto_upload_path">/آپلود خودکار</string>
     <string name="auto_upload_sub_folder_warning">این پوشه قبلاً در همگام‌سازی پوشه والد گنجانده شده است که ممکن است باعث آپلود تکراری شود.</string>
+    <string name="auto_upload_sync_now_action">همگام‌سازی اکنون</string>
+    <string name="auto_upload_sync_now_no_folder">هیچ پوشه‌ای برای بارگذاری خودکار تنظیم نشده است</string>
+    <string name="auto_upload_sync_now_running">بارگذاری خودکار از قبل در حال اجراست</string>
+    <string name="auto_upload_sync_now_started">بارگذاری خودکار آغاز شد</string>
     <string name="auto_upload_wifi_only_warning_info">در انتظار شروع وای‌فای برای آپلود</string>
     <string name="auto_upload_worker_start_text">در حال بارگذاری پرونده‌ها از %1$s به %2$s</string>
     <string name="autoupload_configure">پیکربندی</string>
     <string name="autoupload_create_new_custom_folder">ساخت پوشه تنظیمات سفارشی جدید</string>
     <string name="autoupload_custom_folder">راه‌اندازی پوشه تنظیمات</string>
+    <string name="autoupload_delete_uploaded">حذف محلی فایل‌های بارگذاری‌شده</string>
+    <string name="autoupload_delete_uploaded_all_dialog_button_all_users">از همهٔ کاربران</string>
+    <string name="autoupload_delete_uploaded_all_dialog_button_current_user">از کاربر فعلی</string>
+    <string name="autoupload_delete_uploaded_all_dialog_description">همهٔ فایل‌هایی که قبلاً در ابر بارگذاری شده‌اند، برای همهٔ پوشه‌های بارگذاری خودکار همهٔ کاربران پیکربندی‌شده، از این دستگاه حذف خواهند شد</string>
+    <string name="autoupload_delete_uploaded_all_dialog_title">حذف محلی فایل‌های بارگذاری‌شده برای همهٔ پوشه‌های بارگذاری خودکار</string>
+    <string name="autoupload_delete_uploaded_dialog_description">همهٔ فایل‌هایی که قبلاً در ابر بارگذاری شده‌اند از این دستگاه حذف خواهند شد</string>
+    <string name="autoupload_delete_uploaded_dialog_title">حذف محلی فایل‌های بارگذاری‌شده</string>
+    <string name="autoupload_delete_uploaded_notif_ended_content">%1$s فضا با حذف %2$s در %3$s از %4$s آزاد شد.</string>
+    <string name="autoupload_delete_uploaded_notif_ended_title">فایل‌های از قبل بارگذاری‌شده به‌صورت محلی حذف شدند</string>
+    <string name="autoupload_delete_uploaded_notif_error_title">حذف محلی فایل‌های از قبل بارگذاری‌شده ممکن نیست</string>
+    <string name="autoupload_delete_uploaded_notif_started_title">حذف محلی فایل‌های از قبل بارگذاری‌شده در پس‌زمینه آغاز شد</string>
+    <string name="autoupload_delete_uploaded_notif_ticker">حذف فایل‌های محلی</string>
     <string name="autoupload_disable_power_save_check">غیرفعال کردن بررسی ذخیره انرژی</string>
     <string name="autoupload_hide_folder">مخفی‌سازی پوشه</string>
     <string name="avatar">آواتار</string>
@@ -137,8 +169,10 @@
     <string name="backup_list_adapter_local_contacts">مخاطبین محلی</string>
     <string name="backup_settings">تنظیمات پشتیبان</string>
     <string name="backup_title">پشتیبان مخاطب‌ها و تقویم</string>
+    <string name="battery_optimization_banner_message">مصرف باتری Nextcloud محدود شده است، بنابراین اندروید ممکن است بارگذاری خودکار را به تأخیر بیندازد. با مصرف باتری نامحدود، بارگذاری خودکار در حالت صرفه‌جویی انرژی نیز به کار خود ادامه می‌دهد.</string>
     <string name="battery_optimization_close">بستن</string>
     <string name="battery_optimization_disable">غیرفعال‌سازی</string>
+    <string name="battery_optimization_exempt_action">اجازهٔ مصرف نامحدود باتری</string>
     <string name="battery_optimization_message">ممکن است دستگاه شما بهینه‌ساز باتری را فعال کرده باشد. بارگذاری خودکار به درستی کار می‌کند اگر این برنامه را از آن حذف کنید.</string>
     <string name="battery_optimization_title">بهینه‌سازی باتری</string>
     <string name="bottom_navigation_menu_assistant_label">دستیار</string>
@@ -194,11 +228,13 @@
     <string name="community_beta_headline">تست نسخه در حال توسعه</string>
     <string name="community_beta_text">این شامل تمام ویژگی‌های آینده است و در حالت آزمایشی قرار دارد. ممکن است باگ‌ها/خطاهایی رخ دهد، در صورت وقوع، لطفاً یافته‌های خود را گزارش دهید.</string>
     <string name="community_contribute_forum_forum">انجمن</string>
+    <string name="community_contribute_forum_help">به دیگران در %1$s کمک کنید</string>
     <string name="community_contribute_forum_text">کمک به دیگران در</string>
     <string name="community_contribute_github_text">برای بازبینی، اصلاح و نوشتن کد، %1$s را برای جزئیات مشاهده کنید.</string>
     <string name="community_contribute_headline">فعالانه مشارکت کنید</string>
+    <string name="community_contribute_translate_app">%1$s برنامه</string>
     <string name="community_contribute_translate_text">برنامه</string>
-    <string name="community_contribute_translate_translate">آیا مطمئن هستید که می‌خواهید این کار را انجام دهید؟</string>
+    <string name="community_contribute_translate_translate">ترجمه</string>
     <string name="community_dev_direct_download">نسخه در حال توسعه را مستقیماً دریافت کنید</string>
     <string name="community_dev_fdroid">نسخه در حال توسعه را از برنامه F-Droid دریافت کنید</string>
     <string name="community_rc_fdroid">مورد انتخاب‌شده برای انتشار را از برنامه F-Droid دریافت کنید</string>
@@ -212,7 +248,9 @@
     <string name="configure_new_media_folder_detection_notifications">پیکربندی</string>
     <string name="confirm_removal">رمزگذاری محلی را حذف کنید.</string>
     <string name="confirmation_remove_file_alert">آیا واقعاً می‌خواهید %1$s را حذف کنید؟</string>
+    <string name="confirmation_remove_file_from_album_message">آیا واقعاً می‌خواهید فایل %1$s را از آلبوم حذف کنید؟</string>
     <string name="confirmation_remove_files_alert">آیا واقعاً می‌خواهید موارد انتخاب‌شده را حذف کنید؟</string>
+    <string name="confirmation_remove_files_from_album_message">آیا واقعاً می‌خواهید فایل‌های انتخاب‌شده را از آلبوم حذف کنید؟</string>
     <string name="confirmation_remove_folder_alert">آیا واقعاً می‌خواهید %1$s و محتویات آن را حذف کنید؟</string>
     <string name="confirmation_remove_folders_alert">آیا واقعاً می‌خواهید موارد انتخاب‌شده و محتوای آنها حذف شوند؟</string>
     <string name="confirmation_remove_local">فقط محلی</string>
@@ -229,7 +267,7 @@
     <string name="contacts">مخاطبین</string>
     <string name="contacts_backup_button">همین حالا نسخه پشتیبان تهیه کن</string>
     <string name="contacts_preferences_backup_scheduled">تهیه نسخه پشتیبان زمان‌بندی‌شده به‌زودی شروع می‌شود</string>
-    <string name="contacts_preferences_import_scheduled">زمان‌بندی‌ها وارد شده و به زودی آغاز می‌شود</string>
+    <string name="contacts_preferences_import_scheduled">وارد کردن زمان‌بندی شد و به‌زودی آغاز می‌شود</string>
     <string name="contacts_preferences_import_scheduled_fail">وارد کردن شروع نشد. لطفاً دوباره تلاش کنید</string>
     <string name="contacts_preferences_no_file_found">هیچ فایلی یافت نشد</string>
     <string name="contacts_preferences_something_strange_happened">آخرین نسخه پشتیبان شما پیدا نشد!</string>
@@ -251,9 +289,11 @@
     <string name="could_not_retrieve_shares">امکان بازگردانی اشتراک‌گذاری‌ها وجود ندارد</string>
     <string name="could_not_retrieve_url">URL قابل بازیابی نیست</string>
     <string name="create">ساخت</string>
+    <string name="create_album_dialog_message">نام آلبوم جدید خود را وارد کنید</string>
     <string name="create_album_dialog_title">آلبوم جدید</string>
     <string name="create_dir_fail_msg">امکان ساخت پوشه وجود ندارد</string>
     <string name="create_document">سند</string>
+    <string name="create_encrypted_folder">پوشهٔ رمزگذاری‌شده</string>
     <string name="create_end_to_end_encrypted_share">اشتراک پیوندی</string>
     <string name="create_end_to_end_encrypted_share_title">اشتراک‌های پیوندی با رمزگذاری سرتاسری</string>
     <string name="create_folder">پوشه</string>
@@ -265,6 +305,7 @@
     <string name="create_presentation">ارائه</string>
     <string name="create_rich_workspace">افزودن توضیحات پوشه</string>
     <string name="create_spreadsheet">صفحه گسترده</string>
+    <string name="create_tag_format">ایجاد برچسب: \"%1$s\"</string>
     <string name="credentials_disabled">اعتبارنامه غیرفعال است</string>
     <string name="daily_backup">پشتیبان روزانه</string>
     <string name="data_to_back_up">داده برای پشتیبان‌گیری</string>
@@ -280,6 +321,8 @@
     <string name="dialog_close">بستن</string>
     <string name="did_not_check_for_dupes">موارد تکراری را بررسی نکردید.</string>
     <string name="digest_algorithm_not_available">این الگوریتم خلاصه در تلفن شما موجود نیست.</string>
+    <string name="direct_login_confirm_message">آیا می‌خواهید با %1$s وارد %2$s شوید؟</string>
+    <string name="direct_login_confirm_title">تأیید ورود</string>
     <string name="direct_login_failed">ورود از طریق پیوند مستقیم ناموفق بود!</string>
     <string name="direct_login_text">ورود با %1$s به %2$s</string>
     <string name="disable_new_media_folder_detection_notifications">غیرفعال‌سازی</string>
@@ -302,9 +345,10 @@
     <string name="done">انجام شد</string>
     <string name="dontClear">پاک نکن</string>
     <string name="download_cannot_create_file">پرونده محلی ایجاد نمی‌شود</string>
-    <string name="download_download_invalid_local_file_name">نام فایل نامعتبر برای پوشه محلی</string>
+    <string name="download_download_invalid_local_file_name">نام فایل نامعتبر برای فایل محلی</string>
     <string name="download_latest_dev_version">آخرین نسخه dev را دریافت کنید</string>
     <string name="download_limit">محدودیت بارگیری</string>
+    <string name="downloader_download_canceled">دانلود لغو شد</string>
     <string name="downloader_download_failed_content">%1$s دانلود نشد</string>
     <string name="downloader_download_failed_credentials_error">بارگیری ناموفق بود. لطفاً دوباره وارد شوید.</string>
     <string name="downloader_download_failed_ticker">دانلود ناموفق</string>
@@ -350,9 +394,27 @@
     <string name="ecosystem_apps_more">برنامه‌های بیشتر نکست‌کلود</string>
     <string name="editor_web_view_cannot_open_file">باز کردن انتخاب‌گر فایل ممکن نیست</string>
     <string name="email_pick_failed">خطا در دریافت نشانی ایمیل</string>
+    <string name="empty_albums_message">می‌توانید همهٔ عکس‌هایتان را در هر تعداد آلبومی که بخواهید سازماندهی کنید. هنوز هیچ آلبومی ایجاد نکرده‌اید.</string>
+    <string name="empty_albums_title">برای عکس‌هایتان آلبوم بسازید</string>
     <string name="encrypted">به صورت رمزگذاری‌شده تنظیم شده است</string>
+    <string name="encryption_encrypt_check_failed">بررسی کلیدهای رمزگذاری شما ممکن نشد. دوباره رمزگذاری پوشه را امتحان کنید.</string>
+    <string name="encryption_encrypt_no_network">دسترسی به سرور ممکن نیست. بعداً دوباره رمزگذاری پوشه را امتحان کنید.</string>
+    <string name="encryption_encrypt_unavailable">رمزگذاری این پوشه ممکن نیست. رمزگذاری سرتاسری روی این سرور راه‌اندازی نشده است.</string>
+    <string name="encryption_key_checking_keys">در حال بررسی کلیدها…</string>
+    <string name="encryption_key_handle_folder_read_only_description">کلیدهای رمزگذاری این حساب حذف یا جایگزین شده‌اند، بنابراین محتوای این پوشه دیگر قابل رمزگشایی نیست.\n\nاز این پس پوشه فقط‌خواندنی است. برای استفادهٔ دوباره از پوشه‌های رمزگذاری‌شده، از این پوشه نسخهٔ پشتیبان تهیه کنید و کلید رمزگذاری جدید خود را در تنظیمات راه‌اندازی کنید.</string>
+    <string name="encryption_key_handle_key_removed_title">کلیدهای رمزگذاری تغییر کردند</string>
+    <string name="encryption_key_handle_keys_changed_on_server_description">کلیدهای رمزگذاری روی سرور حذف یا جایگزین شده‌اند، بنابراین پوشه‌های رمزگذاری‌شده روی این دستگاه فقط‌خواندنی هستند.\n\nبرای ادامهٔ استفاده از رمزگذاری سرتاسری، از فایل‌های رمزگذاری‌شدهٔ خود نسخهٔ پشتیبان تهیه کنید، رمزگذاری را به‌صورت محلی در تنظیمات حذف کنید و دوباره آن را راه‌اندازی کنید.</string>
+    <string name="encryption_key_handle_no_keys_description">این پوشه باز نمی‌شود، زیرا کلیدهای رمزگذاری آن دیگر روی این دستگاه یا روی سرور وجود ندارند.</string>
+    <string name="encryption_new_folder_check_failed">بررسی کلیدهای رمزگذاری شما ممکن نشد. دوباره ایجاد پوشه را امتحان کنید.</string>
+    <string name="encryption_new_folder_no_network">دسترسی به سرور ممکن نیست. بعداً دوباره ایجاد پوشه را امتحان کنید.</string>
+    <string name="encryption_new_folder_unavailable">ایجاد پوشه‌های رمزگذاری‌شده ممکن نیست. رمزگذاری سرتاسری روی این سرور راه‌اندازی نشده است.</string>
+    <string name="encryption_open_check_failed">بررسی کلیدهای رمزگذاری شما ممکن نشد. دوباره باز کردن پوشه را امتحان کنید.</string>
+    <string name="encryption_open_key_mismatch">کلید رمزگذاری ذخیره‌شده روی این دستگاه با کلید لازم برای این پوشه مطابقت ندارد.</string>
+    <string name="encryption_open_no_network">دسترسی به سرور ممکن نیست. بعداً دوباره باز کردن پوشه را امتحان کنید.</string>
+    <string name="encryption_open_unavailable">باز کردن این پوشه ممکن نیست. رمزگذاری سرتاسری روی این سرور راه‌اندازی نشده است.</string>
     <string name="end_to_end_encryption_certificate_unavailable">دریافت گواهی سرور ممکن نیست</string>
     <string name="end_to_end_encryption_confirm_button">تنظیم رمزگذاری</string>
+    <string name="end_to_end_encryption_could_not_verify_certificate">تأیید گواهی رمزگذاری ممکن نشد</string>
     <string name="end_to_end_encryption_decrypting">رمزگشایی...</string>
     <string name="end_to_end_encryption_dialog_close">بستن</string>
     <string name="end_to_end_encryption_enter_passphrase_to_access_files">برای دسترسی به فایل‌های خود، عبارت عبور خود را وارد کنید</string>
@@ -377,14 +439,18 @@
     <string name="error_choosing_date">خطا در انتخاب تاریخ</string>
     <string name="error_comment_file">خطا در ثبت نظر دربارهٔ فایل</string>
     <string name="error_crash_title">%1$s از کار افتاد</string>
+    <string name="error_creating_file">خطا در ایجاد فایل</string>
     <string name="error_creating_file_from_template">خطا در ایجاد فایل از الگو</string>
     <string name="error_fetching_sharees">دریافت اشتراک‌گذاران ممکن نیست.</string>
     <string name="error_file_actions">خطا در نمایش عملکردهای فایل</string>
     <string name="error_file_lock">خطا در تغییر وضعیت قفل فایل.</string>
+    <string name="error_reading_file">خطا در خواندن فایل</string>
     <string name="error_report_issue_action">گزارش</string>
     <string name="error_report_issue_text">مشکل را به ردیاب گزارش دهید؟ (نیازمند یک حساب GitHub است)</string>
     <string name="error_retrieving_file">خطا در بازیابی پرونده</string>
+    <string name="error_retrieving_mnemonic">خطا در دریافت عبارت یادیار!</string>
     <string name="error_retrieving_templates">خطا در بازیابی الگوها</string>
+    <string name="error_saving_local_file">خطا در ذخیرهٔ فایل محلی</string>
     <string name="error_setting_status_message">خطا در تنظیم پیام وضعیت!</string>
     <string name="error_showing_encryption_dialog">خطا در نمایش گفتگوی راه‌اندازی رمزگذاری!</string>
     <string name="error_starting_direct_camera_upload">خطا در فعال‌سازی دوربین</string>
@@ -393,7 +459,7 @@
     <string name="etm_accounts">حساب‌ها</string>
     <string name="etm_background_execution_count">تعداد دفعات اجرا در ۴۸ ساعت</string>
     <string name="etm_background_job_created">ایجاد شده</string>
-    <string name="etm_background_job_name">نام کاربر</string>
+    <string name="etm_background_job_name">نام کار</string>
     <string name="etm_background_job_progress">پیشرفت</string>
     <string name="etm_background_job_state">وضعیت</string>
     <string name="etm_background_job_user">کاربر</string>
@@ -405,7 +471,7 @@
     <string name="etm_background_jobs_start_test_job">شروع آزمایشی</string>
     <string name="etm_background_jobs_stop_test_job">توقف آزمایش</string>
     <string name="etm_migrations">مهاجرت‌ها (ارتقای برنامک)</string>
-    <string name="etm_preferences">اولویت‌ها</string>
+    <string name="etm_preferences">ترجیحات</string>
     <string name="etm_title">حالت تست مهندسی</string>
     <string name="etm_transfer">انتقال پرونده</string>
     <string name="etm_transfer_enqueue_test_download">صف‌بندی بارگیری آزمایشی</string>
@@ -437,6 +503,8 @@
     <string name="file_detail_sharing_fragment_no_contact_app_message">برنامه‌ای برای انتخاب مخاطبین در دسترس نیست</string>
     <string name="file_details_no_content">بارگیری جزئیات انجام نشد</string>
     <string name="file_icon">فایل</string>
+    <string name="file_info_governance_section_title">حاکمیت داده</string>
+    <string name="file_info_image_details_section_title">جزئیات تصویر</string>
     <string name="file_keep">نگه‌داشتن</string>
     <string name="file_list_empty">برخی از محتواها را آپلود کنید یا با دستگاه‌های خود همگام‌سازی کنید.</string>
     <string name="file_list_empty_favorite_headline">هیچ فایل برگزیده‌ای وجود ندارد</string>
@@ -514,6 +582,7 @@
     <string name="filename_forbidden_characters">کاراکترهای ممنوع: / \\ &lt; &gt; : " | ? *</string>
     <string name="filename_forbidden_charaters_from_server">نام فایل حداقل دارای یک کاراکتر نامعتبر است</string>
     <string name="filename_hint">نام فایل</string>
+    <string name="filename_too_long">نام فایل نمی‌تواند بیش از ۲۵۰ نویسه باشد</string>
     <string name="first_run_1_text">از داده‌های خود محافظت کنید و کنترل آن‌ها را در دست بگیرید</string>
     <string name="first_run_2_text">ابزار همکاری و تبادل فایل ایمن</string>
     <string name="first_run_3_text">ایمیل تحت وب، تقویم و مخاطبین با کارایی آسان</string>
@@ -535,7 +604,7 @@
     <string name="forbidden_permissions">شما مجاز به %s نیستید</string>
     <string name="forbidden_permissions_copy">کپی این فایل</string>
     <string name="forbidden_permissions_create">برای ایجاد این فایل</string>
-    <string name="forbidden_permissions_delete">آیا از حذف این فایل اطمینان دارید؟</string>
+    <string name="forbidden_permissions_delete">حذف این فایل</string>
     <string name="forbidden_permissions_move">انتقال این فایل</string>
     <string name="forbidden_permissions_rename">برای تغییر نام این فایل</string>
     <string name="foreground_service_upload">در حال بارگذاری پرونده‌ها...</string>
@@ -545,8 +614,12 @@
     <string name="foreign_files_remote_text">از راه دور: %1$s</string>
     <string name="forward">ارسال</string>
     <string name="fourHours">۴ ساعت</string>
+    <string name="gallery_unsupported_file">نوع فایل پشتیبانی نمی‌شود</string>
     <string name="governance_file_retention_label">حفظ پرونده</string>
+    <string name="governance_legal_hold_label">نگهداشت قانونی</string>
     <string name="governance_no_label">هیچکدام</string>
+    <string name="governance_permission_denied">شما مجوز تغییر این برچسب را ندارید</string>
+    <string name="governance_sensitivity_label">برچسب حساسیت</string>
     <string name="gplay_restriction">Google دانلود فایل‌های APK/AAB را محدود کرده است!</string>
     <string name="grid_file_features_live_photo_content_description">این آیکون نشان‌دهنده‌ی دسترسی به تصویر زنده است.</string>
     <string name="hidden_file_name_warning">نام منجر به یک فایل مخفی می‌شود.</string>
@@ -585,7 +658,7 @@
     <string name="label_empty">برچسب نمی‌تواند خالی باشد</string>
     <string name="last_backup">آخرین پشتیبان‌گیری: %1$s</string>
     <string name="link">پیوند</string>
-    <string name="link_name">Link name</string>
+    <string name="link_name">نام پیوند</string>
     <string name="link_not_followed_due_to_security_settings">پیوند به دلیل تنظیمات امنیتی دنبال نشد.</string>
     <string name="link_share_editing">ویرایش</string>
     <string name="list_layout">چیدمان فهرستی</string>
@@ -603,27 +676,34 @@
     <string name="log_send_no_mail_app">برنامه‌ای برای ارسال گزارش‌ها یافت نشد. لطفاً یک کارخواه ایمیل نصب کنید.</string>
     <string name="login">ورود</string>
     <string name="login_url_helper_text">پیوند به رابط وب %1$s شما، زمانی که در مرورگر بازش می‌کنید.</string>
+    <string name="logs_exported">گزارش‌ها صادر شدند</string>
     <string name="logs_menu_delete">حذف لاگ‌ها</string>
     <string name="logs_menu_export">خروجی گرفتن از لاگ‌ها</string>
     <string name="logs_menu_refresh">تازه‌سازی</string>
     <string name="logs_menu_search">جستجوی تاریخچه‌ها</string>
     <string name="logs_menu_send">ارسال گزارش‌ها از طریق ایمیل</string>
     <string name="logs_menu_share">اشتراک‌گذاری</string>
+    <string name="logs_no_files_app">هیچ برنامه‌ای برای باز کردن پوشهٔ دانلودها پیدا نشد</string>
     <string name="logs_open_in_files">باز کردن در فایل‌ها</string>
     <string name="logs_status_filtered">رویدادها: %1$d کیلوبایت، نتایج جستجوی منطبق %2$d از %3$d در %4$d میلی‌ثانیه</string>
     <string name="logs_status_loading">در حال بارگذاری...</string>
     <string name="logs_status_not_filtered">رویدادها: %1$d کیلوبایت، بدون فیلتر</string>
+    <string name="logs_summary">این اطلاعات را برای دریافت پشتیبانی برنامه به اشتراک بگذارید</string>
     <string name="logs_title">لاگ‌ها</string>
     <string name="maintenance_mode">کارساز در حالت نگهداری است</string>
+    <string name="manage_space_auto_upload_clear_data">حذف محلی فایل‌های بارگذاری‌شدهٔ خودکار</string>
+    <string name="manage_space_auto_upload_description">همهٔ فایل‌هایی که از پوشه‌های بارگذاری خودکار قبلاً روی سرور بارگذاری شده‌اند، برای آزادسازی فضای دستگاه به‌صورت محلی حذف خواهند شد.\n\nاین فرایند ممکن است مدتی طول بکشد.</string>
+    <string name="manage_space_auto_upload_title">حذف محلی فایل‌های بارگذاری‌شدهٔ خودکار</string>
     <string name="manage_space_clear_data">پاک‌سازی اطلاعات</string>
     <string name="manage_space_description">تنظیمات، پایگاه داده و گواهی‌های سرور از داده‌های %1$s برای همیشه حذف خواهند شد. فایل‌های دریافت‌شده دست‌نخورده باقی می‌مانند. این فرایند ممکن است زمان‌بر باشد.</string>
     <string name="manage_space_title">مدیریت فضا</string>
     <string name="manage_tags">مدیریت برچسب ها</string>
+    <string name="media_picker_toolbar_title">انتخاب فایل‌های رسانه‌ای</string>
     <string name="menu_item_sort_by_date_newest_first">جدیدترین‌ها اول</string>
     <string name="menu_item_sort_by_date_oldest_first">قدیمی‌ترین‌ها اول</string>
     <string name="menu_item_sort_by_name_a_z">الف تا ی</string>
     <string name="menu_item_sort_by_name_z_a">ی تا الف</string>
-    <string name="menu_item_sort_by_size_biggest_first">بزرگترین اولویت</string>
+    <string name="menu_item_sort_by_size_biggest_first">بزرگ‌ترین اول</string>
     <string name="menu_item_sort_by_size_smallest_first">کوچک‌ترین اول</string>
     <string name="more">بیشتر</string>
     <string name="more_documents">اسناد بیشتر</string>
@@ -707,15 +787,27 @@
     <string name="pass_code_wrong">رمز نادرست</string>
     <string name="pause_upload">توقف</string>
     <string name="pdf_password_protected">PDF محافظت‌شده با رمز عبور باز نمی‌شود. لطفاً از یک نمایشگر PDF خارجی استفاده کنید.</string>
-    <string name="permission_allow">Allow</string>
+    <string name="permission_allow">اجازه دادن</string>
     <string name="permission_deny">غیرمجاز</string>
     <string name="pick_contact_to_share_with">مخاطب را برای اشتراک‌گذاری انتخاب کنید</string>
     <string name="picture_set_as_no_app">هیچ برنامه‌ای برای تنظیم عکس یافت نشد</string>
     <string name="pin_home">ثبت در صفحه اصلی</string>
     <string name="pin_shortcut_label">باز کنید %1$s</string>
+    <string name="player_audio_title_with_artist">%1$s • %2$s</string>
+    <string name="player_control_view_next_button_content_description">دکمهٔ بعدی</string>
+    <string name="player_control_view_play_mode_button_content_description">دکمهٔ حالت پخش</string>
+    <string name="player_control_view_play_pause_button_content_description">دکمهٔ پخش/توقف</string>
+    <string name="player_control_view_previous_button_content_description">دکمهٔ قبلی</string>
+    <string name="player_control_view_random_button_content_description">دکمهٔ پخش تصادفی</string>
+    <string name="player_control_view_repeat_button_content_description">دکمهٔ تکرار</string>
+    <string name="player_error_source_not_found">منبع پیدا نشد</string>
+    <string name="player_last_modified">تغییر یافته: %s</string>
     <string name="player_media_controls_close_action_title">بستن</string>
     <string name="please_select_a_server">لطفاً یک سرور انتخاب کنید…</string>
     <string name="power_save_check_dialog_message">غیرفعال کردن نشان صرفه‌جویی در مصرف برق ممکن است باعث شود بارگذاری پرونده‌ها در حالت باتری کم انجام شود!</string>
+    <string name="power_saving_banner_ignored_by_app_message">حالت صرفه‌جویی انرژی روشن است، اما Nextcloud مصرف باتری نامحدود دارد، بنابراین بارگذاری خودکار ادامه می‌یابد.</string>
+    <string name="power_saving_banner_restricting_app_message">حالت صرفه‌جویی انرژی روشن است، بنابراین بارگذاری خودکار تا زمانی که آن را خاموش کنید متوقف می‌ماند.</string>
+    <string name="power_saving_settings_action">باز کردن تنظیمات صرفه‌جویی انرژی</string>
     <string name="pref_behaviour_entries_delete_file">حذف‌شده</string>
     <string name="pref_behaviour_entries_keep_file">در پوشه‌ی اصلی نگهداری می‌شود</string>
     <string name="pref_behaviour_entries_move">به پوشه برنامه منتقل شد</string>
@@ -725,7 +817,7 @@
     <string name="pref_instant_name_collision_policy_entries_overwrite">بازنویسی نسخه راه‌دور</string>
     <string name="pref_instant_name_collision_policy_entries_rename">تغییر نام ویرایش جدید</string>
     <string name="pref_instant_name_collision_policy_title">در صورت وجود فایل چه کاری انجام شود؟</string>
-    <string name="prefs_add_account">ایجاد حساب کاربری</string>
+    <string name="prefs_add_account">افزودن حساب</string>
     <string name="prefs_all_files_access_summary">به برنامه اجازه دهید تا به تمام فایل‌های دستگاه شما دسترسی داشته باشد و آن‌ها را مدیریت کند</string>
     <string name="prefs_all_files_access_title">دسترسی به همه فایل‌ها</string>
     <string name="prefs_calendar_contacts">همگام‌سازی مخاطب‌ها و تقویم</string>
@@ -745,7 +837,7 @@
     <string name="prefs_data_storage_location_summary">مدیریت مکان ذخیره‌سازی داده‌ها</string>
     <string name="prefs_davx5_setup_error">خطای غیرمنتظره هنگام راه‌اندازی DAVx⁵ (که پیش‌تر با نام DAVdroid شناخته می‌شد)</string>
     <string name="prefs_e2e_active">رمزگذاری سرتاسری راه‌اندازی شد!</string>
-    <string name="prefs_e2e_mnemonic">ذخیره‌سازی E2E</string>
+    <string name="prefs_e2e_mnemonic">عبارت یادیار E2E</string>
     <string name="prefs_e2e_no_device_credentials">برای نمایش mnemonic، مجوز دستگاه را فعال کنید.</string>
     <string name="prefs_enable_media_scan_notifications">نمایش اعلان‌های مربوط به اسکن رسانه</string>
     <string name="prefs_enable_media_scan_notifications_summary">آگاهی‌رسانی در مورد پوشه‌های رسانه‌ای که اخیراً پیدا شده‌اند</string>
@@ -760,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">استفاده از زیرپوشه</string>
     <string name="prefs_instant_upload_subfolder_rule_title">گزینه‌های زیرپوشه</string>
     <string name="prefs_keys_exist">رمزگذاری سرتاسری را به این سرویس‌گیرنده اضافه کنید.</string>
+    <string name="prefs_keys_exist_summary">رمزگذاری سرتاسری قبلاً روی کلاینت دیگری راه‌اندازی شده است. لطفاً عبارت یادیار خود را وارد کنید تا این کلاینت بتواند فایل‌ها را همگام‌سازی و رمزگشایی کند.</string>
     <string name="prefs_license">مجوز</string>
     <string name="prefs_lock">کد عبور برنامک</string>
     <string name="prefs_lock_device_credentials_enabled">اعتبارنامه‌های دستگاه فعال شد.</string>
@@ -772,6 +865,7 @@
     <string name="prefs_recommend">به یک دوست توصیه کنید</string>
     <string name="prefs_remove_e2e">رمزگذاری را به‌صورت محلی حذف کنید.</string>
     <string name="prefs_remove_e2e_keys_and_files">حذف فایل‌های رمزگذاری‌شده و کلیدها</string>
+    <string name="prefs_renew_e2e_certificate">تمدید گواهی رمزگذاری</string>
     <string name="prefs_setup_e2e">رمزگذاری سرتاسری را تنظیم کنید.</string>
     <string name="prefs_show_ecosystem_apps">نمایش تغییردهنده برنامه</string>
     <string name="prefs_show_ecosystem_apps_summary">پیشنهادات برنامه نکست‌کلود در عنوان ناوبری</string>
@@ -780,9 +874,7 @@
     <string name="prefs_sycned_folders_summary">مدیریت پوشه‌ها برای بارگذاری خودکار</string>
     <string name="prefs_synced_folders_local_path_title">پوشه محلی</string>
     <string name="prefs_synced_folders_remote_path_title">پوشه از راه دور</string>
-    <string name="prefs_theme_title">Here is the translation:
-
-تم</string>
+    <string name="prefs_theme_title">تم</string>
     <string name="prefs_two_way_sync_interval">بازه</string>
     <string name="prefs_two_way_sync_summary">مدیریت پوشه‌های داخلی برای همگام‌سازی دوطرفه</string>
     <string name="prefs_two_way_sync_title">همگام‌سازی دوطرفه</string>
@@ -822,10 +914,17 @@
     <string name="remove_notification_failed">حذف اعلان انجام نشد.</string>
     <string name="remove_push_notification">حذف</string>
     <string name="remove_success_msg">حذف‌شده</string>
+    <string name="rename_album_dialog_title">تغییر نام آلبوم</string>
     <string name="rename_dialog_button">تغییرنام</string>
     <string name="rename_dialog_title">نام جدید را وارد کنید</string>
     <string name="rename_local_fail_msg">تغییر نام نسخه محلی امکان‌پذیر نیست، نام دیگری را امتحان کنید.</string>
     <string name="rename_server_fail_msg">تغییر نام ممکن نیست، این نام قبلاً استفاده شده است.</string>
+    <string name="renew_e2e_certificate_dialog_message">با این کار گواهی رمزگذاری سرتاسری شما تمدید می‌شود. کلیدها و فایل‌های رمزگذاری‌شدهٔ موجود شما بدون تغییر باقی می‌مانند. ادامه می‌دهید؟</string>
+    <string name="renew_e2e_certificate_error">تمدید گواهی رمزگذاری ممکن نشد</string>
+    <string name="renew_e2e_certificate_private_key_missing">کلید خصوصی رمزگذاری پیدا نشد</string>
+    <string name="renew_e2e_certificate_success">گواهی رمزگذاری تمدید شد</string>
+    <string name="renew_e2e_certificate_summary">گواهی رمزگذاری سرتاسری خود را با حفظ کلیدهای موجود تمدید کنید</string>
+    <string name="renew_e2e_certificate_valid_until">معتبر تا %1$s. برای تمدید با حفظ کلیدهای موجود ضربه بزنید.</string>
     <string name="request_account_deletion">درخواست حذف حساب کاربری</string>
     <string name="request_account_deletion_button">درخواست حذف</string>
     <string name="request_account_deletion_details">درخواست حذف دائمی حساب از ارائه‌دهنده خدمت</string>
@@ -838,6 +937,7 @@
     <string name="retrieving_file">در حال بازیابی پرونده ...</string>
     <string name="retry">تلاش دوباره</string>
     <string name="richdocuments_failed_to_load_document">بارگیری سند انجام نشد!</string>
+    <string name="run_two_way_sync">اجرای همگام‌سازی اکنون</string>
     <string name="scanQR_description">ورود با کد QR</string>
     <string name="scan_page">صفحه را اسکن کنید</string>
     <string name="screenshot_01_gridView_heading">محافظت از داده‌های شما</string>
@@ -863,18 +963,19 @@
     <string name="send">ارسال</string>
     <string name="send_copy_to">ارسال کپی به</string>
     <string name="send_share">ارسال اشتراک</string>
+    <string name="server_not_allowed">سرور مجاز نیست</string>
     <string name="server_not_reachable">محتوای مورد نظر بارگذاری نشد</string>
     <string name="server_not_reachable_content">احتمالاً دستگاه به اینترنت متصل نیست</string>
     <string name="set_as">تنظیم به عنوان</string>
     <string name="set_download_limit_failed">تنظیم محدودیت دانلود ممکن نیست. لطفاً قابلیت‌ها را بررسی کنید.</string>
     <string name="set_message">تنظیم پیام</string>
     <string name="set_note">تنظیم یادداشت</string>
-    <string name="set_online_status">آنلاین</string>
+    <string name="set_online_status">وضعیت آنلاین</string>
     <string name="set_online_status_bottom_sheet_error_message">تنظیم وضعیت انجام نشد!</string>
     <string name="set_picture_as">استفاده از تصویر به عنوان</string>
     <string name="setup_e2e">در حین راه‌اندازی رمزگذاری سرتاسری، یک یادگاری تصادفی ۱۲ کلمه‌ای دریافت خواهید کرد که برای باز کردن فایل‌های خود در دستگاه‌های دیگر به آن نیاز دارید. این یادگاری فقط در این دستگاه ذخیره می‌شود و می‌تواند دوباره در همین صفحه نمایش داده شود. لطفاً آن را در جایی امن یادداشت کنید!</string>
     <string name="share">اشتراک‌گذاری</string>
-    <string name="share_allow_download_and_sync_permission">Allow download and sync</string>
+    <string name="share_allow_download_and_sync_permission">اجازه دانلود و همگام‌سازی</string>
     <string name="share_cannot_update_empty_note">نتوانستیم اشتراک‌گذاری را به‌روزرسانی کنیم. لطفاً یک یادداشت اضافه کنید و دوباره تلاش کنید.</string>
     <string name="share_copy_link">اشتراک‌گذاری و کپی لینک</string>
     <string name="share_create_permission">ایجاد</string>
@@ -896,6 +997,7 @@
     <string name="share_link_file_no_exist">خطا در اشتراک‌گذاری. لطفاً وجود فایل را بررسی کنید.</string>
     <string name="share_link_forbidden_permissions">اشتراک‌گذاری این فایل</string>
     <string name="share_link_optional_password_title">یک گذرواژه اختیاری وارد کنید</string>
+    <string name="share_link_password_rejected">رمز عبور الزامات رمز عبور را برآورده نمی‌کند. رمز عبور طولانی‌تر یا پیچیده‌تری را امتحان کنید.</string>
     <string name="share_link_password_title">یک رمز عبور وارد کنید</string>
     <string name="share_link_with_label">اشتراک‌گذاری پیوند (%1$s)</string>
     <string name="share_no_expiration_date_label">تاریخ انقضا را تنظیم کنید</string>
@@ -918,8 +1020,8 @@
     <string name="share_via_link_hide_download">پنهان کردن بارگیری</string>
     <string name="share_via_link_section_title">اشتراک‌گذاری لینک</string>
     <string name="share_via_link_send_link_label">ارسال پیوند</string>
-    <string name="share_via_link_unset_password">تنظیم نشده</string>
-    <string name="shared_avatar_desc">کاربر اشتراکی</string>
+    <string name="share_via_link_unset_password">حذف رمز عبور</string>
+    <string name="shared_avatar_desc">آواتار کاربر اشتراک‌گذاری‌شده</string>
     <string name="shared_icon_share">اشتراک‌گذاری</string>
     <string name="shared_icon_shared">هم‌رسانده</string>
     <string name="shared_icon_shared_via_link">هم‌رسانده با پیوند</string>
@@ -998,7 +1100,7 @@
 نکست‌کلود را در https://nextcloud.com ببینید.</string>
     <string name="store_full_dev_desc">بستر خودمیزبانی که اختیارات کامل به شما می‌دهد. این نسخه رسمی در حال توسعه است و شامل نمونه‌ای روزانه از هر قابلیت جدید آزمایش‌نشده می‌باشد که ممکن است باعث ناپایداری یا از دست رفتن اطلاعات شود. این برنامه برای کاربرانی است که قصد آزمایش دارند و در صورت بروز مشکل، آن را گزارش دهند. از آن برای کارهای تولیدی استفاده نکنید! هر دو نسخه عادی و در حال توسعه در F-droid در دسترس هستند و می‌توانند هم‌زمان نصب شوند.</string>
     <string name="store_short_desc">بستر بهره‌وری خودمیزبان که اختیار کامل را به شما می‌دهد</string>
-    <string name="store_short_dev_desc">بستر خودمیزبانی که اختیار کامل به شما می‌دهد</string>
+    <string name="store_short_dev_desc">بستر بهره‌وری خودمیزبان که اختیار کامل را به شما می‌دهد (نسخه پیش‌نمایش توسعه)</string>
     <string name="stream">جریان با…</string>
     <string name="stream_not_possible_headline">جریان داخلی امکان‌پذیر نیست</string>
     <string name="sub_folder_rule_day">سال/ماه/روز</string>
@@ -1056,8 +1158,8 @@
     <string name="timeout_richDocuments">بارگیری بیش از حد انتظار طول می‌کشد.</string>
     <string name="today">امروز</string>
     <string name="translation_screen_hint_source">متن مورد نظر برای ترجمه را وارد کنید…</string>
-    <string name="translation_screen_label_from">آیا مطمئن هستید که می‌خواهید {user} را حذف کنید؟</string>
-    <string name="translation_screen_label_to">آیا مطمئن هستید که می‌خواهید این فایل را حذف کنید؟</string>
+    <string name="translation_screen_label_from">ترجمه از: </string>
+    <string name="translation_screen_label_to">ترجمه به: </string>
     <string name="translation_screen_start_to_translate_task">برای ترجمه، دکمه را فشار دهید</string>
     <string name="translation_screen_task_processing">ترجمه بیش از حد انتظار طول کشیده است.</string>
     <string name="translation_screen_translating">در حال ترجمه…</string>
@@ -1072,21 +1174,23 @@
     <string name="two_way_sync_activity_empty_list_desc">برای راه‌اندازی پوشه همگام‌سازی دوطرفه، لطفاً آن را در برگه جزئیات پوشه مورد نظر فعال کنید.</string>
     <string name="two_way_sync_activity_empty_list_title">همگام‌سازی دوطرفه تنظیم نشده است</string>
     <string name="two_way_sync_activity_title">همگام‌سازی دوطرفه داخلی</string>
+    <string name="two_way_sync_file_details_enable">فعال‌سازی همگام‌سازی دوطرفهٔ داخلی</string>
     <string name="unexpected_error_occurred">خطای غیرمنتظره‌ای رخ داد</string>
     <string name="unified_search_fragment_calendar_event_not_found">رویداد یافت نشد، همیشه می‌توانید برای به‌روزرسانی همگام‌سازی کنید. در حال انتقال به وب…</string>
     <string name="unified_search_fragment_contact_not_found">مخاطب یافت نشد، همیشه می‌توانید برای به‌روزرسانی همگام‌سازی کنید. در حال انتقال به وب…</string>
     <string name="unified_search_fragment_permission_needed">برای باز کردن نتیجه جستجو نیاز به مجوز است، در غیر این صورت به وب هدایت می‌شود…</string>
     <string name="unified_search_fragment_search_in_this_folder">در این پوشه</string>
+    <string name="unified_search_fragment_search_takes_long">جستجو بیش از حد معمول طول می‌کشد. نتایج به‌محض پاسخ سرور نمایش داده می‌شوند</string>
     <string name="unknown">ناشناخته.</string>
     <string name="unlock_file">باز کردن قفل پرونده</string>
     <string name="unread_comments">نظرات خوانده‌نشده وجود دارد</string>
-    <string name="unset_encrypted">تنظیم نشده به صورت رمزگذاری شده</string>
+    <string name="unset_encrypted">لغو رمزگذاری</string>
     <string name="unset_favorite">حذف از برگزیده‌ها</string>
     <string name="unset_internal_two_way_sync_description">حذف پوشه از همگام‌سازی دوطرفه داخلی</string>
     <string name="unshare_link_file_error">هنگام لغو اشتراک‌گذاری فایل یا پوشه خطایی رخ داد.</string>
     <string name="unshare_link_file_no_exist">امکان لغو اشتراک‌گذاری وجود ندارد. لطفاً موجود بودن فایل را بررسی کنید.</string>
     <string name="unshare_link_forbidden_permissions">حذف اشتراک‌گذاری این فایل</string>
-    <string name="unsharing_failed">اشتراک‌گذاری ناموفق بود</string>
+    <string name="unsharing_failed">لغو اشتراک‌گذاری ناموفق بود</string>
     <string name="untrusted_domain">دسترسی از طریق دامنه غیرقابل اعتماد. لطفاً برای اطلاعات بیشتر به مستندات مراجعه کنید.</string>
     <string name="update_link_file_error">هنگام تلاش برای بروزرسانی موارد اشتراک‌گذاری شده خطایی رخ داده است</string>
     <string name="update_link_file_no_exist">امکان بروزرسانی وجود ندارد. لطفاً موجود بودن فایل را بررسی کنید.</string>
@@ -1102,6 +1206,7 @@
     <string name="upload_cannot_create_file">پرونده محلی ایجاد نمی‌شود</string>
     <string name="upload_chooser_title">بارگذاری از…</string>
     <string name="upload_content_from_other_apps">محتوا را از برنامه‌های دیگر بارگذاری کنید</string>
+    <string name="upload_direct_camera_not_found">دوربینی پیدا نشد</string>
     <string name="upload_direct_camera_photo">عکس</string>
     <string name="upload_direct_camera_promt">آیا می‌خواهید عکس یا فیلم بگیرید؟</string>
     <string name="upload_direct_camera_upload">بارگذاری از دوربین</string>
@@ -1135,6 +1240,7 @@
     <string name="upload_old_android">رمزگذاری فقط با اندروید ۵.۰ یا بالاتر امکان‌پذیر است</string>
     <string name="upload_query_move_foreign_files">کمبود فضای کافی مانع کپی کردن پرونده‌های انتخاب شده در داخل پوشه %1$s می‌شود. آیا می‌خواهید به جای کپی کردن آنها را انتقال دهید؟</string>
     <string name="upload_quota_exceeded">از سهمیه فضای ذخیره‌سازی فراتر رفتید</string>
+    <string name="upload_quota_exceeded_notification_description">سهمیهٔ فضای ذخیره‌سازی شما پر است، بنابراین بارگذاری‌ها متوقف شدند. فضا را آزاد کنید یا از مدیر خود سهمیهٔ بیشتری بخواهید، سپس بارگذاری‌های ناموفق را از بخش بارگذاری‌ها دوباره امتحان کنید.</string>
     <string name="upload_scan_doc_upload">اسکن سند از دوربین</string>
     <string name="upload_sync_conflict_check">ممکن است از آخرین بارگذاری شما تداخلی وجود داشته باشد. برای بررسی ضربه بزنید.</string>
     <string name="upload_sync_conflict_check_error">بررسی تداخل‌های بارگذاری ممکن نشد. لطفاً دوباره تلاش کنید.</string>
@@ -1143,7 +1249,7 @@
     <string name="upload_sync_conflict_same_file">هیچ تداخلی تشخیص داده نشد. فایل یکسان است.</string>
     <string name="upload_unknown_error">خطای نامشخص</string>
     <string name="uploader_btn_alternative_text">انتخاب کنید</string>
-    <string name="uploader_btn_upload_text">آپلود شده</string>
+    <string name="uploader_btn_upload_text">بارگذاری</string>
     <string name="uploader_error_message_no_file_to_upload">داده‌های دریافت شده شامل یک فایل معتبر نیست.</string>
     <string name="uploader_error_message_read_permission_not_granted">%1$sمجاز به خواندن یک فایل دریافتی نیست</string>
     <string name="uploader_error_message_source_file_not_copied">فایل را نمی‌توان به یک پوشه موقت کپی کرد. لطفاً دوباره آن را ارسال کنید.</string>
@@ -1158,6 +1264,7 @@
     <string name="uploader_upload_failed_credentials_error">بارگذاری ناموفق بود. لطفاً دوباره وارد شوید.</string>
     <string name="uploader_upload_failed_sync_conflict_error">مغایرت در بارگذاری فایل</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">لطفاً مشخص کنید کدام نسخه از %1$s را نگه دارید</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">انتخاب کنید کدام نسخه از %1$s نگه داشته شود. می‌توانید آن را از بخش بارگذاری‌ها حذف یا ادامه دهید</string>
     <string name="uploader_upload_failed_ticker">آپلود ناموفق</string>
     <string name="uploader_upload_files_behaviour">گزینهٔ بارگذاری:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">انتقال فایل به پوشه %1$s</string>
@@ -1206,6 +1313,7 @@
     <string name="user_info_twitter">توییتر</string>
     <string name="user_info_website">وب‌سایت</string>
     <string name="user_information_retrieval_error">خطا در بازیابی اطلاعات کاربر</string>
+    <string name="user_information_retrieval_error_message">لطفاً اتصال اینترنت خود را دوباره بررسی کنید یا وضعیت سرور را بررسی کنید</string>
     <string name="userinfo_no_info_headline">اطلاعات شخصی تنظیم نشده است</string>
     <string name="userinfo_no_info_text">نام، تصویر و اطلاعات تماس را در صفحه نمایه خود اضافه کنید.</string>
     <string name="username">نام کاربری</string>
@@ -1215,16 +1323,25 @@
     <string name="wait_checking_credentials">بررسی اعتبارنامه‌های ذخیره‌شده</string>
     <string name="wait_for_tmp_copy_from_private_storage">کپی کردن فایل از حافظه خصوصی</string>
     <string name="warn_rename_extension">تغییر پسوند ممکن است باعث شود این فایل در برنامه‌ای دیگر باز شود</string>
-    <string name="what_s_new_image">این چه تصویر جدیدی است؟</string>
+    <string name="webview_not_available">Android System WebView روی این دستگاه وجود ندارد یا غیرفعال است</string>
+    <string name="what_s_new_image">تصویر تازه‌ها</string>
     <string name="whats_new_skip">رد شدن</string>
     <string name="whats_new_title">جدید در %1$s</string>
-    <string name="whats_your_status">حالت چطوره؟</string>
+    <string name="whats_your_status">وضعیت شما چیست؟</string>
     <string name="widgets_not_available">ویجت‌ها فقط در %1$s ۲۵ یا بالاتر و زمانی که برنامه داشبورد فعال باشد، در دسترس هستند.</string>
     <string name="widgets_not_available_title">در دسترس نیست</string>
     <string name="worker_download">در حال دریافت فایل‌ها...</string>
     <string name="write_email">ارسال ایمیل</string>
     <string name="wrong_storage_path">مسیر ذخیره‌سازی وجود ندارد!</string>
     <string name="wrong_storage_path_desc">این ممکن است به دلیل بازیابی نسخه پشتیبان در دستگاه دیگری باشد. بازگشتن به حالت پیش‌فرض. لطفاً برای تنظیم مسیر ذخیره‌سازی، تنظیمات را بررسی کنید.</string>
+    <plurals name="album_items_text">
+        <item quantity="one">%1$d مورد — %2$s</item>
+        <item quantity="other">%1$d مورد — %2$s</item>
+    </plurals>
+    <plurals name="album_elements_text">
+        <item quantity="one">%d مورد</item>
+        <item quantity="other">%d مورد</item>
+    </plurals>
     <plurals name="hours">
         <item quantity="one">%d ساعت</item>
         <item quantity="other">%d ساعت</item>
@@ -1282,8 +1399,8 @@
         <item quantity="other">%d فایل صادر شد، بقیه به دلیل خطا نادیده گرفته شد</item>
     </plurals>
     <plurals name="file_upload_limit_message">
-        <item quantity="one">You can upload only %d file at once.</item>
-        <item quantity="other">You can upload up to %d files at once.</item>
+        <item quantity="one">فقط می‌توانید %d فایل را هم‌زمان بارگذاری کنید.</item>
+        <item quantity="other">می‌توانید حداکثر %d فایل را هم‌زمان بارگذاری کنید.</item>
     </plurals>
     <plurals name="file_list__footer__folder">
         <item quantity="one">%1$d پوشه</item>
@@ -1305,20 +1422,36 @@
         <item quantity="one">%d انتخاب شده</item>
         <item quantity="other">%d انتخاب شده</item>
     </plurals>
+    <plurals name="autoupload_delete_uploaded_notif_ended_content_files">
+        <item quantity="one">%d فایل</item>
+        <item quantity="other">%d فایل</item>
+    </plurals>
+    <plurals name="autoupload_delete_uploaded_notif_ended_content_folders">
+        <item quantity="one">%d پوشه</item>
+        <item quantity="other">%d پوشه</item>
+    </plurals>
+    <plurals name="autoupload_delete_uploaded_notif_ended_content_users">
+        <item quantity="one">%d کاربر</item>
+        <item quantity="other">%d کاربر</item>
+    </plurals>
     <plurals name="passcode_delay_seconds">
-        <item quantity="one">Try again in %d second due to too many wrong attempts</item>
-        <item quantity="other">Try again in %d seconds due to too many wrong attempts</item>
+        <item quantity="one">به دلیل تلاش‌های نادرست زیاد، %d ثانیه دیگر دوباره تلاش کنید</item>
+        <item quantity="other">به دلیل تلاش‌های نادرست زیاد، %d ثانیه دیگر دوباره تلاش کنید</item>
     </plurals>
     <plurals name="passcode_delay_minutes">
-        <item quantity="one">Try again in %d minute due to too many wrong attempts</item>
-        <item quantity="other">Try again in %d minutes due to too many wrong attempts</item>
+        <item quantity="one">به دلیل تلاش‌های نادرست زیاد، %d دقیقه دیگر دوباره تلاش کنید</item>
+        <item quantity="other">به دلیل تلاش‌های نادرست زیاد، %d دقیقه دیگر دوباره تلاش کنید</item>
     </plurals>
     <plurals name="passcode_delay_minutes_seconds">
-        <item quantity="one">Try again in %1$d minute and %2$d seconds due to too many wrong attempts</item>
-        <item quantity="other">Try again in %1$d minutes and %2$d seconds due to too many wrong attempts</item>
+        <item quantity="one">به دلیل تلاش‌های نادرست زیاد، %1$d دقیقه و %2$d ثانیه دیگر دوباره تلاش کنید</item>
+        <item quantity="other">به دلیل تلاش‌های نادرست زیاد، %1$d دقیقه و %2$d ثانیه دیگر دوباره تلاش کنید</item>
     </plurals>
     <plurals name="share_download_limit_description">
         <item quantity="one">محدودیت دانلود: %d بار</item>
         <item quantity="other">محدودیت دانلود: %d بار</item>
     </plurals>
-    </resources>
+    <plurals name="export_start">
+        <item quantity="one">صدور آغاز شد (%d فایل)</item>
+        <item quantity="other">صدورها آغاز شدند (%d فایل)</item>
+    </plurals>
+</resources>
