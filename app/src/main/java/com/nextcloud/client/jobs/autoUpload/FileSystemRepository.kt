@@ -245,7 +245,7 @@ class FileSystemRepository(
                 return@withContext
             }
 
-            val crc32 = calculateCrc32(file)?.toString()
+            val crc32 = if (hasNotChanged && entity.crc32 != null) entity.crc32 else calculateCrc32(file)?.toString()
 
             if (entity != null && fileSentForUpload && crc32 != null && entity.crc32 == crc32) {
                 Log_OC.d(TAG, "Only the modification date changed, content is the same. skipping: $localPath")
