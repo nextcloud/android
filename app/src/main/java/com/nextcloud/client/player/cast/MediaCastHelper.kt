@@ -22,6 +22,11 @@ interface MediaCastHelper {
         context: Context,
         file: OCFile,
         startPositionInMilliseconds: () -> Long,
-        onCastStarted: () -> Unit
+        onStateChanged: (MediaCastState) -> Unit
     )
+
+    /**
+     * Ends the current cast session, stopping playback on the cast device.
+     */
+    fun stopCasting(context: Context)
 }

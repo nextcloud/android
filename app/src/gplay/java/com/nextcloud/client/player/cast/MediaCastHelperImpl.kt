@@ -12,6 +12,7 @@ import android.content.Context
 import android.view.Menu
 import android.view.MenuItem
 import android.widget.Toast
+import androidx.annotation.StringRes
 import androidx.appcompat.view.ContextThemeWrapper
 import androidx.appcompat.R as AppCompatR
 import androidx.core.content.ContextCompat
@@ -69,25 +70,16 @@ class MediaCastHelperImpl @Inject constructor(private val clientRepository: Clie
         context: Context,
         file: OCFile,
         startPositionInMilliseconds: () -> Long,
-        onCastStarted: () -> Unit
+        onStateChanged: (MediaCastState) -> Unit
     ) {
         CastContext.getSharedInstance(context, ContextCompat.getMainExecutor(context))
             .addOnSuccessListener { castContext ->
                 if (owner.lifecycle.currentState == Lifecycle.State.DESTROYED) return@addOnSuccessListener
                 owner.lifecycle.addObserver(
-                    CastConnectionObserver(castContext) { session ->
-                        if (
-                            cast(
-                                context,
-                                session,
-                                file,
-                                startPositionInMilliseconds,
-                                { showCastError(context) }
-                            )
-                        ) {
-                            onCastStarted()
-                        } else {
-                            showCastError(context)
+                    CastConnectionObserver(castContext, { onStateChanged(MediaCastState.STOPPED) }) { session ->
+                        if (!cast(context, session, file, startPositionInMilliseconds, onStateChanged)) {
+                            showMessage(context, R.string.cast_not_possible)
+                            onStateChanged(MediaCastState.STOPPED)
                         }
                     }
                 )
@@ -97,9 +89,14 @@ class MediaCastHelperImpl @Inject constructor(private val clientRepository: Clie
             }
     }
 
+    override fun stopCasting(context: Context) {
+        CastContext.getSharedInstance(context, ContextCompat.getMainExecutor(context))
+            .addOnSuccessListener { it.sessionManager.endCurrentSession(true) }
+            .addOnFailureListener { Log_OC.w(TAG, "Cast is not available: ${it.message}") }
+    }
 
-    private fun showCastError(context: Context) {
-        Toast.makeText(context, R.string.cast_not_possible, Toast.LENGTH_LONG).show()
+    private fun showMessage(context: Context, @StringRes messageId: Int) {
+        Toast.makeText(context, messageId, Toast.LENGTH_LONG).show()
     }
 
     private suspend fun cast(
@@ -107,14 +104,17 @@ class MediaCastHelperImpl @Inject constructor(private val clientRepository: Clie
         session: CastSession,
         file: OCFile,
         startPositionInMilliseconds: () -> Long,
-        onLoadError: () -> Unit
+        onStateChanged: (MediaCastState) -> Unit
     ): Boolean {
         val remoteMediaClient = session.remoteMediaClient ?: return false
         val contentId = file.localId.toString()
 
         // Re-entering the page must not restart what the receiver is already playing
         val activeStatus = remoteMediaClient.mediaStatus?.takeIf { it.playerState != MediaStatus.PLAYER_STATE_IDLE }
-        if (activeStatus?.mediaInfo?.contentId == contentId) return true
+        if (activeStatus?.mediaInfo?.contentId == contentId) {
+            onStateChanged(MediaCastState.PLAYING)
+            return true
+        }
 
         val streamUrl = fetchStreamUrl(context, file.localId) ?: return false
         val mediaInfo = MediaInfo.Builder(contentId)
@@ -134,13 +134,20 @@ class MediaCastHelperImpl @Inject constructor(private val clientRepository: Clie
             Log_OC.e(TAG, "Cast receiver rejected the media: ${result.status}")
             return false
         }
+        onStateChanged(MediaCastState.LOADING)
 
-        val errorCallback = CastLoadErrorCallback(remoteMediaClient, contentId) {
-            Log_OC.e(TAG, "Cast receiver could not play the media, check that it can reach the server")
-            onLoadError()
-        }
-        remoteMediaClient.registerCallback(errorCallback)
-        errorCallback.onStatusUpdated()
+        val resultCallback = CastLoadResultCallback(
+            remoteMediaClient,
+            contentId,
+            onPlaying = { onStateChanged(MediaCastState.PLAYING) },
+            onLoadError = {
+                Log_OC.e(TAG, "Cast receiver could not play the media, check that it can reach the server")
+                showMessage(context, R.string.cast_not_possible)
+                onStateChanged(MediaCastState.STOPPED)
+            }
+        )
+        remoteMediaClient.registerCallback(resultCallback)
+        resultCallback.onStatusUpdated()
         return true
     }
 

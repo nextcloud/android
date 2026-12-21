@@ -12,20 +12,27 @@ import com.google.android.gms.cast.MediaStatus
 import com.google.android.gms.cast.framework.media.RemoteMediaClient
 
 /**
- * The receiver accepts a load request before fetching the media, so failures to fetch or decode it are only
- * reported through later status updates. Unregisters itself once it's playing successfully.
+ * The receiver accepts a load request before fetching the media, so whether it can actually fetch and decode it is
+ * only reported through later status updates. Unregisters itself once the outcome for [contentId] is known.
  */
-class CastLoadErrorCallback(
+class CastLoadResultCallback(
     private val remoteMediaClient: RemoteMediaClient,
     private val contentId: String,
+    private val onPlaying: () -> Unit,
     private val onLoadError: () -> Unit
 ) : RemoteMediaClient.Callback() {
 
     override fun onStatusUpdated() {
         val status = remoteMediaClient.mediaStatus ?: return
 
-        if (status.mediaInfo?.contentId != contentId || status.playerState == MediaStatus.PLAYER_STATE_PLAYING) {
+        if (status.mediaInfo?.contentId != contentId) {
             remoteMediaClient.unregisterCallback(this)
+            return
+        }
+
+        if (status.playerState == MediaStatus.PLAYER_STATE_PLAYING) {
+            remoteMediaClient.unregisterCallback(this)
+            onPlaying()
             return
         }
 

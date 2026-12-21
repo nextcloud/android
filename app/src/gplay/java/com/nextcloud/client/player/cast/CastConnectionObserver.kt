@@ -21,6 +21,7 @@ import kotlinx.coroutines.launch
 
 class CastConnectionObserver(
     private val castContext: CastContext,
+    private val onDisconnected: () -> Unit,
     private val onConnected: suspend (CastSession) -> Unit
 ) : DefaultLifecycleObserver,
     CastStateListener {
@@ -43,6 +44,7 @@ class CastConnectionObserver(
     override fun onCastStateChanged(state: Int) {
         if (state != CastState.CONNECTED) {
             cancelConnectedJob()
+            onDisconnected()
             return
         }
 

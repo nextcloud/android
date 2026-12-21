@@ -27,6 +27,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.player.cast.MediaCastHelper
+import com.nextcloud.client.player.cast.MediaCastState
 import com.nextcloud.client.player.media3.PlaybackModel
 import com.nextcloud.client.player.media3.PlaybackQueueLoader
 import com.nextcloud.client.player.model.PlayerThumbnailLoader
@@ -152,8 +153,17 @@ class PreviewPlaybackFragment :
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        mediaCastHelper.castMedia(viewLifecycleOwner, requireContext(), file, ::castStartPosition) {
-            playbackModel.pause()
+        mediaCastHelper.castMedia(
+            viewLifecycleOwner,
+            requireContext(),
+            file,
+            ::castStartPosition,
+            ::onCastStateChanged
+        )
+        viewThemeUtils.material.colorMaterialButtonPrimaryFilled(binding.castOverlayClose)
+        binding.castOverlayClose.setOnClickListener {
+            mediaCastHelper.stopCasting(requireContext())
+            requireActivity().finish()
         }
         requireActivity().addMenuProvider(
             object : MenuProvider {
@@ -348,6 +358,13 @@ class PreviewPlaybackFragment :
         ?.currentItemState
         ?.currentTimeInMilliseconds
         ?: 0L
+
+    private fun onCastStateChanged(state: MediaCastState) {
+        if (state != MediaCastState.STOPPED) {
+            playbackModel.pause()
+        }
+        binding.castOverlay.isVisible = state == MediaCastState.PLAYING
+    }
 
     private fun loadThumbnail() {
         viewLifecycleOwner.lifecycleScope.launch {

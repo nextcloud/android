@@ -23,6 +23,8 @@ class MediaCastHelperImpl @Inject constructor() : MediaCastHelper {
         context: Context,
         file: OCFile,
         startPositionInMilliseconds: () -> Long,
-        onCastStarted: () -> Unit
+        onStateChanged: (MediaCastState) -> Unit
     ) = Unit
+
+    override fun stopCasting(context: Context) = Unit
 }
