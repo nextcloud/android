@@ -12,16 +12,19 @@ import android.media.ThumbnailUtils
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Size
+import android.view.Gravity
 import android.widget.ImageView
+import androidx.core.content.ContextCompat
+import com.nextcloud.android.common.ui.image.blurhash.BlurHash
 import com.nextcloud.client.account.User
 import com.nextcloud.utils.extensions.getBigThumbnailKey
 import com.nextcloud.utils.extensions.getSmallThumbnail
 import com.nextcloud.utils.extensions.isPNG
-import com.nextcloud.utils.extensions.setMediaThumbnail
 import com.nextcloud.utils.extensions.toFile
 import com.nextcloud.utils.thumbnail.ResizedImageGenerator
 import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.MainApp
+import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
@@ -96,7 +99,7 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
                 return
             }
 
-            val bitmap: Bitmap? = getBitmap(file)
+            val bitmap: Bitmap? = getBitmap(file, imageView)
 
             if (bitmap == null) {
                 withContext(Dispatchers.Main) { listener.onError() }
@@ -109,11 +112,13 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         }
     }
 
-    private suspend fun getBitmap(file: OCFile): Bitmap? = withContext(Dispatchers.IO) {
+    private suspend fun getBitmap(file: OCFile, imageView: ImageView): Bitmap? = withContext(Dispatchers.IO) {
         val cached = ThumbnailsCacheManager.getBitmapFromDiskCacheWithoutLock(file.getBigThumbnailKey())
         if (cached != null && !file.isUpdateThumbnailNeeded) {
             return@withContext cached
         }
+
+        showBlurHash(file, imageView)
 
         if (file.isDown) {
             val local = decodeLocalThumbnail(file)
@@ -133,6 +138,23 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         }
 
         null
+    }
+
+    private suspend fun showBlurHash(file: OCFile, imageView: ImageView) {
+        val blurHash = file.blurHash?.let { BlurHash.decodeBitmap(it) } ?: return
+
+        withContext(Dispatchers.Main) {
+            if (imageView.tag.toString() == file.fileId.toString()) {
+                setBlurHashPlaceholder(imageView, blurHash)
+            }
+        }
+    }
+
+    private fun setBlurHashPlaceholder(imageView: ImageView, blurHash: Bitmap) {
+        imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+        imageView.setPadding(0, 0, 0, 0)
+        imageView.background = null
+        imageView.setImageBitmap(blurHash)
     }
 
     private fun decodeLocalThumbnail(file: OCFile): Bitmap? = if (MimeTypeUtil.isVideo(file.mimeType)) {
@@ -197,7 +219,34 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         val tagId = file.fileId.toString()
 
         if (imageView.tag.toString() == tagId) {
-            imageView.setMediaThumbnail(file, bitmap)
+            setMediaThumbnail(imageView, file, bitmap)
         }
+    }
+
+    private fun setMediaThumbnail(imageView: ImageView, file: OCFile, bitmap: Bitmap) {
+        imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+        imageView.setPadding(0, 0, 0, 0)
+
+        if (file.isPNG()) {
+            imageView.setBackgroundResource(R.color.bg_default)
+        } else {
+            imageView.background = null
+        }
+
+        applyVideoOverlay(imageView, file)
+
+        imageView.setImageBitmap(bitmap)
+        imageView.setTag(R.id.media_thumbnail_file_id, file.fileId)
+    }
+
+    private fun applyVideoOverlay(imageView: ImageView, file: OCFile) {
+        if (!MimeTypeUtil.isVideo(file.mimeType)) {
+            imageView.foreground = null
+            return
+        }
+
+        // without a gravity the foreground is stretched over the whole cell, which distorts the icon
+        imageView.foregroundGravity = Gravity.CENTER
+        imageView.foreground = ContextCompat.getDrawable(imageView.context, R.drawable.video_white)
     }
 }

@@ -39,6 +39,9 @@ import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
@@ -172,7 +175,9 @@ class FileThumbnailGenerator @Inject constructor(
                     }
                 }
             }
-            view.setImageDrawable(ThumbnailJobDrawable(context.resources, file.placeholder(), job))
+            val placeholder = if (file.blurHash == null) file.placeholder() else null
+            view.setImageDrawable(ThumbnailJobDrawable(context.resources, placeholder, job))
+            showBlurHash(file, view, job)
             job.execute(target, scope)
             view.invalidate()
         } catch (e: Exception) {
@@ -180,12 +185,21 @@ class FileThumbnailGenerator @Inject constructor(
         }
     }
 
+    private fun showBlurHash(file: OCFile, view: ImageView, job: ThumbnailGenerationJob<*>) {
+        val blurHash = file.blurHash ?: return
+
+        scope.launch {
+            val bitmap = withContext(Dispatchers.Default) { BlurHash.decodeBitmap(blurHash) } ?: return@launch
+            if (ThumbnailsCacheManager.getBitmapWorkerTask(view) === job) {
+                view.setImageDrawable(ThumbnailJobDrawable(context.resources, bitmap, job))
+            }
+        }
+    }
+
     private fun OCFile.mimeIcon(): Drawable? =
         MimeTypeUtil.getFileTypeIcon(mimeType, fileName, context, viewThemeUtils.get())
 
-    private fun OCFile.placeholder(): Bitmap = blurHash?.let { BlurHash.decodeBitmap(it) } ?: mimePlaceholder()
-
-    private fun OCFile.mimePlaceholder(): Bitmap = synchronized(placeholders) {
+    private fun OCFile.placeholder(): Bitmap = synchronized(placeholders) {
         placeholders.getOrPut("${accountManager.user.accountName}:${mimeType.orEmpty()}") {
             val drawable = mimeIcon()
                 ?: ResourcesCompat.getDrawable(context.resources, R.drawable.file_image, null)

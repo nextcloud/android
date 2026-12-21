@@ -248,10 +248,11 @@ class PreviewMediaFragment :
         binding.image.visibility = View.GONE
         binding.emptyListProgress.visibility = View.VISIBLE
 
-        var thumbnail = file.getSmallThumbnail() ?: file.blurHash?.let { BlurHash.decodeBitmap(it) }
+        var thumbnail = file.getSmallThumbnail()
         if (thumbnail != null) {
             binding.loadingThumbnail.setImageBitmap(thumbnail)
         } else {
+            showBlurHash()
             thumbnail = ThumbnailsCacheManager.mDefaultImg
         }
 
@@ -263,6 +264,15 @@ class PreviewMediaFragment :
             binding.emptyListView.visibility = View.GONE
             binding.emptyListProgress.visibility = View.VISIBLE
             loadBitmapTask?.execute(file)
+        }
+    }
+
+    private fun showBlurHash() {
+        val blurHash = file.blurHash ?: return
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val bitmap = withContext(Dispatchers.Default) { BlurHash.decodeBitmap(blurHash) } ?: return@launch
+            binding.loadingThumbnail.setImageBitmap(bitmap)
         }
     }
 
