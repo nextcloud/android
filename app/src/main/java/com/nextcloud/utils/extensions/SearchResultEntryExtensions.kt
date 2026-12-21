@@ -26,11 +26,14 @@ fun SearchResultEntry.getType(): SearchResultEntryType {
         return regex.matches(url)
     }
 
+    // Older servers send icon classes, newer ones icon URLs
+    fun matches(vararg tokens: String) = tokens.any { value.contains(it) }
+
     return when {
-        value.contains("icon-folder") -> SearchResultEntryType.Folder
+        matches("icon-folder", "filetypes/folder") -> SearchResultEntryType.Folder
         value.contains("icon-note") -> SearchResultEntryType.Note
-        value.contains("icon-contacts") -> SearchResultEntryType.Contact
-        value.contains("icon-calendar") || value.contains("text-calendar") -> SearchResultEntryType.CalendarEvent
+        matches("icon-contacts", "places/contacts") -> SearchResultEntryType.Contact
+        matches("icon-calendar", "places/calendar", "text-calendar") -> SearchResultEntryType.CalendarEvent
         value.contains("icon-deck") -> SearchResultEntryType.Deck
         value.contains("icon-settings") -> SearchResultEntryType.Settings
         value.contains("application-pdf") -> SearchResultEntryType.PDF
