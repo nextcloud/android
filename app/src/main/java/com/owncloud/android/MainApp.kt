@@ -56,6 +56,7 @@ import com.owncloud.android.lib.resources.status.NextcloudVersion
 import com.owncloud.android.lib.resources.status.OwnCloudVersion
 import com.owncloud.android.providers.documentstorage.DocumentsStorageProvider
 import com.owncloud.android.ui.activity.ContactsPreferenceActivity
+import com.owncloud.android.utils.ConscryptInstaller
 import com.owncloud.android.utils.FilesSyncHelper
 import com.owncloud.android.utils.ReceiversHelper
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -63,12 +64,8 @@ import dagger.android.AndroidInjector
 import dagger.android.DispatchingAndroidInjector
 import dagger.android.HasAndroidInjector
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
-import org.conscrypt.Conscrypt
-import java.security.NoSuchAlgorithmException
-import java.security.Security
 import javax.inject.Inject
 import javax.inject.Provider
-import javax.net.ssl.SSLContext
 
 open class MainApp :
     Application(),
@@ -183,7 +180,7 @@ open class MainApp :
         super.onCreate()
 
         ProcessLifecycleOwner.get().lifecycle.addObserver(lifecycleEventObserver)
-        insertConscrypt()
+        ConscryptInstaller.insertConscrypt()
         registerActivityLifecycleCallbacks(ActivityInjector())
         registerActivityLifecycleCallbacks(SystemBarBackgroundCallbacks(viewThemeUtilsProvider))
         inAppReviewHelper.resetAndIncrementAppRestartCounter()
@@ -311,20 +308,6 @@ open class MainApp :
         }
     }
 
-    private fun insertConscrypt() {
-        Security.insertProviderAt(Conscrypt.newProvider(), HIGHEST_SECURITY_PROVIDER_POSITION)
-
-        try {
-            val version = Conscrypt.version()
-            Log_OC.i(TAG, "Using Conscrypt/${version.major()}$DOT${version.minor()}$DOT${version.patch()} for TLS")
-            val engine = SSLContext.getDefault().createSSLEngine()
-            Log_OC.i(TAG, "Enabled protocols: ${engine.enabledProtocols.contentToString()} }")
-            Log_OC.i(TAG, "Enabled ciphers: ${engine.enabledCipherSuites.contentToString()} }")
-        } catch (e: NoSuchAlgorithmException) {
-            Log_OC.e(TAG, e.message)
-        }
-    }
-
     private fun enableStrictMode() {
         if (!BuildConfig.DEBUG || !BuildConfig.RUNTIME_PERF_ANALYSIS) {
             return
@@ -414,7 +397,6 @@ open class MainApp :
         private const val DEBUG_TAG = "Debug"
         private const val CRASH_REPORTING_PROCESS_SUFFIX = ":crash"
         private const val UNDEFINED_PROXY_PORT = -1
-        private const val HIGHEST_SECURITY_PROVIDER_POSITION = 1
         private const val NO_PACKAGE_INFO_FLAGS = 0
 
         private lateinit var appContext: Context

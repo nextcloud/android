@@ -329,7 +329,7 @@
     <string name="dismiss">Avfärda</string>
     <string name="dismiss_notification_description">Avfärda avisering</string>
     <string name="displays_mnemonic">Visar din lösenfras med 12 ord</string>
-    <string name="dnd">Stör ej</string>
+    <string name="dnd">Stör inte</string>
     <string name="document_scan_export_dialog_images">Flera bilder</string>
     <string name="document_scan_export_dialog_pdf">PDF-fil</string>
     <string name="document_scan_export_dialog_title">Välj exporttyp</string>
@@ -618,7 +618,7 @@
     <string name="governance_file_retention_label">Fillagring</string>
     <string name="governance_legal_hold_label">Rättsligt bevarande</string>
     <string name="governance_no_label">Ingen</string>
-    <string name="governance_permission_denied">Åtkomst nekad</string>
+    <string name="governance_permission_denied">Du saknar behörighet att ändra den här etiketten</string>
     <string name="governance_sensitivity_label">Känslighet</string>
     <string name="gplay_restriction">Google begränsar hämtning av APK- och AAB-filer!</string>
     <string name="grid_file_features_live_photo_content_description">Ikonen visar att ett livefoto är tillgängligt</string>
@@ -911,7 +911,7 @@
     <string name="remove_e2e_message">Du kan ta bort ände-till-ände-kryptering lokalt på den här klienten. De krypterade filerna finns kvar på servern men synkroniseras inte längre med den här enheten.</string>
     <string name="remove_fail_msg">Radering misslyckades</string>
     <string name="remove_local_account">Ta bort lokalt konto</string>
-    <string name="remove_local_account_details">Ta bort kontot från enheten och radera alla lokala filer</string>
+    <string name="remove_local_account_details">Ta bort kontot från enheten och alla lokala filer</string>
     <string name="remove_notification_failed">Det gick inte att ta bort aviseringen.</string>
     <string name="remove_push_notification">Ta bort</string>
     <string name="remove_success_msg">Borttagen</string>
@@ -981,7 +981,7 @@
     <string name="share_copy_link">Dela och kopiera länk</string>
     <string name="share_create_permission">Skapa</string>
     <string name="share_custom_permission">Anpassade behörigheter</string>
-    <string name="share_delete_permission">Radera</string>
+    <string name="share_delete_permission">Ta bort</string>
     <string name="share_dialog_title">Dela</string>
     <string name="share_download_limit">Ställ in nedladdningsgräns</string>
     <string name="share_edit_permission">Redigera</string>
@@ -1378,8 +1378,8 @@
         <item quantity="other">Misslyckades att exportera %d filer</item>
     </plurals>
     <plurals name="export_partially_failed">
-        <item quantity="one">%d filer exporterade, övriga överhoppade pga fel</item>
-        <item quantity="other">1%d filer exporterade, övriga överhoppade pga fel</item>
+        <item quantity="one">Exporterade %d fil och hoppade över resten på grund av ett fel</item>
+        <item quantity="other">Exporterade %d filer och hoppade över resten på grund av ett fel</item>
     </plurals>
     <plurals name="file_upload_limit_message">
         <item quantity="one">Du kan bara ladda upp %d fil åt gången.</item>
