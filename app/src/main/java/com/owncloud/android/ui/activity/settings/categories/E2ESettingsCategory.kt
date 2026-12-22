@@ -211,7 +211,7 @@ class E2ESettingsCategory(
     }
 
     private fun readMnemonic(): String =
-        arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.MNEMONIC).trim { it <= ' ' }
+        arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.MNEMONIC).trim()
 
     companion object {
         private const val MORE_CATEGORY_KEY = "more"
