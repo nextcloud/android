@@ -29,12 +29,12 @@ import com.nextcloud.utils.extensions.setVisibleIf
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FragmentAutoUploadBinding
 import com.owncloud.android.databinding.StoragePermissionWarningBannerBinding
+import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.ui.adapter.storagePermissionBanner.setup
 import com.owncloud.android.ui.decoration.MediaGridItemDecoration
 import com.owncloud.android.ui.dialog.AutoUploadFolderConfigurationListener
 import com.owncloud.android.ui.dialog.AutoUploadPreferenceDialogFragment
-import com.owncloud.android.ui.dialog.parcel.AutoUploadFolderParcelable
 import com.owncloud.android.ui.fragment.autoUpload.adapter.AutoUploadFolderAdapter
 import com.owncloud.android.ui.fragment.autoUpload.data.AutoUploadDisplayItemFactory
 import com.owncloud.android.ui.fragment.autoUpload.data.AutoUploadItemsLoader
@@ -154,13 +154,13 @@ class AutoUploadFragment :
     // endregion
 
     // region AutoUploadFolderConfigurationListener
-    override fun onSaveAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolderParcelable) {
+    override fun onSaveAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolder) {
         clickHandler.onSaveAutoUploadFolderPreference(syncedFolder)
     }
 
     override fun onCancelAutoUploadFolderConfiguration() = Unit
 
-    override fun onDeleteAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolderParcelable) {
+    override fun onDeleteAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolder) {
         clickHandler.onDeleteAutoUploadFolderPreference(syncedFolder)
     }
 

@@ -17,11 +17,10 @@ import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nextcloud.client.core.Clock
 import com.nextcloud.client.di.Injectable
-import com.nextcloud.utils.extensions.getParcelableArgument
+import com.nextcloud.utils.extensions.getSerializableArgument
 import com.owncloud.android.R
 import com.owncloud.android.databinding.DialogAutoUploadPreferenceBinding
 import com.owncloud.android.datamodel.AutoUploadFolder
-import com.owncloud.android.ui.dialog.parcel.AutoUploadFolderParcelable
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import javax.inject.Inject
 
@@ -35,7 +34,7 @@ class AutoUploadPreferenceDialogFragment :
     @Inject
     lateinit var clock: Clock
 
-    private lateinit var syncedFolder: AutoUploadFolderParcelable
+    private lateinit var syncedFolder: AutoUploadFolder
     private lateinit var form: AutoUploadForm
 
     private var openOptionDialog: AutoUploadOption? = null
@@ -49,7 +48,7 @@ class AutoUploadPreferenceDialogFragment :
         super.onCreate(savedInstanceState)
         val state = savedInstanceState ?: requireArguments()
         syncedFolder = requireNotNull(
-            state.getParcelableArgument(SYNCED_FOLDER_PARCELABLE, AutoUploadFolderParcelable::class.java)
+            state.getSerializableArgument(ARG_SYNCED_FOLDER, AutoUploadFolder::class.java)
         )
         openOptionDialog = savedInstanceState?.getString(OPEN_OPTION_DIALOG)?.let(AutoUploadOption::valueOf)
     }
@@ -69,7 +68,7 @@ class AutoUploadPreferenceDialogFragment :
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putParcelable(SYNCED_FOLDER_PARCELABLE, syncedFolder)
+        outState.putSerializable(ARG_SYNCED_FOLDER, syncedFolder)
         outState.putString(OPEN_OPTION_DIALOG, openOptionDialog?.name)
     }
 
@@ -175,13 +174,13 @@ class AutoUploadPreferenceDialogFragment :
 
     companion object {
         const val REQUEST_CODE__SELECT_LOCAL_FOLDER = 1
-        private const val SYNCED_FOLDER_PARCELABLE = "AutoUploadFolderParcelable"
+        private const val ARG_SYNCED_FOLDER = "SYNCED_FOLDER"
         private const val OPEN_OPTION_DIALOG = "OPEN_OPTION_DIALOG"
 
         @JvmStatic
         fun newInstance(syncedFolder: AutoUploadFolder): AutoUploadPreferenceDialogFragment =
             AutoUploadPreferenceDialogFragment().apply {
-                arguments = bundleOf(SYNCED_FOLDER_PARCELABLE to AutoUploadFolderParcelable(syncedFolder))
+                arguments = bundleOf(ARG_SYNCED_FOLDER to syncedFolder.clone())
                 setStyle(STYLE_NORMAL, R.style.Theme_ownCloud_Dialog)
             }
     }

@@ -14,6 +14,7 @@ import android.widget.CompoundButton
 import androidx.core.view.isVisible
 import androidx.lifecycle.Lifecycle
 import com.nextcloud.client.core.Clock
+import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.preferences.SubFolderRule
 import com.nextcloud.utils.text.SpanFormatter
 import com.owncloud.android.R
@@ -22,7 +23,6 @@ import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.ui.dialog.extensions.nameCollisionPolicyForDialogSelectionIndex
 import com.owncloud.android.ui.dialog.extensions.toDialogSelectionIndex
-import com.owncloud.android.ui.dialog.parcel.AutoUploadFolderParcelable
 import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.FileUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -30,7 +30,7 @@ import java.io.File
 
 class AutoUploadForm(
     private val binding: DialogAutoUploadPreferenceBinding,
-    private val syncedFolder: AutoUploadFolderParcelable,
+    private val syncedFolder: AutoUploadFolder,
     private val clock: Clock,
     private val lifecycle: Lifecycle
 ) {
@@ -52,7 +52,9 @@ class AutoUploadForm(
         get() = !isMediaFolder && !isNewCustomFolder
 
     val uploadBehaviourIndex: Int
-        get() = syncedFolder.uploadActionInteger
+        get() = uploadBehaviourEntryValues
+            .indexOfFirst { FileUploadWorker.getUploadAction(it.toString()) == syncedFolder.uploadAction }
+            .coerceAtLeast(KEPT_IN_FOLDER_BEHAVIOUR_INDEX)
 
     val nameCollisionPolicyIndex: Int
         get() = syncedFolder.nameCollisionPolicy.toDialogSelectionIndex()
@@ -103,7 +105,7 @@ class AutoUploadForm(
     }
 
     fun selectUploadBehaviour(index: Int) {
-        syncedFolder.setUploadAction(uploadBehaviourEntryValues[index].toString())
+        syncedFolder.uploadAction = FileUploadWorker.getUploadAction(uploadBehaviourEntryValues[index].toString())
         binding.settingInstantBehaviourSummary.text = uploadBehaviourEntries[index]
     }
 
@@ -144,7 +146,7 @@ class AutoUploadForm(
             syncedFolder.isChargingOnly = it
         }
         bindCheckbox(settingInstantUploadExistingContainer, settingInstantUploadExistingCheckbox) {
-            syncedFolder.isExisting = it
+            syncedFolder.alsoUploadExistingFiles = it
         }
         bindCheckbox(settingInstantUploadPathUseSubfoldersContainer, settingInstantUploadPathUseSubfoldersCheckbox) {
             syncedFolder.isSubfolderByDate = it
@@ -155,11 +157,11 @@ class AutoUploadForm(
         }
         settingInstantUploadSubfolderRuleSpinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) {
-                syncedFolder.subFolderRule = SubFolderRule.entries[position]
+                syncedFolder.subfolderRule = SubFolderRule.entries[position]
             }
 
             override fun onNothingSelected(parent: AdapterView<*>?) {
-                syncedFolder.subFolderRule = SubFolderRule.YEAR_MONTH
+                syncedFolder.subfolderRule = SubFolderRule.YEAR_MONTH
             }
         }
         syncEnabled.setOnClickListener {
@@ -182,10 +184,10 @@ class AutoUploadForm(
             remoteFolderSummary.text = syncedFolder.remotePath ?: context.getString(R.string.choose_remote_folder)
             settingInstantUploadOnWifiCheckbox.isChecked = syncedFolder.isWifiOnly
             settingInstantUploadOnChargingCheckbox.isChecked = syncedFolder.isChargingOnly
-            settingInstantUploadExistingCheckbox.isChecked = syncedFolder.isExisting
+            settingInstantUploadExistingCheckbox.isChecked = syncedFolder.alsoUploadExistingFiles
             settingInstantUploadPathUseSubfoldersCheckbox.isChecked = syncedFolder.isSubfolderByDate
             settingInstantUploadExcludeHiddenCheckbox.isChecked = syncedFolder.isExcludeHidden
-            settingInstantUploadSubfolderRuleSpinner.setSelection(syncedFolder.subFolderRule.ordinal)
+            settingInstantUploadSubfolderRuleSpinner.setSelection(syncedFolder.subfolderRule.ordinal)
             settingInstantUploadSubfolderRuleContainer.isVisible = syncedFolder.isSubfolderByDate
             settingInstantBehaviourSummary.text = uploadBehaviourEntries[uploadBehaviourIndex]
             settingInstantNameCollisionPolicySummary.text = nameCollisionPolicyEntries[nameCollisionPolicyIndex]
@@ -240,7 +242,7 @@ class AutoUploadForm(
                 return@isFolderWritable
             }
 
-            syncedFolder.setUploadAction(uploadBehaviourEntryValues[KEPT_IN_FOLDER_BEHAVIOUR_INDEX].toString())
+            syncedFolder.uploadAction = FileUploadWorker.LOCAL_BEHAVIOUR_FORGET
             binding.settingInstantBehaviourSummary.setText(R.string.auto_upload_file_behaviour_kept_in_folder)
         }
     }

@@ -46,8 +46,11 @@ class AutoUploadFolder(
     var enabledTimestampMs: Long = EMPTY_ENABLED_TIMESTAMP_MS
         private set
 
-    val nameCollisionPolicy: NameCollisionPolicy
+    var nameCollisionPolicy: NameCollisionPolicy
         get() = NameCollisionPolicy.deserialize(nameCollisionPolicyInt)
+        set(value) {
+            nameCollisionPolicyInt = value.serialize()
+        }
 
     init {
         setEnabled(enabled, timestampMs)
