@@ -133,7 +133,7 @@ class PassCodeManager(private val preferences: AppPreferences, private val clock
     @VisibleForTesting
     fun passCodeShouldBeRequested(timestamp: Long): Boolean = shouldBeLocked(timestamp) && isPassCodeEnabled()
 
-    fun isPassCodeEnabled(): Boolean = preferences.lockPreference == AppLock.PASSCODE
+    private fun isPassCodeEnabled(): Boolean = preferences.lockPreference == AppLock.PASSCODE
 
     private fun deviceCredentialsShouldBeRequested(timestamp: Long, activity: Activity): Boolean =
         shouldBeLocked(timestamp) && deviceCredentialsAreEnabled(activity)

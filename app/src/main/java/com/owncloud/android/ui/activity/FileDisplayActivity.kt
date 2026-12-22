@@ -70,6 +70,7 @@ import com.nextcloud.client.player.ui.audio.AudioPlayerLauncher
 import com.nextcloud.client.utils.IntentUtil
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
 import com.nextcloud.utils.SnackbarUtil
+import com.nextcloud.utils.extensions.findUser
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSerializableArgument
 import com.nextcloud.utils.extensions.isActive
@@ -206,6 +207,8 @@ class FileDisplayActivity :
     @Inject
     lateinit var passCodeManager: PassCodeManager
 
+    private var pendingOpenFileIntent: Intent? = null
+
     @Inject
     lateinit var viewModelFactory: ViewModelFactory
 
@@ -328,6 +331,7 @@ class FileDisplayActivity :
         Log_OC.v(TAG, "onResume() start")
 
         super.onResume()
+        handlePendingOpenFileIntent()
 
         val listFragmentJustCreated = this.listFragmentJustCreated
         this.listFragmentJustCreated = false
@@ -678,12 +682,22 @@ class FileDisplayActivity :
 
     @SuppressLint("UnsafeIntentLaunch")
     private fun handleOpenFileIntents(intent: Intent) {
-        if (passCodeManager.isPassCodeEnabled() && passCodeManager.isLocked(this)) return
+        if (passCodeManager.isLocked(this)) {
+            pendingOpenFileIntent = intent
+            return
+        }
 
         when (intent.action) {
             Intent.ACTION_VIEW -> handleViewIntent(intent)
             OPEN_FILE -> openFileFromIntent(intent)
         }
+    }
+
+    private fun handlePendingOpenFileIntent() {
+        val pendingIntent = pendingOpenFileIntent ?: return
+        pendingOpenFileIntent = null
+
+        handleOpenFileIntents(pendingIntent)
     }
 
     private fun handleNavigationIntent(intent: Intent) {
@@ -812,7 +826,7 @@ class FileDisplayActivity :
             intent,
             object : AccountReceiverCallback {
                 override fun onAccountReceived(accountName: String) {
-                    val receivedUser = accountManager.getUser(accountName).orElse(null) ?: run {
+                    val receivedUser = accountManager.findUser(accountName) ?: run {
                         Log_OC.w(TAG, "user is not present")
                         SnackbarUtil.show(this@FileDisplayActivity, R.string.account_not_found)
                         return
@@ -843,8 +857,8 @@ class FileDisplayActivity :
             return
         }
 
-        val optionalUser = if (accountName == null) user else userAccountManager.getUser(accountName)
-        val targetUser = optionalUser.orElse(null) ?: run {
+        val targetUser = if (accountName == null) user.orElse(null) else userAccountManager.findUser(accountName)
+        if (targetUser == null) {
             SnackbarUtil.show(this, getString(R.string.associated_account_not_found))
             return
         }

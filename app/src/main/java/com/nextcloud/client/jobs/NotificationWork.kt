@@ -136,6 +136,7 @@ class NotificationWork constructor(
                 intent = Intent(context, FileDisplayActivity::class.java)
                 intent.action = Intent.ACTION_VIEW
                 intent.putExtra(FileDisplayActivity.KEY_FILE_ID, file.id)
+                intent.putExtra(FileDisplayActivity.KEY_ACCOUNT, user.accountName)
             }
             intent.putExtra(KEY_NOTIFICATION_ACCOUNT, user.accountName)
             intent.addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
