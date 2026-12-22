@@ -58,11 +58,10 @@ class TrashbinListAdapter(
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
     private var files: MutableList<TrashbinFile> = mutableListOf()
-    private val checkedFiles = HashSet<TrashbinFile>()
     private val thumbnailScope = ThumbnailGenerationJob.newScope()
 
     val checkedItems: Set<TrashbinFile>
-        get() = checkedFiles
+        field = HashSet()
 
     val filesCount: Int
         get() = files.size
@@ -253,28 +252,28 @@ class TrashbinListAdapter(
         notifyDataSetChanged()
     }
 
-    fun isCheckedFile(file: TrashbinFile): Boolean = file in checkedFiles
+    fun isCheckedFile(file: TrashbinFile): Boolean = file in checkedItems
 
     fun addCheckedFile(file: TrashbinFile) {
-        checkedFiles.add(file)
+        checkedItems.add(file)
     }
 
     fun removeCheckedFile(file: TrashbinFile) {
-        checkedFiles.remove(file)
+        checkedItems.remove(file)
     }
 
     fun addToCheckedFiles(files: List<TrashbinFile>) {
-        checkedFiles.addAll(files)
+        checkedItems.addAll(files)
     }
 
     fun setCheckedItem(files: Set<TrashbinFile>) {
-        checkedFiles.clear()
+        checkedItems.clear()
 
-        checkedFiles.addAll(files)
+        checkedItems.addAll(files)
     }
 
     fun clearCheckedItems() {
-        checkedFiles.clear()
+        checkedItems.clear()
     }
 
     fun addAllFilesToCheckedFiles() {
