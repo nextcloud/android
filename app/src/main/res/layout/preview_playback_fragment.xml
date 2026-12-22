@@ -38,34 +38,9 @@
         android:layout_gravity="bottom"
         android:background="@drawable/player_video_control_scrim" />
 
-    <!-- Clickable so taps never reach the player underneath, while the pager can still intercept swipes -->
-    <LinearLayout
+    <com.nextcloud.ui.component.cast.CastOverlayView
         android:id="@+id/castOverlay"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="@color/player_video_scrim_color"
-        android:clickable="true"
-        android:focusable="false"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="@dimen/standard_double_padding"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:gravity="center"
-            android:text="@string/cast_playback_started"
-            android:textAppearance="?attr/textAppearanceBodyLarge"
-            android:textColor="@color/white" />
-
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/castOverlayClose"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/standard_margin"
-            android:text="@string/dialog_close" />
-
-    </LinearLayout>
+        android:layout_height="match_parent" />
 
 </FrameLayout>

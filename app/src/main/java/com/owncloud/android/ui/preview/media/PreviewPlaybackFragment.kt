@@ -160,11 +160,7 @@ class PreviewPlaybackFragment :
             ::castStartPosition,
             ::onCastStateChanged
         )
-        viewThemeUtils.material.colorMaterialButtonPrimaryFilled(binding.castOverlayClose)
-        binding.castOverlayClose.setOnClickListener {
-            mediaCastHelper.stopCasting(requireContext())
-            requireActivity().finish()
-        }
+        binding.castOverlay.bind(mediaCastHelper, viewThemeUtils) { requireActivity().finish() }
         requireActivity().addMenuProvider(
             object : MenuProvider {
                 override fun onCreateMenu(menu: Menu, menuInflater: MenuInflater) {
@@ -363,7 +359,7 @@ class PreviewPlaybackFragment :
         if (state != MediaCastState.STOPPED) {
             playbackModel.pause()
         }
-        binding.castOverlay.isVisible = state == MediaCastState.PLAYING
+        binding.castOverlay.setVisibilityBasedOnMediaCastState(state)
     }
 
     private fun loadThumbnail() {
