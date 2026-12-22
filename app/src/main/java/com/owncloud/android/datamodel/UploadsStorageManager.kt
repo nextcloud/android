@@ -18,8 +18,6 @@ package com.owncloud.android.datamodel
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.database.Cursor
-import android.os.Handler
-import android.os.Looper
 import androidx.annotation.VisibleForTesting
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.account.User
@@ -44,13 +42,12 @@ import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.utils.theme.CapabilityUtils
 import java.util.Calendar
 import java.util.Locale
-import java.util.Observable
 
 @Suppress("MagicNumber")
 class UploadsStorageManager(
     private val currentAccountProvider: CurrentAccountProvider,
     private val contentResolver: ContentResolver
-) : Observable() {
+) {
 
     private var capability: OCCapability? = null
 
@@ -110,8 +107,6 @@ class UploadsStorageManager(
 
         if (result != SINGLE_RESULT) {
             Log_OC.e(TAG, "Failed to update item " + ocUpload.localPath + " into upload db.")
-        } else {
-            notifyObserversNow()
         }
 
         return result
@@ -189,14 +184,6 @@ class UploadsStorageManager(
         }
     }
 
-    fun notifyObserversNow() {
-        Log_OC.d(TAG, "notifying upload storage manager observers")
-        Handler(Looper.getMainLooper()).post {
-            setChanged()
-            notifyObservers()
-        }
-    }
-
     suspend fun markInProgressUploadsAsQuotaExceeded(accountName: String) {
         val count = uploadDao.updateStatusAndResultByAccount(
             accountName = accountName,
@@ -205,7 +192,6 @@ class UploadsStorageManager(
             lastResult = UploadResult.QUOTA_EXCEEDED.value
         )
         Log_OC.d(TAG, "marked $count in progress uploads as quota exceeded")
-        notifyObserversNow()
     }
 
     fun removeUpload(upload: OCUpload?): Int = if (upload == null) 0 else removeUpload(upload.uploadId)
@@ -217,9 +203,7 @@ class UploadsStorageManager(
             arrayOf(id.toString())
         )
         Log_OC.d(TAG, "delete returns $result for upload with id $id")
-        if (result > 0) {
-            notifyObserversNow()
-        }
+
         return result
     }
 
@@ -230,9 +214,7 @@ class UploadsStorageManager(
             arrayOf(accountName)
         )
         Log_OC.d(TAG, "delete returns $result for uploads in $accountName")
-        if (result > 0) {
-            notifyObserversNow()
-        }
+
         return result
     }
 
@@ -417,7 +399,7 @@ class UploadsStorageManager(
 
     fun clearFailedButNotDelayedUploads() {
         val user = currentAccountProvider.user
-        val deleted = contentResolver.delete(
+        contentResolver.delete(
             ProviderTableMeta.CONTENT_URI_UPLOADS,
             ProviderTableMeta.UPLOADS_STATUS + EQUAL + UploadStatus.UPLOAD_FAILED.value +
                 AND + ProviderTableMeta.UPLOADS_LAST_RESULT + NOT_EQUAL + UploadResult.LOCK_FAILED.value +
@@ -430,25 +412,22 @@ class UploadsStorageManager(
         )
 
         Log_OC.d(TAG, "delete all failed uploads but those delayed for Wifi")
-
-        if (deleted > 0) notifyObserversNow()
     }
 
     fun clearCancelledUploadsForCurrentAccount() {
         val user = currentAccountProvider.user
-        val deleted = contentResolver.delete(
+        contentResolver.delete(
             ProviderTableMeta.CONTENT_URI_UPLOADS,
             ProviderTableMeta.UPLOADS_STATUS + EQUAL + UploadStatus.UPLOAD_CANCELLED.value +
                 AND + ProviderTableMeta.UPLOADS_ACCOUNT_NAME + IS_EQUAL,
             arrayOf(user.accountName)
         )
         Log_OC.d(TAG, "delete all cancelled uploads")
-        if (deleted > 0) notifyObserversNow()
     }
 
     fun clearSuccessfulUploads() {
         val user = currentAccountProvider.user
-        val deleted = contentResolver.delete(
+        contentResolver.delete(
             ProviderTableMeta.CONTENT_URI_UPLOADS,
             ProviderTableMeta.UPLOADS_STATUS + EQUAL + UploadStatus.UPLOAD_SUCCEEDED.value +
                 AND + ProviderTableMeta.UPLOADS_LAST_RESULT + NOT_EQUAL + UploadResult.SKIPPED.value +
@@ -456,12 +435,11 @@ class UploadsStorageManager(
             arrayOf(user.accountName)
         )
         Log_OC.d(TAG, "delete all successful uploads")
-        if (deleted > 0) notifyObserversNow()
     }
 
     fun clearSkippedUploads() {
         val user = currentAccountProvider.user
-        val deleted = contentResolver.delete(
+        contentResolver.delete(
             ProviderTableMeta.CONTENT_URI_UPLOADS,
             ProviderTableMeta.UPLOADS_STATUS + EQUAL + UploadStatus.UPLOAD_SUCCEEDED.value +
                 AND + ProviderTableMeta.UPLOADS_LAST_RESULT + EQUAL + UploadResult.SKIPPED.value +
@@ -469,7 +447,6 @@ class UploadsStorageManager(
             arrayOf(user.accountName)
         )
         Log_OC.d(TAG, "delete all skipped uploads")
-        if (deleted > 0) notifyObserversNow()
     }
 
     fun updateDatabaseUploadResult(uploadResult: RemoteOperationResult<*>, upload: UploadFileOperation) {

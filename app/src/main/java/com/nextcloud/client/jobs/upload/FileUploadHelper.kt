@@ -307,7 +307,7 @@ class FileUploadHelper {
         upload.localAction = localBehaviour
         upload.nameCollisionPolicy = nameCollisionPolicy
         uploadsStorageManager.uploadDao.insertOrReplace(upload.toUploadEntity())
-        uploadsStorageManager.notifyObserversNow()
+
         return upload
     }
 
