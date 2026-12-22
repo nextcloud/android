@@ -60,7 +60,7 @@ import com.nextcloud.client.database.entity.AutoUploadFolderEntity
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.di.ViewModelFactory
 import com.nextcloud.client.editimage.EditImageActivity
-import com.nextcloud.client.files.DeepLinkHandler
+import com.nextcloud.client.files.FileLinkParser
 import com.nextcloud.client.jobs.download.FileDownloadEventBroadcaster
 import com.nextcloud.client.jobs.download.FileDownloadHelper
 import com.nextcloud.client.jobs.upload.FileUploadEventBroadcaster
@@ -857,13 +857,13 @@ class FileDisplayActivity :
     }
 
     private fun openDeepLink(uri: Uri) {
-        val match = DeepLinkHandler(userAccountManager).parseDeepLink(uri)
+        val fileLink = FileLinkParser(userAccountManager).parse(uri)
 
         when {
-            match == null -> handleDeepLink(uri)
-            match.users.isEmpty() -> SnackbarUtil.show(this, getString(R.string.associated_account_not_found))
-            match.users.size == SINGLE_USER_SIZE -> openFileById(match.users.first(), match.fileId)
-            else -> chooseUserAndOpenFile(match.users, match.fileId)
+            fileLink == null -> handleDeepLink(uri)
+            fileLink.users.isEmpty() -> SnackbarUtil.show(this, getString(R.string.associated_account_not_found))
+            fileLink.users.size == SINGLE_USER_SIZE -> openFileById(fileLink.users.first(), fileLink.fileId)
+            else -> chooseUserAndOpenFile(fileLink.users, fileLink.fileId)
         }
     }
 
