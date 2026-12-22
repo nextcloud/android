@@ -119,7 +119,11 @@ class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
             }
         } ?: return
 
-        when (result.code) {
+        handleEtagResult(result.code, currentDir)
+    }
+
+    private fun handleEtagResult(code: RemoteOperationResult.ResultCode, currentDir: OCFile) {
+        when (code) {
             RemoteOperationResult.ResultCode.ETAG_CHANGED -> {
                 Log_OC.i(TAG, "eTag poll → eTag changed for '${currentDir.remotePath}', triggering sync")
                 activity.refreshFolderSilently(currentDir)
@@ -136,7 +140,7 @@ class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
             }
 
             else -> {
-                Log_OC.w(TAG, "eTag poll → unexpected result code: ${result.code}")
+                Log_OC.w(TAG, "eTag poll → unexpected result code: $code")
             }
         }
     }
