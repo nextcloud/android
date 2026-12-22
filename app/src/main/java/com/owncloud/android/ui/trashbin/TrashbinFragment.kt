@@ -134,7 +134,7 @@ class TrashbinFragment :
     private fun setupContent() {
         val binding = binding ?: return
 
-        val navigatorActivity = getTypedActivity(NavigatorActivity::class.java)
+        val navigatorActivity = getTypedActivity(NavigatorActivity::class.java) ?: return
 
         val recyclerView = binding.list
         recyclerView.setEmptyView(binding.emptyList.emptyListView)
@@ -148,11 +148,11 @@ class TrashbinFragment :
 
         trashbinListAdapter = TrashbinListAdapter(
             this,
-            navigatorActivity?.getStorageManager(),
+            navigatorActivity.getStorageManager(),
             preferences,
             syncedFolderProvider,
             requireContext(),
-            navigatorActivity?.user?.orElse(accountProvider.user),
+            navigatorActivity.user.orElse(accountProvider.user),
             viewThemeUtils
         )
 
@@ -318,7 +318,7 @@ class TrashbinFragment :
     override fun showTrashbinFolder(trashbinFiles: List<TrashbinFile?>?) {
         if (active) {
             val binding = binding ?: return
-            trashbinListAdapter?.setTrashbinFiles(trashbinFiles, true)
+            trashbinListAdapter?.setTrashbinFiles(trashbinFiles.orEmpty().filterNotNull(), true)
             binding.swipeContainingList.isRefreshing = false
             binding.loadingContent.visibility = View.GONE
             binding.emptyList.emptyListIcon.setImageResource(R.drawable.ic_delete)
@@ -329,7 +329,7 @@ class TrashbinFragment :
     }
 
     override fun removeFile(file: TrashbinFile?) {
-        if (active) {
+        if (active && file != null) {
             trashbinListAdapter?.removeFile(file)
         }
     }

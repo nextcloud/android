@@ -1,402 +1,291 @@
 /*
  * Nextcloud - Android Client
  *
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
  * SPDX-FileCopyrightText: 2024 TSI-mc <surinder.kumar@t-systems.com>
  * SPDX-FileCopyrightText: 2018 Tobias Kaminsky
  * SPDX-FileCopyrightText: 2018 Nextcloud GmbH
  * SPDX-License-Identifier: AGPL-3.0-or-later OR GPL-2.0-only
  */
-package com.owncloud.android.ui.adapter;
+package com.owncloud.android.ui.adapter
 
-import android.annotation.SuppressLint;
-import android.content.Context;
-import android.content.res.Resources;
-import android.graphics.Bitmap;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
-import android.widget.ImageView;
+import android.annotation.SuppressLint
+import android.content.Context
+import android.view.LayoutInflater
+import android.view.ViewGroup
+import android.widget.ImageView
+import androidx.annotation.PluralsRes
+import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.RecyclerView
+import com.nextcloud.android.common.ui.theme.utils.ColorRole
+import com.nextcloud.client.account.User
+import com.nextcloud.client.preferences.AppPreferences
+import com.nextcloud.utils.AppConstants
+import com.nextcloud.utils.HumanReadableFormatter
+import com.nextcloud.utils.extensions.createRoundedOutline
+import com.nextcloud.utils.extensions.getSmallThumbnail
+import com.nextcloud.utils.extensions.matchesMimeType
+import com.nextcloud.utils.extensions.setVisibleIf
+import com.nextcloud.utils.text.DisplayTextFormatter
+import com.nextcloud.utils.thumbnail.VideoOverlayGenerator
+import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
+import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable
+import com.owncloud.android.R
+import com.owncloud.android.databinding.ListFooterBinding
+import com.owncloud.android.databinding.TrashbinItemBinding
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
+import com.owncloud.android.datamodel.FileDataStorageManager
+import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.datamodel.ThumbnailsCacheManager
+import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
+import com.owncloud.android.ui.interfaces.TrashbinActivityInterface
+import com.owncloud.android.utils.FileSortOrder
+import com.owncloud.android.utils.MimeType
+import com.owncloud.android.utils.MimeTypeUtil
+import com.owncloud.android.utils.theme.ViewThemeUtils
 
-import com.nextcloud.android.common.ui.theme.utils.ColorRole;
-import com.nextcloud.client.account.User;
-import com.nextcloud.client.preferences.AppPreferences;
-import com.nextcloud.utils.AppConstants;
-import com.nextcloud.utils.HumanReadableFormatter;
-import com.nextcloud.utils.extensions.FileExtensionsKt;
-import com.nextcloud.utils.extensions.MimeTypeExtensionsKt;
-import com.nextcloud.utils.extensions.ViewExtensionsKt;
-import com.nextcloud.utils.text.DisplayTextFormatter;
-import com.nextcloud.utils.thumbnail.VideoOverlayGenerator;
-import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator;
-import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob;
-import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable;
-import com.owncloud.android.R;
-import com.owncloud.android.databinding.ListFooterBinding;
-import com.owncloud.android.databinding.TrashbinItemBinding;
-import com.owncloud.android.datamodel.AutoUploadFolderProvider;
-import com.owncloud.android.datamodel.FileDataStorageManager;
-import com.owncloud.android.datamodel.ThumbnailsCacheManager;
-import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile;
-import com.owncloud.android.ui.interfaces.TrashbinActivityInterface;
-import com.owncloud.android.utils.FileSortOrder;
-import com.owncloud.android.utils.MimeTypeUtil;
-import com.owncloud.android.utils.theme.ViewThemeUtils;
+class TrashbinListAdapter(
+    private val trashbinActivityInterface: TrashbinActivityInterface,
+    private val storageManager: FileDataStorageManager,
+    private val preferences: AppPreferences,
+    private val syncedFolderProvider: AutoUploadFolderProvider,
+    private val context: Context,
+    private val user: User,
+    private val viewThemeUtils: ViewThemeUtils
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+    private var files: MutableList<TrashbinFile> = mutableListOf()
+    private val checkedFiles = HashSet<TrashbinFile>()
+    private val thumbnailScope = ThumbnailGenerationJob.newScope()
 
-import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
-import androidx.core.content.ContextCompat;
-import androidx.recyclerview.widget.RecyclerView;
-import kotlinx.coroutines.CoroutineScope;
+    val checkedItems: Set<TrashbinFile>
+        get() = checkedFiles
 
-import static com.nextcloud.utils.extensions.ViewExtensionsKt.createRoundedOutline;
-import static com.owncloud.android.datamodel.OCFile.PATH_SEPARATOR;
-import static com.owncloud.android.datamodel.OCFile.ROOT_PATH;
+    val filesCount: Int
+        get() = files.size
 
-/**
- * Adapter for the trashbin view
- */
-public class TrashbinListAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
-
-    private static final int TRASHBIN_ITEM = 100;
-    private static final int TRASHBIN_FOOTER = 101;
-
-    private final TrashbinActivityInterface trashbinActivityInterface;
-    private List<TrashbinFile> files;
-    private final Context context;
-    private final User user;
-    private final FileDataStorageManager storageManager;
-    private final AppPreferences preferences;
-    private final CoroutineScope thumbnailScope = ThumbnailGenerationJob.newScope();
-    private final ViewThemeUtils viewThemeUtils;
-    private final AutoUploadFolderProvider syncedFolderProvider;
-
-    private final Set<TrashbinFile> checkedFiles = new HashSet<>();
-    private boolean isMultiSelect = false;
-
-    public TrashbinListAdapter(
-        TrashbinActivityInterface trashbinActivityInterface,
-        FileDataStorageManager storageManager,
-        AppPreferences preferences,
-        AutoUploadFolderProvider syncedFolderProvider,
-        Context context,
-        User user,
-        ViewThemeUtils viewThemeUtils
-                              ) {
-        this.files = new ArrayList<>();
-        this.trashbinActivityInterface = trashbinActivityInterface;
-        this.user = user;
-        this.storageManager = storageManager;
-        this.preferences = preferences;
-        this.context = context;
-        this.syncedFolderProvider = syncedFolderProvider;
-        this.viewThemeUtils = viewThemeUtils;
-    }
+    var isMultiSelect = false
+        private set
 
     @SuppressLint("NotifyDataSetChanged")
-    public void setTrashbinFiles(List<TrashbinFile> trashbinFiles, boolean clear) {
+    fun setTrashbinFiles(trashbinFiles: List<TrashbinFile>, clear: Boolean) {
         if (clear) {
-            files.clear();
+            files.clear()
         }
 
-        files.addAll(trashbinFiles);
+        files.addAll(trashbinFiles)
+        files = preferences
+            .getSortOrderByType(FileSortOrder.Type.trashBinView, FileSortOrder.SORT_NEW_TO_OLD)
+            .sortTrashbinFiles(files)
 
-        files = preferences.getSortOrderByType(FileSortOrder.Type.trashBinView,
-                                               FileSortOrder.SORT_NEW_TO_OLD).sortTrashbinFiles(files);
-
-        notifyDataSetChanged();
+        notifyDataSetChanged()
     }
 
-    @NonNull
-    @Override
-    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        if (viewType == TRASHBIN_ITEM) {
-            return new TrashbinFileViewHolder(
-                TrashbinItemBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)
-            );
-        } else {
-            return new TrashbinFooterViewHolder(
-                ListFooterBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false)
-            );
+    override fun getItemCount(): Int = files.size + 1
+
+    override fun getItemViewType(position: Int): Int = if (position == files.size) TRASHBIN_FOOTER else TRASHBIN_ITEM
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        if (viewType != TRASHBIN_ITEM) {
+            return TrashbinFooterViewHolder(ListFooterBinding.inflate(inflater, parent, false))
+        }
+
+        val binding = TrashbinItemBinding.inflate(inflater, parent, false)
+        val cornerRadius = context.resources.getDimension(R.dimen.selected_grid_container_radius)
+        binding.ListItemLayout.outlineProvider = createRoundedOutline(context, cornerRadius)
+        binding.ListItemLayout.clipToOutline = true
+
+        return TrashbinFileViewHolder(binding)
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (holder) {
+            is TrashbinFileViewHolder -> bindFile(holder.binding, files[position])
+            is TrashbinFooterViewHolder -> holder.binding.footerText.text = footerText()
         }
     }
 
-    @Override
-    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
-        if (holder instanceof TrashbinFileViewHolder trashbinFileViewHolder) {
-            TrashbinFile file = files.get(position);
+    private fun bindFile(binding: TrashbinItemBinding, file: TrashbinFile) {
+        binding.thumbnail.tag = file.remoteId
+        setThumbnail(file, binding.thumbnail)
 
-            // layout
-            trashbinFileViewHolder.binding.ListItemLayout.setOnClickListener(v -> trashbinActivityInterface.onItemClicked(file));
-            trashbinFileViewHolder.binding.ListItemLayout.setOnLongClickListener(v -> trashbinActivityInterface.onLongItemClicked(file));
+        binding.Filename.text = file.fileName
+        binding.fileSize.text = HumanReadableFormatter.formatBytes(file.fileLength)
+        binding.originalLocation.text = originalFolderPath(file)
+        binding.deletionTimestamp.text = DisplayTextFormatter.formatRelativeTimestamp(
+            context,
+            file.deletionTimestamp * AppConstants.MILLIS_PER_SECOND
+        )
 
-            // thumbnail
-            trashbinFileViewHolder.binding.thumbnail.setTag(file.getRemoteId());
-            setThumbnail(file, trashbinFileViewHolder.binding.thumbnail);
+        bindSelection(binding, isCheckedFile(file))
+        bindClickListeners(binding, file)
+    }
 
-            // fileName
-            trashbinFileViewHolder.binding.Filename.setText(file.getFileName());
+    private fun originalFolderPath(file: TrashbinFile): String {
+        val location = file.originalLocation
 
-            // fileSize
-            trashbinFileViewHolder.binding.fileSize.setText(HumanReadableFormatter.formatBytes(file.getFileLength()));
+        return OCFile.ROOT_PATH + location.substring(0, location.lastIndexOf(OCFile.PATH_SEPARATOR) + 1)
+    }
 
-            // originalLocation
-            String location;
-            int lastIndex = file.getOriginalLocation().lastIndexOf('/');
-            if (lastIndex != -1) {
-                location = ROOT_PATH + file.getOriginalLocation().substring(0, lastIndex) + PATH_SEPARATOR;
-            } else {
-                location = ROOT_PATH;
-            }
-            trashbinFileViewHolder.binding.originalLocation.setText(location);
-
-            // deletion time
-            long deletionTimestampMillis = file.getDeletionTimestamp() * AppConstants.MILLIS_PER_SECOND;
-            trashbinFileViewHolder.binding.deletionTimestamp.setText(
-                DisplayTextFormatter.formatRelativeTimestamp(context, deletionTimestampMillis));
-
-            // checkbox
-            if (isCheckedFile(file)) {
-                trashbinFileViewHolder.binding.customCheckbox.setImageDrawable(
-                    viewThemeUtils.platform.tintDrawable(context, R.drawable.ic_checkbox_marked, ColorRole.PRIMARY));
-            } else {
-                trashbinFileViewHolder.binding.customCheckbox.setImageResource(R.drawable.ic_checkbox_blank_outline);
-            }
-
-            trashbinFileViewHolder.binding.customCheckbox.setVisibility(isMultiSelect ? View.VISIBLE : View.GONE);
-            trashbinFileViewHolder.binding.restore.setVisibility(isMultiSelect ? View.GONE : View.VISIBLE);
-            ViewExtensionsKt.setVisibleIf(trashbinFileViewHolder.binding.overflowMenu, !isMultiSelect());
-
-            // overflow menu
-            trashbinFileViewHolder.binding.overflowMenu.setOnClickListener(v ->
-                    trashbinActivityInterface.onOverflowIconClicked(file, v));
-
-            // restore button
-            trashbinFileViewHolder.binding.restore.setOnClickListener(v -> trashbinActivityInterface.onRestoreIconClicked(file));
-
-            float cornerRadius = context.getResources().getDimension(R.dimen.selected_grid_container_radius);
-
-            boolean isDarkModeActive = (syncedFolderProvider.preferences.isDarkModeEnabled());
-            int selectedItemBackgroundColorId;
-            if (isDarkModeActive) {
-                selectedItemBackgroundColorId = R.color.action_mode_background;
-            } else {
-                selectedItemBackgroundColorId = R.color.selected_item_background;
-            }
-
-            int itemLayoutBackgroundColorId;
-            if (isCheckedFile(file)) {
-                itemLayoutBackgroundColorId = selectedItemBackgroundColorId;
-            } else {
-                itemLayoutBackgroundColorId = R.color.bg_default;
-            }
-
-            trashbinFileViewHolder.binding.ListItemLayout.setOutlineProvider(createRoundedOutline(context, cornerRadius));
-            trashbinFileViewHolder.binding.ListItemLayout.setClipToOutline(true);
-            trashbinFileViewHolder.binding.ListItemLayout.setBackgroundColor(ContextCompat.getColor(context, itemLayoutBackgroundColorId));
-
+    private fun bindSelection(binding: TrashbinItemBinding, isChecked: Boolean) {
+        if (isChecked) {
+            binding.customCheckbox.setImageDrawable(
+                viewThemeUtils.platform.tintDrawable(context, R.drawable.ic_checkbox_marked, ColorRole.PRIMARY)
+            )
         } else {
-            TrashbinFooterViewHolder trashbinFooterViewHolder = (TrashbinFooterViewHolder) holder;
-            trashbinFooterViewHolder.binding.footerText.setText(getFooterText());
+            binding.customCheckbox.setImageResource(R.drawable.ic_checkbox_blank_outline)
+        }
+
+        binding.customCheckbox.setVisibleIf(isMultiSelect)
+        binding.restore.setVisibleIf(!isMultiSelect)
+        binding.overflowMenu.setVisibleIf(!isMultiSelect)
+
+        val backgroundColorId = when {
+            !isChecked -> R.color.bg_default
+            syncedFolderProvider.preferences.isDarkModeEnabled -> R.color.action_mode_background
+            else -> R.color.selected_item_background
+        }
+        binding.ListItemLayout.setBackgroundColor(ContextCompat.getColor(context, backgroundColorId))
+    }
+
+    private fun bindClickListeners(binding: TrashbinItemBinding, file: TrashbinFile) {
+        binding.ListItemLayout.setOnClickListener { trashbinActivityInterface.onItemClicked(file) }
+        binding.ListItemLayout.setOnLongClickListener { trashbinActivityInterface.onLongItemClicked(file) }
+        binding.overflowMenu.setOnClickListener { trashbinActivityInterface.onOverflowIconClicked(file, it) }
+        binding.restore.setOnClickListener { trashbinActivityInterface.onRestoreIconClicked(file) }
+    }
+
+    private fun setThumbnail(file: TrashbinFile, thumbnailView: ImageView) {
+        if (file.isFolder) {
+            thumbnailView.setImageDrawable(MimeTypeUtil.getDefaultFolderIcon(context, viewThemeUtils))
+            return
+        }
+
+        val isVideo = MimeTypeUtil.isVideo(file.mimeType)
+        if (!isVideo && !file.matchesMimeType(MimeTypeUtil::isImage)) {
+            setFileTypeIcon(file, thumbnailView)
+            return
+        }
+
+        val thumbnail = file.getSmallThumbnail()
+        if (thumbnail == null) {
+            setFileTypeIcon(file, thumbnailView)
+            generateThumbnail(file, thumbnailView)
+        } else {
+            thumbnailView.setImageBitmap(
+                if (isVideo) VideoOverlayGenerator.addOverlay(thumbnail, context) else thumbnail
+            )
+        }
+
+        if (MimeType.PNG.equals(file.mimeType, ignoreCase = true)) {
+            thumbnailView.setBackgroundColor(ContextCompat.getColor(context, R.color.bg_default))
+        }
+    }
+
+    private fun setFileTypeIcon(file: TrashbinFile, thumbnailView: ImageView) {
+        thumbnailView.setImageDrawable(
+            MimeTypeUtil.getFileTypeIcon(file.mimeType, file.fileName, context, viewThemeUtils)
+        )
+    }
+
+    private fun generateThumbnail(file: TrashbinFile, thumbnailView: ImageView) {
+        if (!ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailView)) return
+
+        val creator = ServerFileThumbnailCreator(context, storageManager, user)
+        val job = ThumbnailGenerationJob(context, creator, thumbnailView)
+        thumbnailView.setImageDrawable(ThumbnailJobDrawable(context.resources, null, job))
+
+        job.execute(file, thumbnailScope)
+    }
+
+    private fun footerText(): String {
+        val foldersCount = files.count { it.isFolder }
+        val visibleFilesCount = files.count { !it.isFolder && !it.isHidden }
+
+        return listOfNotNull(
+            quantityText(R.plurals.file_list__footer__file, visibleFilesCount),
+            quantityText(R.plurals.file_list__footer__folder, foldersCount)
+        ).joinToString()
+    }
+
+    private fun quantityText(@PluralsRes pluralsId: Int, count: Int): String? =
+        if (count > 0) context.resources.getQuantityString(pluralsId, count, count) else null
+
+    @SuppressLint("NotifyDataSetChanged")
+    fun removeFile(file: TrashbinFile) {
+        if (files.remove(file)) {
+            notifyDataSetChanged()
         }
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    public void removeFile(TrashbinFile file) {
-        int index = files.indexOf(file);
+    fun removeAllFiles() {
+        files.clear()
 
-        if (index != -1) {
-            files.remove(index);
-            notifyDataSetChanged(); // needs to be used to also update footer
-        }
+        notifyDataSetChanged()
+    }
+
+    fun notifyItemChanged(file: TrashbinFile) {
+        notifyItemChanged(getItemPosition(file))
+    }
+
+    fun getItemPosition(file: TrashbinFile): Int = files.indexOf(file)
+
+    fun cancelAllPendingTasks() {
+        ThumbnailGenerationJob.cancelAll(thumbnailScope)
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    public void removeAllFiles() {
-        files.clear();
-        notifyDataSetChanged();
-    }
+    fun setSortOrder(sortOrder: FileSortOrder) {
+        preferences.setSortOrder(FileSortOrder.Type.trashBinView, sortOrder)
+        files = sortOrder.sortTrashbinFiles(files)
 
-    private String getFooterText() {
-        int filesCount = 0;
-        int foldersCount = 0;
-        int count = files.size();
-        TrashbinFile file;
-        for (int i = 0; i < count; i++) {
-            file = files.get(i);
-            if (file.isFolder()) {
-                foldersCount++;
-            } else {
-                if (!file.isHidden()) {
-                    filesCount++;
-                }
-            }
-        }
-
-        return generateFooterText(filesCount, foldersCount);
-    }
-
-    private String generateFooterText(int filesCount, int foldersCount) {
-        String output;
-        Resources resources = context.getResources();
-
-        if (filesCount + foldersCount <= 0) {
-            output = "";
-        } else if (foldersCount <= 0) {
-            output = resources.getQuantityString(R.plurals.file_list__footer__file, filesCount, filesCount);
-        } else if (filesCount <= 0) {
-            output = resources.getQuantityString(R.plurals.file_list__footer__folder, foldersCount, foldersCount);
-        } else {
-            output = resources.getQuantityString(R.plurals.file_list__footer__file, filesCount, filesCount) + ", " +
-                    resources.getQuantityString(R.plurals.file_list__footer__folder, foldersCount, foldersCount);
-        }
-
-        return output;
-    }
-
-    private void setThumbnail(TrashbinFile file, ImageView thumbnailView) {
-        if (file.isFolder()) {
-            thumbnailView.setImageDrawable(MimeTypeUtil.getDefaultFolderIcon(context, viewThemeUtils));
-        } else {
-            boolean isImageOrVideo = MimeTypeExtensionsKt.matchesMimeType(file, MimeTypeUtil::isImage) ||
-                MimeTypeUtil.isVideo(file.getMimeType());
-            if (isImageOrVideo && file.getRemoteId() != null) {
-                // Thumbnail in cache?
-                Bitmap thumbnail = FileExtensionsKt.getSmallThumbnail(file);
-                if (thumbnail != null) {
-                    if (MimeTypeUtil.isVideo(file.getMimeType())) {
-                        Bitmap withOverlay = VideoOverlayGenerator.addOverlay(thumbnail, context);
-                        thumbnailView.setImageBitmap(withOverlay);
-                    } else {
-                        thumbnailView.setImageBitmap(thumbnail);
-                    }
-                } else {
-                    thumbnailView.setImageDrawable(MimeTypeUtil.getFileTypeIcon(file.getMimeType(),
-                                                                                file.getFileName(),
-                                                                                context,
-                                                                                viewThemeUtils));
-
-                    // generate new thumbnail
-                    if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailView)) {
-                        final var creator = new ServerFileThumbnailCreator(context, storageManager, user);
-                        final var job = new ThumbnailGenerationJob<>(context, creator, thumbnailView);
-                        thumbnailView.setImageDrawable(new ThumbnailJobDrawable(context.getResources(), null, job));
-                        job.execute(file, thumbnailScope);
-                    }
-                }
-
-                if ("image/png".equalsIgnoreCase(file.getMimeType())) {
-                    thumbnailView.setBackgroundColor(context.getResources().getColor(R.color.bg_default));
-                }
-            } else {
-                thumbnailView.setImageDrawable(MimeTypeUtil.getFileTypeIcon(file.getMimeType(),
-                                                                            file.getFileName(),
-                                                                            context,
-                                                                            viewThemeUtils));
-            }
-        }
-    }
-
-    @Override
-    public int getItemViewType(int position) {
-        if (position == files.size()) {
-            return TRASHBIN_FOOTER;
-        } else {
-            return TRASHBIN_ITEM;
-        }
-    }
-
-    @Override
-    public int getItemCount() {
-        return files.size() + 1;
-    }
-
-    public int getFilesCount() {
-        return files.size();
-    }
-
-    public void notifyItemChanged(@NonNull TrashbinFile file) {
-        notifyItemChanged(getItemPosition(file));
-    }
-
-    public int getItemPosition(@NonNull TrashbinFile file) {
-        return files.indexOf(file);
-    }
-
-    public void cancelAllPendingTasks() {
-        ThumbnailGenerationJob.cancelAll(thumbnailScope);
+        notifyDataSetChanged()
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    public void setSortOrder(FileSortOrder sortOrder) {
-        preferences.setSortOrder(FileSortOrder.Type.trashBinView, sortOrder);
-        files = sortOrder.sortTrashbinFiles(files);
-        notifyDataSetChanged();
+    fun setMultiSelect(isEnabled: Boolean) {
+        isMultiSelect = isEnabled
+
+        notifyDataSetChanged()
     }
 
-    @SuppressLint("NotifyDataSetChanged")
-    public void setMultiSelect(boolean bool) {
-        isMultiSelect = bool;
-        notifyDataSetChanged();
+    fun isCheckedFile(file: TrashbinFile): Boolean = file in checkedFiles
+
+    fun addCheckedFile(file: TrashbinFile) {
+        checkedFiles.add(file)
     }
 
-    public boolean isMultiSelect() {
-        return isMultiSelect;
+    fun removeCheckedFile(file: TrashbinFile) {
+        checkedFiles.remove(file)
     }
 
-    public boolean isCheckedFile(TrashbinFile file) {
-        return checkedFiles.contains(file);
+    fun addToCheckedFiles(files: List<TrashbinFile>) {
+        checkedFiles.addAll(files)
     }
 
-    public void addCheckedFile(TrashbinFile file) {
-        checkedFiles.add(file);
+    fun setCheckedItem(files: Set<TrashbinFile>) {
+        checkedFiles.clear()
+
+        checkedFiles.addAll(files)
     }
 
-    public void removeCheckedFile(TrashbinFile file) {
-        checkedFiles.remove(file);
+    fun clearCheckedItems() {
+        checkedFiles.clear()
     }
 
-    public void addToCheckedFiles(@Nullable List<TrashbinFile> files) {
-        checkedFiles.addAll(files);
+    fun addAllFilesToCheckedFiles() {
+        addToCheckedFiles(files)
     }
 
-    public Set<TrashbinFile> getCheckedItems() {
-        return checkedFiles;
-    }
+    class TrashbinFileViewHolder(val binding: TrashbinItemBinding) : RecyclerView.ViewHolder(binding.root)
 
-    public void setCheckedItem(@Nullable Set<TrashbinFile> files) {
-        checkedFiles.clear();
-        checkedFiles.addAll(files);
-    }
+    class TrashbinFooterViewHolder(val binding: ListFooterBinding) : RecyclerView.ViewHolder(binding.root)
 
-    public void clearCheckedItems() {
-        checkedFiles.clear();
-    }
-
-    public void addAllFilesToCheckedFiles() {
-        addToCheckedFiles(files);
-    }
-
-    public class TrashbinFileViewHolder extends RecyclerView.ViewHolder {
-        protected TrashbinItemBinding binding;
-
-        private TrashbinFileViewHolder(TrashbinItemBinding binding) {
-            super(binding.getRoot());
-            this.binding = binding;
-            // todo action mode
-        }
-    }
-
-    public class TrashbinFooterViewHolder extends RecyclerView.ViewHolder {
-        protected ListFooterBinding binding;
-
-        private TrashbinFooterViewHolder(ListFooterBinding binding) {
-            super(binding.getRoot());
-            this.binding = binding;
-        }
+    companion object {
+        private const val TRASHBIN_ITEM = 100
+        private const val TRASHBIN_FOOTER = 101
     }
 }
