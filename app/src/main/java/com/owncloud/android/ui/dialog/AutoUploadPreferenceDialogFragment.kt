@@ -17,7 +17,7 @@ import androidx.fragment.app.DialogFragment
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nextcloud.client.core.Clock
 import com.nextcloud.client.di.Injectable
-import com.nextcloud.utils.extensions.getSerializableArgument
+import com.nextcloud.utils.extensions.getParcelableArgument
 import com.owncloud.android.R
 import com.owncloud.android.databinding.DialogAutoUploadPreferenceBinding
 import com.owncloud.android.datamodel.AutoUploadFolder
@@ -48,7 +48,7 @@ class AutoUploadPreferenceDialogFragment :
         super.onCreate(savedInstanceState)
         val state = savedInstanceState ?: requireArguments()
         syncedFolder = requireNotNull(
-            state.getSerializableArgument(ARG_SYNCED_FOLDER, AutoUploadFolder::class.java)
+            state.getParcelableArgument(ARG_SYNCED_FOLDER, AutoUploadFolder::class.java)
         )
         openOptionDialog = savedInstanceState?.getString(OPEN_OPTION_DIALOG)?.let(AutoUploadOption::valueOf)
     }
@@ -68,7 +68,7 @@ class AutoUploadPreferenceDialogFragment :
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        outState.putSerializable(ARG_SYNCED_FOLDER, syncedFolder)
+        outState.putParcelable(ARG_SYNCED_FOLDER, syncedFolder)
         outState.putString(OPEN_OPTION_DIALOG, openOptionDialog?.name)
     }
 

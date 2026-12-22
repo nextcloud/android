@@ -6,6 +6,7 @@
  */
 package com.owncloud.android.datamodel
 
+import android.os.Parcelable
 import com.nextcloud.client.device.PowerManagementService
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.preferences.SubFolderRule
@@ -14,8 +15,9 @@ import com.nextcloud.utils.extensions.mimeType
 import com.owncloud.android.files.services.NameCollisionPolicy
 import com.owncloud.android.utils.MimeTypeUtil
 import java.io.File
-import java.io.Serializable
+import kotlinx.parcelize.Parcelize
 
+@Parcelize
 class AutoUploadFolder(
     var id: Long,
     var localPath: String?,
@@ -27,8 +29,8 @@ class AutoUploadFolder(
     var account: String?,
     var uploadAction: Int,
     var nameCollisionPolicyInt: Int,
-    enabled: Boolean,
-    timestampMs: Long,
+    private var enabled: Boolean,
+    private var timestampMs: Long,
     var type: MediaFolderType,
     var isHidden: Boolean,
     var subfolderRule: SubFolderRule,
@@ -37,14 +39,14 @@ class AutoUploadFolder(
     var filePaths: List<String>? = null,
     var folderName: String? = null,
     var numberOfFiles: Long = 0
-) : Serializable,
+) : Parcelable,
     Cloneable {
 
-    var isEnabled: Boolean = false
-        private set
+    val isEnabled: Boolean
+        get() = enabled
 
-    var enabledTimestampMs: Long = EMPTY_ENABLED_TIMESTAMP_MS
-        private set
+    val enabledTimestampMs: Long
+        get() = timestampMs
 
     var nameCollisionPolicy: NameCollisionPolicy
         get() = NameCollisionPolicy.deserialize(nameCollisionPolicyInt)
@@ -57,8 +59,8 @@ class AutoUploadFolder(
     }
 
     fun setEnabled(enabled: Boolean, timestampMs: Long) {
-        isEnabled = enabled
-        enabledTimestampMs = if (enabled) timestampMs else EMPTY_ENABLED_TIMESTAMP_MS
+        this.enabled = enabled
+        this.timestampMs = if (enabled) timestampMs else EMPTY_ENABLED_TIMESTAMP_MS
     }
 
     public override fun clone(): AutoUploadFolder = super.clone() as AutoUploadFolder
@@ -91,6 +93,5 @@ class AutoUploadFolder(
         const val UNPERSISTED_ID = Long.MIN_VALUE
         const val EMPTY_ENABLED_TIMESTAMP_MS = -1L
         const val NOT_SCANNED_YET = -1L
-        private const val serialVersionUID = -793476118299906429L
     }
 }
