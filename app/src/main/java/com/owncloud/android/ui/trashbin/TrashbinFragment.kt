@@ -44,6 +44,7 @@ import com.nextcloud.ui.sort.SortOrderUi
 import com.nextcloud.ui.trashbinFileActions.TrashbinFileActionsBottomSheet
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getTypedActivity
+import com.nextcloud.utils.extensions.setVisibleIf
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FragmentTrashbinBinding
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
@@ -93,8 +94,6 @@ class TrashbinFragment :
     @VisibleForTesting
     var trashbinPresenter: TrashbinPresenter? = null
 
-    private var active = false
-
     private var binding: FragmentTrashbinBinding? = null
 
     private var multiChoiceModeListener: MultiChoiceModeListener? = null
@@ -126,7 +125,6 @@ class TrashbinFragment :
 
         val trashRepository = RemoteTrashbinRepository(accountProvider.user, clientFactory)
         trashbinPresenter = TrashbinPresenter(trashRepository, this)
-        active = true
         setupContent()
         addMenuProvider()
     }
@@ -294,8 +292,18 @@ class TrashbinFragment :
 
     override fun onPause() {
         super.onPause()
-        active = false
         trashbinListAdapter?.cancelAllPendingTasks()
+    }
+
+    override fun onDestroyView() {
+        multiChoiceModeListener?.let {
+            activity?.findViewById<DrawerLayout>(R.id.drawer_layout)?.removeDrawerListener(it)
+        }
+        multiChoiceModeListener = null
+        trashbinListAdapter = null
+        binding = null
+
+        super.onDestroyView()
     }
 
     override fun close() {
@@ -316,20 +324,20 @@ class TrashbinFragment :
     }
 
     override fun showTrashbinFolder(trashbinFiles: List<TrashbinFile?>?) {
-        if (active) {
-            val binding = binding ?: return
-            trashbinListAdapter?.setTrashbinFiles(trashbinFiles.orEmpty().filterNotNull(), true)
-            binding.swipeContainingList.isRefreshing = false
-            binding.loadingContent.visibility = View.GONE
-            binding.emptyList.emptyListIcon.setImageResource(R.drawable.ic_delete)
-            binding.emptyList.emptyListViewHeadline.text = getString(R.string.trashbin_empty_headline)
-            binding.emptyList.emptyListViewText.text = getString(R.string.trashbin_empty_message)
-            binding.list.visibility = View.VISIBLE
-        }
+        val binding = binding ?: return
+        val files = trashbinFiles.orEmpty().filterNotNull()
+        trashbinListAdapter?.setTrashbinFiles(files, true)
+        binding.emptyList.emptyListView.setVisibleIf(files.isEmpty())
+        binding.swipeContainingList.isRefreshing = false
+        binding.loadingContent.visibility = View.GONE
+        binding.emptyList.emptyListIcon.setImageResource(R.drawable.ic_delete)
+        binding.emptyList.emptyListViewHeadline.text = getString(R.string.trashbin_empty_headline)
+        binding.emptyList.emptyListViewText.text = getString(R.string.trashbin_empty_message)
+        binding.list.visibility = View.VISIBLE
     }
 
     override fun removeFile(file: TrashbinFile?) {
-        if (active && file != null) {
+        if (file != null) {
             trashbinListAdapter?.removeFile(file)
         }
     }
@@ -339,11 +347,9 @@ class TrashbinFragment :
     }
 
     override fun showSnackbarError(message: Int, file: TrashbinFile?) {
-        if (active) {
-            val binding = binding ?: return
-            binding.swipeContainingList.isRefreshing = false
-            SnackbarUtil.show(binding.list, message, file?.fileName)
-        }
+        val binding = binding ?: return
+        binding.swipeContainingList.isRefreshing = false
+        SnackbarUtil.show(binding.list, message, file?.fileName)
     }
 
     @VisibleForTesting
@@ -367,32 +373,31 @@ class TrashbinFragment :
     }
 
     override fun showError(message: Int) {
-        if (active) {
-            val binding = binding ?: return
-            connectivityService.isNetworkAndServerAvailable { result: Boolean? ->
-                if (result == true) {
-                    trashbinListAdapter?.removeAllFiles()
-                    binding.loadingContent.visibility = View.GONE
-                    binding.list.visibility = View.VISIBLE
-                    binding.swipeContainingList.isRefreshing = false
-                    binding.emptyList.emptyListViewHeadline.setText(R.string.common_error)
-                    binding.emptyList.emptyListIcon.setImageDrawable(
-                        ResourcesCompat.getDrawable(
-                            resources,
-                            R.drawable.ic_list_empty_error,
-                            null
-                        )
+        connectivityService.isNetworkAndServerAvailable { result: Boolean? ->
+            val binding = binding ?: return@isNetworkAndServerAvailable
+            trashbinListAdapter?.removeAllFiles()
+
+            if (result == true) {
+                binding.loadingContent.visibility = View.GONE
+                binding.list.visibility = View.VISIBLE
+                binding.swipeContainingList.isRefreshing = false
+                binding.emptyList.emptyListViewHeadline.setText(R.string.common_error)
+                binding.emptyList.emptyListIcon.setImageDrawable(
+                    ResourcesCompat.getDrawable(
+                        resources,
+                        R.drawable.ic_list_empty_error,
+                        null
                     )
-                    binding.emptyList.emptyListViewText.setText(message)
-                    binding.emptyList.emptyListViewText.visibility = View.VISIBLE
-                    binding.emptyList.emptyListIcon.visibility = View.VISIBLE
-                    binding.emptyList.emptyListView.visibility = View.VISIBLE
-                } else {
-                    showEmptyContent(
-                        getString(R.string.server_not_reachable),
-                        getString(R.string.server_not_reachable_content)
-                    )
-                }
+                )
+                binding.emptyList.emptyListViewText.setText(message)
+                binding.emptyList.emptyListViewText.visibility = View.VISIBLE
+                binding.emptyList.emptyListIcon.visibility = View.VISIBLE
+                binding.emptyList.emptyListView.visibility = View.VISIBLE
+            } else {
+                showEmptyContent(
+                    getString(R.string.server_not_reachable),
+                    getString(R.string.server_not_reachable_content)
+                )
             }
         }
     }
@@ -401,6 +406,7 @@ class TrashbinFragment :
         val binding = binding ?: return
         binding.emptyList.emptyListViewHeadline.text = headline
         binding.emptyList.emptyListViewText.text = message
+        binding.swipeContainingList.isRefreshing = false
         binding.loadingContent.visibility = View.GONE
         binding.emptyList.emptyListIcon.visibility = View.VISIBLE
         binding.emptyList.emptyListViewHeadline.visibility = View.VISIBLE
