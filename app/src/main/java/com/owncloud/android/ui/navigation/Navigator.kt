@@ -16,8 +16,6 @@ class Navigator(private val fragmentManager: FragmentManager, private val fragme
         private const val TAG = "Navigator"
     }
 
-    private val stack = ArrayDeque<NavigatorScreen>()
-
     fun push(screen: NavigatorScreen) {
         if (fragmentManager.findFragmentByTag(screen.tag) != null) {
             Log_OC.d(TAG, "cannot push same fragment - ${screen.tag}")
@@ -26,7 +24,6 @@ class Navigator(private val fragmentManager: FragmentManager, private val fragme
 
         Log_OC.d(TAG, "pushing - ${screen.tag}")
 
-        stack.addLast(screen)
         fragmentManager.beginTransaction()
             .replace(fragmentContainer.id, screen.toFragment())
             .addToBackStack(screen.tag)
@@ -34,15 +31,20 @@ class Navigator(private val fragmentManager: FragmentManager, private val fragme
     }
 
     fun pop(): NavigatorScreen? {
-        stack.removeLastOrNull()
+        val previousScreen = getScreenAt(topIndex - 1)
         fragmentManager.popBackStack()
-        return stack.lastOrNull()
+
+        return previousScreen
     }
 
-    fun getTopScreen(): NavigatorScreen? {
-        val topTag = fragmentManager
-            .getBackStackEntryAt(fragmentManager.backStackEntryCount - 1)
-            .name
-        return NavigatorScreen.fromTag(topTag)
+    fun getTopScreen(): NavigatorScreen? = getScreenAt(topIndex)
+
+    private val topIndex: Int
+        get() = fragmentManager.backStackEntryCount - 1
+
+    private fun getScreenAt(index: Int): NavigatorScreen? {
+        if (index < 0) return null
+
+        return NavigatorScreen.fromTag(fragmentManager.getBackStackEntryAt(index).name)
     }
 }
