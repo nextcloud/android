@@ -501,7 +501,10 @@ open class AuthenticatorActivity :
 
         serverInfo.mBaseUrl = accountStore.baseUrl(account)
         serverInfo.mIsSslConn = serverInfo.mBaseUrl.startsWith(HTTPS_PROTOCOL)
-        serverInfo.mVersion = accountManager.getServerVersion(account)
+        serverInfo.mVersion = AccountManager.get(MainApp.getAppContext())
+            .getUserData(account, AccountUtils.Constants.KEY_OC_VERSION)
+            ?.let { OwnCloudVersion(it) }
+            ?: MainApp.MINIMUM_SUPPORTED_SERVER_VERSION
     }
 
     private fun restoreServerInfo(savedInstanceState: Bundle) {
