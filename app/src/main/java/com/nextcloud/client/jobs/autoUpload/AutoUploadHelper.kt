@@ -7,12 +7,17 @@
 
 package com.nextcloud.client.jobs.autoUpload
 
-import android.provider.MediaStore
 import androidx.core.net.toUri
 import com.nextcloud.utils.extensions.toLocalPath
 import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.lib.common.utils.Log_OC
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.consumeEach
+import kotlinx.coroutines.channels.trySendBlocking
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.IOException
 import java.nio.file.AccessDeniedException
 import java.nio.file.FileVisitOption
@@ -28,23 +33,13 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
     companion object {
         private const val TAG = "AutoUploadHelper"
         private const val MAX_DEPTH = 100
+        private const val SCANNED_FILES_CAPACITY = 64
     }
 
-    fun insertEntries(folder: AutoUploadFolder) {
+    suspend fun insertEntries(folder: AutoUploadFolder) {
         when (folder.type) {
-            MediaFolderType.IMAGE -> {
-                repository.insertFromUri(MediaStore.Images.Media.INTERNAL_CONTENT_URI, folder)
-                repository.insertFromUri(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, folder)
-            }
-
-            MediaFolderType.VIDEO -> {
-                repository.insertFromUri(MediaStore.Video.Media.INTERNAL_CONTENT_URI, folder)
-                repository.insertFromUri(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, folder)
-            }
-
-            else -> {
-                insertCustomFolderIntoDB(folder)
-            }
+            MediaFolderType.IMAGE, MediaFolderType.VIDEO -> repository.insertFromMediaStore(folder)
+            MediaFolderType.CUSTOM -> insertCustomFolderIntoDB(folder)
         }
     }
 
@@ -59,33 +54,34 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
      * {@link ContentObserverWork##checkAndTriggerAutoUpload()}.
      * @return {@code true} if all changed content URIs were successfully stored; {@code false} otherwise.
      */
-    fun insertChangedEntries(syncedFolder: AutoUploadFolder, contentUris: Array<String>?): Boolean {
-        contentUris?.forEach { uriString ->
-            try {
-                val uri = uriString.toUri()
-                repository.insertFromUri(uri, syncedFolder, true)
-            } catch (e: Exception) {
-                Log_OC.e(TAG, "Invalid URI: $uriString", e)
-                return false
+    suspend fun insertChangedEntries(syncedFolder: AutoUploadFolder, contentUris: Array<String>?): Boolean =
+        withContext(Dispatchers.IO) {
+            contentUris?.forEach { uriString ->
+                try {
+                    val uri = uriString.toUri()
+                    repository.insertFromUri(uri, syncedFolder, true)
+                } catch (e: Exception) {
+                    Log_OC.e(TAG, "Invalid URI: $uriString", e)
+                    return@withContext false
+                }
             }
+
+            Log_OC.d(TAG, "Changed content URIs successfully stored")
+
+            true
         }
 
-        Log_OC.d(TAG, "Changed content URIs successfully stored")
-
-        return true
-    }
-
-    fun insertCustomFolderIntoDB(folder: AutoUploadFolder): Int {
+    suspend fun insertCustomFolderIntoDB(folder: AutoUploadFolder): Int = withContext(Dispatchers.IO) {
         val path = Paths.get(folder.localPath)
 
         if (!Files.exists(path)) {
             Log_OC.w(TAG, "Folder does not exist: ${folder.localPath}")
-            return 0
+            return@withContext 0
         }
 
         if (!Files.isReadable(path)) {
             Log_OC.w(TAG, "Folder is not readable: ${folder.localPath}")
-            return 0
+            return@withContext 0
         }
 
         val excludeHidden = folder.isExcludeHidden
@@ -93,6 +89,13 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
         var fileCount = 0
         var skipCount = 0
         var errorCount = 0
+
+        val scannedFiles = Channel<ScannedFile>(SCANNED_FILES_CAPACITY)
+        val consumer = launch {
+            scannedFiles.consumeEach {
+                repository.insertOrReplace(it.localPath, it.lastModified, it.creationTime, folder)
+            }
+        }
 
         try {
             Files.walkFileTree(
@@ -116,9 +119,11 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
                             val javaFile = file.toFile()
                             val lastModified = attrs?.lastModifiedTime()?.toMillis() ?: javaFile.lastModified()
                             val creationTime = attrs?.creationTime()?.toMillis()
-                            val localPath = file.toLocalPath()
+                            val scannedFile = ScannedFile(file.toLocalPath(), lastModified, creationTime)
 
-                            repository.insertOrReplace(localPath, lastModified, creationTime, folder)
+                            if (scannedFiles.trySendBlocking(scannedFile).isFailure) {
+                                return FileVisitResult.TERMINATE
+                            }
 
                             fileCount++
 
@@ -156,16 +161,20 @@ class AutoUploadHelper(private val repository: FileSystemRepository) {
                     }
                 }
             )
-
-            Log_OC.d(
-                TAG,
-                "Scan complete for ${folder.localPath}: " +
-                    "$fileCount files processed, $skipCount skipped, $errorCount errors"
-            )
         } catch (e: Exception) {
             Log_OC.e(TAG, "Error walking file tree: ${folder.localPath}", e)
+        } finally {
+            scannedFiles.close()
         }
 
-        return fileCount
+        consumer.join()
+
+        Log_OC.d(
+            TAG,
+            "Scan complete for ${folder.localPath}: " +
+                "$fileCount files processed, $skipCount skipped, $errorCount errors"
+        )
+
+        return@withContext fileCount
     }
 }
