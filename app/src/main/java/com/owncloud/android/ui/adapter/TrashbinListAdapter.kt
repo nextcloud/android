@@ -11,6 +11,7 @@ package com.owncloud.android.ui.adapter
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.graphics.drawable.Drawable
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import android.widget.ImageView
@@ -40,6 +41,7 @@ import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
 import com.owncloud.android.ui.interfaces.TrashbinActivityInterface
+import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.FileSortOrder
 import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.MimeTypeUtil
@@ -124,7 +126,7 @@ class TrashbinListAdapter(
     }
 
     private fun originalFolderPath(file: TrashbinFile): String {
-        val location = file.originalLocation
+        val location = file.originalLocation.orEmpty()
 
         return OCFile.ROOT_PATH + location.substring(0, location.lastIndexOf(OCFile.PATH_SEPARATOR) + 1)
     }
@@ -158,6 +160,9 @@ class TrashbinListAdapter(
     }
 
     private fun setThumbnail(file: TrashbinFile, thumbnailView: ImageView) {
+        ThumbnailsCacheManager.getBitmapWorkerTask(thumbnailView)?.cancel()
+        thumbnailView.background = null
+
         if (file.isFolder) {
             thumbnailView.setImageDrawable(MimeTypeUtil.getDefaultFolderIcon(context, viewThemeUtils))
             return
@@ -165,13 +170,12 @@ class TrashbinListAdapter(
 
         val isVideo = MimeTypeUtil.isVideo(file.mimeType)
         if (!isVideo && !file.matchesMimeType(MimeTypeUtil::isImage)) {
-            setFileTypeIcon(file, thumbnailView)
+            thumbnailView.setImageDrawable(fileTypeIcon(file))
             return
         }
 
         val thumbnail = file.getSmallThumbnail()
         if (thumbnail == null) {
-            setFileTypeIcon(file, thumbnailView)
             generateThumbnail(file, thumbnailView)
         } else {
             thumbnailView.setImageBitmap(
@@ -184,18 +188,15 @@ class TrashbinListAdapter(
         }
     }
 
-    private fun setFileTypeIcon(file: TrashbinFile, thumbnailView: ImageView) {
-        thumbnailView.setImageDrawable(
-            MimeTypeUtil.getFileTypeIcon(file.mimeType, file.fileName, context, viewThemeUtils)
-        )
-    }
+    private fun fileTypeIcon(file: TrashbinFile): Drawable? =
+        MimeTypeUtil.getFileTypeIcon(file.mimeType, file.fileName, context, viewThemeUtils)
 
     private fun generateThumbnail(file: TrashbinFile, thumbnailView: ImageView) {
-        if (!ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailView)) return
-
+        val iconSize = context.resources.getDimensionPixelSize(R.dimen.file_icon_size)
+        val placeholder = fileTypeIcon(file)?.let { BitmapUtils.drawableToBitmap(it, iconSize, iconSize) }
         val creator = ServerFileThumbnailCreator(context, storageManager, user)
         val job = ThumbnailGenerationJob(context, creator, thumbnailView)
-        thumbnailView.setImageDrawable(ThumbnailJobDrawable(context.resources, null, job))
+        thumbnailView.setImageDrawable(ThumbnailJobDrawable(context.resources, placeholder, job))
 
         job.execute(file, thumbnailScope)
     }
