@@ -10,6 +10,7 @@
     <string name="action_edit">Edita</string>
     <string name="action_empty_notifications">Neteja totes les notificacions</string>
     <string name="action_empty_trashbin">Buida la paperera</string>
+    <string name="action_send_share">Envia/comparteix</string>
     <string name="action_switch_grid_view">Vista de graella</string>
     <string name="action_switch_list_view">Vista de llista</string>
     <string name="actionbar_calendar_contacts_restore">Restaura els contactes i el calendari</string>
@@ -331,6 +332,7 @@
     <string name="error_report_issue_text">Informa d\'un problema al seguidor? (requereix un compte de GitHub)</string>
     <string name="error_retrieving_file">S\'ha produït un error mentre es recuperava el fitxer</string>
     <string name="error_retrieving_templates">S\'ha produït un error recuperant les plantilles</string>
+    <string name="error_setting_status_message">S\'ha produït un error en definir el missatge d\'estat!</string>
     <string name="error_showing_encryption_dialog">S\'ha produït un error en mostrar el quadre de diàleg de configuració del xifratge</string>
     <string name="error_starting_direct_camera_upload">S\'ha produït un error iniciant la càmera</string>
     <string name="error_starting_doc_scan">S\'ha produït un error en iniciar l\'escaneig del document</string>
@@ -469,7 +471,7 @@
     <string name="forward">Endavant</string>
     <string name="fourHours">4 hores</string>
     <string name="governance_file_retention_label">Retenció de fitxers</string>
-    <string name="governance_no_label">Només una vegada</string>
+    <string name="governance_no_label">Cap</string>
     <string name="gplay_restriction">Google ha restringit la baixada de fitxers APK/AAB!</string>
     <string name="grid_file_features_live_photo_content_description">Aquesta icona indica la disponibilitat de la foto en viu</string>
     <string name="hidden_file_name_warning">El nom donarà com a resultat un fitxer ocult</string>
@@ -717,6 +719,7 @@
     <string name="rename_local_fail_msg">No s\'ha pogut canviar el nom de la còpia local, intenteu-ho amb amb un altre nom</string>
     <string name="rename_server_fail_msg">El canvi de nom no és possible, el nom ja es troba en ús</string>
     <string name="request_account_deletion">Sol·licitud de supressió de compte</string>
+    <string name="resharing_is_not_allowed">La política o els permisos impedeixen tornar a compartir</string>
     <string name="restore">Restaura el fitxer</string>
     <string name="restore_backup">Restaurar còpia de seguretat</string>
     <string name="restore_button_description">Restaura el fitxer suprimit</string>
@@ -743,8 +746,11 @@
     <string name="select_one_template">Seleccioneu una plantilla</string>
     <string name="select_template">Selecciona una plantilla</string>
     <string name="send">Envia</string>
+    <string name="send_copy_to">Envia una còpia a</string>
     <string name="set_as">Configura com</string>
+    <string name="set_message">Defineix el missatge</string>
     <string name="set_online_status">Estat en línia</string>
+    <string name="set_online_status_bottom_sheet_error_message">No s\'ha pogut definir l\'estat!</string>
     <string name="set_picture_as">Fes servir la foto com</string>
     <string name="setup_e2e">Durant la configuració del xifratge d\'extrem a extrem, rebreu un mnemotècnic de 12 paraules a l\'atzar, que necessitareu per obrir els vostres fitxers en altres dispositius. Només s\'emmagatzemarà en aquest dispositiu i es podrà tornar a mostrar en aquesta pantalla. Anoteu-vos-el en un lloc segur!</string>
     <string name="share">Comparteix</string>
@@ -779,6 +785,7 @@
     <string name="share_read_permission">Lectura</string>
     <string name="share_remote_clarification">%1$s (remot)</string>
     <string name="share_room_clarification">%1$s(conversa)</string>
+    <string name="share_search">Nom, ID del núvol federat o adreça electrònica…</string>
     <string name="share_send_new_email">Envia un correu nou</string>
     <string name="share_send_note">Nota al destinatari</string>
     <string name="share_settings">Paràmetres</string>
@@ -1066,5 +1073,9 @@
     <plurals name="items_selected_count">
         <item quantity="one">%d seleccionat</item>
         <item quantity="other">%d seleccionats</item>
+    </plurals>
+    <plurals name="share_download_limit_description">
+        <item quantity="one">Queda %1$d baixada</item>
+        <item quantity="other">Queden %1$d baixades</item>
     </plurals>
     </resources>
