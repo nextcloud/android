@@ -126,6 +126,8 @@ interface BackgroundJobManager {
      */
     fun startAutoUpload(syncedFolder: AutoUploadFolder, overridePowerSaving: Boolean = false)
 
+    fun updateAutoUploadConstraints(syncedFolder: AutoUploadFolder)
+
     fun cancelTwoWaySyncJob()
 
     fun scheduleOfflineSync()
