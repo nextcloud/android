@@ -272,7 +272,7 @@ open class AuthenticatorActivity :
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         if (intent.getBooleanExtra(FirstRunActivity.EXTRA_EXIT, false)) {
-            super.finish()
+            finish()
         }
 
         onlyAdd = isOnlyAddRequest(intent)
