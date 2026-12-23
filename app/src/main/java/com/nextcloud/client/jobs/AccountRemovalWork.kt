@@ -81,6 +81,30 @@ class AccountRemovalWork(
         val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
         val user = optionalUser.get()
         backgroundJobManager.cancelPeriodicContactsBackup(user)
+
+        // unregister push notifications
+        unregisterPushNotifications(context, user, arbitraryDataProvider)
+
+        if (remoteWipe) {
+            val optionalClient = createClient(user)
+            if (optionalClient.isPresent) {
+                val client = optionalClient.get()
+                val authToken = client.credentials.authToken
+                RemoteWipeSuccessRemoteOperation(authToken).execute(client)
+            }
+        }
+
+        // delete app password
+        val deleteAppPasswordRemoteOperation = DeleteAppPasswordRemoteOperation()
+        val optionNextcloudClient = createNextcloudClient(user)
+
+        if (optionNextcloudClient.isPresent) {
+            deleteAppPasswordRemoteOperation.execute(optionNextcloudClient.get())
+        }
+
+        // delete cached OwncloudClient
+        OwnCloudClientManagerFactory.getDefaultSingleton().removeClientFor(user.toOwnCloudAccount())
+
         val userRemoved = userAccountManager.removeUser(user)
         val storageManager = FileDataStorageManager(user, context.contentResolver)
 
@@ -90,8 +114,6 @@ class AccountRemovalWork(
             ContactsPreferenceActivity.PREFERENCE_CONTACTS_AUTOMATIC_BACKUP,
             "false"
         )
-        // unregister push notifications
-        unregisterPushNotifications(context, user, arbitraryDataProvider)
 
         // remove pending account removal
         arbitraryDataProvider.deleteKeyForAccount(user.accountName, ManageAccountsActivity.PENDING_FOR_REMOVAL)
@@ -116,27 +138,8 @@ class AccountRemovalWork(
         // delete all database entries
         storageManager.deleteAllFiles()
 
-        if (remoteWipe) {
-            val optionalClient = createClient(user)
-            if (optionalClient.isPresent) {
-                val client = optionalClient.get()
-                val authToken = client.credentials.authToken
-                RemoteWipeSuccessRemoteOperation(authToken).execute(client)
-            }
-        }
         // notify Document Provider
         DocumentsStorageProvider.notifyRootsChanged(context)
-
-        // delete app password
-        val deleteAppPasswordRemoteOperation = DeleteAppPasswordRemoteOperation()
-        val optionNextcloudClient = createNextcloudClient(user)
-
-        if (optionNextcloudClient.isPresent) {
-            deleteAppPasswordRemoteOperation.execute(optionNextcloudClient.get())
-        }
-
-        // delete cached OwncloudClient
-        OwnCloudClientManagerFactory.getDefaultSingleton().removeClientFor(user.toOwnCloudAccount())
 
         if (userRemoved) {
             eventBus.post(AccountRemovedEvent())

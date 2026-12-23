@@ -18,6 +18,7 @@ import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.datamodel.UploadsStorageManager
 import io.mockk.clearAllMocks
 import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -82,7 +83,7 @@ class AutoUploadHelperTest {
     )
 
     @Test
-    fun testInsertCustomFolderProcessedCount() {
+    fun testInsertCustomFolderProcessedCount() = runTest {
         File(tempDir, "file1.txt").apply {
             writeText("Hello")
             assertTrue("File1 should exist", exists())
@@ -103,7 +104,7 @@ class AutoUploadHelperTest {
     }
 
     @Test
-    fun testInsertCustomFolderWithHiddenFiles() {
+    fun testInsertCustomFolderWithHiddenFiles() = runTest {
         File(tempDir, "visible.txt").apply { writeText("Visible") }
         File(tempDir, ".hidden.txt").apply {
             writeText("Hidden")
@@ -168,7 +169,7 @@ class AutoUploadHelperTest {
     }
 
     @Test
-    fun testInsertCustomFolderEmpty() {
+    fun testInsertCustomFolderEmpty() = runTest {
         val folder = createTestFolder(type = MediaFolderType.CUSTOM)
         val processedCount = helper.insertCustomFolderIntoDB(folder)
 
@@ -176,7 +177,7 @@ class AutoUploadHelperTest {
     }
 
     @Test
-    fun testInsertCustomFolderNonExistentPath() {
+    fun testInsertCustomFolderNonExistentPath() = runTest {
         val nonExistentPath = File(tempDir, "does_not_exist").absolutePath
         val folder = createTestFolder(
             localPath = nonExistentPath,
@@ -189,7 +190,7 @@ class AutoUploadHelperTest {
     }
 
     @Test
-    fun testInsertCustomFolderWithSubdirectories() {
+    fun testInsertCustomFolderWithSubdirectories() = runTest {
         val subDir = File(tempDir, "subdir")
         subDir.mkdirs()
 
@@ -203,7 +204,7 @@ class AutoUploadHelperTest {
     }
 
     @Test
-    fun testInsertCustomFolderWithHiddenDirectory() {
+    fun testInsertCustomFolderWithHiddenDirectory() = runTest {
         val currentTime = System.currentTimeMillis()
 
         val hiddenDir = File(tempDir, ".hidden_dir")
@@ -232,7 +233,7 @@ class AutoUploadHelperTest {
     }
 
     @Test
-    fun testInsertCustomFolderComplexNestedStructure() {
+    fun testInsertCustomFolderComplexNestedStructure() = runTest {
         // Root folder: FOLDER_A
         val folderA = File(tempDir, "FOLDER_A")
         folderA.mkdirs()
