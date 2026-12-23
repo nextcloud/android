@@ -10,6 +10,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.nextcloud.repository.ClientRepository
 import com.nextcloud.ui.tags.model.TagUiState
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.resources.tags.CreateTagRemoteOperation
@@ -96,7 +97,7 @@ class TagManagementViewModel @Inject constructor(private val clientRepository: C
         val client = clientRepository.getOwncloudClient() ?: return null
         val result = GetTagsRemoteOperation().execute(client)
 
-        return result.resultData.takeIf { result.isSuccess }
+        return ResultParser.resultData(result)
     }
 
     private fun updateLoadedState(transform: (TagUiState.Loaded) -> TagUiState.Loaded) {

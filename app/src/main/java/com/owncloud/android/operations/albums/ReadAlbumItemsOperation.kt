@@ -9,6 +9,7 @@ package com.owncloud.android.operations.albums
 
 import com.nextcloud.common.SessionTimeOut
 import com.nextcloud.common.defaultSessionTimeOut
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.extensions.toAlbumItem
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.lib.common.OwnCloudClient
@@ -28,11 +29,9 @@ constructor(
     @Deprecated("Deprecated in Java")
     override fun run(client: OwnCloudClient): RemoteOperationResult<List<RemoteFile>> = try {
         val result = ReadAlbumItemsRemoteOperation(remotePath, sessionTimeOut).execute(client)
+        ResultParser.resultData(result)?.let { result.resultData = cacheAlbumItems(it) }
 
-        when {
-            result.isSuccess -> result.apply { resultData = cacheAlbumItems(resultData) }
-            else -> result
-        }
+        result
     } catch (e: Exception) {
         RemoteOperationResult(e)
     }

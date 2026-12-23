@@ -11,6 +11,7 @@ package com.owncloud.android.operations;
 
 import android.text.TextUtils;
 
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.lib.common.OwnCloudClient;
 import com.owncloud.android.lib.common.operations.RemoteOperation;
@@ -68,10 +69,10 @@ public class UpdateSharePermissionsOperation extends SyncOperation {
         if (result.isSuccess()) {
             RemoteOperation getShareOp = new GetShareRemoteOperation(share.getRemoteId());
             result = getShareOp.execute(client);
-            if (result.isSuccess()) {
-                share = (OCShare) result.getData().get(0);
+            final var updatedShare = ResultParser.data(result, OCShare.class);
+            if (updatedShare != null) {
                 // TODO check permissions are being saved
-                updateData(share);
+                updateData(updatedShare);
             }
         }
 

@@ -14,6 +14,7 @@ import androidx.annotation.VisibleForTesting
 import com.google.gson.reflect.TypeToken
 import com.nextcloud.client.account.User
 import com.nextcloud.utils.CmsSignatureVerifier
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.ToastUtil
 import com.nextcloud.utils.autoRename.AutoRename
 import com.nextcloud.utils.e2ee.E2EVersionHelper
@@ -343,9 +344,10 @@ class EncryptionUtilsV2 {
         // parent is now top most encrypted folder
         val result = GetMetadataRemoteOperation(topMost.localId).execute(client)
 
-        if (result.isSuccess) {
+        val metadataResponse = ResultParser.resultData(result)
+        if (metadataResponse != null) {
             val v2 = EncryptionUtils.deserializeJSON(
-                result.resultData.metadata,
+                metadataResponse.metadata,
                 object : TypeToken<EncryptedFolderMetadataFile>() {}
             )
 
@@ -357,7 +359,7 @@ class EncryptionUtilsV2 {
                 storageManager,
                 client,
                 topMost.e2eCounter,
-                result.resultData.signature,
+                metadataResponse.signature,
                 user,
                 context,
                 arbitraryDataProvider
@@ -552,9 +554,9 @@ class EncryptionUtilsV2 {
         context: Context
     ): Pair<Boolean, DecryptedFolderMetadataFile> {
         val getMetadataOperationResult = GetMetadataRemoteOperation(folder.localId).execute(client)
-        return if (getMetadataOperationResult.isSuccess) {
+        val metadataResponse = ResultParser.resultData(getMetadataOperationResult)
+        return if (metadataResponse != null) {
             // decrypt metadata
-            val metadataResponse = getMetadataOperationResult.resultData
             val metadata = parseAnyMetadata(
                 metadataResponse,
                 user,

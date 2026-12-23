@@ -20,6 +20,7 @@ import androidx.core.content.edit
 import androidx.preference.PreferenceManager
 import com.nextcloud.android.common.core.utils.AccountNameUtils
 import com.nextcloud.client.onboarding.FirstRunActivity
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.extensions.isAnonymous
 import com.nmc.android.ui.LauncherActivity
 import com.owncloud.android.MainApp
@@ -248,12 +249,12 @@ class UserAccountManagerImpl @Inject constructor(
             val client = OwnCloudClientManagerFactory.getDefaultSingleton()
                 .getNextcloudClientFor(OwnCloudAccount(account, context), context)
             val result = operation.execute(client)
-            if (!result.isSuccess) {
+            val userInfo = ResultParser.resultData(result)
+            if (userInfo == null) {
                 Log_OC.e(TAG, "Error while getting username for account: ${account.name}")
                 return false
             }
 
-            val userInfo = result.resultData
             userInfo.id to userInfo.displayName
         } catch (e: Exception) {
             Log_OC.e(TAG, "Error while getting username: ${e.message}")

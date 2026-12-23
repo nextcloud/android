@@ -8,6 +8,7 @@ package com.owncloud.android.ui.asynctasks
 
 import android.content.Context
 import com.nextcloud.client.account.User
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudClient
@@ -29,8 +30,8 @@ class GetRemoteFileTask(
 
     override fun invoke(): Result {
         val result = ReadFileRemoteOperation(fileUrl).execute(client)
-        if (result.isSuccess) {
-            val remoteFile = result.getData().get(0) as RemoteFile
+        val remoteFile = ResultParser.data<RemoteFile>(result)
+        if (remoteFile != null) {
             val temp = FileStorageUtils.fillOCFile(remoteFile)
             val remoteOcFile = storageManager.saveFileWithParent(temp, context)
             if (remoteOcFile.isFolder()) {

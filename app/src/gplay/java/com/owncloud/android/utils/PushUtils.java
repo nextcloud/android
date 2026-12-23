@@ -19,6 +19,7 @@ import android.util.Base64;
 import com.nextcloud.client.account.UserAccountManager;
 import com.nextcloud.client.preferences.AppPreferences;
 import com.nextcloud.common.NextcloudClient;
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.MainApp;
 import com.owncloud.android.R;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
@@ -208,9 +209,8 @@ public final class PushUtils {
                                                                                    context.getResources().getString(R.string.push_server_url))
                                     .execute(client);
 
-                            if (remoteOperationResult.isSuccess()) {
-                                PushResponse pushResponse = remoteOperationResult.getResultData();
-
+                            final var pushResponse = ResultParser.resultData(remoteOperationResult);
+                            if (pushResponse != null) {
                                 RemoteOperationResult resultProxy = new RegisterAccountDeviceForProxyOperation(
                                     context.getResources().getString(R.string.push_server_url),
                                     token, pushResponse.getDeviceIdentifier(),

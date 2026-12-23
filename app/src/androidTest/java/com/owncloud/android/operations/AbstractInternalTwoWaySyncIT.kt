@@ -7,6 +7,7 @@
 
 package com.owncloud.android.operations
 
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.AbstractOnServerIT
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
@@ -68,10 +69,8 @@ abstract class AbstractInternalTwoWaySyncIT : AbstractOnServerIT() {
     protected fun existsOnServer(remotePath: String): Boolean =
         ExistenceCheckRemoteOperation(remotePath, false).execute(client).isSuccess
 
-    protected fun serverEtagOf(remotePath: String): String? = ReadFileRemoteOperation(remotePath)
-        .execute(client)
-        .takeIf { it.isSuccess }
-        ?.let { (it.data.first() as RemoteFile).etag }
+    protected fun serverEtagOf(remotePath: String): String? =
+        ResultParser.data<RemoteFile>(ReadFileRemoteOperation(remotePath).execute(client))?.etag
 
     protected fun waitUntil(condition: () -> Boolean): Boolean = (1..POLL_ATTEMPTS).any {
         val fulfilled = condition()

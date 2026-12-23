@@ -10,6 +10,7 @@ package com.owncloud.android.ui.dialog.setupEncryption
 import android.accounts.AccountManager
 import android.content.Context
 import com.nextcloud.client.account.User
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.e2ee.E2EVersionHelper
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
@@ -69,11 +70,7 @@ class EncryptionKeyGenerator(val context: Context, val user: User) {
             val operation = SendCSRRemoteOperation(urlEncoded)
             val result = operation.executeNextcloudClient(user, context)
 
-            if (!result.isSuccess) {
-                return@withContext PrivateKeyResult.Failed
-            }
-
-            certificate = result.resultData
+            certificate = ResultParser.resultData(result) ?: return@withContext PrivateKeyResult.Failed
             if (!EncryptionUtils.isMatchingKeys(keyPair, certificate)) {
                 EncryptionUtils.reportE2eError(arbitraryDataProvider, user)
                 throw RuntimeException("Wrong CSR returned")
@@ -94,7 +91,8 @@ class EncryptionKeyGenerator(val context: Context, val user: User) {
             // upload encryptedPrivateKey
             val storePrivateKeyOperation = StorePrivateKeyRemoteOperation(encryptedPrivateKey)
             val storePrivateKeyResult = storePrivateKeyOperation.executeNextcloudClient(user, context)
-            if (!storePrivateKeyResult.isSuccess) {
+            val storedPrivateKey = ResultParser.resultData(storePrivateKeyResult)
+            if (storedPrivateKey == null) {
                 val deletePublicKeyOperation = DeletePublicKeyRemoteOperation()
                 deletePublicKeyOperation.executeNextcloudClient(user, context)
                 return@withContext PrivateKeyResult.Failed
@@ -117,7 +115,7 @@ class EncryptionKeyGenerator(val context: Context, val user: User) {
                 generateMnemonicString(keyWords, true)
             )
             arbitraryDataProvider.storeOrUpdateKeyValue(user, EncryptionUtils.SERVER_PUBLIC_KEY, serverPublicKey)
-            return@withContext PrivateKeyResult.Success(storePrivateKeyResult.resultData)
+            return@withContext PrivateKeyResult.Success(storedPrivateKey)
         } catch (e: Exception) {
             Log_OC.e(TAG, e.message)
         }
@@ -126,8 +124,8 @@ class EncryptionKeyGenerator(val context: Context, val user: User) {
 
     private fun fetchServerPublicKeyOrRevokeCertificate(certificate: String): String? {
         val result = GetServerPublicKeyRemoteOperation().executeNextcloudClient(user, context)
-        val serverPublicKey = result.resultData
-        if (result.isSuccess && CertificateValidator().validate(
+        val serverPublicKey = ResultParser.resultData(result)
+        if (serverPublicKey != null && CertificateValidator().validate(
                 serverPublicKeyString = serverPublicKey,
                 certificate = certificate
             )

@@ -9,6 +9,7 @@ package com.owncloud.android.ui.asynctasks
 
 import android.content.Context
 import com.nextcloud.client.account.User
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -68,11 +69,10 @@ class FetchRemoteFileTask(
             capabilities
         ).execute(user, context)
 
-        if (!result.isSuccess || result.data.isNullOrEmpty()) {
-            throw Exception("Search operation failed: ${result.getLogMessage(context)}")
-        }
+        val remoteFile = ResultParser.data<RemoteFile>(result)
+            ?: throw Exception("Search operation failed: ${result.getLogMessage(context)}")
 
-        return (result.data[0] as? RemoteFile)?.remotePath
+        return remoteFile.remotePath
             ?: throw Exception(context.getString(R.string.remote_file_fetch_failed))
     }
 
@@ -86,7 +86,7 @@ class FetchRemoteFileTask(
             )
         }
 
-        return (result.data[0] as? RemoteFile)
+        return ResultParser.data<RemoteFile>(result)
             ?: throw Exception(context.getString(R.string.remote_file_fetch_failed))
     }
 

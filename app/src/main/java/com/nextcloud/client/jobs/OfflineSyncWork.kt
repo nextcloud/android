@@ -18,6 +18,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.device.PowerManagementService
 import com.nextcloud.client.network.ConnectivityService
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
@@ -131,7 +132,7 @@ class OfflineSyncWork(
 
             ResultCode.ETAG_CHANGED -> {
                 Log_OC.d(TAG, "$folderName: eTag changed")
-                result?.data?.get(0) as? String
+                ResultParser.data<String>(result)
             }
 
             else -> if (connectivityService.isInternetWalled()) {
@@ -139,7 +140,7 @@ class OfflineSyncWork(
                 null
             } else {
                 Log_OC.d(TAG, "$folderName: eTag changed")
-                result?.data?.get(0) as? String
+                ResultParser.data<String>(result)
             }
         }
     }

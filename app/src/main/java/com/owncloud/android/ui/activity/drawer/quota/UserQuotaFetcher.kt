@@ -6,6 +6,7 @@
  */
 package com.owncloud.android.ui.activity.drawer.quota
 
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.lib.common.Quota
 import com.owncloud.android.lib.resources.users.GetUserInfoRemoteOperation
 import com.owncloud.android.ui.activity.BaseActivity
@@ -18,6 +19,6 @@ class UserQuotaFetcher(private val activity: BaseActivity) {
         if (activity.userAccountManager.user.isAnonymous) return@withContext null
         val client = activity.clientRepository.getNextcloudClient() ?: return@withContext null
         val result = GetUserInfoRemoteOperation().execute(client)
-        if (result.isSuccess) result.resultData?.quota else null
+        ResultParser.resultData(result)?.quota
     }
 }

@@ -60,6 +60,7 @@ import com.nextcloud.client.onboarding.OnboardingService
 import com.nextcloud.client.preferences.AppLock
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.repository.ClientRepository
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.mdm.MDMConfig
@@ -775,8 +776,9 @@ open class AuthenticatorActivity :
     private fun onGetServerInfoFinish(result: RemoteOperationResult<*>) {
         waitingForOpId = NO_PENDING_OPERATION
 
-        if (result.isSuccess) {
-            onServerInfoReceived(result.data[0] as ServerInfo)
+        val receivedServerInfo = ResultParser.data<ServerInfo>(result)
+        if (receivedServerInfo != null) {
+            onServerInfoReceived(receivedServerInfo)
         } else {
             Log_OC.e(TAG, "Server check: failed, code=${result.code}, ${result.logMessage}")
             updateServerStatus(result)
@@ -1031,7 +1033,7 @@ open class AuthenticatorActivity :
         if (accountUserId.isNullOrEmpty()) {
             return true
         }
-        return result.resultData?.id == accountUserId
+        return ResultParser.resultData(result)?.id == accountUserId
     }
 
     private fun fetchCapabilitiesAndFinish(accountName: String) {
@@ -1103,7 +1105,7 @@ open class AuthenticatorActivity :
             return false
         }
 
-        val userInfo = authResult.resultData
+        val userInfo = ResultParser.resultData(authResult)
         if (userInfo == null) {
             Log_OC.e(TAG, "Account: cannot create $accountName, user info is missing")
             return false

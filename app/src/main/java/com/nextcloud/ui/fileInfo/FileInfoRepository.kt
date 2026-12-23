@@ -22,6 +22,7 @@ import com.nextcloud.ui.fileInfo.model.CurrentEntityLabels
 import com.nextcloud.ui.fileInfo.model.GovernanceLabel
 import com.nextcloud.ui.fileInfo.model.LabelOperationResult
 import com.nextcloud.ui.fileInfo.model.SelectableLabels
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -41,23 +42,19 @@ class FileInfoRepository @Inject constructor(private val clientFactory: ClientFa
         val empty = SelectableLabels(emptyList(), emptyList(), emptyList())
         return execute(user, empty, "Could not fetch selectable labels") { client ->
             val result = GetAllSelectableLabelsRemoteOperation(ENTITY_TYPE_FILES, file.localId).execute(client)
-            if (result.isSuccess) {
-                val data = result.resultData
-                SelectableLabels(
-                    sensitivityLabels = data?.sensitivity?.map { it.toGovernanceLabel() } ?: emptyList(),
-                    retentionLabels = data?.retention?.map { it.toGovernanceLabel() } ?: emptyList(),
-                    holdLabels = data?.hold?.map { it.toGovernanceLabel() } ?: emptyList()
-                )
-            } else {
-                empty
-            }
+            val labels = ResultParser.resultData(result)
+            SelectableLabels(
+                sensitivityLabels = labels?.sensitivity?.map { it.toGovernanceLabel() } ?: emptyList(),
+                retentionLabels = labels?.retention?.map { it.toGovernanceLabel() } ?: emptyList(),
+                holdLabels = labels?.hold?.map { it.toGovernanceLabel() } ?: emptyList()
+            )
         }
     }
 
     suspend fun fetchEntityLabels(file: OCFile, user: User): CurrentEntityLabels =
         execute(user, CurrentEntityLabels(), "Could not fetch entity labels") { client ->
             val result = GetEntityLabelsRemoteOperation(ENTITY_TYPE_FILES, file.localId.toString()).execute(client)
-            val labels = if (result.isSuccess) result.resultData else null
+            val labels = ResultParser.resultData(result)
             CurrentEntityLabels(
                 sensitivityId = labels?.sensitivity?.firstOrNull()?.id ?: "",
                 retentionIds = labels?.retention?.map { it.id }?.toSet() ?: emptySet(),

@@ -8,6 +8,7 @@
  */
 package com.owncloud.android.operations;
 
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.lib.common.OwnCloudClient;
 import com.owncloud.android.lib.common.operations.RemoteOperation;
@@ -50,8 +51,8 @@ public class UpdateShareViaLinkOperation extends SyncOperation {
             // Retrieve updated share / save directly with password? -> no; the password is not to be saved
             RemoteOperation getShareOp = new GetShareRemoteOperation(publicShare.getRemoteId());
             result = getShareOp.execute(client);
-            if (result.isSuccess()) {
-                OCShare share = (OCShare) result.getData().get(0);
+            final var share = ResultParser.data(result, OCShare.class);
+            if (share != null) {
                 getStorageManager().saveShare(share);
             }
         }

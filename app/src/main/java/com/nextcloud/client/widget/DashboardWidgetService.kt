@@ -21,6 +21,7 @@ import com.nextcloud.android.lib.resources.dashboard.DashboardWidgetItem
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.utils.GlideHelper
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -88,11 +89,7 @@ class StackRemoteViewsFactory(
             val client = clientFactory.createNextcloudClient(widgetConfiguration.user.get())
             val result = DashboardGetWidgetItemsRemoteOperation(widgetConfiguration.widgetId, LIMIT_SIZE)
                 .execute(client)
-            widgetItems = if (result.isSuccess) {
-                result.resultData[widgetConfiguration.widgetId] ?: emptyList()
-            } else {
-                emptyList()
-            }
+            widgetItems = ResultParser.resultData(result)?.get(widgetConfiguration.widgetId) ?: emptyList()
             hasLoadMore = widgetConfiguration.moreButton != null && widgetItems.size == LIMIT_SIZE
         } catch (e: ClientFactory.CreationException) {
             Log_OC.e(TAG, "Error updating widget", e)

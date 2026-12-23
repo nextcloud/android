@@ -7,6 +7,7 @@
  */
 package com.owncloud.android.operations;
 
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.lib.common.OwnCloudClient;
 import com.owncloud.android.lib.common.operations.RemoteOperation;
@@ -48,8 +49,9 @@ public class UpdateNoteForShareOperation extends SyncOperation {
         if (result.isSuccess()) {
             RemoteOperation getShareOp = new GetShareRemoteOperation(share.getRemoteId());
             result = getShareOp.execute(client);
-            if (result.isSuccess()) {
-                getStorageManager().saveShare((OCShare) result.getData().get(0));
+            final var updatedShare = ResultParser.data(result, OCShare.class);
+            if (updatedShare != null) {
+                getStorageManager().saveShare(updatedShare);
             }
         }
 

@@ -69,6 +69,7 @@ import com.nextcloud.client.player.model.file.toPlaybackCollection
 import com.nextcloud.client.player.ui.audio.AudioPlayerLauncher
 import com.nextcloud.client.utils.IntentUtil
 import com.nextcloud.ui.composeActivity.ComposeProcessTextAlias
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getSerializableArgument
@@ -496,7 +497,7 @@ class FileDisplayActivity :
 
             val hasNotifications = withContext(Dispatchers.IO) {
                 val result = GetNotificationsRemoteOperation().execute(client)
-                result.isSuccess && result.resultData?.isEmpty() == false
+                ResultParser.resultData(result)?.isEmpty() == false
             }
             notificationButton.setVisibleIf(hasNotifications)
         }

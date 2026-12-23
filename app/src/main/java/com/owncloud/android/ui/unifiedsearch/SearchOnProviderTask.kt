@@ -8,6 +8,7 @@ package com.owncloud.android.ui.unifiedsearch
 
 import com.nextcloud.android.lib.resources.search.UnifiedSearchRemoteOperation
 import com.nextcloud.common.NextcloudClient
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.lib.common.SearchResult
 import com.owncloud.android.lib.common.utils.Log_OC
 
@@ -29,13 +30,6 @@ class SearchOnProviderTask(
         val result = UnifiedSearchRemoteOperation(provider, query, cursor, limit).execute(client)
 
         Log_OC.d(TAG, "Task finished: " + result.isSuccess)
-        return if (result.isSuccess && result.resultData != null) {
-            Result(
-                success = true,
-                searchResult = result.resultData as SearchResult
-            )
-        } else {
-            Result()
-        }
+        return ResultParser.resultData(result)?.let { Result(success = true, searchResult = it) } ?: Result()
     }
 }

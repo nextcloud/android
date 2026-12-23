@@ -17,7 +17,7 @@ import com.google.common.collect.Maps
 import com.google.gson.Gson
 import com.nextcloud.android.lib.resources.directediting.DirectEditingObtainRemoteOperation
 import com.nextcloud.client.account.User
-import com.nextcloud.utils.ResultParser.list
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.e2ee.E2EVersionHelper.isV1
 import com.nextcloud.utils.e2ee.E2EVersionHelper.isV2Plus
 import com.nextcloud.utils.extensions.eTagChanged
@@ -168,7 +168,7 @@ class RefreshFolderOperation private constructor(
             broadcastSingleFolderEvent(EVENT_SINGLE_FOLDER_CONTENTS_SYNCED, result)
         }
 
-        val remoteFolderAndChildren = result.list<RemoteFile>()
+        val remoteFolderAndChildren = ResultParser.list<RemoteFile>(result)
         if (remoteFolderAndChildren.isNotEmpty() && !syncFullAccount && !onlyFileMetadata) {
             sharesChanged = storageManager.saveSharesFromRemoteFile(remoteFolderAndChildren)
         }
@@ -348,7 +348,7 @@ class RefreshFolderOperation private constructor(
             return
         }
 
-        arbitraryDataProvider.storeOrUpdateKeyValue(user.accountName, key, GSON.toJson(result.resultData))
+        arbitraryDataProvider.storeOrUpdateKeyValue(user.accountName, key, GSON.toJson(ResultParser.resultData(result)))
     }
 
     private fun checkForChanges(client: OwnCloudClient, folder: OCFile): RemoteOperationResult<Any> {
@@ -360,12 +360,13 @@ class RefreshFolderOperation private constructor(
         }
 
         val result = ReadFileRemoteOperation(folder.remotePath).execute(client)
-        if (!result.isSuccess) {
+        val remoteFile = ResultParser.data<RemoteFile>(result)
+        if (remoteFile == null) {
             onCheckForChangesFailed(result, folder)
             return result
         }
 
-        val remoteFolder = FileStorageUtils.fillOCFile(result.data[0] as RemoteFile?)
+        val remoteFolder = FileStorageUtils.fillOCFile(remoteFile)
         val remoteFolderETag = remoteFolder.etag
         if (remoteFolderETag == null) {
             Log_OC.w(TAG, "[$folderPath] eTag missing in server response, treating folder as changed")
@@ -397,6 +398,11 @@ class RefreshFolderOperation private constructor(
                 removeLocalFolder(folder)
             }
             return result
+        }
+
+        if (ResultParser.data<RemoteFile>(result) == null) {
+            Log_OC.e(TAG, "[$folderPath] folder missing in server response, sync aborted")
+            return RemoteOperationResult(ResultCode.UNKNOWN_ERROR)
         }
 
         val syncResult = syncLocalFolderWithRemote(client, remotePath, result)
@@ -444,8 +450,8 @@ class RefreshFolderOperation private constructor(
             return result
         }
 
-        val remoteFolderAndChildren = result.data
-        val remoteFolder = FileStorageUtils.fillOCFile(remoteFolderAndChildren[0] as RemoteFile?).apply {
+        val remoteFolderAndChildren = ResultParser.list<RemoteFile>(result)
+        val remoteFolder = FileStorageUtils.fillOCFile(remoteFolderAndChildren.first()).apply {
             parentId = folder.parentId
             fileId = folder.fileId
         }
@@ -472,8 +478,8 @@ class RefreshFolderOperation private constructor(
             return RemoteOperationResult(metadataResult.code)
         }
 
-        val metadata = metadataResult?.let {
-            EncryptionUtils.decryptFolderMetadataResponse(it.resultData, folder, client, context, user)
+        val metadata = ResultParser.resultData(metadataResult)?.let {
+            EncryptionUtils.decryptFolderMetadataResponse(it, folder, client, context, user)
         }
 
         if (folder.isEncrypted) {
@@ -493,7 +499,7 @@ class RefreshFolderOperation private constructor(
         val childCount = remoteFolderAndChildren.size - 1
         val updatedFiles = (1..childCount).mapTo(ArrayList(childCount)) { index ->
             mergeRemoteChild(
-                remoteFolderAndChildren[index] as RemoteFile?,
+                remoteFolderAndChildren[index],
                 folder,
                 localFilesByRemotePath,
                 metadata,

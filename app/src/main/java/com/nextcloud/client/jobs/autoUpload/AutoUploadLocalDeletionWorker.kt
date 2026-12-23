@@ -14,6 +14,7 @@ import androidx.work.WorkerParameters
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.jobs.notification.WorkerNotificationManager
 import com.nextcloud.utils.HumanReadableFormatter
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
@@ -88,9 +89,11 @@ class AutoUploadLocalDeletionWorker(
                     return Result.failure()
                 }
                 foldersAnalyzed++
-                filesPreserved += res.resultData.filesPreserved
-                filesRemoved += res.resultData.filesRemoved
-                spaceFreed += res.resultData.spaceFreed
+                ResultParser.resultData(res)?.let { stats ->
+                    filesPreserved += stats.filesPreserved
+                    filesRemoved += stats.filesRemoved
+                    spaceFreed += stats.spaceFreed
+                }
             }
 
         val runTimeMs = System.currentTimeMillis() - timeStarted

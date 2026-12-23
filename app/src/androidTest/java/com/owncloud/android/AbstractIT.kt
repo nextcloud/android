@@ -40,6 +40,7 @@ import com.nextcloud.client.preferences.DarkMode
 import com.nextcloud.common.NextcloudClient
 import com.nextcloud.test.GrantStoragePermissionRule
 import com.nextcloud.utils.PowerManagementFactory
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -110,7 +111,7 @@ abstract class AbstractIT {
     @Throws(AccountUtils.AccountNotFoundException::class)
     protected fun getCapability(): OCCapability {
         val client = OwnCloudClientFactory.createNextcloudClient(user, targetContext)
-        return GetCapabilitiesRemoteOperation().execute(client).resultData
+        return requireNotNull(ResultParser.resultData(GetCapabilitiesRemoteOperation().execute(client)))
     }
 
     @Throws(IOException::class)
