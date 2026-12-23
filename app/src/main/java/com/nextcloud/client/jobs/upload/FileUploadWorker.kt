@@ -184,8 +184,6 @@ class FileUploadWorker(
         activeOperations.clear()
         Result.failure()
     } finally {
-        // Ensure all database operations are complete before signaling completion
-        uploadsStorageManager.notifyObserversNow()
         notificationManager.dismissNotification()
         retryPolicy.reset()
     }

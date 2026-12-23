@@ -470,18 +470,17 @@ class UploadListAdapter(
         if (user.isEmpty) return
 
         activity.lifecycleScope.launch(Dispatchers.IO) {
-            val file = item.localPath.toFile()
-
-            withContext(Dispatchers.Main) {
-                if (file != null) {
-                    uploadHelper.retryUpload(item, user.get())
-                } else {
+            if (item.localPath.toFile() == null) {
+                withContext(Dispatchers.Main) {
                     SnackbarUtil.show(
                         activity,
                         R.string.local_file_not_found_message
                     )
                 }
+                return@launch
             }
+
+            uploadHelper.retryUpload(item, user.get())
         }
     }
 

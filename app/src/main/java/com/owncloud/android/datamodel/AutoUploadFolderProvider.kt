@@ -21,13 +21,12 @@ import com.owncloud.android.datamodel.AutoUploadFolderObserver.start
 import com.owncloud.android.db.ProviderMeta
 import com.owncloud.android.lib.common.utils.Log_OC
 import java.io.File
-import java.util.Observable
 
 class AutoUploadFolderProvider(
     contentResolver: ContentResolver,
     @JvmField val preferences: AppPreferences,
     private val clock: Clock
-) : Observable() {
+) {
 
     companion object {
         private val TAG: String = AutoUploadFolderProvider::class.java.simpleName
