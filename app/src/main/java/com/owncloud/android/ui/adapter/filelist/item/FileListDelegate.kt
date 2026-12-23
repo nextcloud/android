@@ -14,7 +14,6 @@ import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
-import com.elyeproj.loaderviewlibrary.LoaderImageView
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.download.FileDownloadHelper
@@ -24,10 +23,7 @@ import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.utils.OCFileUtils
 import com.nextcloud.utils.extensions.makeRounded
 import com.nextcloud.utils.extensions.matchesMimeType
-import com.nextcloud.utils.extensions.setMediaPlaceholder
 import com.nextcloud.utils.extensions.setVisibleIf
-import com.nextcloud.utils.extensions.showsMediaThumbnailOf
-import com.nextcloud.utils.extensions.stopShimmer
 import com.nextcloud.utils.mdm.MDMConfig
 import com.nextcloud.utils.thumbnail.ThumbnailArguments
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
@@ -106,7 +102,6 @@ class FileListDelegate(
     }
 
     fun bindGalleryRow(
-        shimmer: LoaderImageView?,
         imageView: ImageView,
         unsupported: GalleryUnsupportedCellBinding,
         file: OCFile,
@@ -115,10 +110,9 @@ class FileListDelegate(
     ) {
         bindGalleryRowListeners(imageView, file, galleryRowHolder)
 
-        if (imageView.showsMediaThumbnailOf(file) && !file.isUpdateThumbnailNeeded) {
+        if (showsMediaThumbnailOf(imageView, file) && !file.isUpdateThumbnailNeeded) {
             imageView.tag = file.fileId
             unsupported.root.setVisibleIf(false)
-            imageView.stopShimmer(shimmer)
             return
         }
 
@@ -133,7 +127,7 @@ class FileListDelegate(
         ViewCompat.setTransitionName(imageView, NavigationAnimator.sharedElementName(file))
 
         unsupported.root.setVisibleIf(false)
-        imageView.setMediaPlaceholder(file, placeholderInset)
+        setMediaPlaceholder(imageView, file, placeholderInset)
 
         val job = ioScope.launch(start = CoroutineStart.LAZY) {
             try {
@@ -141,18 +135,11 @@ class FileListDelegate(
                     file,
                     imageView,
                     object : GalleryImageGenerationListener {
-                        override fun onSuccess() {
-                            if (imageView.tag == file.fileId) {
-                                imageView.stopShimmer(shimmer)
-                            }
-                        }
-
                         override fun onError() {
                             if (imageView.tag != file.fileId) {
                                 return
                             }
 
-                            imageView.stopShimmer(shimmer)
                             showUnsupported(unsupported, file)
                         }
                     }
@@ -165,6 +152,18 @@ class FileListDelegate(
 
         GalleryImageGenerationJob.storeJob(job, imageView)
         job.start()
+    }
+
+    private fun showsMediaThumbnailOf(imageView: ImageView, file: OCFile): Boolean =
+        imageView.getTag(R.id.media_thumbnail_file_id) == file.fileId
+
+    private fun setMediaPlaceholder(imageView: ImageView, file: OCFile, iconInset: Int) {
+        imageView.scaleType = ImageView.ScaleType.FIT_CENTER
+        imageView.setPadding(iconInset, iconInset, iconInset, iconInset)
+        imageView.setBackgroundResource(R.color.media_placeholder_background)
+        imageView.foreground = null
+        imageView.setImageDrawable(if (file.blurHash == null) OCFileUtils.getMediaPlaceholder(file) else null)
+        imageView.setTag(R.id.media_thumbnail_file_id, null)
     }
 
     private fun showUnsupported(unsupported: GalleryUnsupportedCellBinding, file: OCFile) {
@@ -225,7 +224,7 @@ class FileListDelegate(
         thumbnailGenerator.setThumbnail(
             file,
             viewHolder.thumbnail,
-            ThumbnailArguments(isGrid = isGrid, hideVideoOverlay = false, viewHolder.shimmerThumbnail)
+            ThumbnailArguments(isGrid = isGrid, hideVideoOverlay = false)
         )
 
         // item layout + click listeners

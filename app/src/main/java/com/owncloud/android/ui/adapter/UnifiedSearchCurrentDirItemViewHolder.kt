@@ -11,7 +11,6 @@ import android.content.Context
 import android.view.View
 import com.afollestad.sectionedrecyclerview.SectionedViewHolder
 import com.nextcloud.utils.extensions.setVisibleIf
-import com.nextcloud.utils.thumbnail.ThumbnailArguments
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
 import com.owncloud.android.databinding.UnifiedSearchCurrentDirectoryItemBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -44,11 +43,7 @@ class UnifiedSearchCurrentDirItemViewHolder(
 
         binding.favoriteAction.setVisibleIf(file.isFavorite)
 
-        thumbnailGenerator.setThumbnail(
-            file,
-            binding.thumbnail,
-            ThumbnailArguments.withShimmer(binding.thumbnailShimmer)
-        )
+        thumbnailGenerator.setThumbnail(file, binding.thumbnail)
 
         binding.more.setOnClickListener {
             action.openFile(file.decryptedRemotePath, true)

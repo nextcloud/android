@@ -176,9 +176,7 @@ class GalleryFragmentIT : AbstractIT() {
                 for (i in 0 until view.childCount) {
                     val cell = view.getChildAt(i)
                     if (cell is FrameLayout) {
-                        // GalleryRowHolder builds FrameLayout with children:
-                        // 0 = shimmer, 1 = thumbnail ImageView, 2 = checkbox
-                        val thumbnail = if (cell.childCount > 1) cell.getChildAt(1) else cell
+                        val thumbnail = cell.findViewById<View>(R.id.thumbnail) ?: cell
                         thumbnail.performLongClick()
                     }
                 }

@@ -94,6 +94,8 @@ data class FileEntity(
     val metadataSize: String?,
     @ColumnInfo(name = ProviderTableMeta.FILE_METADATA_LIVE_PHOTO)
     val metadataLivePhoto: String?,
+    @ColumnInfo(name = ProviderTableMeta.FILE_METADATA_BLURHASH)
+    val metadataBlurHash: String?,
     @ColumnInfo(name = ProviderTableMeta.FILE_LOCKED)
     val locked: Int?,
     @ColumnInfo(name = ProviderTableMeta.FILE_LOCK_TYPE)

@@ -149,6 +149,7 @@ abstract class MoveFilesTestBase {
         richWorkspace = null,
         metadataSize = null,
         metadataLivePhoto = null,
+        metadataBlurHash = null,
         locked = null,
         lockType = null,
         lockOwner = null,

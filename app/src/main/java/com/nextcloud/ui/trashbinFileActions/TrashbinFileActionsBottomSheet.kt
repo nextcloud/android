@@ -28,7 +28,6 @@ import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.di.ViewModelFactory
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.toOCFile
-import com.nextcloud.utils.thumbnail.ThumbnailArguments
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FileActionsBottomSheetBinding
 import com.owncloud.android.databinding.FileActionsBottomSheetItemBinding
@@ -120,11 +119,7 @@ class TrashbinFileActionsBottomSheet :
 
     private fun loadFileThumbnail(titleFile: TrashbinFile?) {
         titleFile?.let {
-            thumbnailGenerator.setThumbnail(
-                it.toOCFile(),
-                binding.thumbnailLayout.thumbnail,
-                ThumbnailArguments.withShimmer(binding.thumbnailLayout.thumbnailShimmer)
-            )
+            thumbnailGenerator.setThumbnail(it.toOCFile(), binding.thumbnailLayout.thumbnail)
         }
     }
 
