@@ -189,6 +189,7 @@
     <string name="create_new_spreadsheet">Нова Табела</string>
     <string name="create_presentation">Презентација</string>
     <string name="create_rich_workspace">Додади опис на папката</string>
+    <string name="create_spreadsheet">Табела</string>
     <string name="credentials_disabled">Акредитивите се оневозможени</string>
     <string name="daily_backup">Дневена резервна копија</string>
     <string name="default_credentials_wrong">Погрешни акредитиви</string>
