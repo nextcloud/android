@@ -449,6 +449,7 @@
     <string name="rename_server_fail_msg">Preimenovanje nije moguće, ime je već zauzeto</string>
     <string name="restore">Povrati fajl</string>
     <string name="restore_button_description">Povrati obrisani fajl</string>
+    <string name="restore_item">Vrati</string>
     <string name="retrieving_file">Dobavljam fajl…</string>
     <string name="richdocuments_failed_to_load_document">Greška prilikom učitavanja dokumenta!</string>
     <string name="scanQR_description">Prijava preko QR koda</string>

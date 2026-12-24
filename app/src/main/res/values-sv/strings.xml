@@ -329,7 +329,7 @@
     <string name="dismiss">Avfärda</string>
     <string name="dismiss_notification_description">Avfärda avisering</string>
     <string name="displays_mnemonic">Visar din lösenfras med 12 ord</string>
-    <string name="dnd">Stör inte</string>
+    <string name="dnd">Stör ej</string>
     <string name="document_scan_export_dialog_images">Flera bilder</string>
     <string name="document_scan_export_dialog_pdf">PDF-fil</string>
     <string name="document_scan_export_dialog_title">Välj exporttyp</string>
@@ -911,7 +911,7 @@
     <string name="remove_e2e_message">Du kan ta bort ände-till-ände-kryptering lokalt på den här klienten. De krypterade filerna finns kvar på servern men synkroniseras inte längre med den här enheten.</string>
     <string name="remove_fail_msg">Radering misslyckades</string>
     <string name="remove_local_account">Ta bort lokalt konto</string>
-    <string name="remove_local_account_details">Ta bort kontot från enheten och alla lokala filer</string>
+    <string name="remove_local_account_details">Ta bort kontot från enheten och radera alla lokala filer</string>
     <string name="remove_notification_failed">Det gick inte att ta bort aviseringen.</string>
     <string name="remove_push_notification">Ta bort</string>
     <string name="remove_success_msg">Borttagen</string>
