@@ -198,13 +198,16 @@
     <string name="could_not_retrieve_url">No fue posible obtener la URL</string>
     <string name="create">Crear</string>
     <string name="create_dir_fail_msg">No fue posible crear la carpeta</string>
+    <string name="create_document">Documento</string>
     <string name="create_folder">Carpeta</string>
     <string name="create_link">Crear enlace</string>
     <string name="create_new">Nuevo</string>
     <string name="create_new_document">Nuevo documento</string>
     <string name="create_new_presentation">Nueva presentación</string>
     <string name="create_new_spreadsheet">Nueva hoja de cálculo</string>
+    <string name="create_presentation">Presentación</string>
     <string name="create_rich_workspace">Agregar una descripción a la carpeta</string>
+    <string name="create_spreadsheet">Hoja de cálculo</string>
     <string name="credentials_disabled">Credenciales desactivadas</string>
     <string name="daily_backup">Copia de seguridad diaria</string>
     <string name="data_to_back_up">Datos a respaldar</string>
@@ -627,6 +630,7 @@
     <string name="unknown">Desconocido</string>
     <string name="unlock_file">Unlock file</string>
     <string name="unset_encrypted">Desestablecer encripción</string>
+    <string name="unset_favorite">Eliminar de favoritos</string>
     <string name="unshare_link_forbidden_permissions">para dejar de compartir este archivo</string>
     <string name="untrusted_domain">Accede a través de un dominio no de confianza. Por favor consulta la documentación para más información.</string>
     <string name="update_link_file_error">Ha ocurrido un error mientras se intentaba actualizar el enlace compartido</string>

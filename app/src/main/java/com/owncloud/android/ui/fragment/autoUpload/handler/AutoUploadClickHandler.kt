@@ -17,7 +17,6 @@ import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.dialog.AutoUploadPreferenceDialogFragment
-import com.owncloud.android.ui.dialog.parcel.AutoUploadFolderParcelable
 import com.owncloud.android.ui.fragment.autoUpload.adapter.AutoUploadFolderAdapter
 import com.owncloud.android.ui.fragment.autoUpload.adapter.AutoUploadFolderClickListener
 import com.owncloud.android.ui.fragment.autoUpload.data.AutoUploadDisplayItemFactory
@@ -81,7 +80,7 @@ class AutoUploadClickHandler(
         dialogs.showSubFolderWarningDialog()
     }
 
-    fun onSaveAutoUploadFolderPreference(syncedFolder: AutoUploadFolderParcelable) {
+    fun onSaveAutoUploadFolderPreference(syncedFolder: AutoUploadFolder) {
         if (isNewCustomFolder(syncedFolder)) {
             addFolder(syncedFolder)
             return
@@ -90,7 +89,7 @@ class AutoUploadClickHandler(
         updateFolder(syncedFolder)
     }
 
-    fun onDeleteAutoUploadFolderPreference(syncedFolder: AutoUploadFolderParcelable) {
+    fun onDeleteAutoUploadFolderPreference(syncedFolder: AutoUploadFolder) {
         Log_OC.d(TAG, "deleting auto upload configuration: " + syncedFolder.remotePath)
 
         fragment.lifecycleScope.launch(Dispatchers.IO) {
@@ -103,19 +102,19 @@ class AutoUploadClickHandler(
         }
     }
 
-    private fun isNewCustomFolder(syncedFolder: AutoUploadFolderParcelable): Boolean =
+    private fun isNewCustomFolder(syncedFolder: AutoUploadFolder): Boolean =
         syncedFolder.type == MediaFolderType.CUSTOM && syncedFolder.id == AutoUploadFolder.UNPERSISTED_ID
 
-    private fun findSection(adapter: AutoUploadFolderAdapter, syncedFolder: AutoUploadFolderParcelable): Int =
+    private fun findSection(adapter: AutoUploadFolderAdapter, syncedFolder: AutoUploadFolder): Int =
         if (syncedFolder.id == AutoUploadFolder.UNPERSISTED_ID) {
             adapter.getSectionByLocalPathAndType(syncedFolder.localPath, syncedFolder.type.id)
         } else {
             adapter.getSectionById(syncedFolder.id)
         }
 
-    private fun addFolder(syncedFolder: AutoUploadFolderParcelable) {
+    private fun addFolder(syncedFolder: AutoUploadFolder) {
         fragment.lifecycleScope.launch(Dispatchers.IO) {
-            val item = itemFactory.createAutoUploadFolder(syncedFolder)
+            val item = itemFactory.createAutoUploadFolderWithoutMediaFolder(syncedFolder)
             persistence.saveOrUpdateAutoUploadFolder(item)
 
             withContext(Dispatchers.Main) {
@@ -126,7 +125,7 @@ class AutoUploadClickHandler(
         }
     }
 
-    private fun updateFolder(syncedFolder: AutoUploadFolderParcelable) {
+    private fun updateFolder(syncedFolder: AutoUploadFolder) {
         val adapter = getAdapter()
         val section = findSection(adapter, syncedFolder)
         val item = adapter.getItem(section)

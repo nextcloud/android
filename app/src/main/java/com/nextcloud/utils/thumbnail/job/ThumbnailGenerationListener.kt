@@ -8,7 +8,5 @@
 package com.nextcloud.utils.thumbnail.job
 
 interface ThumbnailGenerationListener {
-    fun onSuccess()
-
     fun onError()
 }

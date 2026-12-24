@@ -57,6 +57,7 @@ class MockFileListAdapterDataProvider : FileListAdapterDataProvider {
             richWorkspace = null,
             metadataSize = null,
             metadataLivePhoto = null,
+            metadataBlurHash = null,
             locked = 0,
             lockType = 0,
             lockOwner = null,

@@ -10,7 +10,6 @@ package com.owncloud.android.ui.adapter.filelist.recommended
 import android.view.View
 import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
-import com.elyeproj.loaderviewlibrary.LoaderImageView
 import com.nextcloud.ui.component.filename.FilenameView
 import com.owncloud.android.databinding.RecommendedFileItemBinding
 import com.owncloud.android.ui.adapter.filelist.item.FileViewHolder
@@ -21,7 +20,6 @@ class RecommendedFilesViewHolder(val binding: RecommendedFileItemBinding) :
 
     override val itemLayout: View = binding.recommendedFileItemLayout
     override val thumbnail: ImageView = binding.thumbnail
-    override val shimmerThumbnail: LoaderImageView = binding.thumbnailShimmer
     override val checkbox: ImageView = binding.customCheckbox
     override val favorite: ImageView = binding.favoriteAction
     override val localFileIndicator: ImageView = binding.localFileIndicator

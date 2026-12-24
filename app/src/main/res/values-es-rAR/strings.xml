@@ -189,12 +189,15 @@
     <string name="could_not_retrieve_url"> No se pudo recuperar la URL</string>
     <string name="create">Crear</string>
     <string name="create_dir_fail_msg">No fue posible crear la carpeta</string>
+    <string name="create_document">Documento</string>
     <string name="create_folder">Carpeta</string>
     <string name="create_new">Nuevo</string>
     <string name="create_new_document">Nuevo documento</string>
     <string name="create_new_presentation">Nueva presentación</string>
     <string name="create_new_spreadsheet">Nueva hoja de cálculo</string>
+    <string name="create_presentation">Presentación</string>
     <string name="create_rich_workspace">Agregar una descripción a la carpeta</string>
+    <string name="create_spreadsheet">Hoja de cálculo</string>
     <string name="credentials_disabled">Contraseña deshabilitada</string>
     <string name="daily_backup">Copia de seguridad diaria</string>
     <string name="data_to_back_up">Datos a respaldar</string>

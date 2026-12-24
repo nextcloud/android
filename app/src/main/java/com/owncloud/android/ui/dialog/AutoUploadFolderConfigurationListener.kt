@@ -6,12 +6,12 @@
  */
 package com.owncloud.android.ui.dialog
 
-import com.owncloud.android.ui.dialog.parcel.AutoUploadFolderParcelable
+import com.owncloud.android.datamodel.AutoUploadFolder
 
 interface AutoUploadFolderConfigurationListener {
-    fun onSaveAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolderParcelable)
+    fun onSaveAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolder)
     fun onCancelAutoUploadFolderConfiguration()
-    fun onDeleteAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolderParcelable)
+    fun onDeleteAutoUploadFolderConfiguration(syncedFolder: AutoUploadFolder)
     fun onRemoteFolderPickerRequested()
     fun onLocalFolderPickerRequested()
 }

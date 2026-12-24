@@ -26,7 +26,6 @@ import com.nextcloud.utils.extensions.getType
 import com.nextcloud.utils.extensions.isMonochromeIcon
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.extensions.thumbnailUrlForSize
-import com.nextcloud.utils.thumbnail.ThumbnailArguments
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
 import com.owncloud.android.R
 import com.owncloud.android.databinding.UnifiedSearchItemBinding
@@ -117,11 +116,7 @@ class UnifiedSearchItemViewHolder(
                 ImageViewCompat.setImageTintList(this, null)
             }
         } else {
-            thumbnailGenerator.setThumbnail(
-                file,
-                binding.thumbnail,
-                ThumbnailArguments.withShimmer(binding.thumbnailShimmer)
-            )
+            thumbnailGenerator.setThumbnail(file, binding.thumbnail)
         }
     }
 

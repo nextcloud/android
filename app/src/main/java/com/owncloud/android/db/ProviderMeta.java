@@ -24,7 +24,7 @@ import java.util.List;
  */
 public class ProviderMeta {
     public static final String DB_NAME = "filelist";
-    public static final int DB_VERSION = 106;
+    public static final int DB_VERSION = 107;
 
     private ProviderMeta() {
         // No instance
@@ -125,6 +125,7 @@ public class ProviderMeta {
         public static final String FILE_METADATA_SIZE = "metadata_size";
         public static final String FILE_METADATA_GPS = "metadata_gps";
         public static final String FILE_METADATA_LIVE_PHOTO = "metadata_live_photo";
+        public static final String FILE_METADATA_BLURHASH = "metadata_blurhash";
         public static final String FILE_LOCKED = "locked";
         public static final String FILE_LOCK_TYPE = "lock_type";
         public static final String FILE_LOCK_OWNER = "lock_owner";
@@ -187,6 +188,7 @@ public class ProviderMeta {
                                                                     FILE_LOCK_TOKEN,
                                                                     FILE_METADATA_SIZE,
                                                                     FILE_METADATA_LIVE_PHOTO,
+                                                                    FILE_METADATA_BLURHASH,
                                                                     FILE_E2E_COUNTER,
                                                                     FILE_TAGS,
                                                                     FILE_METADATA_GPS,

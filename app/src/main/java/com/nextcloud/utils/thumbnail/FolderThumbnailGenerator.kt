@@ -12,11 +12,9 @@ import android.graphics.drawable.LayerDrawable
 import android.view.View
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
-import com.elyeproj.loaderviewlibrary.LoaderImageView
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.utils.extensions.stopShimmer
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.AutoUploadFolderObserver
 import com.owncloud.android.utils.MimeTypeUtil
@@ -49,10 +47,9 @@ class FolderThumbnailGenerator @Inject constructor(
         }
     }
 
-    fun setFolderThumbnail(folder: OCFile?, imageView: ImageView, loaderImageView: LoaderImageView?) {
+    fun setFolderThumbnail(folder: OCFile?, imageView: ImageView) {
         if (folder == null || !folder.isFolder) return
 
-        imageView.stopShimmer(loaderImageView)
         imageView.setImageDrawable(getFolderIcon(folder))
     }
 

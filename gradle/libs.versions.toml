@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 
 [versions]
-androidCommonLibraryVersion = "580a84868ae2af10b2ace13dadc083f166047493"
+androidCommonLibraryVersion = "028e335cb340002bb1f27725aad08e563a9f1ec7"
 androidGifDrawableVersion = "1.2.33"
 androidImageCropperVersion = "4.7.0"
 androidLibraryVersion = "2abe2eba52deb3801a4344ad1687d444ddc5f976"

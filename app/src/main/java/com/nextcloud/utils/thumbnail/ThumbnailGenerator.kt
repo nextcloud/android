@@ -22,7 +22,7 @@ class ThumbnailGenerator @Inject constructor(
 
         when {
             ocFile.isOfflineOperation -> fileThumbnailGenerator.setOfflineOperationThumbnail(ocFile, view)
-            ocFile.isFolder -> folderThumbnailGenerator.setFolderThumbnail(ocFile, view, arguments.shimmer)
+            ocFile.isFolder -> folderThumbnailGenerator.setFolderThumbnail(ocFile, view)
             else -> fileThumbnailGenerator.setThumbnail(ocFile, view, arguments)
         }
     }

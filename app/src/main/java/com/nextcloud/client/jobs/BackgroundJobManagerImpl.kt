@@ -537,6 +537,41 @@ internal class BackgroundJobManagerImpl(
             return
         }
 
+        // a scheduled run still carries its own overridePowerSaving flag, so keeping it would swallow the
+        // explicit user request and stop on the power saving check
+        val policy = if (overridePowerSaving) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+
+        workManager.enqueueUniqueWork(
+            autoUploadWorkName(syncedFolderID),
+            policy,
+            autoUploadRequestBuilder(syncedFolder, overridePowerSaving).build()
+        )
+    }
+
+    override fun updateAutoUploadConstraints(syncedFolder: AutoUploadFolder) {
+        val nameTag = formatNameTag(autoUploadWorkName(syncedFolder.id))
+        val ignorePowerSavingTag = autoUploadIgnorePowerSavingTag(syncedFolder.id)
+
+        scheduledWorkInfos.value
+            .filter { nameTag in it.tags }
+            .forEach { workInfo ->
+                val request = autoUploadRequestBuilder(
+                    syncedFolder,
+                    overridePowerSaving = ignorePowerSavingTag in workInfo.tags
+                )
+                    .setId(workInfo.id)
+                    .build()
+
+                workManager.updateWork(request)
+            }
+    }
+
+    private fun autoUploadRequestBuilder(
+        syncedFolder: AutoUploadFolder,
+        overridePowerSaving: Boolean
+    ): OneTimeWorkRequest.Builder {
+        val syncedFolderID = syncedFolder.id
+
         val arguments = Data.Builder()
             .putBoolean(AutoUploadWorker.OVERRIDE_POWER_SAVING, overridePowerSaving)
             .putLong(AutoUploadWorker.SYNCED_FOLDER_ID, syncedFolderID)
@@ -560,15 +595,7 @@ internal class BackgroundJobManagerImpl(
             requestBuilder.addTag(autoUploadIgnorePowerSavingTag(syncedFolderID))
         }
 
-        // a scheduled run still carries its own overridePowerSaving flag, so keeping it would swallow the
-        // explicit user request and stop on the power saving check
-        val policy = if (overridePowerSaving) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
-
-        workManager.enqueueUniqueWork(
-            autoUploadWorkName(syncedFolderID),
-            policy,
-            requestBuilder.build()
-        )
+        return requestBuilder
     }
 
     override fun cancelTwoWaySyncJob() {
