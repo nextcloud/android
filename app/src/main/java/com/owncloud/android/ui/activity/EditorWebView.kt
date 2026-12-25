@@ -38,6 +38,7 @@ import com.owncloud.android.datamodel.AutoUploadFolderObserver
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
 import com.owncloud.android.ui.asynctasks.TextEditorLoadUrlTask
 import com.owncloud.android.utils.MimeTypeUtil
+import com.owncloud.android.utils.RichDocumentDownloadAsHandler
 import com.owncloud.android.utils.RichDocumentDownloader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -247,7 +248,10 @@ abstract class EditorWebView : ExternalSiteWebView() {
         // downloadAs is invoked from the WebView JavaScript bridge thread, but WebView methods
         // (getSettings) must run on the main thread, so read the user agent there.
         lifecycleScope.launch {
-            RichDocumentDownloader(this@EditorWebView).download(uri, filename, webView.settings.userAgentString)
+            RichDocumentDownloader(
+                this@EditorWebView,
+                clientRepository
+            ).download(uri, filename, webView.settings.userAgentString)
         }
     }
 
@@ -270,6 +274,11 @@ abstract class EditorWebView : ExternalSiteWebView() {
         @JavascriptInterface
         fun reload() {
             this@EditorWebView.reload()
+        }
+
+        @JavascriptInterface
+        fun downloadAs(json: String?) {
+            RichDocumentDownloadAsHandler(this@EditorWebView, accountManager, ::downloadFile).handle(json)
         }
     }
 
