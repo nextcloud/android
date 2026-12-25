@@ -219,6 +219,8 @@
     <string name="create_album_dialog_title">Àlbum nou</string>
     <string name="create_dir_fail_msg">No s\'ha pogut crear la carpeta</string>
     <string name="create_document">Document</string>
+    <string name="create_end_to_end_encrypted_share">Compartició per enllaç</string>
+    <string name="create_end_to_end_encrypted_share_title">Comparticions per enllaç xifrades d\'extrem a extrem</string>
     <string name="create_folder">Carpeta</string>
     <string name="create_link">Crea un enllaç</string>
     <string name="create_new">Crea</string>
@@ -500,6 +502,7 @@
     <string name="instant_upload_existing">També pujar fitxers existents</string>
     <string name="instant_upload_on_charging">Pujada només durant la càrrega de bateria</string>
     <string name="instant_upload_path">/CàrregaInstantània</string>
+    <string name="internal_share_headline_end_to_end_encrypted">Comparticions xifrades d\'extrem a extrem</string>
     <string name="internal_shares">Comparticions internes</string>
     <string name="internal_two_way_sync">Sincronització interna bidireccional</string>
     <string name="internal_two_way_sync_not_yet">Encara no, aviat se sincronitzarà</string>
@@ -782,6 +785,7 @@
     <string name="share_permission_can_edit">Pot editar</string>
     <string name="share_permission_file_request">Sol·licitud de fitxer</string>
     <string name="share_permission_view_only">Només visualització</string>
+    <string name="share_permissions">Permisos de la compartició</string>
     <string name="share_re_share_permission">Comparteix</string>
     <string name="share_read_permission">Lectura</string>
     <string name="share_remote_clarification">%1$s (remot)</string>
@@ -991,6 +995,7 @@
     <string name="uploads_view_upload_status_failed_permission_error">Error de permisos</string>
     <string name="uploads_view_upload_status_failed_ssl_certificate_not_trusted">Certificat de servidor no fiable</string>
     <string name="uploads_view_upload_status_service_interrupted">L\'aplicació s\'ha tancat</string>
+    <string name="uploads_view_upload_status_skip">Omesa</string>
     <string name="uploads_view_upload_status_succeeded">Completat</string>
     <string name="uploads_view_upload_status_unknown_fail">Error desconegut</string>
     <string name="uploads_view_upload_status_virus_detected">S\'ha detectat un virus. No es pot completar la pujada!</string>
