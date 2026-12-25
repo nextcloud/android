@@ -89,6 +89,7 @@ class ChooseTemplateDialogFragment :
     lateinit var keyboardUtils: KeyboardUtils
 
     private var adapter: TemplateAdapter? = null
+    private var isCreatingFile = false
     private var parentFolder: OCFile? = null
     private var title: String? = null
     private var positiveButton: MaterialButton? = null
@@ -199,8 +200,14 @@ class ChooseTemplateDialogFragment :
     }
 
     private fun createFromTemplate(template: Template, path: String) {
+        if (isCreatingFile) return
+        isCreatingFile = true
+        positiveButton?.isEnabled = false
+        positiveButton?.isClickable = false
+
         lifecycleScope.launch {
             val result = withContext(Dispatchers.IO) { createFileOnServer(template, path) }
+            isCreatingFile = false
 
             val binding = _binding
             if (!isAdded || binding == null) {
@@ -210,7 +217,10 @@ class ChooseTemplateDialogFragment :
 
             when (result) {
                 is CreateFileFromTemplateResult.Success -> openEditor(result)
-                else -> result.showError(binding.list)
+                else -> {
+                    result.showError(binding.list)
+                    checkFileNameAfterEachType()
+                }
             }
         }
     }
@@ -222,7 +232,7 @@ class ChooseTemplateDialogFragment :
 
             val createResult = DirectEditingCreateFileRemoteOperation(path, creator?.editor, creator?.id, template.id)
                 .execute(clientFactory.createNextcloudClient(user))
-            val editorUrl = createResult.resultData?.takeIf { createResult.isSuccess }
+            val editorUrl = createResult.takeIf { it.isSuccess }?.resultData
                 ?: return CreateFileFromTemplateResult.FailedCreateFile
 
             readAndStoreCreatedFile(user, path, editorUrl)
