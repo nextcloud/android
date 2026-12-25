@@ -9,7 +9,6 @@
 package com.owncloud.android.ui.activity
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.text.TextUtils
 import android.view.KeyEvent
@@ -22,20 +21,14 @@ import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
-import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.RichDocumentsCreateAssetOperation
-import com.owncloud.android.ui.asynctasks.PrintAsyncTask
 import com.owncloud.android.ui.asynctasks.RichDocumentsLoadUrlTask
 import com.owncloud.android.ui.fragment.OCFileListFragment
-import com.owncloud.android.utils.FileStorageUtils
-import com.owncloud.android.utils.RichDocumentDownloadAsParser
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
 import org.json.JSONException
 import org.json.JSONObject
-import java.io.File
-import java.lang.ref.WeakReference
 import javax.inject.Inject
 
 /**
@@ -125,30 +118,12 @@ class RichDocumentsEditorWebView : EditorWebView() {
         )
     }
 
-    private fun printFile(url: Uri) {
-        val account = accountManager.currentOwnCloudAccount
-        if (account == null) {
-            SnackbarUtil.show(webView, getString(R.string.failed_to_print))
-            return
-        }
-        val targetFile = File(FileStorageUtils.getTemporalPath(account.name) + "/print.pdf")
-        PrintAsyncTask(targetFile, url.toString(), WeakReference(this)).execute()
-    }
-
     public override fun loadUrl(url: String?) {
         if (TextUtils.isEmpty(url)) {
             RichDocumentsLoadUrlTask(this, user.get(), file).execute()
         } else {
             super.loadUrl(url)
         }
-    }
-
-    private fun showSlideShow(url: Uri) {
-        val intent = Intent(this, ExternalSiteWebView::class.java)
-        intent.putExtra(EXTRA_URL, url.toString())
-        intent.putExtra(EXTRA_SHOW_SIDEBAR, false)
-        intent.putExtra(EXTRA_SHOW_TOOLBAR, false)
-        startActivity(intent)
     }
 
     private inner class RichDocumentsMobileInterface : MobileInterface() {
@@ -160,17 +135,6 @@ class RichDocumentsEditorWebView : EditorWebView() {
         @JavascriptInterface
         fun documentLoaded() {
             runOnUiThread { hideLoading() }
-        }
-
-        @JavascriptInterface
-        fun downloadAs(json: String?) {
-            val result = RichDocumentDownloadAsParser.parse(json) ?: return
-            val url = result.url.toUri()
-            when (result.format) {
-                PRINT -> printFile(url)
-                SLIDESHOW -> showSlideShow(url)
-                else -> downloadFile(url, result.filename)
-            }
         }
 
         @JavascriptInterface
@@ -210,8 +174,6 @@ class RichDocumentsEditorWebView : EditorWebView() {
 
     companion object {
         private const val HYPERLINK = "Url"
-        private const val PRINT = "print"
-        private const val SLIDESHOW = "slideshow"
         private const val NEW_NAME = "NewName"
     }
 }
