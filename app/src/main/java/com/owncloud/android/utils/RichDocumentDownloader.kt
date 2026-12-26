@@ -7,58 +7,50 @@
 
 package com.owncloud.android.utils
 
-import android.app.DownloadManager
-import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import android.webkit.CookieManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.nextcloud.repository.ClientRepository
 import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.utils.Log_OC
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.ResponseBody
 import java.io.File
-import java.net.URLDecoder
 import java.util.UUID
+import javax.net.ssl.HttpsURLConnection
 
-class RichDocumentDownloader(private val activity: AppCompatActivity) {
-    private val client = OkHttpClient()
-
+class RichDocumentDownloader(
+    private val activity: AppCompatActivity,
+    private val clientRepository: ClientRepository,
+    private val scope: CoroutineScope? = null
+) {
     fun download(uri: Uri, filename: String?, userAgent: String?) {
-        activity.lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
-                // if filename not provided get filename from header
-                if (filename == null) {
-                    val url = uri.toString()
-                    downloadWithOkHttp(url, userAgent)
-                } else {
-                    downloadWithDownloadManager(uri, filename)
-                }
+        (scope ?: activity.lifecycleScope).launch(Dispatchers.IO) {
+            try {
+                downloadWithOkHttp(uri.toString(), filename, userAgent)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Log_OC.e(TAG, "download failed: $e")
+                showMessage(false)
             }
-                .onFailure { Log_OC.e(TAG, "download failed: $it") }
-                .getOrDefault(false)
         }
     }
 
-    private suspend fun downloadWithDownloadManager(url: Uri, filename: String) = withContext(Dispatchers.Main) {
-        val downloadManager = activity.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
-            ?: return@withContext showMessage(false)
+    private suspend fun createClient(): OkHttpClient? = clientRepository.getNextcloudClient()?.client
+        ?.newBuilder()
+        ?.hostnameVerifier(HttpsURLConnection.getDefaultHostnameVerifier())
+        ?.build()
 
-        DownloadManager.Request(url).apply {
-            @Suppress("DEPRECATION")
-            allowScanningByMediaScanner()
-            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
-        }.let(downloadManager::enqueue)
-    }
-
-    private fun downloadWithOkHttp(url: String, userAgent: String?) {
+    internal suspend fun downloadWithOkHttp(url: String, filename: String?, userAgent: String?) {
+        val client = createClient() ?: return showMessage(false)
         val requestBuilder = Request.Builder().url(url).get()
 
         CookieManager.getInstance().getCookie(url)?.let { requestBuilder.header(COOKIE_HEADER, it) }
@@ -73,7 +65,7 @@ class RichDocumentDownloader(private val activity: AppCompatActivity) {
             }
 
             val disposition = response.header(CONTENT_DISPOSITION_HEADER)
-            val resolvedName = resolveFileName(disposition)
+            val resolvedName = DownloadFileName.resolve(filename, disposition) ?: randomFilename()
             val result = saveToDownloads(body, resolvedName)
             showMessage(result)
         }
@@ -104,25 +96,6 @@ class RichDocumentDownloader(private val activity: AppCompatActivity) {
         }
     }
 
-    private fun resolveFileName(disposition: String?): String =
-        extractFilenameFromDisposition(disposition) ?: randomFilename()
-
-    private fun extractFilenameFromDisposition(disposition: String?): String? {
-        if (disposition.isNullOrBlank()) return null
-        return extractExtendedFilename(disposition) ?: extractPlainFilename(disposition)
-    }
-
-    private fun extractExtendedFilename(disposition: String): String? {
-        val regex = EXTENDED_FILENAME_REGEX.toRegex(RegexOption.IGNORE_CASE)
-        val value = regex.find(disposition)?.groupValues?.get(1)?.trim() ?: return null
-        return runCatching { URLDecoder.decode(value, EXTENDED_FILENAME_ENCODER) }.getOrNull()
-    }
-
-    private fun extractPlainFilename(disposition: String): String? {
-        val regex = PLAIN_FILENAME_REGEX.toRegex(RegexOption.IGNORE_CASE)
-        return regex.find(disposition)?.groupValues?.get(1)?.trim()
-    }
-
     private fun randomFilename(): String = "file_" + UUID.randomUUID().toString().take(RANDOM_NAME_LENGTH)
 
     companion object {
@@ -133,8 +106,5 @@ class RichDocumentDownloader(private val activity: AppCompatActivity) {
         private const val DEFAULT_MIME_TYPE = "application/octet-stream"
         private const val TEMP_PREFIX = "richdocument_download"
         private const val RANDOM_NAME_LENGTH = 8
-        private const val EXTENDED_FILENAME_REGEX = """filename\*\s*=\s*[^']*''([^;]+)"""
-        private const val PLAIN_FILENAME_REGEX = """filename\s*=\s*"?([^";]+)"?"""
-        private const val EXTENDED_FILENAME_ENCODER = "UTF-8"
     }
 }
