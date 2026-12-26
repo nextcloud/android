@@ -63,6 +63,7 @@ osmdroidAndroidVersion = "6.1.20"
 photoviewVersion = "2.3.0"
 playServicesBaseVersion = "18.11.1"
 preferenceKtxVersion = "1.2.1"
+playServicesCastFrameworkVersion = "23.0.0"
 prismVersion = "2.0.0"
 qrcodescannerVersion = "0.1.2.4"
 reviewKtxVersion = "2.0.2"
@@ -139,6 +140,7 @@ kotlin-stdlib = { module = "org.jetbrains.kotlin:kotlin-stdlib", version.ref = "
 leakcanary = { module = "com.squareup.leakcanary:leakcanary-android", version.ref = "leakcanary" }
 osmdroid-android = { module = "org.osmdroid:osmdroid-android", version.ref = "osmdroidAndroidVersion" }
 play-services-base = { module = "com.google.android.gms:play-services-base", version.ref = "playServicesBaseVersion" }
+play-services-cast-framework = { module = "com.google.android.gms:play-services-cast-framework", version.ref = "playServicesCastFrameworkVersion" }
 review-ktx = { module = "com.google.android.play:review-ktx", version.ref = "reviewKtxVersion" }
 slfj = { module = "org.slf4j:jcl-over-slf4j", version.ref = "slfj" }
 
@@ -261,6 +263,7 @@ mocking = [
 gplay = [
     "firebase-messaging",
     "play-services-base",
+    "play-services-cast-framework",
     "review-ktx"
 ]
 

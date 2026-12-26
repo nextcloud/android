@@ -21,6 +21,7 @@ val instrumentedTestBuild = coverage || shotTest ||
     gradle.startParameter.taskNames.any { it.contains("AndroidTest", ignoreCase = true) }
 val enableR8 = !instrumentedTestBuild
 val conscryptFlavors = listOf("generic", "huawei", "versionDev", "qa")
+val noCastFlavors = listOf("generic", "huawei", "versionDev", "qa")
 
 val allAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 val localDebugAbis = when (System.getProperty("os.arch")) {
@@ -248,6 +249,12 @@ android {
         conscryptFlavors.forEach { flavor ->
             named(flavor) {
                 kotlin.directories += "src/conscrypt/kotlin"
+            }
+        }
+
+        noCastFlavors.forEach { flavor ->
+            named(flavor) {
+                kotlin.directories += "src/noCast/kotlin"
             }
         }
     }
