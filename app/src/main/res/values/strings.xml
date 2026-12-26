@@ -1073,8 +1073,7 @@
     <string name="create_folder">Folder</string>
     <string name="create_encrypted_folder">Encrypted folder</string>
     <string name="uploads_view_upload_status_virus_detected">Virus detected. Upload cannot be completed!</string>
-    <string name="tags">Tags</string>
-    <string name="manage_tags">Manage tags</string>
+    <string name="edit_tags">Edit tags</string>
     <string name="search_tags">Search tags</string>
     <string name="create_tag_format">Create tag: \"%1$s\"</string>
     <string name="error_fetching_sharees">Unable to fetch sharees.</string>
@@ -1559,6 +1558,7 @@
     <string name="two_way_sync_activity_title">Internal two way sync</string>
     <string name="two_way_sync_activity_disable_all_button_title">Disable for all folders</string>
     <string name="two_way_sync_file_details_enable">Enable internal two way sync</string>
+    <string name="two_way_sync_file_details_disable">Disable internal two way sync</string>
     <string name="oc_file_list_adapter_offline_operation_remove_description_text">Pending Remove Operation</string>
     <string name="warn_rename_extension">Changing the extension might cause this file to open in a different application</string>
     <string name="pick_contact_to_share_with">Pick contact to share with</string>
