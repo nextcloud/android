@@ -455,7 +455,7 @@ class PreviewMediaActivity :
         val position = savedPosition ?: return
 
         if (downloadedFile != null && adapter.getFileAt(position)?.fileId == downloadedFile.fileId) {
-            adapter.updateFile(position, downloadedFile)
+            adapter.onFileDownloaded(position, downloadedFile)
             adapter.notifyItemChanged(position)
         }
     }
