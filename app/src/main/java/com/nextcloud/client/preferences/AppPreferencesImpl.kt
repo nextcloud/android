@@ -251,11 +251,6 @@ class AppPreferencesImpl(
     override fun setStoragePath(path: String?) =
         preferences.edit(commit = true) { putString(STORAGE_PATH, path) } // commit synchronously
 
-    override fun setStoragePathValid() = preferences.edit(commit = true) { putBoolean(STORAGE_PATH_VALID, true) }
-
-    override val isStoragePathValid: Boolean
-        get() = preferences.getBoolean(STORAGE_PATH_VALID, false)
-
     override fun removeKeysMigrationPreference() =
         preferences.edit(commit = true) { remove(PREF__KEYS_MIGRATION) } // commit synchronously
 
@@ -377,7 +372,6 @@ class AppPreferencesImpl(
         const val DEFAULT_GRID_COLUMN = 3f
 
         private const val PREF__DARK_THEME = "dark_theme_mode"
-        private const val STORAGE_PATH_VALID = "storage_path_valid"
         private const val AUTO_PREF__LAST_SEEN_VERSION_CODE = "lastSeenVersionCode"
         private const val AUTO_PREF__LAST_UPLOAD_PATH = "last_upload_path"
         private const val AUTO_PREF__UPLOAD_FROM_LOCAL_LAST_PATH = "upload_from_local_last_path"
