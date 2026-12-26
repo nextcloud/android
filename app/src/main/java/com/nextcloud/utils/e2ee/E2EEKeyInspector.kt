@@ -166,7 +166,7 @@ class E2EEKeyInspector @Inject constructor(
         }
 
     private fun decryptsMetadataV2(ocFile: OCFile, privateKey: String, client: OwnCloudClient): Boolean {
-        val userId = client.userId
+        val userId = client.userIdPlain
 
         return try {
             val metadataKey = EncryptionUtilsV2().retrieveTopMostMetadataKey(

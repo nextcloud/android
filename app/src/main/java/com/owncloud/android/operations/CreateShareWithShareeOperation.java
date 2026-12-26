@@ -192,7 +192,7 @@ public class CreateShareWithShareeOperation extends SyncOperation {
                 String cert = EncryptionUtils.retrieveCertificateForUser(user, context);
                 String e2eeVersion = getStorageManager().getE2EEVersion(user);
                 metadata = new EncryptionUtilsV2().createDecryptedFolderMetadataFile(e2eeVersion);
-                metadata.getUsers().add(new DecryptedUser(client.getUserId(), cert, null));
+                metadata.getUsers().add(new DecryptedUser(client.getUserIdPlain(), cert, null));
 
                 metadataExists = false;
             } else {
