@@ -1070,16 +1070,13 @@ public final class EncryptionUtils {
      */
 
     public static ArrayList<String> getRandomWords(int count, Context context) throws IOException {
-        InputStream ins = context.getResources().openRawResource(R.raw.encryption_key_words);
-
-        InputStreamReader inputStreamReader = new InputStreamReader(ins);
-
-        BufferedReader bufferedReader = new BufferedReader(inputStreamReader);
-
         List<String> lines = new ArrayList<>();
-        String line;
-        while ((line = bufferedReader.readLine()) != null) {
-            lines.add(line);
+        try (BufferedReader bufferedReader = new BufferedReader(
+                new InputStreamReader(context.getResources().openRawResource(R.raw.encryption_key_words)))) {
+            String line;
+            while ((line = bufferedReader.readLine()) != null) {
+                lines.add(line);
+            }
         }
 
         SecureRandom random = new SecureRandom();
