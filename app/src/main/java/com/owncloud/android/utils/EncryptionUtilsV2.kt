@@ -16,6 +16,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.utils.CmsSignatureVerifier
 import com.nextcloud.utils.ToastUtil
 import com.nextcloud.utils.autoRename.AutoRename
+import com.nextcloud.utils.e2ee.E2EEUserIdMatcher
 import com.nextcloud.utils.e2ee.E2EVersionHelper
 import com.nextcloud.utils.e2ee.MetadataSignerCertificateResolver
 import com.owncloud.android.MainApp
@@ -196,7 +197,7 @@ class EncryptionUtilsV2 {
             )
         } else {
             // Top folder
-            val encryptedUser = metadataFile.users?.find { it.userId == userId }
+            val encryptedUser = metadataFile.users?.find { E2EEUserIdMatcher.matches(it.userId, userId) }
                 ?: throw IllegalStateException("Cannot find current user in metadata")
 
             val decryptedMetadataKey = decryptMetadataKey(encryptedUser, privateKey)
@@ -473,7 +474,9 @@ class EncryptionUtilsV2 {
         metadataFile: DecryptedFolderMetadataFile,
         userIdToRemove: String
     ): DecryptedFolderMetadataFile {
-        val remove = metadataFile.users.remove(metadataFile.users.find { it.userId == userIdToRemove })
+        val remove = metadataFile.users.remove(
+            metadataFile.users.find { E2EEUserIdMatcher.matches(it.userId, userIdToRemove) }
+        )
 
         if (!remove) {
             throw java.lang.RuntimeException("Removal of user $userIdToRemove failed!")
@@ -578,7 +581,7 @@ class EncryptionUtilsV2 {
                 val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
                 val certificate: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.CERTIFICATE)
                 createDecryptedFolderMetadataFile(storageManager.getE2EEVersion(user)).apply {
-                    users = mutableListOf(DecryptedUser(client.userId, certificate, null))
+                    users = mutableListOf(DecryptedUser(client.userIdPlain, certificate, null))
                 }
             }
 
@@ -821,7 +824,7 @@ class EncryptionUtilsV2 {
 
         val encryptedFolderMetadata = encryptFolderMetadataFile(
             metadata,
-            client.userId,
+            client.userIdPlain,
             folder,
             storageManager,
             client,
