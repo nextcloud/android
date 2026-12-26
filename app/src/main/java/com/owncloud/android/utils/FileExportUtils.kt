@@ -7,9 +7,9 @@
  */
 package com.owncloud.android.utils
 
-import android.annotation.SuppressLint
 import android.content.ContentResolver
 import android.content.ContentValues
+import android.net.Uri
 import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
@@ -18,132 +18,197 @@ import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
 import java.io.File
 import java.io.FileInputStream
-import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.io.IOException
 import java.io.InputStream
+import java.io.InterruptedIOException
+import java.io.OutputStream
 
 class FileExportUtils {
-    @Throws(IllegalStateException::class)
-    fun exportFile(fileName: String, mimeType: String, contentResolver: ContentResolver, ocFile: OCFile?, file: File?) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            exportFileAndroid10AndAbove(
-                fileName,
-                mimeType,
-                contentResolver,
-                ocFile,
-                file
-            )
-        } else {
-            exportFilesBelowAndroid10(
-                fileName,
-                contentResolver,
-                ocFile,
-                file
-            )
-        }
-    }
 
-    @SuppressLint("Recycle") // handled inside copy method
-    @RequiresApi(Build.VERSION_CODES.Q)
-    private fun exportFileAndroid10AndAbove(
+    @Throws(IOException::class, IllegalStateException::class)
+    fun exportFile(
         fileName: String,
         mimeType: String,
         contentResolver: ContentResolver,
         ocFile: OCFile?,
-        file: File?
+        file: File?,
+        sourceKind: ExportSourceKind,
+        isCancelled: () -> Boolean = { false }
     ) {
-        val cv = ContentValues().apply {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            exportToMediaStore(fileName, mimeType, contentResolver, ocFile, file, sourceKind, isCancelled)
+        } else {
+            exportToDownloadsFolder(fileName, contentResolver, ocFile, file, sourceKind, isCancelled)
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    internal fun exportToMediaStore(
+        fileName: String,
+        mimeType: String,
+        contentResolver: ContentResolver,
+        ocFile: OCFile?,
+        file: File?,
+        sourceKind: ExportSourceKind,
+        isCancelled: () -> Boolean
+    ) {
+        val uri = insertPendingEntry(contentResolver, fileName, mimeType)
+
+        try {
+            val expectedLength = ExportExpectedLength.resolve(sourceFileFor(ocFile, file), ocFile, sourceKind)
+            Log_OC.i(TAG, "Export started: expected $expectedLength bytes")
+
+            val output = contentResolver.openOutputStream(uri, WRITE_MODE)
+                ?: throw IOException("provider returned no output stream")
+
+            val copied = output.use { sink ->
+                FileExportCopy.copyVerified(
+                    openSource(contentResolver, ocFile, file),
+                    sink,
+                    expectedLength,
+                    isCancelled
+                )
+            }
+
+            checkCancelledAfterClose(STAGE_AFTER_CLOSE, copied, isCancelled)
+            verifyPublishedSize(contentResolver, uri, copied)
+            checkCancelledAfterClose(STAGE_BEFORE_PUBLISH, copied, isCancelled)
+            publishEntry(contentResolver, uri)
+            Log_OC.i(TAG, "Export finished: read=$copied written=$copied expected=$expectedLength")
+        } catch (e: Exception) {
+            Log_OC.e(TAG, "Export failed: error=${e.javaClass.simpleName}")
+            deleteIncompleteEntry(contentResolver, uri)
+            throw e
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun insertPendingEntry(contentResolver: ContentResolver, fileName: String, mimeType: String): Uri {
+        val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, fileName)
             put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
             put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS)
+            put(MediaStore.MediaColumns.IS_PENDING, IS_PENDING)
         }
 
-        var uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
+        contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)?.let { return it }
 
-        if (uri == null) {
-            var count = INITIAL_RENAME_COUNT
-            do {
-                val name = generateNewName(fileName, count)
-                cv.put(MediaStore.MediaColumns.DISPLAY_NAME, name)
-                uri = contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv)
-
-                count++
-            } while (uri == null)
+        var count = INITIAL_RENAME_COUNT
+        while (count <= MAX_NAME_ATTEMPTS) {
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME, generateNewName(fileName, count))
+            contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)?.let { return it }
+            count++
         }
 
-        copy(
-            ocFile,
-            file,
-            contentResolver,
-            FileOutputStream(contentResolver.openFileDescriptor(uri, "w")?.fileDescriptor)
-        )
+        throw IOException("could not create a Downloads entry")
     }
 
-    private fun exportFilesBelowAndroid10(
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun verifyPublishedSize(contentResolver: ContentResolver, uri: Uri, copied: Long) {
+        contentResolver.query(uri, arrayOf(MediaStore.MediaColumns.SIZE), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst() && !cursor.isNull(COLUMN_INDEX_FIRST)) {
+                val published = cursor.getLong(COLUMN_INDEX_FIRST)
+                if (published > STALE_LENGTH_GUARD && published != copied) {
+                    throw IOException("published size $published does not match copied $copied bytes")
+                }
+            }
+        } ?: Log_OC.d(TAG, "Published size unavailable, skipping the final size check")
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun publishEntry(contentResolver: ContentResolver, uri: Uri) {
+        val values = ContentValues()
+        values.put(MediaStore.MediaColumns.IS_PENDING, NOT_PENDING)
+
+        if (contentResolver.update(uri, values, null, null) <= 0) {
+            throw IOException("could not publish the export entry")
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private fun deleteIncompleteEntry(contentResolver: ContentResolver, uri: Uri) {
+        runCatching { contentResolver.delete(uri, null, null) }
+            .onSuccess { rows -> if (rows <= 0) Log_OC.e(TAG, "Could not delete the incomplete export entry") }
+            .onFailure { Log_OC.e(TAG, "Could not delete the incomplete export entry", it) }
+    }
+
+    private fun checkCancelledAfterClose(stage: String, copied: Long, isCancelled: () -> Boolean) {
+        if (isCancelled()) {
+            Log_OC.e(TAG, "Export cancelled: stage=$stage read=$copied written=$copied")
+            throw InterruptedIOException("export cancelled at stage $stage")
+        }
+    }
+
+    internal fun exportToDownloadsFolder(
         fileName: String,
         contentResolver: ContentResolver,
         ocFile: OCFile?,
-        file: File?
+        file: File?,
+        sourceKind: ExportSourceKind,
+        isCancelled: () -> Boolean
     ) {
+        val target = createUniqueTarget(fileName)
+
         try {
-            var target = File(
-                Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                fileName
-            )
+            val expectedLength = ExportExpectedLength.resolve(sourceFileFor(ocFile, file), ocFile, sourceKind)
+            Log_OC.i(TAG, "Export started: expected $expectedLength bytes")
 
-            if (target.exists()) {
-                var count = INITIAL_RENAME_COUNT
-                do {
-                    val name = generateNewName(fileName, count)
-                    target = File(
-                        Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                        name
-                    )
-
-                    count++
-                } while (target.exists())
+            val copied = FileOutputStream(target).use { sink ->
+                FileExportCopy.copyVerified(
+                    openSource(contentResolver, ocFile, file),
+                    sink,
+                    expectedLength,
+                    isCancelled
+                )
             }
 
-            copy(
-                ocFile,
-                file,
-                contentResolver,
-                FileOutputStream(target)
-            )
-        } catch (e: FileNotFoundException) {
-            Log_OC.e(this, "File not found", e)
-        } catch (e: IOException) {
-            Log_OC.e(this, "Cannot write file", e)
+            checkCancelledAfterClose(STAGE_BEFORE_SUCCESS, copied, isCancelled)
+            if (target.length() != copied) {
+                throw IOException("target size ${target.length()} does not match copied $copied bytes")
+            }
+            Log_OC.i(TAG, "Export finished: read=$copied written=$copied expected=$expectedLength")
+        } catch (e: Exception) {
+            Log_OC.e(TAG, "Export failed: error=${e.javaClass.simpleName}")
+            if (target.exists() && !target.delete()) {
+                Log_OC.e(TAG, "Could not delete the incomplete export target")
+            }
+            throw e
         }
     }
 
-    @Throws(IllegalStateException::class)
-    @Suppress("NestedBlockDepth")
-    private fun copy(ocFile: OCFile?, file: File?, contentResolver: ContentResolver, outputStream: FileOutputStream) {
-        outputStream.use { fos ->
-            try {
-                val inputStream = when {
-                    ocFile != null -> ocFile.storageUri?.let { contentResolver.openInputStream(it) }
-                    file != null -> FileInputStream(file)
-                    else -> error("ocFile and file both may not be null")
-                }!!
+    private fun createUniqueTarget(fileName: String): File {
+        val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
+        var target = File(downloads, fileName)
+        var count = INITIAL_RENAME_COUNT
 
-                inputStream.use { fis ->
-                    copyStream(fis, fos)
-                }
-            } catch (e: IOException) {
-                Log_OC.e(this, "Cannot write file", e)
-            }
+        while (!target.createNewFile()) {
+            if (count > MAX_NAME_ATTEMPTS) throw IOException("could not find a free name in Downloads")
+            target = File(downloads, generateNewName(fileName, count))
+            count++
         }
+
+        return target
     }
 
-    private fun copyStream(inputStream: InputStream, outputStream: FileOutputStream) {
-        val buffer = ByteArray(COPY_BUFFER_SIZE)
-        var len: Int
-        while (inputStream.read(buffer).also { len = it } != -1) {
-            outputStream.write(buffer, 0, len)
-        }
+    @Throws(IOException::class)
+    internal fun copyWithVerification(
+        input: InputStream,
+        output: OutputStream,
+        expectedLength: Long?,
+        isCancelled: () -> Boolean
+    ): Long = FileExportCopy.copyWithVerification(input, output, expectedLength, isCancelled)
+
+    private fun sourceFileFor(ocFile: OCFile?, file: File?): File? = file ?: ocFile?.storagePath?.let(::File)
+
+    private fun openSource(contentResolver: ContentResolver, ocFile: OCFile?, file: File?): InputStream = when {
+        file != null -> FileInputStream(file)
+
+        ocFile != null ->
+            contentResolver.openInputStream(requireNotNull(ocFile.storageUri) { "no storage uri" })
+                ?: throw IOException("provider returned no input stream")
+
+        else -> throw IllegalStateException("ocFile and file both may not be null")
     }
 
     private fun generateNewName(name: String, count: Int): String {
@@ -161,7 +226,16 @@ class FileExportUtils {
     }
 
     companion object {
+        private const val TAG = "FileExportUtils"
         private const val INITIAL_RENAME_COUNT = 2
-        private const val COPY_BUFFER_SIZE = 1024
+        private const val MAX_NAME_ATTEMPTS = 100
+        private const val WRITE_MODE = "w"
+        private const val COLUMN_INDEX_FIRST = 0
+        private const val IS_PENDING = 1
+        private const val NOT_PENDING = 0
+        private const val STALE_LENGTH_GUARD = 0L
+        private const val STAGE_AFTER_CLOSE = "after_close"
+        private const val STAGE_BEFORE_PUBLISH = "before_publish"
+        private const val STAGE_BEFORE_SUCCESS = "before_success"
     }
 }

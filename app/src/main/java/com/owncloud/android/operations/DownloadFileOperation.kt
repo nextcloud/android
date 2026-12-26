@@ -12,11 +12,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.utils.ToastUtil
 import com.nextcloud.utils.extensions.toNextcloudClient
 import com.owncloud.android.R
-import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
-import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFolderMetadataFileV1
-import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedFolderMetadataFile
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.network.OnDatatransferProgressListener
 import com.owncloud.android.lib.common.operations.OperationCancelledException
@@ -24,7 +20,7 @@ import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.DownloadFileRemoteOperation
-import com.owncloud.android.utils.EncryptionUtils
+import com.owncloud.android.utils.ExportSourceKind
 import com.owncloud.android.utils.FileExportUtils
 import com.owncloud.android.utils.FileStorageUtils
 import java.io.File
@@ -34,7 +30,6 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
-import javax.crypto.Cipher
 
 class DownloadFileOperation(
     val user: User,
@@ -53,6 +48,9 @@ class DownloadFileOperation(
     private val dataTransferListeners = ConcurrentHashMap.newKeySet<OnDatatransferProgressListener>()
     private var timestampForModification: Long = 0
     private val cancellationRequested = AtomicBoolean(false)
+
+    @Volatile
+    internal var externalCancellation: (() -> Boolean)? = null
 
     @Volatile
     private var downloadOperation: DownloadFileRemoteOperation? = null
@@ -115,9 +113,7 @@ class DownloadFileOperation(
     @Suppress("DEPRECATION")
     @Deprecated("Deprecated in Java")
     override fun run(client: OwnCloudClient): RemoteOperationResult<Unit> {
-        synchronized(cancellationRequested) {
-            if (cancellationRequested.get()) return RemoteOperationResult(OperationCancelledException())
-        }
+        if (cancelledNow()) return RemoteOperationResult(OperationCancelledException())
 
         if (file.isFolder) {
             Log_OC.e(TAG, "Cannot download a folder as a file: ${file.remotePath}")
@@ -137,21 +133,54 @@ class DownloadFileOperation(
 
         if (!downloadResult.isSuccess) return downloadResult
 
+        if (cancelledNow()) {
+            deleteTemporaryDownload(tmpFile)
+            return RemoteOperationResult(OperationCancelledException())
+        }
+
         timestampForModification = downloadOp.modificationTimestamp
         etag = downloadOp.etag
 
-        if (file.isEncrypted) {
-            handleDecryption(client, operationContext, tmpFile)?.let { return it }
-        }
+        val result = handleDownloadedFile(client, operationContext, tmpFile, downloadResult)
 
-        val result = when (downloadType) {
-            DownloadType.DOWNLOAD if !file.isEncrypted -> handleFileMove(tmpFile, downloadResult)
-            DownloadType.EXPORT -> handleExport(operationContext, tmpFile, downloadResult)
-            else -> downloadResult
-        }
-
-        Log_OC.i(TAG, "Download of ${file.remotePath} to $savePath: ${result.logMessage}")
+        Log_OC.i(TAG, "Download finished: ${result.logMessage}")
         return result
+    }
+
+    private fun handleDownloadedFile(
+        client: OwnCloudClient,
+        operationContext: Context,
+        tmpFile: File,
+        downloadResult: RemoteOperationResult<Unit>
+    ): RemoteOperationResult<Unit> {
+        val decryption = if (file.isEncrypted) DownloadFileDecryption(user, file, savePath) else null
+
+        try {
+            decryption?.decrypt(client, operationContext, tmpFile, ::deleteTemporaryDownload)
+                ?.let { decryptionError -> return decryptionError }
+
+            return when {
+                downloadType == DownloadType.DOWNLOAD && !file.isEncrypted -> handleFileMove(tmpFile, downloadResult)
+
+                downloadType == DownloadType.EXPORT ->
+                    handleExport(operationContext, tmpFile, decryption?.decryptedFile, downloadResult) {
+                        cancelledNow()
+                    }
+
+                else -> decryption?.replaceDestinationWithDecryptedFile { cancelledNow() } ?: downloadResult
+            }
+        } finally {
+            decryption?.cleanup()
+            deleteTemporaryDownload(tmpFile)
+        }
+    }
+
+    internal fun cancelledNow(): Boolean = cancellationRequested.get() || externalCancellation?.invoke() == true
+
+    private fun deleteTemporaryDownload(tmpFile: File) {
+        if (tmpFile.exists() && !tmpFile.delete()) {
+            Log_OC.e(TAG, "Deletion of the cancelled temporary download failed")
+        }
     }
 
     private data class DownloadResult(
@@ -170,53 +199,6 @@ class DownloadFileOperation(
         }
         val result = operation.execute(client.toNextcloudClient(operationContext)) as RemoteOperationResult<Unit>
         return DownloadResult(operation, result)
-    }
-
-    private data class EncryptionKeys(val key: String?, val nonce: String?, val authTag: String?)
-
-    private fun extractEncryptionKeys(metadata: Any): EncryptionKeys? = when (metadata) {
-        is DecryptedFolderMetadataFile -> metadata.metadata.files[file.encryptedFileName]?.let {
-            EncryptionKeys(it.key, it.nonce, it.authenticationTag)
-        }
-
-        is DecryptedFolderMetadataFileV1 -> metadata.files[file.encryptedFileName]?.let {
-            EncryptionKeys(it.encrypted.key, it.initializationVector, it.authenticationTag)
-        }
-
-        else -> null
-    }
-
-    @Suppress("DEPRECATION")
-    private fun handleDecryption(
-        client: OwnCloudClient,
-        operationContext: Context,
-        tmpFile: File
-    ): RemoteOperationResult<Unit>? {
-        val fileDataStorageManager = FileDataStorageManager(user, operationContext.contentResolver)
-        val parent = fileDataStorageManager.getFileByEncryptedRemotePath(file.parentRemotePath)
-        val metadata = EncryptionUtils.downloadFolderMetadata(parent, client, operationContext, user)
-            ?: return RemoteOperationResult(RemoteOperationResult.ResultCode.METADATA_NOT_FOUND)
-
-        val (keyString, nonceString, authenticationTagString) = extractEncryptionKeys(metadata)
-            ?: return RemoteOperationResult(RemoteOperationResult.ResultCode.METADATA_NOT_FOUND)
-
-        val key = EncryptionUtils.decodeStringToBase64Bytes(keyString)
-        val iv = EncryptionUtils.decodeStringToBase64Bytes(nonceString)
-
-        return runCatching {
-            val cipher = EncryptionUtils.getCipher(Cipher.DECRYPT_MODE, key, iv)
-            EncryptionUtils.decryptFile(
-                cipher,
-                tmpFile,
-                File(savePath),
-                authenticationTagString,
-                ArbitraryDataProviderImpl(operationContext),
-                user
-            )
-        }.fold(
-            onSuccess = { null },
-            onFailure = { RemoteOperationResult(it as? Exception ?: Exception(it)) }
-        )
     }
 
     private fun ensureParentDirectory(target: File) {
@@ -251,16 +233,30 @@ class DownloadFileOperation(
         }
     }
 
-    private fun handleExport(
+    internal fun handleExport(
         operationContext: Context,
         tmpFile: File,
-        currentResult: RemoteOperationResult<Unit>
+        decryptedFile: File?,
+        currentResult: RemoteOperationResult<Unit>,
+        isCancelled: () -> Boolean
     ): RemoteOperationResult<Unit> {
-        file.mimeType?.let {
-            FileExportUtils().exportFile(file.fileName, it, operationContext.contentResolver, null, tmpFile)
+        try {
+            FileExportUtils().exportFile(
+                file.fileName,
+                mimeType,
+                operationContext.contentResolver,
+                file,
+                decryptedFile ?: tmpFile,
+                ExportSourceKind.FRESH_DOWNLOAD,
+                isCancelled
+            )
+            return currentResult
+        } catch (e: Exception) {
+            Log_OC.e(TAG, "Export failed: error=${e.javaClass.simpleName}")
+            return RemoteOperationResult(e)
+        } finally {
+            if (!tmpFile.delete()) Log_OC.e(TAG, "Deletion of the temporary download failed")
         }
-        if (!tmpFile.delete()) Log_OC.e(TAG, "Deletion of ${tmpFile.absolutePath} failed!")
-        return currentResult
     }
 
     fun cancel() {

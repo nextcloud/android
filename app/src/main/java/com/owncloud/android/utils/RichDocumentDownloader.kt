@@ -74,7 +74,12 @@ class RichDocumentDownloader(private val activity: AppCompatActivity) {
 
             val disposition = response.header(CONTENT_DISPOSITION_HEADER)
             val resolvedName = resolveFileName(disposition)
-            val result = saveToDownloads(body, resolvedName)
+            val result = try {
+                saveToDownloads(body, resolvedName)
+            } catch (e: Exception) {
+                Log_OC.e(TAG, "Failed to save downloaded document $resolvedName", e)
+                false
+            }
             showMessage(result)
         }
     }
@@ -97,7 +102,14 @@ class RichDocumentDownloader(private val activity: AppCompatActivity) {
 
         return try {
             tempFile.outputStream().use { output -> body.byteStream().copyTo(output) }
-            FileExportUtils().exportFile(filename, mimeType, activity.contentResolver, null, tempFile)
+            FileExportUtils().exportFile(
+                filename,
+                mimeType,
+                activity.contentResolver,
+                null,
+                tempFile,
+                ExportSourceKind.EXTERNAL_FILE
+            )
             true
         } finally {
             tempFile.delete()
