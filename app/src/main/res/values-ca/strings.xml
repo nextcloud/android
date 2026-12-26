@@ -28,6 +28,7 @@
     <string name="activity_chooser_send_file_title">Envia</string>
     <string name="activity_chooser_title">Envia l\'enllaç a…</string>
     <string name="activity_icon">Activitat</string>
+    <string name="add_media">Afegeix elements multimèdia</string>
     <string name="add_new_public_share">Afegeix nou enllaç d\'accés públic</string>
     <string name="add_to_album">Afegeix a un àlbum</string>
     <string name="album_delete">Suprimeix l\'àlbum</string>
