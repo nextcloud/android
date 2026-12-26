@@ -17,6 +17,7 @@ import androidx.annotation.StringRes
 import com.nextcloud.client.account.User
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.network.ClientFactory.CreationException
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -141,7 +142,7 @@ class RemoteTrashbinRepository internal constructor(private val user: User, priv
             val client = clientFactory.create(user)
             val result = ReadTrashbinFolderRemoteOperation(remotePath).execute(client)
             if (result.isSuccess) {
-                trashbinFiles = result.resultData
+                trashbinFiles = ResultParser.resultData(result)
                 true
             } else {
                 if (result.code == ResultCode.OUT_OF_MEMORY) {

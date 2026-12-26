@@ -23,6 +23,7 @@ import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.common.NextcloudClient
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.setHtmlContent
 import com.owncloud.android.R
@@ -105,12 +106,11 @@ class TermsOfServiceDialog :
                 client = clientFactory.createNextcloudClient(accountManager.user)
                 val result = GetTermsRemoteOperation().execute(client)
 
-                if (result.isSuccess &&
-                    !result.resultData.hasSigned &&
-                    result.resultData.terms.isNotEmpty()
-                ) {
-                    languages = result.resultData.languages
-                    terms = result.resultData.terms
+                val termsOfService = ResultParser.resultData(result)
+
+                if (termsOfService != null && !termsOfService.hasSigned && termsOfService.terms.isNotEmpty()) {
+                    languages = termsOfService.languages
+                    terms = termsOfService.terms
 
                     withContext(Dispatchers.Main) {
                         updateDialog()

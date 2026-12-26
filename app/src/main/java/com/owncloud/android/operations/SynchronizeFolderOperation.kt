@@ -16,8 +16,7 @@ import android.content.Intent
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.download.FileDownloadHelper
 import com.nextcloud.client.jobs.folderDownload.FolderDownloadWorkerNotificationManager
-import com.nextcloud.utils.ResultParser.data
-import com.nextcloud.utils.ResultParser.list
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.extensions.eTagChanged
 import com.nextcloud.utils.extensions.mainThread
 import com.nextcloud.utils.extensions.matchesMimeType
@@ -140,7 +139,7 @@ class SynchronizeFolderOperation(
         throwIfCancelled()
 
         val result = ReadFileRemoteOperation(remotePath).execute(client)
-        val remoteFolder = result.data(RemoteFile::class.java)
+        val remoteFolder = ResultParser.data<RemoteFile>(result)
         if (remoteFolder == null) {
             removeIfDeletedOnServer(folder, result)
             logCheckFailure(result)
@@ -173,7 +172,7 @@ class SynchronizeFolderOperation(
             return result
         }
 
-        val mergeResult = mergeListing(folder, result.list<RemoteFile>())
+        val mergeResult = mergeListing(folder, ResultParser.list<RemoteFile>(result))
         if (!mergeResult.isSuccess) return mergeResult
 
         if (conflicts > 0 || failures > 0) {
@@ -377,7 +376,7 @@ class SynchronizeFolderOperation(
             return
         }
 
-        val remoteFolder = result.data(RemoteFile::class.java) ?: return
+        val remoteFolder = ResultParser.data<RemoteFile>(result) ?: return
         folder.etag = remoteFolder.etag
         storageManager.saveFile(folder)
     }

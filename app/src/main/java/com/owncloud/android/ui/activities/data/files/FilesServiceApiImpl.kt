@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.network.ClientFactory.CreationException
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
@@ -63,9 +64,7 @@ class FilesServiceApiImpl(private val accountManager: UserAccountManager, privat
         val client = clientFactory.create(accountManager.user)
         val result = ReadFileRemoteOperation(fileUrl).execute(client)
 
-        if (!result.isSuccess) return null
-
-        val remoteFile = result.getData()[0] as RemoteFile
+        val remoteFile = ResultParser.data<RemoteFile>(result) ?: return null
         val ocFile = activity.getStorageManager().saveFileWithParent(
             FileStorageUtils.fillOCFile(remoteFile),
             context

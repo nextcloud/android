@@ -27,6 +27,7 @@ import android.util.Log;
 import com.nextcloud.android.common.core.utils.AccountNameUtils;
 import com.nextcloud.client.account.User;
 import com.nextcloud.client.account.UserAccountManager;
+import com.nextcloud.utils.ResultParser;
 import com.nextcloud.utils.ToastUtil;
 import com.owncloud.android.R;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
@@ -211,8 +212,9 @@ public class UsersAndGroupsSearchProvider extends ContentProvider {
         RemoteOperationResult<ArrayList<JSONObject>> result = searchRequest.execute(user, getContext());
         List<JSONObject> names = new ArrayList<>();
 
-        if (result.isSuccess()) {
-            names = result.getResultData();
+        final var sharees = ResultParser.resultData(result);
+        if (sharees != null) {
+            names = sharees;
         } else {
             showErrorMessage(result);
         }

@@ -14,6 +14,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.logger.Logger
 import com.nextcloud.common.SessionTimeOut
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
@@ -71,8 +72,9 @@ class SharedListFragment :
     private suspend fun fetchFileData(partialFile: OCFile): OCFile? = withContext(Dispatchers.IO) {
         val user = accountManager.user
         val fetchResult = ReadFileRemoteOperation(partialFile.remotePath).execute(user, context)
-        if (fetchResult.isSuccess) {
-            val remoteFile = (fetchResult.data[0] as RemoteFile).apply {
+        val fetchedFile = ResultParser.data<RemoteFile>(fetchResult)
+        if (fetchedFile != null) {
+            val remoteFile = fetchedFile.apply {
                 val existingFile = requireContainerActivity().storageManager.getFileByDecryptedRemotePath(remotePath)
 
                 // Use previous eTag if exists to prevent break checkForChanges logic in RefreshFolderOperation.

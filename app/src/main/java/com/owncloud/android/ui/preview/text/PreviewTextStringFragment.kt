@@ -23,6 +23,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.nextcloud.android.lib.richWorkspace.RichWorkspaceDirectEditingRemoteOperation
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
 import com.owncloud.android.ui.activity.FileActivity
@@ -115,7 +116,7 @@ class PreviewTextStringFragment : PreviewTextFragment() {
             if (result.isSuccess) {
                 containerActivity?.getFileOperationsHelper()?.openRichWorkspaceWithTextEditor(
                     file,
-                    result.singleData as? String,
+                    ResultParser.data<String>(result),
                     context
                 )
                 isEditorWebviewLaunched = true

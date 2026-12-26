@@ -10,16 +10,34 @@ package com.nextcloud.utils
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 
 object ResultParser {
-    @Suppress("DEPRECATION")
     @JvmStatic
-    fun <T : Any> RemoteOperationResult<*>.list(type: Class<T>): List<T> {
-        if (!isSuccess) return emptyList()
-        val data = data ?: return emptyList()
-        return data.filterIsInstance(type)
+    fun <T : Any> resultData(result: RemoteOperationResult<out T?>?): T? {
+        if (result == null || !result.isSuccess) return null
+
+        return result.resultData
     }
 
-    inline fun <reified T : Any> RemoteOperationResult<*>.list(): List<T> = list(T::class.java)
+    @Suppress("DEPRECATION")
+    @JvmStatic
+    fun <T : Any> listOrNull(result: RemoteOperationResult<*>?, type: Class<T>): List<T>? {
+        if (result == null || !result.isSuccess) return null
+        val items = result.data ?: result.resultData as? List<*>
+
+        return items?.filterIsInstance(type)
+    }
+
+    inline fun <reified T : Any> listOrNull(result: RemoteOperationResult<*>?): List<T>? =
+        listOrNull(result, T::class.javaObjectType)
 
     @JvmStatic
-    fun <T : Any> RemoteOperationResult<*>.data(type: Class<T>): T? = list(type).firstOrNull()
+    fun <T : Any> list(result: RemoteOperationResult<*>?, type: Class<T>): List<T> =
+        listOrNull(result, type) ?: emptyList()
+
+    inline fun <reified T : Any> list(result: RemoteOperationResult<*>?): List<T> =
+        list(result, T::class.javaObjectType)
+
+    @JvmStatic
+    fun <T : Any> data(result: RemoteOperationResult<*>?, type: Class<T>): T? = list(result, type).firstOrNull()
+
+    inline fun <reified T : Any> data(result: RemoteOperationResult<*>?): T? = data(result, T::class.javaObjectType)
 }

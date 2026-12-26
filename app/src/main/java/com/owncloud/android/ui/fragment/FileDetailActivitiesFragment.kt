@@ -30,7 +30,7 @@ import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.network.ClientFactory.CreationException
 import com.nextcloud.common.NextcloudClient
-import com.nextcloud.utils.ResultParser.list
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.avatar.AvatarGenerationListener
 import com.nextcloud.utils.avatar.AvatarGenerator
@@ -278,7 +278,7 @@ class FileDetailActivitiesFragment :
         user: User,
         file: OCFile,
         lastGiven: Long
-    ): Pair<RemoteOperationResult<Any?>, ArrayList<Any?>?> {
+    ): Pair<RemoteOperationResult<Any?>, List<Any>?> {
         val ownCloudClient = clientFactory.create(user)
         this.ownCloudClient = ownCloudClient
         val nextcloudClient = clientFactory.createNextcloudClient(user)
@@ -296,9 +296,9 @@ class FileDetailActivitiesFragment :
         val versions = when {
             !restoreFileVersionSupported -> null
 
-            else -> ReadFileVersionsRemoteOperation(file.localId).execute(ownCloudClient)
-                .takeIf { it.isSuccess }
-                ?.data
+            else -> ResultParser.listOrNull<Any>(
+                ReadFileVersionsRemoteOperation(file.localId).execute(ownCloudClient)
+            )
         }
 
         return result to versions
@@ -308,10 +308,10 @@ class FileDetailActivitiesFragment :
     private fun handleActivitiesResult(
         activity: FragmentActivity,
         result: RemoteOperationResult<Any?>,
-        versions: ArrayList<Any?>?,
+        versions: List<Any>?,
         lastGiven: Long
     ) {
-        val payload = result.list<Any>()
+        val payload = ResultParser.list<Any>(result)
         if (payload.size < ACTIVITIES_PAYLOAD_SIZE) {
             Log_OC.d(TAG, result.logMessage)
             val logMessage = if (result.httpCode == HttpStatus.SC_NOT_MODIFIED) {

@@ -12,6 +12,7 @@ package com.owncloud.android.operations;
 
 import android.text.TextUtils;
 
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.lib.common.OwnCloudClient;
 import com.owncloud.android.lib.common.operations.RemoteOperation;
@@ -86,9 +87,7 @@ public class UpdateShareInfoOperation extends SyncOperation {
             Log_OC.w(TAG,"share is null, trying to fetch");
             final var shareRemoteOperation = new GetShareRemoteOperation(shareRemoteId);
             final var result = shareRemoteOperation.execute(client);
-            if (result.isSuccess()) {
-                share = (OCShare) result.getData().get(0);
-            }
+            share = ResultParser.data(result, OCShare.class);
         }
 
         if (share == null) {
@@ -118,8 +117,8 @@ public class UpdateShareInfoOperation extends SyncOperation {
 
             //only update the share in storage if shareId is available
             //this will be triggered by editing existing share
-            if (result.isSuccess() && shareId > 0) {
-                OCShare ocShare = (OCShare) result.getData().get(0);
+            final var ocShare = ResultParser.data(result, OCShare.class);
+            if (ocShare != null && shareId > 0) {
                 ocShare.setPasswordProtected(!TextUtils.isEmpty(password));
                 ocShare.setRemoteId(shareRemoteId);
                 ocShare.setId(shareId);

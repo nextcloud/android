@@ -12,6 +12,7 @@ package com.owncloud.android.authentication.account
 import android.content.Context
 import android.net.Uri
 import androidx.core.net.toUri
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudClientFactory
 import com.owncloud.android.lib.common.OwnCloudCredentials
@@ -41,7 +42,7 @@ class CredentialsVerifier(private val context: Context) {
                 return@withContext userInfoResult
             }
 
-            checkRootFolderAccess(uri, credentials, userInfoResult.resultData)
+            checkRootFolderAccess(uri, credentials, ResultParser.resultData(userInfoResult))
         }
 
     @Suppress("DEPRECATION")

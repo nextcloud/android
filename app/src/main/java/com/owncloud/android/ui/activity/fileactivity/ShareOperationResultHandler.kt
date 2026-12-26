@@ -8,6 +8,7 @@ package com.owncloud.android.ui.activity.fileactivity
 
 import androidx.annotation.StringRes
 import com.google.android.material.snackbar.Snackbar
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.operations.RemoteOperation
@@ -108,8 +109,7 @@ class ShareOperationResultHandler(private val activity: FileActivity) {
         val fileListFragment = fragmentManager.findFragmentByTag(FileDisplayActivity.TAG_LIST_OF_FILES)
         activity.updateFileFromDB()
 
-        val publicLinkShare = result.data
-            .filterIsInstance<OCShare>()
+        val publicLinkShare = ResultParser.list<OCShare>(result)
             .firstOrNull { FileDisplayActivity.TAG_PUBLIC_LINK.equals(it.shareType?.name, ignoreCase = true) }
         val sharedFile = publicLinkShare?.let { activity.storageManager.getFileByEncryptedRemotePath(it.path) }
 

@@ -11,7 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import androidx.localbroadcastmanager.content.LocalBroadcastManager
-import com.nextcloud.utils.ResultParser.list
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.AbstractOnServerIT
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
@@ -291,7 +291,7 @@ class RefreshFolderOperationIT : AbstractOnServerIT() {
     }
 
     private fun remoteETag(): String? =
-        ReadFileRemoteOperation(folderPath).execute(client).list<RemoteFile>().firstOrNull()?.etag
+        ResultParser.data<RemoteFile>(ReadFileRemoteOperation(folderPath).execute(client))?.etag
 
     private fun createRemoteFolder(path: String) =
         assertTrue(CreateFolderRemoteOperation(path, true).execute(client).isSuccess)

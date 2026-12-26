@@ -26,6 +26,7 @@ import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.network.ClientFactory.CreationException
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.R
 import com.owncloud.android.databinding.DashboardWidgetConfigurationLayoutBinding
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
@@ -171,7 +172,7 @@ class DashboardWidgetConfigurationActivity :
 
     private fun handleResult(result: RemoteOperationResult<Map<String, DashboardWidget>>) {
         if (result.isSuccess) {
-            adapter.setWidgetList(result.resultData)
+            adapter.setWidgetList(ResultParser.resultData(result))
             return
         }
 

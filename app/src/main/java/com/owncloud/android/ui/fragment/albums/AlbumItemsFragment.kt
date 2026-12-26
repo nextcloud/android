@@ -51,6 +51,7 @@ import com.nextcloud.ui.albumItemActions.AlbumItemActionsBottomSheet
 import com.nextcloud.ui.fileactions.FileActionHandler
 import com.nextcloud.ui.fileactions.FileActionHost
 import com.nextcloud.ui.fileactions.FileActionsBottomSheet
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.extensions.isDialogFragmentReady
@@ -359,13 +360,14 @@ class AlbumItemsFragment :
             }
 
             val result = ReadAlbumItemsOperation(albumName, containerActivity?.storageManager).execute(client)
+            val albumItems = ResultParser.resultData(result)
 
-            if (result?.isSuccess != true || result.resultData == null) {
+            if (albumItems == null) {
                 withContext(Dispatchers.Main) { onAlbumItemsFailed(result) }
                 return@launch
             }
 
-            storeAlbumItems(result.resultData)
+            storeAlbumItems(albumItems)
 
             withContext(Dispatchers.Main) { onAlbumItemsLoaded() }
         }
@@ -425,10 +427,7 @@ class AlbumItemsFragment :
             val result = clientRepository.getOwncloudClient()?.let { albumsRemoteOperation.execute(it) }
 
             withContext(Dispatchers.Main) {
-                photoAlbumEntry = result
-                    ?.takeIf { it.isSuccess }
-                    ?.resultData
-                    ?.firstOrNull()
+                photoAlbumEntry = ResultParser.resultData(result)?.firstOrNull()
 
                 sendRefreshedShareIdToAlbumsSharingSheet()
             }

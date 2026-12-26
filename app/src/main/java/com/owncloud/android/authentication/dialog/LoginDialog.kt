@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Credentials.basic
 import androidx.core.net.toUri
+import com.nextcloud.utils.ResultParser
 
 class LoginDialog(private val activity: AuthenticatorActivity) {
     companion object {
@@ -70,12 +71,7 @@ class LoginDialog(private val activity: AuthenticatorActivity) {
                 NextcloudClient(data.server.toUri(), data.loginName, credentials, activity)
             val otpResult = client.execute(operation)
             withContext(Dispatchers.Main) {
-                if (!otpResult.isSuccess) {
-                    activity.onOTPFailed()
-                    return@withContext
-                }
-
-                val appPassword = otpResult.resultData
+                val appPassword = ResultParser.resultData(otpResult)
                 if (appPassword == null) {
                     activity.onOTPFailed()
                     return@withContext

@@ -9,6 +9,7 @@ package com.owncloud.android.datamodel;
 
 import android.content.ContentValues;
 
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.AbstractOnServerIT;
 import com.owncloud.android.db.ProviderMeta;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
@@ -54,7 +55,7 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
         final var result = new GetCapabilitiesRemoteOperation(null)
             .execute(client);
         assertTrue(result.isSuccess());
-        capability = result.getResultData();
+        capability = ResultParser.resultData(result);
     }
 
     @After
@@ -163,9 +164,9 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
 
         RemoteOperationResult<List<RemoteFile>> searchResult = searchRemoteOperation.execute(client);
         TestCase.assertTrue(searchResult.isSuccess());
-        TestCase.assertEquals(1, searchResult.getResultData().size());
+        TestCase.assertEquals(1, ResultParser.resultData(searchResult).size());
 
-        OCFile ocFile = FileStorageUtils.fillOCFile(searchResult.getResultData().get(0));
+        OCFile ocFile = FileStorageUtils.fillOCFile(ResultParser.resultData(searchResult).get(0));
         sut.saveFile(ocFile);
 
         List<ContentValues> contentValues = new ArrayList<>();
@@ -249,10 +250,10 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
 
         RemoteOperationResult<List<RemoteFile>> searchResult = searchRemoteOperation.execute(client);
         TestCase.assertTrue(searchResult.isSuccess());
-        TestCase.assertEquals(2, searchResult.getResultData().size());
+        TestCase.assertEquals(2, ResultParser.resultData(searchResult).size());
 
         // newest file must be video path (as sorted by recently modified)
-        OCFile ocFile = FileStorageUtils.fillOCFile( searchResult.getResultData().get(0));
+        OCFile ocFile = FileStorageUtils.fillOCFile( ResultParser.resultData(searchResult).get(0));
         sut.saveFile(ocFile);
         assertEquals(videoPath, ocFile.getRemotePath());
 
@@ -264,7 +265,7 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
         contentValues.add(cv);
 
         // second is image file, as older
-        OCFile ocFile2 = FileStorageUtils.fillOCFile(searchResult.getResultData().get(1));
+        OCFile ocFile2 = FileStorageUtils.fillOCFile(ResultParser.resultData(searchResult).get(1));
         sut.saveFile(ocFile2);
         assertEquals(imagePath, ocFile2.getRemotePath());
 

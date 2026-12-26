@@ -33,6 +33,7 @@ import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.common.NextcloudClient
 import com.nextcloud.utils.BuildHelper
 import com.nextcloud.utils.GlideHelper
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.avatar.AvatarGenerator
 import com.nextcloud.utils.extensions.getTypedActivity
@@ -275,10 +276,10 @@ class NotificationsFragment :
     private fun fetchAndSetData(client: NextcloudClient) {
         lifecycleScope.launch(Dispatchers.IO) {
             val result = GetNotificationsRemoteOperation().execute(client)
+            val items = ResultParser.resultData(result)
             withContext(Dispatchers.Main) {
                 state = when {
-                    result?.isSuccess == true && result.resultData != null -> {
-                        val items = result.resultData ?: emptyList()
+                    items != null -> {
                         if (items.isEmpty()) {
                             NotificationsUIState.Empty
                         } else {

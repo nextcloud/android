@@ -12,6 +12,7 @@ import com.nextcloud.client.account.UserAccountManagerImpl
 import com.nextcloud.client.database.entity.FileEntity
 import com.nextcloud.client.network.NetworkModule
 import com.nextcloud.test.SinceServer
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.e2ee.E2EEActionResolver
 import com.nextcloud.utils.e2ee.E2EEKeyInspector
 import com.owncloud.android.datamodel.OCFile
@@ -127,7 +128,7 @@ open class EncryptedFoldersIT : AbstractOnServerIT() {
         testOnlyOnServer(NextcloudVersion.nextcloud_30)
 
         // Fetch capability
-        val capability = GetCapabilitiesRemoteOperation(null).execute(client).getResultData()
+        val capability = requireNotNull(ResultParser.resultData(GetCapabilitiesRemoteOperation(null).execute(client)))
         storageManager.saveCapabilities(capability)
 
         // Check if server supports end2end capability

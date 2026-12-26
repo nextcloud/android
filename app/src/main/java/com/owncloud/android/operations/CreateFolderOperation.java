@@ -16,6 +16,7 @@ import android.content.Context;
 import android.util.Pair;
 
 import com.nextcloud.client.account.User;
+import com.nextcloud.utils.ResultParser;
 import com.nextcloud.utils.e2ee.E2ECounterHelper;
 import com.nextcloud.utils.e2ee.E2EVersionHelper;
 import com.nextcloud.utils.extensions.OCFileExtensionsKt;
@@ -210,7 +211,8 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
                 final var remoteFolderOperationResult = new ReadFolderRemoteOperation(encryptedRemotePath)
                     .execute(client);
 
-                if (remoteFolderOperationResult.isSuccess() && remoteFolderOperationResult.getData().get(0) instanceof RemoteFile remoteFile) {
+                final var remoteFile = ResultParser.data(remoteFolderOperationResult, RemoteFile.class);
+                if (remoteFile != null) {
                     createdRemoteFolder = remoteFile;
                     OCFile newDir = createRemoteFolderOcFile(parent, filename, createdRemoteFolder);
                     getStorageManager().saveFile(newDir);
@@ -314,7 +316,7 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
                                                                                    token)
                 .execute(client);
 
-            String remoteId = result.getResultData();
+            String remoteId = ResultParser.resultData(result);
 
             if (result.isSuccess()) {
                 String e2eeVersion = getStorageManager().getE2EEVersion(user);
@@ -362,7 +364,8 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
                 final var remoteFolderOperationResult = new ReadFolderRemoteOperation(encryptedRemotePath)
                     .execute(client);
 
-                if (remoteFolderOperationResult.isSuccess() && remoteFolderOperationResult.getData().get(0) instanceof RemoteFile remoteFile) {
+                final var remoteFile = ResultParser.data(remoteFolderOperationResult, RemoteFile.class);
+                if (remoteFile != null) {
                     createdRemoteFolder = remoteFile;
                     OCFile newDir = createRemoteFolderOcFile(parent, filename, createdRemoteFolder);
                     getStorageManager().saveFile(newDir);
@@ -521,10 +524,9 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
         }
 
         final var readResult = new ReadFolderRemoteOperation(remotePath).execute(client);
-        final var readData = readResult.getData();
+        final var remoteFolder = ResultParser.data(readResult, RemoteFile.class);
 
-        if (!readResult.isSuccess() || readData == null || readData.isEmpty() ||
-            !(readData.get(0) instanceof RemoteFile remoteFolder)) {
+        if (remoteFolder == null) {
             Log_OC.e(TAG, remotePath + " has been created but could not be read back");
             return readResult;
         }

@@ -54,6 +54,7 @@ import com.nextcloud.ui.fileactions.FileAction
 import com.nextcloud.ui.fileactions.FileActionHandler
 import com.nextcloud.ui.fileactions.FileActionHost
 import com.nextcloud.ui.fileactions.FileActionsBottomSheet.Companion.newInstance
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.clickWithDebounce
 import com.nextcloud.utils.extensions.getBigThumbnailKey
@@ -406,8 +407,9 @@ class PreviewMediaFragment :
             withContext(Dispatchers.Main) {
                 typedActivity<FileActivity>()?.dismissLoadingDialog()
 
-                if (result?.isSuccess == true && result.resultData != null) {
-                    file = result.resultData as OCFile
+                val fetchedFile = ResultParser.resultData(result) as? OCFile
+                if (fetchedFile != null) {
+                    file = fetchedFile
                     onOverflowClick(isManualClick = true)
                 } else {
                     Log_OC.d(TAG, result?.logMessage)

@@ -9,6 +9,7 @@ package com.owncloud.android.operations
 
 import android.content.Context
 import com.nextcloud.client.account.User
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -47,11 +48,7 @@ class FetchRemoteFileOperation(
             storageManager.getCapability(user)
         )
         val remoteOperationResult = searchRemoteOperation.execute(user, context)
-        val remoteFiles = remoteOperationResult.resultData
-
-        if (!remoteOperationResult.isSuccess || remoteFiles == null) {
-            return remoteOperationResult
-        }
+        val remoteFiles = ResultParser.resultData(remoteOperationResult) ?: return remoteOperationResult
 
         val remotePath = remoteFiles.firstOrNull()?.remotePath
         if (remotePath == null) {
@@ -61,8 +58,9 @@ class FetchRemoteFileOperation(
 
         val operation = ReadFileRemoteOperation(remotePath)
         val result = operation.execute(user, context)
+        val remoteFile = ResultParser.data<RemoteFile>(result)
 
-        if (!result.isSuccess) {
+        if (remoteFile == null) {
             val exception = result.exception
             val message =
                 "Fetching file " + remotePath + " fails with: " + result.getLogMessage(MainApp.getAppContext())
@@ -70,8 +68,6 @@ class FetchRemoteFileOperation(
 
             return result
         }
-
-        val remoteFile = result.data[0] as RemoteFile
 
         // remove file from local db
         if (removeFileFromDb) {

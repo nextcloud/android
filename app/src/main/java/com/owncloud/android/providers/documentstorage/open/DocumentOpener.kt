@@ -12,6 +12,7 @@ import android.os.ParcelFileDescriptor
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.jobs.upload.FileUploadWorker
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.ToastUtil
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -102,7 +103,7 @@ internal class DocumentOpener(
     private fun hasServerChange(document: Document, ocFile: OCFile): Boolean {
         val result = CheckEtagRemoteOperation(ocFile.remotePath, ocFile.etag).execute(document.user, context)
         return when (result.code) {
-            ResultCode.ETAG_CHANGED -> result.data != null
+            ResultCode.ETAG_CHANGED -> ResultParser.data<String>(result) != null
 
             ResultCode.ETAG_UNCHANGED -> false
 

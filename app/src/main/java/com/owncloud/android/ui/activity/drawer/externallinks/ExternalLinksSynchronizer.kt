@@ -8,6 +8,7 @@ package com.owncloud.android.ui.activity.drawer.externallinks
 
 import androidx.annotation.WorkerThread
 import com.nextcloud.client.account.User
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ExternalLinksProvider
 import com.owncloud.android.lib.common.ExternalLink
@@ -62,11 +63,10 @@ class ExternalLinksSynchronizer(
 
         Log_OC.d(TAG, "update via api")
         val result = ExternalLinksOperation().execute(user, activity)
-        if (!result.isSuccess) return
-        val externalLinks = result.data ?: return
+        val externalLinks = ResultParser.listOrNull<ExternalLink>(result) ?: return
 
         externalLinksProvider.deleteAllExternalLinks()
-        externalLinks.filterIsInstance<ExternalLink>().forEach(externalLinksProvider::storeExternalLink)
+        externalLinks.forEach(externalLinksProvider::storeExternalLink)
     }
 
     private fun storeAppOpenedCount(count: Int) {

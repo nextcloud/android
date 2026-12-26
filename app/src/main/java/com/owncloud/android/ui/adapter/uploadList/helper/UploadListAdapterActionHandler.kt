@@ -7,6 +7,7 @@
 
 package com.owncloud.android.ui.adapter.uploadList.helper
 
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.extensions.isSame
 import com.nextcloud.utils.extensions.updateStatus
 import com.owncloud.android.datamodel.UploadsStorageManager
@@ -46,7 +47,7 @@ class UploadListAdapterActionHandler : UploadListAdapterAction {
             }
         }
 
-        val remoteFile = operationResult.data[0] as? RemoteFile
+        val remoteFile = ResultParser.data<RemoteFile>(operationResult)
             ?: run {
                 Log_OC.e(TAG, "cannot check conflict, operation result cannot be cast to RemoteFile")
                 return@withContext ConflictHandlingResult.CannotCheckConflict

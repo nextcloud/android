@@ -11,6 +11,7 @@
 package com.owncloud.android.operations
 
 import com.nextcloud.android.lib.resources.files.GetFilesDownloadLimitRemoteOperation
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
@@ -35,21 +36,18 @@ class GetSharesForFileOperation(
     override fun run(client: OwnCloudClient): RemoteOperationResult<List<OCShare>> {
         val result = GetSharesForFileRemoteOperation(path, reshares, subfiles).execute(client)
 
-        if (result.isSuccess) {
+        val shares = ResultParser.resultData(result)
+        if (shares != null) {
             // Update DB with the response
-            val shares = result.resultData
             Log_OC.d(TAG, "File = $path Share list size ${shares.size}")
 
             val capability = storageManager.getCapability(storageManager.user)
             if (capability.filesDownloadLimit.isTrue && shares.any { it.shareType == ShareType.PUBLIC_LINK }) {
                 val downloadLimitResult = GetFilesDownloadLimitRemoteOperation(path, subfiles).execute(client)
-                if (downloadLimitResult.isSuccess) {
-                    val downloadLimits = downloadLimitResult.resultData
-                    downloadLimits.forEach { downloadLimit ->
-                        shares.find { share ->
-                            share.token == downloadLimit.token
-                        }?.fileDownloadLimit = downloadLimit
-                    }
+                ResultParser.resultData(downloadLimitResult)?.forEach { downloadLimit ->
+                    shares.find { share ->
+                        share.token == downloadLimit.token
+                    }?.fileDownloadLimit = downloadLimit
                 }
             }
 

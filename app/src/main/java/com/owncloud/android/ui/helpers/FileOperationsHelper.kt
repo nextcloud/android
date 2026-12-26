@@ -38,6 +38,7 @@ import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.utils.AppConstants
 import com.nextcloud.utils.EditorUtils
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil.show
 import com.nextcloud.utils.extensions.isLocalETagOutdated
 import com.nextcloud.utils.extensions.toEncryptionEvent
@@ -357,8 +358,8 @@ class FileOperationsHelper(
             val result = StreamMediaFileOperation(file.localId).execute(user, fileActivity)
             fileActivity.dismissLoadingDialog()
 
-            val streamUrl = result.data?.firstOrNull() as? String
-            if (!result.isSuccess || streamUrl == null) {
+            val streamUrl = ResultParser.data<String>(result)
+            if (streamUrl == null) {
                 fileActivity.runOnUiThread { show(fileActivity, R.string.stream_not_possible_headline) }
                 return@launch
             }

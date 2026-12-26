@@ -11,6 +11,7 @@ import android.content.Context
 import com.google.gson.reflect.TypeToken
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -92,7 +93,8 @@ class E2EEKeyInspector @Inject constructor(
             val user = accountManager.user
 
             val certificateResult = GetCertificateRemoteOperation().executeNextcloudClient(user, context)
-            if (!certificateResult.isSuccess) {
+            val remoteCertificate = ResultParser.resultData(certificateResult)
+            if (remoteCertificate == null) {
                 return@withContext if (certificateResult.httpCode == HttpStatus.SC_NOT_FOUND) {
                     DownloadKeyResult.NoCertificateOnServer
                 } else {
@@ -100,7 +102,6 @@ class E2EEKeyInspector @Inject constructor(
                 }
             }
 
-            val remoteCertificate = certificateResult.resultData
             val storedServerPublicKey = arbitraryDataProvider.getValue(user, EncryptionUtils.SERVER_PUBLIC_KEY)
             if (storedServerPublicKey.isEmpty()) {
                 return@withContext fetchServerPublicKeyStoreAndCompare(user, storedCertificate, remoteCertificate)
@@ -126,9 +127,9 @@ class E2EEKeyInspector @Inject constructor(
         remoteCertificate: String
     ): DownloadKeyResult {
         val serverPublicKeyResult = GetServerPublicKeyRemoteOperation().executeNextcloudClient(user, context)
-        if (!serverPublicKeyResult.isSuccess) return DownloadKeyResult.ServerPublicKeyUnavailable()
+        val serverPublicKey = ResultParser.resultData(serverPublicKeyResult)
+            ?: return DownloadKeyResult.ServerPublicKeyUnavailable()
 
-        val serverPublicKey = serverPublicKeyResult.resultData
         if (!certificateValidator.validate(serverPublicKeyString = serverPublicKey, certificate = remoteCertificate)) {
             return DownloadKeyResult.CertificateNotSignedByCurrentServerKey()
         }
@@ -145,18 +146,13 @@ class E2EEKeyInspector @Inject constructor(
 
             val client = OwnCloudClientFactory.createOwnCloudClient(accountManager.currentAccount, context)
             val metadataResult = GetMetadataRemoteOperation(folder.localId).execute(client)
-
-            if (!metadataResult.isSuccess) {
-                return@withContext false
-            }
+            val metadata = ResultParser.resultData(metadataResult) ?: return@withContext false
 
             val privateKey = arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.PRIVATE_KEY)
             if (privateKey.isEmpty()) {
                 Log_OC.e(TAG, "user try to decrypt folder with empty private key")
                 return@withContext false
             }
-
-            val metadata = metadataResult.resultData
 
             return@withContext if (E2EVersionHelper.isV2Plus(capability)) {
                 decryptsMetadataV2(folder, privateKey, client)

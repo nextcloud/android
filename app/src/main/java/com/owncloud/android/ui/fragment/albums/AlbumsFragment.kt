@@ -31,6 +31,7 @@ import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.client.utils.Throttle
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.extensions.isLandscape
 import com.nextcloud.utils.extensions.setVisibleIf
@@ -196,11 +197,12 @@ class AlbumsFragment :
                 val result = operation.execute(client)
 
                 withContext(Dispatchers.Main) {
-                    if (result?.isSuccess == true && result.resultData != null) {
-                        if (result.resultData.isEmpty()) {
+                    val albums = ResultParser.resultData(result)
+                    if (albums != null) {
+                        if (albums.isEmpty()) {
                             setEmptyListMessage(AlbumsEmptyState.NO_ALBUMS)
                         }
-                        populateList(result.resultData)
+                        populateList(albums)
                     } else {
                         Log_OC.d(TAG, "read album operation failed")
                         setEmptyListMessage(AlbumsEmptyState.LOAD_FAILED)

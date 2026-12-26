@@ -8,6 +8,7 @@ package com.owncloud.android.ui.unifiedsearch
 
 import com.nextcloud.android.lib.resources.search.UnifiedSearchProvidersRemoteOperation
 import com.nextcloud.common.NextcloudClient
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.lib.common.SearchProviders
 import com.owncloud.android.lib.common.utils.Log_OC
 
@@ -24,15 +25,6 @@ class GetSearchProvidersTask(private val client: NextcloudClient) : () -> GetSea
         val result = UnifiedSearchProvidersRemoteOperation().execute(client)
 
         Log_OC.d(TAG, "Task finished: " + result.isSuccess)
-        return when {
-            result.isSuccess && result.resultData != null -> {
-                Result(
-                    success = true,
-                    providers = result.resultData
-                )
-            }
-
-            else -> Result()
-        }
+        return ResultParser.resultData(result)?.let { Result(success = true, providers = it) } ?: Result()
     }
 }
