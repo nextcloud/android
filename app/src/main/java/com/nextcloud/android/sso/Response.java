@@ -12,30 +12,35 @@ import com.google.gson.Gson;
 import org.apache.commons.httpclient.Header;
 import org.apache.commons.httpclient.HttpMethodBase;
 
+import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
+import androidx.annotation.NonNull;
+
 public class Response {
-    private InputStream body;
-    private Header[] headers;
-    private HttpMethodBase method;
+    private final InputStream body;
+    private final Header[] headers;
+    private final HttpMethodBase method;
 
     public Response() {
+        method = null;
         headers = new Header[0];
-        body = new InputStream() {
-            @Override
-            public int read() {
-                return 0;
-            }
-        };
+        body = emptyStream();
     }
 
     public Response(HttpMethodBase methodBase) throws IOException {
         this.method = methodBase;
-        this.body = methodBase.getResponseBodyAsStream();
-        this.headers = methodBase.getResponseHeaders();
+        final InputStream responseStream = methodBase.getResponseBodyAsStream();
+        this.body = responseStream != null ? responseStream : emptyStream();
+        final Header[] responseHeaders = methodBase.getResponseHeaders();
+        this.headers = responseHeaders != null ? responseHeaders : new Header[0];
+    }
+
+    private static InputStream emptyStream() {
+        return new ByteArrayInputStream(new byte[0]);
     }
 
     public String getPlainHeadersString() {
@@ -49,6 +54,7 @@ public class Response {
         return gson.toJson(arrayList);
     }
 
+    @NonNull
     public InputStream getBody() {
         return this.body;
     }
