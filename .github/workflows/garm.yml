@@ -73,6 +73,7 @@ jobs:
             -   name: Config gplay
                 run: |
                     sed -i s#http://server#http://10.0.2.2# gradle.properties
+                    echo "NC_TEST_TLS_SERVER_BASEURL=https://10.0.2.2" >> gradle.properties
                     sed -i s'#<bool name="is_beta">false</bool>#<bool name="is_beta">true</bool>#'g app/src/main/res/values/setup.xml
 
             -   name: wait and ping server
@@ -81,6 +82,9 @@ jobs:
                         echo "wait…"
                         sleep 5
                     done
+
+            -   name: start post-quantum TLS proxy
+                run: sh .github/workflows/startPqTlsProxy.sh server "$RUNNER_TEMP/pq-tls-proxy"
 
             -   name: gplay
                 env:
