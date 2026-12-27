@@ -52,11 +52,10 @@ class AutoUploadForm(
     @Suppress("MagicNumber")
     private val minFileAges = listOf(
         Duration.ZERO to context.getString(R.string.pref_instant_upload_min_file_age_disabled),
+        15.minutes to context.minPlural(15),
         30.minutes to context.minPlural(30),
         1.hours to context.hourPlural(1),
-        6.hours to context.hourPlural(6),
         24.hours to context.hourPlural(24),
-        3.days to context.dayPlural(3),
         7.days to context.dayPlural(7)
     )
     val minFileAgeEntries: Array<CharSequence> = minFileAges.map { it.second }.toTypedArray()
