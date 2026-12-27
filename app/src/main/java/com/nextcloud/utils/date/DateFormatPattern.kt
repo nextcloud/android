@@ -28,9 +28,10 @@ enum class DateFormatPattern(val pattern: String) {
      */
     MonthWithYear("MMM yyyy"),
 
-    FullMonthWithYear("MMMM yyyy"),
+    // Use standalone month ("L") so inflected locales (e.g. Russian, Polish) render the nominative form.
+    FullMonthWithYear("LLLL yyyy"),
 
-    FullMonth("MMMM"),
+    FullMonth("LLLL"),
 
     Year("yyyy"),
 
