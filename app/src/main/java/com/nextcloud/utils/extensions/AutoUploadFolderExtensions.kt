@@ -16,6 +16,7 @@ import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.lib.common.utils.Log_OC
 import java.io.File
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "AutoUploadFolderExtensions"
 
@@ -157,6 +158,7 @@ fun AutoUploadFolder.getLog(): String {
         🔌 Charging only: $isChargingOnly
         
         📤 Upload existing files: $alsoUploadExistingFiles
+        ⏳ Min file age: ${uploadMinFileAgeMs.milliseconds}
         ⚙️ Upload action: $uploadAction
         🧩 Name collision: $nameCollisionPolicy
         
