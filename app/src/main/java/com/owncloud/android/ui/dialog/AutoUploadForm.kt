@@ -16,6 +16,9 @@ import androidx.lifecycle.Lifecycle
 import com.nextcloud.client.core.Clock
 import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.preferences.SubFolderRule
+import com.nextcloud.utils.extensions.dayPlural
+import com.nextcloud.utils.extensions.hourPlural
+import com.nextcloud.utils.extensions.minPlural
 import com.nextcloud.utils.text.SpanFormatter
 import com.owncloud.android.R
 import com.owncloud.android.databinding.DialogAutoUploadPreferenceBinding
@@ -27,6 +30,10 @@ import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.FileUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import java.io.File
+import kotlin.time.Duration
+import kotlin.time.Duration.Companion.days
+import kotlin.time.Duration.Companion.hours
+import kotlin.time.Duration.Companion.minutes
 
 class AutoUploadForm(
     private val binding: DialogAutoUploadPreferenceBinding,
@@ -40,10 +47,19 @@ class AutoUploadForm(
     val uploadBehaviourEntries: Array<CharSequence> = context.resources.getTextArray(R.array.pref_behaviour_entries)
     val nameCollisionPolicyEntries: Array<CharSequence> =
         context.resources.getTextArray(R.array.pref_name_collision_policy_entries)
-    val minFileAgeEntries: Array<CharSequence> = context.resources.getTextArray(R.array.pref_min_file_age_entries)
     private val uploadBehaviourEntryValues = context.resources.getTextArray(R.array.pref_behaviour_entryValues)
-    private val minFileAgeEntryValues = context.resources.getIntArray(R.array.pref_min_file_age_ms_entry_values)
-        .map(Int::toLong)
+
+    @Suppress("MagicNumber")
+    private val minFileAges = listOf(
+        Duration.ZERO to context.getString(R.string.pref_instant_upload_min_file_age_disabled),
+        30.minutes to context.minPlural(30),
+        1.hours to context.hourPlural(1),
+        6.hours to context.hourPlural(6),
+        24.hours to context.hourPlural(24),
+        3.days to context.dayPlural(3),
+        7.days to context.dayPlural(7)
+    )
+    val minFileAgeEntries: Array<CharSequence> = minFileAges.map { it.second }.toTypedArray()
 
     private val isMediaFolder: Boolean
         get() = syncedFolder.type != MediaFolderType.CUSTOM
@@ -63,7 +79,9 @@ class AutoUploadForm(
         get() = syncedFolder.nameCollisionPolicy.toDialogSelectionIndex()
 
     val minFileAgeIndex: Int
-        get() = minFileAgeEntryValues.indexOf(syncedFolder.uploadMinFileAgeMs).coerceAtLeast(NO_MIN_FILE_AGE_INDEX)
+        get() = minFileAges
+            .indexOfFirst { it.first.inWholeMilliseconds == syncedFolder.uploadMinFileAgeMs }
+            .coerceAtLeast(NO_MIN_FILE_AGE_INDEX)
 
     private val settingContainers: List<View>
         get() = with(binding) {
@@ -122,8 +140,9 @@ class AutoUploadForm(
     }
 
     fun selectMinFileAge(index: Int) {
-        syncedFolder.uploadMinFileAgeMs = minFileAgeEntryValues[index]
-        binding.settingInstantUploadMinFileAgeSummary.text = minFileAgeEntries[index]
+        val (minFileAge, label) = minFileAges[index]
+        syncedFolder.uploadMinFileAgeMs = minFileAge.inWholeMilliseconds
+        binding.settingInstantUploadMinFileAgeSummary.text = label
     }
 
     private fun setupLayout() {
