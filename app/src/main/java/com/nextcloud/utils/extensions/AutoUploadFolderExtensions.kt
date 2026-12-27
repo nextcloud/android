@@ -62,6 +62,15 @@ fun AutoUploadFolder.shouldSkipFile(
     return false
 }
 
+fun AutoUploadFolder.getMaxFileTimestamp(now: Long): Long = now - uploadMinFileAgeMs
+
+/**
+ * A file dated in the future never waits, otherwise a wrong camera clock would hold it back until that date.
+ * [com.nextcloud.client.database.dao.FileSystemDao] applies the same rule in its queries.
+ */
+fun AutoUploadFolder.isWaitingForMinFileAge(lastModified: Long, now: Long): Boolean =
+    lastModified > getMaxFileTimestamp(now) && lastModified <= now
+
 fun List<AutoUploadFolder>.filterEnabledOrWithoutEnabledParent(): List<AutoUploadFolder> = filter {
     it.isEnabled || !hasEnabledParent(it.localPath)
 }

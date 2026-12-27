@@ -69,7 +69,8 @@ interface FileSystemDao {
           AND ${ProviderMeta.ProviderTableMeta.FILESYSTEM_FILE_SENT_FOR_UPLOAD} = 0
           AND ${ProviderMeta.ProviderTableMeta.FILESYSTEM_FILE_IS_FOLDER} = 0
           AND ${ProviderMeta.ProviderTableMeta._ID} > :lastId
-          AND ${ProviderMeta.ProviderTableMeta.FILESYSTEM_FILE_MODIFIED} <= :maxFileTimestamp
+          AND (${ProviderMeta.ProviderTableMeta.FILESYSTEM_FILE_MODIFIED} <= :maxFileTimestamp
+            OR ${ProviderMeta.ProviderTableMeta.FILESYSTEM_FILE_MODIFIED} > :now)
         ORDER BY ${ProviderMeta.ProviderTableMeta._ID}
         LIMIT :limit
     """
@@ -78,7 +79,8 @@ interface FileSystemDao {
         syncedFolderId: String,
         limit: Int,
         lastId: Int,
-        maxFileTimestamp: Long
+        maxFileTimestamp: Long,
+        now: Long
     ): List<FilesystemEntity>
 
     @Query(
@@ -109,8 +111,10 @@ interface FileSystemDao {
     WHERE ${ProviderMeta.ProviderTableMeta.FILESYSTEM_SYNCED_FOLDER_ID} = :syncedFolderId
       AND ${ProviderMeta.ProviderTableMeta.FILESYSTEM_FILE_SENT_FOR_UPLOAD} = 0
       AND ${ProviderMeta.ProviderTableMeta.FILESYSTEM_FILE_IS_FOLDER} = 0
+      AND (${ProviderMeta.ProviderTableMeta.FILESYSTEM_FILE_MODIFIED} <= :maxFileTimestamp
+        OR ${ProviderMeta.ProviderTableMeta.FILESYSTEM_FILE_MODIFIED} > :now)
     LIMIT 1
     """
     )
-    suspend fun hasPendingFiles(syncedFolderId: String): Boolean
+    suspend fun hasPendingFiles(syncedFolderId: String, maxFileTimestamp: Long, now: Long): Boolean
 }
