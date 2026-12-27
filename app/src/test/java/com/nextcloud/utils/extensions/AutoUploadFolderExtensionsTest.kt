@@ -13,8 +13,10 @@ import com.nextcloud.client.preferences.SubFolderRule
 import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.files.services.NameCollisionPolicy
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class AutoUploadFolderExtensionsTest {
 
@@ -77,6 +79,21 @@ class AutoUploadFolderExtensionsTest {
             create("Folder3", true),
             create("Folder4", true)
         )
+    }
+
+    @Test
+    fun `shouldSkipFile skips older files when alsoUploadExistingFiles is false`() {
+        val enabledAt = 1_798_382_400_000L
+        val folder = create("Camera", true).apply {
+            alsoUploadExistingFiles = false
+            setEnabled(true, enabledAt)
+        }
+        val dummyFile = File("photo.jpg")
+
+        assertTrue(folder.shouldSkipFile(dummyFile, enabledAt - 1_000L, enabledAt - 2_000L, false))
+        assertTrue(folder.shouldSkipFile(dummyFile, enabledAt - 1_000L, null, false))
+        assertFalse(folder.shouldSkipFile(dummyFile, enabledAt + 1_000L, null, false))
+        assertFalse(folder.shouldSkipFile(dummyFile, enabledAt + 1_000L, enabledAt + 500L, false))
     }
 
     private fun assertSortedAfterShuffle(vararg expectedOrder: AutoUploadFolder?) {

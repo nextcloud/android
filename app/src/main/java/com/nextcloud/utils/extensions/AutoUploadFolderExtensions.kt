@@ -37,14 +37,10 @@ fun AutoUploadFolder.shouldSkipFile(
 
     // If "upload existing files" is DISABLED, only upload files created after enabled time
     if (!alsoUploadExistingFiles) {
-        if (creationTime != null) {
-            if (creationTime < enabledTimestampMs) {
-                Log_OC.d(TAG, "Skipping pre-existing file (creation < enabled): ${file.absolutePath}")
-                return true
-            }
-        } else {
-            Log_OC.w(TAG, "file will be inserted to db - cannot determine creation time: ${file.absolutePath}")
-            return false
+        val referenceTime = creationTime ?: lastModified
+        if (referenceTime < enabledTimestampMs) {
+            Log_OC.d(TAG, "Skipping pre-existing file (timestamp < enabled): ${file.absolutePath}")
+            return true
         }
     }
 
