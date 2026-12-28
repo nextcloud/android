@@ -24,7 +24,8 @@
             android:id="@+id/tagsGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:padding="@dimen/standard_quarter_padding"
+            android:paddingHorizontal="@dimen/standard_padding"
+            android:paddingVertical="@dimen/standard_quarter_padding"
             app:chipSpacingVertical="@dimen/standard_half_padding" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
