@@ -176,7 +176,8 @@ class AutoUploadWorker(
     }
 
     private fun isBlocked(syncedFolderID: Long): Boolean {
-        if (powerManagementService.isAppRestrictedByPowerSaving && !overridePowerSaving) {
+        val ignoresPowerSaving = syncedFolder.isChargingOnly || overridePowerSaving
+        if (powerManagementService.isAppRestrictedByPowerSaving && !ignoresPowerSaving) {
             Log_OC.w(TAG, "⚡ Skipping: device is in power saving mode")
             return true
         }
@@ -191,16 +192,16 @@ class AutoUploadWorker(
             return true
         }
 
-        if (isWaitingForCharging()) {
-            Log_OC.w(TAG, "🔌 Skipping: charging only folder but battery is not charging")
+        if (isWaitingForPower()) {
+            Log_OC.w(TAG, "🔌 Skipping: charging only folder but device is not plugged in")
             return true
         }
 
         return false
     }
 
-    private fun isWaitingForCharging(): Boolean =
-        syncedFolder.isChargingOnly && !powerManagementService.battery.isCharging
+    private fun isWaitingForPower(): Boolean =
+        syncedFolder.isChargingOnly && !powerManagementService.battery.isPluggedIn
 
     private suspend fun hasNothingToDo(): Boolean {
         if (repository.hasPendingFiles(syncedFolder)) {
@@ -280,6 +281,11 @@ class AutoUploadWorker(
 
                 if (preferences.isGlobalUploadPaused) {
                     Log_OC.w(TAG, "⏸️ uploads paused, stopping auto upload")
+                    return@withContext
+                }
+
+                if (isWaitingForPower()) {
+                    Log_OC.w(TAG, "🔌 device unplugged, stopping auto upload")
                     return@withContext
                 }
 
