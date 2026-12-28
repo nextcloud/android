@@ -106,9 +106,6 @@ class FileDataStorageManager private constructor(
     private val gson = Gson()
     val offlineOperationsRepository: OfflineOperationsRepositoryType = OfflineOperationsRepository(this)
 
-    val defaultRootPath: OCFile
-        get() = OCFile(OCFile.ROOT_PATH)
-
     val rootFolder: OCFile
         get() = fileDao.getFileByEncryptedRemotePath(OCFile.ROOT_PATH, user.accountName)
             ?.let(::createFileInstance)
@@ -153,8 +150,6 @@ class FileDataStorageManager private constructor(
     fun fileExists(id: Long): Boolean = fileDao.getFileById(id) != null
 
     fun fileExists(path: String): Boolean = fileDao.getFileByEncryptedRemotePath(path, user.accountName) != null
-
-    fun getTopParent(file: OCFile): OCFile? = getFileById(getTopParentId(file))
 
     tailrec fun getTopParentId(file: OCFile): Long {
         val parentFile = getFileById(file.parentId) ?: return file.fileId
@@ -427,12 +422,6 @@ class FileDataStorageManager private constructor(
 
     fun findDuplicatedFile(parentFolder: OCFile?, newFile: ServerFileInterface): OCFile? =
         getFolderContent(parentFolder, false).firstOrNull { it.fileName == newFile.fileName }
-
-    fun getFolderImages(folder: OCFile?, onlyOnDevice: Boolean): List<OCFile> {
-        if (folder == null) return ArrayList()
-
-        return getFolderContent(folder, onlyOnDevice).filter { it.matchesMimeType(MimeTypeUtil::isImage) }
-    }
 
     fun getFolderImagesAndVideos(folder: OCFile?, onlyOnDevice: Boolean): List<OCFile> {
         if (folder == null) return ArrayList()
