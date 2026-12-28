@@ -521,10 +521,10 @@ internal class BackgroundJobManagerImpl(
         val request = periodicRequestBuilder(
             jobClass = AutoUploadRescanWorker::class,
             jobName = JOB_PERIODIC_FILES_SYNC,
-            constraints = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+            constraints = SupportedNetworkTransports.getConstraints()
         ).build()
 
-        workManager.enqueueUniquePeriodicWork(JOB_PERIODIC_FILES_SYNC, ExistingPeriodicWorkPolicy.KEEP, request)
+        workManager.enqueueUniquePeriodicWork(JOB_PERIODIC_FILES_SYNC, ExistingPeriodicWorkPolicy.UPDATE, request)
     }
 
     override fun startAutoUpload(syncedFolder: AutoUploadFolder, overridePowerSaving: Boolean) {
