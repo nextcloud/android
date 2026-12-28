@@ -17,7 +17,9 @@ import com.owncloud.android.R
 import com.owncloud.android.lib.common.utils.Log_OC
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.ResponseBody
 import java.io.File
 import java.net.URLDecoder
@@ -27,37 +29,70 @@ import javax.net.ssl.HttpsURLConnection
 class RichDocumentDownloader(private val activity: AppCompatActivity, private val clientRepository: ClientRepository) {
     fun download(uri: Uri, filename: String?, userAgent: String?) {
         activity.lifecycleScope.launch(Dispatchers.IO) {
-            runCatching { downloadWithOkHttp(uri.toString(), filename, userAgent) }
-                .onFailure {
-                    Log_OC.e(TAG, "download failed: $it")
-                    showMessage(false)
-                }
+            val isSaved = try {
+                downloadAndSave(uri.toString(), filename, userAgent)
+            } catch (e: Exception) {
+                Log_OC.e(TAG, "download failed: $e")
+                false
+            }
+
+            showMessage(isSaved)
         }
     }
 
-    private suspend fun downloadWithOkHttp(url: String, filename: String?, userAgent: String?) {
-        val client = clientRepository.getNextcloudClient()?.client?.newBuilder()
-            ?.hostnameVerifier(HttpsURLConnection.getDefaultHostnameVerifier())
-            ?.build() ?: return showMessage(false)
-        val requestBuilder = Request.Builder().url(url).get()
+    private suspend fun downloadAndSave(url: String, filename: String?, userAgent: String?): Boolean {
+        val client = createHttpClient() ?: return false
+        val request = createRequest(url, userAgent)
 
-        CookieManager.getInstance().getCookie(url)?.let { requestBuilder.header(COOKIE_HEADER, it) }
-        userAgent?.let { requestBuilder.header(USER_AGENT_HEADER, it) }
-
-        client.newCall(requestBuilder.build()).execute().use { response ->
-            val body = response.body
+        client.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
                 Log_OC.e(TAG, "server returned ${response.code} for download")
-                showMessage(false)
-                return
+                return false
             }
 
-            val disposition = response.header(CONTENT_DISPOSITION_HEADER)
-            val resolvedName = filename?.let(Uri::decode)?.substringAfterLast('/')?.ifBlank { null }
-                ?: resolveFileName(disposition)
-            val result = saveToDownloads(body, resolvedName)
-            showMessage(result)
+            val resolvedFilename = if (filename.isNullOrBlank()) {
+                getFilenameFromHeader(response)
+            } else {
+                decodeFilename(filename)
+            }
+
+            return saveToDownloads(response.body, resolvedFilename)
         }
+    }
+
+    private suspend fun createHttpClient(): OkHttpClient? {
+        val nextcloudClient = clientRepository.getNextcloudClient() ?: return null
+
+        return nextcloudClient.client.newBuilder()
+            .hostnameVerifier(HttpsURLConnection.getDefaultHostnameVerifier())
+            .build()
+    }
+
+    private fun createRequest(url: String, userAgent: String?): Request {
+        val requestBuilder = Request.Builder().url(url)
+        val cookie = CookieManager.getInstance().getCookie(url)
+
+        if (cookie != null) {
+            requestBuilder.header(COOKIE_HEADER, cookie)
+        }
+
+        if (userAgent != null) {
+            requestBuilder.header(USER_AGENT_HEADER, userAgent)
+        }
+
+        return requestBuilder.build()
+    }
+
+    private fun decodeFilename(filename: String): String {
+        val decodedFilename = Uri.decode(filename)
+
+        return File(decodedFilename).name
+    }
+
+    private fun getFilenameFromHeader(response: Response): String {
+        val contentDisposition = response.header(CONTENT_DISPOSITION_HEADER)
+
+        return extractFilenameFromDisposition(contentDisposition) ?: randomFilename()
     }
 
     private fun showMessage(success: Boolean) {
@@ -84,9 +119,6 @@ class RichDocumentDownloader(private val activity: AppCompatActivity, private va
             tempFile.delete()
         }
     }
-
-    private fun resolveFileName(disposition: String?): String =
-        extractFilenameFromDisposition(disposition) ?: randomFilename()
 
     private fun extractFilenameFromDisposition(disposition: String?): String? {
         if (disposition.isNullOrBlank()) return null
