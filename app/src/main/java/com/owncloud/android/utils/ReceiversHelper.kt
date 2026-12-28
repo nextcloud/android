@@ -16,11 +16,13 @@ import android.os.PowerManager
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.device.PowerManagementService
 import com.nextcloud.client.di.ApplicationScope
+import com.nextcloud.client.jobs.BackgroundJobManager
 import com.nextcloud.client.network.ConnectivityKey
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.network.WalledCheckCache
 import com.nextcloud.common.DNSCache
 import com.nextcloud.utils.extensions.registerBroadcastReceiver
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.ReceiverFlag
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -35,6 +37,8 @@ class ReceiversHelper @Inject constructor(
     private val connectivityService: ConnectivityService,
     private val powerManagementService: PowerManagementService,
     private val walledCheckCache: WalledCheckCache,
+    private val syncedFolderProvider: AutoUploadFolderProvider,
+    private val backgroundJobManager: BackgroundJobManager,
     @param:ApplicationScope private val appScope: CoroutineScope
 ) {
 
@@ -58,6 +62,12 @@ class ReceiversHelper @Inject constructor(
         registerReceiver(Intent.ACTION_POWER_CONNECTED, Intent.ACTION_POWER_DISCONNECTED) { intent ->
             if (intent.action != Intent.ACTION_POWER_CONNECTED) return@registerReceiver
 
+            appScope.launch {
+                FilesSyncHelper.startAutoUploadForEnabledSyncedFoldersIfNotActive(
+                    syncedFolderProvider,
+                    backgroundJobManager
+                )
+            }
             restartUploadsIfNeeded()
         }
     }

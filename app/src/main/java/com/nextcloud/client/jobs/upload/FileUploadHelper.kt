@@ -462,12 +462,12 @@ class FileUploadHelper {
         }
 
         // check if charging conditions are met; delay upload otherwise
-        if (upload.isWhileChargingOnly && !battery.isCharging) {
+        if (upload.isWhileChargingOnly && !battery.isPluggedIn) {
             conditions = UploadResult.DELAYED_FOR_CHARGING
         }
 
         // check that power save mode is not restricting the app; delay upload otherwise
-        if (powerManagementService.isAppRestrictedByPowerSaving) {
+        if (!upload.isWhileChargingOnly && powerManagementService.isAppRestrictedByPowerSaving) {
             conditions = UploadResult.DELAYED_IN_POWER_SAVE_MODE
         }
 

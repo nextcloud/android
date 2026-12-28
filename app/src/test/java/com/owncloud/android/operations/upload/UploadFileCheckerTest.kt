@@ -59,7 +59,7 @@ class UploadFileCheckerTest {
     fun setUp() {
         whenever(connectivityService.connectivity).thenReturn(Connectivity(isConnected = true, isWifi = true))
         whenever(connectivityService.isInternetWalled()).thenReturn(false)
-        whenever(powerManagementService.battery).thenReturn(BatteryStatus(isCharging = true))
+        whenever(powerManagementService.battery).thenReturn(BatteryStatus(isPluggedIn = true))
         whenever(powerManagementService.isAppRestrictedByPowerSaving).thenReturn(false)
         checker = UploadFileChecker(connectivityService, powerManagementService, user, context, uploadFileResolver)
         existingFile = temporaryFolder.newFile("photo.jpg")
@@ -104,8 +104,15 @@ class UploadFileCheckerTest {
     }
 
     @Test
+    fun `checkConditions ignores power save mode for a charging only upload`() {
+        whenever(powerManagementService.isAppRestrictedByPowerSaving).thenReturn(true)
+
+        assertNull(checkConditions(chargingOnly = true))
+    }
+
+    @Test
     fun `checkConditions delays a charging only upload while not charging`() {
-        whenever(powerManagementService.battery).thenReturn(BatteryStatus(isCharging = false))
+        whenever(powerManagementService.battery).thenReturn(BatteryStatus(isPluggedIn = false))
 
         assertEquals(ResultCode.DELAYED_FOR_CHARGING, checkConditions(chargingOnly = true)?.code)
     }
