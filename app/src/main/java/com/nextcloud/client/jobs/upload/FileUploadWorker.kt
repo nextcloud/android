@@ -407,7 +407,11 @@ class FileUploadWorker(
         if (!filesystemRepository.isBelongToAnyAutoFolder(upload.localPath)) return emptyList()
         val file = upload.localPath.toFile() ?: return emptyList()
 
-        return syncedFolders.filter { syncFolderHelper.getAutoUploadRemotePath(it, file) == upload.remotePath }
+        return syncedFolders.filter {
+            it.account == upload.accountName &&
+                it.isFileInFolderWithCorrectMediaType(file, upload.localPath) &&
+                syncFolderHelper.getAutoUploadRemotePath(it, file) == upload.remotePath
+        }
     }
 
     private fun isHandledByAutoUpload(upload: OCUpload, matchingFolders: List<AutoUploadFolder>): Boolean {
@@ -416,16 +420,14 @@ class FileUploadWorker(
 
         val lastModified = File(upload.localPath).lastModified()
         val now = System.currentTimeMillis()
-        return matchingFolders.any { !it.isWaitingForMinFileAge(lastModified, now) }
+        return matchingFolders.any { it.isEnabled && !it.isWaitingForMinFileAge(lastModified, now) }
     }
 
     /**
      * Without this, auto upload would upload the file a second time once it reaches the minimum age.
      */
     private suspend fun markAsHandledInAutoUpload(upload: OCUpload, matchingFolders: List<AutoUploadFolder>) {
-        matchingFolders
-            .filter { it.account == upload.accountName }
-            .forEach { filesystemRepository.markFileAsHandled(upload.localPath, it) }
+        matchingFolders.forEach { filesystemRepository.markFileAsHandled(upload.localPath, it) }
     }
 
     private fun sendUploadFinishEvent(

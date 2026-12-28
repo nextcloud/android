@@ -57,6 +57,7 @@ class FileUploadWorkerAutoUploadTest {
 
     companion object {
         private const val ACCOUNT = "user@example.com"
+        private const val OTHER_ACCOUNT = "other@example.com"
         private const val REMOTE_PATH = "/Photos/photo.jpg"
         private const val UPLOAD_ID = 1L
         private const val HOUR_MS = 3_600_000L
@@ -156,6 +157,34 @@ class FileUploadWorkerAutoUploadTest {
         coVerify { repository.markFileAsHandled(file.absolutePath, folder) }
     }
 
+    @Test
+    fun `manual upload is not left to a disabled folder`() = runTest {
+        runWorker(listOf(folder(enabled = false)))
+
+        assertUploaded()
+    }
+
+    @Test
+    fun `manual upload is not left to a folder of another account`() = runTest {
+        runWorker(listOf(folder(account = OTHER_ACCOUNT)))
+
+        assertUploaded()
+    }
+
+    @Test
+    fun `manual upload is not left to a folder without the file`() = runTest {
+        runWorker(listOf(folder(localPath = temporaryFolder.newFolder().absolutePath)))
+
+        assertUploaded()
+    }
+
+    @Test
+    fun `retried auto upload of a disabled folder is not uploaded`() = runTest {
+        runWorker(listOf(folder(enabled = false)), createdBy = UploadFileOperation.CREATED_AS_INSTANT_PICTURE)
+
+        assertLeftToAutoUpload()
+    }
+
     private fun assertUploaded() {
         verify(exactly = 1) { operation.execute(client) }
         coVerify(exactly = 0) { uploadsStorageManager.uploadDao.deleteByRemotePathAndAccountName(any(), any()) }
@@ -205,19 +234,24 @@ class FileUploadWorkerAutoUploadTest {
         ).doWork()
     }
 
-    private fun folder(minFileAgeMs: Long) = AutoUploadFolder(
+    private fun folder(
+        minFileAgeMs: Long = 0,
+        enabled: Boolean = true,
+        account: String = ACCOUNT,
+        localPath: String = temporaryFolder.root.absolutePath
+    ) = AutoUploadFolder(
         1,
-        temporaryFolder.root.absolutePath,
+        localPath,
         "/Photos",
         isWifiOnly = false,
         isChargingOnly = false,
         alsoUploadExistingFiles = true,
         isSubfolderByDate = false,
-        account = ACCOUNT,
+        account = account,
         uploadAction = FileUploadWorker.LOCAL_BEHAVIOUR_FORGET,
         nameCollisionPolicyInt = 0,
         uploadMinFileAgeMs = minFileAgeMs,
-        enabled = true,
+        enabled = enabled,
         timestampMs = 0,
         type = MediaFolderType.CUSTOM,
         isHidden = false,
