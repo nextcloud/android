@@ -548,24 +548,6 @@ internal class BackgroundJobManagerImpl(
         )
     }
 
-    override fun updateAutoUploadConstraints(syncedFolder: AutoUploadFolder) {
-        val nameTag = formatNameTag(autoUploadWorkName(syncedFolder.id))
-        val ignorePowerSavingTag = autoUploadIgnorePowerSavingTag(syncedFolder.id)
-
-        scheduledWorkInfos.value
-            .filter { nameTag in it.tags }
-            .forEach { workInfo ->
-                val request = autoUploadRequestBuilder(
-                    syncedFolder,
-                    overridePowerSaving = ignorePowerSavingTag in workInfo.tags
-                )
-                    .setId(workInfo.id)
-                    .build()
-
-                workManager.updateWork(request)
-            }
-    }
-
     private fun autoUploadRequestBuilder(
         syncedFolder: AutoUploadFolder,
         overridePowerSaving: Boolean
@@ -577,7 +559,7 @@ internal class BackgroundJobManagerImpl(
             .putLong(AutoUploadWorker.SYNCED_FOLDER_ID, syncedFolderID)
             .build()
 
-        val constraints = SupportedNetworkTransports.getConstraints(requiresCharging = syncedFolder.isChargingOnly)
+        val constraints = SupportedNetworkTransports.getConstraints()
 
         val requestBuilder = oneTimeRequestBuilder(
             jobClass = AutoUploadWorker::class,
