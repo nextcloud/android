@@ -43,7 +43,7 @@
     <string name="app_config_disable_sharing_title">Inhabilitació de la compartició</string>
     <string name="app_config_enforce_protection_title">Aplicació de la protecció</string>
     <string name="app_config_proxy_host_title">Nom del servidor intermediari</string>
-    <string name="app_config_proxy_port_title">Port del proxy</string>
+    <string name="app_config_proxy_port_title">Port del servidor intermediari</string>
     <string name="app_widget_description">Mostra un giny del tauler</string>
     <string name="appbar_search_in">Cerca a %s</string>
     <string name="appear_offline">Apareixeu fora de línia</string>
@@ -212,7 +212,7 @@
     <string name="copy_file_invalid_overwrite">El fitxer ja existeix a la carpeta de destinació</string>
     <string name="copy_file_not_found">No s\'ha pogut copiar. Assegureu-vos que el fitxer existeix.</string>
     <string name="copy_link">Copia l\'enllaç</string>
-    <string name="copy_move_to_encrypted_folder_not_supported">No hi ha suport actualment per copiar o moure a una carpeta xifrada.</string>
+    <string name="copy_move_to_encrypted_folder_not_supported">No hi ha suport actualment per a copiar o moure a una carpeta xifrada.</string>
     <string name="could_not_download_image">No s\'ha pogut baixar la imatge completa</string>
     <string name="could_not_retrieve_shares">No s\'ha pogut recuperar la compartició</string>
     <string name="could_not_retrieve_url">No s\'ha pogut recuperar la URL</string>
@@ -401,7 +401,7 @@
     <string name="file_list_folder">carpeta</string>
     <string name="file_list_live">DIRECTE</string>
     <string name="file_list_loading">S\'està carregant…</string>
-    <string name="file_list_no_app_for_file_type">No hi ha cap aplicació configurada per gestionar aquest tipus de fitxer.</string>
+    <string name="file_list_no_app_for_file_type">No hi ha cap aplicació configurada per a gestionar aquest tipus de fitxer.</string>
     <string name="file_list_seconds_ago">fa uns segons</string>
     <string name="file_management_permission_optional">Permisos d\'emmagatzematge</string>
     <string name="file_management_permission_optional_text">%1$streballa millor amb permisos d\'accés a l\'emmagatzematge. Podeu triar entre accés complet als fitxers o accés de només lectura a fotografies i vídeos.</string>
@@ -527,7 +527,7 @@
     <string name="locked_by">Blocat per %1$s</string>
     <string name="locked_by_app">Blocat per l\'aplicació %1$s</string>
     <string name="log_send_mail_subject">%1$s registres de la aplicació d\'Android.</string>
-    <string name="log_send_no_mail_app">No s\'ha trobat cap aplicació per enviar els registres. Instal·leu un client de correu electrònic.</string>
+    <string name="log_send_no_mail_app">No s\'ha trobat cap aplicació per a enviar els registres. Instal·leu un client de correu electrònic.</string>
     <string name="login">Inicia la sessió</string>
     <string name="login_url_helper_text">Enllaç a la interfície web del %1$s quan l\'obriu en el navegador.</string>
     <string name="logs_menu_delete">Suprimeix els registres</string>
@@ -569,14 +569,14 @@
     <string name="new_notification">Nova notificació</string>
     <string name="new_version_was_created">S\'ha creat una nova versió</string>
     <string name="no_actions">No hi ha cap acció per a aquest usuari</string>
-    <string name="no_browser_available">No hi ha cap aplicació disponible per manegar els enllaços</string>
+    <string name="no_browser_available">No hi ha cap aplicació disponible per a gestionar els enllaços</string>
     <string name="no_calendar_exists">No existeix el calendari</string>
-    <string name="no_email_app_available">No hi ha cap aplicació disponible per gestionar l\'adreça de correu</string>
+    <string name="no_email_app_available">No hi ha cap aplicació disponible per a gestionar l\'adreça de correu</string>
     <string name="no_items">No hi ha cap element</string>
-    <string name="no_map_app_availble">No hi ha cap aplicació disponible per gestionar mapes</string>
+    <string name="no_map_app_availble">No hi ha cap aplicació disponible per a gestionar mapes</string>
     <string name="no_mutliple_accounts_allowed">Només es permet un compte.</string>
-    <string name="no_pdf_app_available">No hi ha cap aplicació disponible per manegar els PDF</string>
-    <string name="no_send_app">No hi ha cap aplicació disponible per enviar els fitxers seleccionats</string>
+    <string name="no_pdf_app_available">No hi ha cap aplicació disponible per a gestionar els PDF</string>
+    <string name="no_send_app">No hi ha cap aplicació disponible per a enviar els fitxers seleccionats</string>
     <string name="no_share_permission_selected">Seleccioneu almenys un permís per compartir.</string>
     <string name="note_could_not_sent">No s\'ha pogut enviar la nota</string>
     <string name="note_icon_hint">Icona de nota</string>
@@ -621,7 +621,7 @@
     <string name="permission_allow">Permet</string>
     <string name="permission_deny">Denega</string>
     <string name="pick_contact_to_share_with">Trieu el contacte amb què compartir</string>
-    <string name="picture_set_as_no_app">No s\'ha trobat cap aplicació per establir-hi la foto</string>
+    <string name="picture_set_as_no_app">No s\'ha trobat cap aplicació per a establir-hi la foto</string>
     <string name="pin_home">Fixa-ho a la pantalla d\'inici</string>
     <string name="pin_shortcut_label">Obre %1$s</string>
     <string name="player_media_controls_close_action_title">Tanca</string>
@@ -726,7 +726,7 @@
     <string name="request_account_deletion">Sol·licitud de supressió de compte</string>
     <string name="resharing_is_not_allowed">La política o els permisos impedeixen tornar a compartir</string>
     <string name="restore">Restaura el fitxer</string>
-    <string name="restore_backup">Restaurar còpia de seguretat</string>
+    <string name="restore_backup">Restaura la còpia de seguretat</string>
     <string name="restore_button_description">Restaura el fitxer suprimit</string>
     <string name="restore_item">Restablir</string>
     <string name="restore_selected">Restaura la selecció</string>
@@ -874,7 +874,7 @@
     <string name="sync_fail_ticker_unauthorized">La Sincronització ha fallat, torneu a iniciar la sessió</string>
     <string name="sync_file_nothing_to_do_msg">Contingut del fitxer ja sincronitzat</string>
     <string name="sync_folder_failed_content">La sincronització de la carpeta %1$s podria no ser completa</string>
-    <string name="sync_foreign_files_forgotten_explanation">A partir de la versió 1.3.16, els fitxers carregats des d\'un dispositiu es copien a la carpeta local %1$s per evitar la pèrdua de dades quan un únic fitxer es sincronitza entre múltiples comptes.\n\nA causa d\'aquest canvi, tots els fitxers carregats amb versions anteriors d\'aquesta aplicació s\'han copiat a la carpeta %2$s. Tot i així, un error ha impedit completar aquesta operació durant la sincronització de comptes. Podeu deixar el(s) fitxer(s) tal com està(n) i suprimir l\'enllaç a %3$s, o moure\'l(s) a la carpeta %1$s i conservar l\'enllaç cap a %4$s.\n\nA continuació es mostren el(s) fitxer(s) local(s) i el(s) remot(s) a %5$s, on hi estaven enllaçats.</string>
+    <string name="sync_foreign_files_forgotten_explanation">A partir de la versió 1.3.16, els fitxers carregats des d\'un dispositiu es copien a la carpeta local %1$s per a evitar la pèrdua de dades quan un únic fitxer es sincronitza entre múltiples comptes.\n\nA causa d\'aquest canvi, tots els fitxers carregats amb versions anteriors d\'aquesta aplicació s\'han copiat a la carpeta %2$s. Tot i així, un error ha impedit completar aquesta operació durant la sincronització de comptes. Podeu deixar el(s) fitxer(s) tal com està(n) i suprimir l\'enllaç a %3$s, o moure\'l(s) a la carpeta %1$s i conservar l\'enllaç cap a %4$s.\n\nA continuació es mostren el(s) fitxer(s) local(s) i el(s) remot(s) a %5$s, on hi estaven enllaçats.</string>
     <string name="sync_foreign_files_forgotten_ticker">S\'han oblidat alguns fitxers locals</string>
     <string name="sync_in_progress">S\'està obtenint la versió més recent del fitxer.</string>
     <string name="sync_not_enough_space_dialog_action_choose">Escollir què sincronitzar</string>
@@ -1029,6 +1029,10 @@
     <string name="write_email">Enviar correu</string>
     <string name="wrong_storage_path">La carpeta de dades no existeix!</string>
     <string name="wrong_storage_path_desc">Això podria ser degut a una còpia de seguretat restaurada per un altre dispositiu. Revertint a la configuració per defecte. Si us plau, comprova els paràmetres per seleccionar la carpeta de dades.</string>
+    <plurals name="album_elements_text">
+        <item quantity="one">%d element</item>
+        <item quantity="other">%d elements</item>
+    </plurals>
     <plurals name="sync_fail_in_favourites_content">
         <item quantity="one">No s\'ha pogut sincronitzar %1$d fitxer (conflictes: %2$d)</item>
         <item quantity="other">No s\'han pogut sincronitzar %1$d fitxers (conflictes: %2$d)</item>
@@ -1072,6 +1076,10 @@
     <plurals name="file_list__footer__file">
         <item quantity="one">%1$d fitxer</item>
         <item quantity="other">%1$d fitxers</item>
+    </plurals>
+    <plurals name="trashbin_list__footer__file">
+        <item quantity="one">%1$d element</item>
+        <item quantity="other">%1$d elements</item>
     </plurals>
     <plurals name="synced_folders_show_hidden_folders">
         <item quantity="one">Mostra %1$d carpeta oculta</item>

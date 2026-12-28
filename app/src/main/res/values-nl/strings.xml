@@ -999,7 +999,7 @@
     <string name="share_link_optional_password_title">Optioneel wachtwoord invoeren</string>
     <string name="share_link_password_rejected">Het wachtwoord voldoet niet aan de wachtwoordeisen. Probeer een langer of complexer wachtwoord.</string>
     <string name="share_link_password_title">Een wachtwoord invoeren</string>
-    <string name="share_link_with_label">Link delen (%1$s)</string>
+    <string name="share_link_with_label">Deellink (%1$s)</string>
     <string name="share_no_expiration_date_label">Vervaldatum instellen</string>
     <string name="share_no_password_title">Wachtwoord instellen</string>
     <string name="share_not_allowed_when_file_drop">Opnieuw delen is niet toegestaan bij een beveiligde bestandsdrop</string>

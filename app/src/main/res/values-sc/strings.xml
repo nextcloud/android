@@ -556,6 +556,7 @@
     <string name="restore_item">Riprìstina</string>
     <string name="restore_selected">Recùpera sa seletzione</string>
     <string name="retrieving_file">Recuperende su documentu…</string>
+    <string name="retry">Retry</string>
     <string name="richdocuments_failed_to_load_document">No at fatu a carrigare su documentu!</string>
     <string name="scanQR_description">Intra cun còdighe QR</string>
     <string name="screenshot_01_gridView_heading">Amparende is datos tuos</string>

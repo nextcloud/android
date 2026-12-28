@@ -187,6 +187,7 @@
     <string name="contacts_preferences_no_file_found">No se encontraron archivos</string>
     <string name="contacts_preferences_something_strange_happened">¡No fue posible encontrar tu último respaldo! </string>
     <string name="conversation_screen_title">Conversaciones</string>
+    <string name="copied">Copied</string>
     <string name="copy_file_error">Se presentó un error al intentar copiar este archivo o carpeta</string>
     <string name="copy_file_invalid_into_descendent">No es posible copiar una carpeta dentro de una de sus sub carpetas</string>
     <string name="copy_file_invalid_overwrite">El archivo ya existe en la carpeta destino</string>
@@ -548,6 +549,7 @@
     <string name="set_as">Establecer Como</string>
     <string name="set_picture_as">Usar imagen como</string>
     <string name="share">Compartir</string>
+    <string name="share_custom_permission">Custom permissions</string>
     <string name="share_delete_permission">Borrar</string>
     <string name="share_dialog_title">Compartiendo</string>
     <string name="share_edit_permission">Editar</string>
