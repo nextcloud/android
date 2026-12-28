@@ -319,6 +319,60 @@ class EncryptionUtilsV2IT : EncryptionIT() {
         assertEquals(metadataFile, decrypted)
     }
 
+    @Throws(com.owncloud.android.operations.UploadException::class, Throwable::class)
+    @Test
+    fun testDecryptMetadataFileWithEncodedStoredUserId() {
+        val enc1 = MockUser("enc1", "Nextcloud")
+
+        val root = OCFile("/")
+        storageManager.saveFile(root)
+
+        val folder = OCFile("/enc/").apply {
+            parentId = storageManager.getFileByDecryptedRemotePath("/")?.fileId ?: throw IllegalStateException()
+        }
+
+        // Metadata written by older Android versions stored the encoded user ID,
+        // while the account (and other clients) use the plain form.
+        val metadataFile = generateDecryptedFolderMetadataFile(enc1, enc1ServerIssuedCert)
+        metadataFile.users[0] = DecryptedUser("Firstname%20Lastname", enc1ServerIssuedCert, null)
+        setE2EECapabilityVersion(E2EVersion.fromValue(metadataFile.version))
+
+        val encrypted = encryptionUtilsV2.encryptFolderMetadataFile(
+            metadataFile,
+            enc1.accountName,
+            folder,
+            storageManager,
+            client,
+            enc1PrivateKey,
+            user,
+            targetContext,
+            arbitraryDataProvider
+        )
+
+        val signature = encryptionUtilsV2.getMessageSignature(enc1Cert, enc1PrivateKey, encrypted)
+        storeKeys(enc1ServerIssuedCert)
+
+        val decrypted = encryptionUtilsV2.decryptFolderMetadataFile(
+            encrypted,
+            "Firstname Lastname",
+            enc1PrivateKey,
+            folder,
+            storageManager,
+            client,
+            0,
+            signature,
+            user,
+            targetContext,
+            arbitraryDataProvider
+        )
+
+        for (user in decrypted.users) {
+            user.decryptedMetadataKey = null
+        }
+
+        assertEquals(metadataFile, decrypted)
+    }
+
     @Test
     fun addFile() {
         val enc1 = MockUser("enc1", "Nextcloud")

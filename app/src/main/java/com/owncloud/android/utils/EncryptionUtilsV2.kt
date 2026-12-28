@@ -13,12 +13,13 @@ import android.content.Context
 import androidx.annotation.VisibleForTesting
 import com.google.gson.reflect.TypeToken
 import com.nextcloud.client.account.User
+import com.nextcloud.common.UserIdEncoder
 import com.nextcloud.utils.CmsSignatureVerifier
 import com.nextcloud.utils.ToastUtil
 import com.nextcloud.utils.autoRename.AutoRename
-import com.nextcloud.utils.e2ee.E2EEUserIdMatcher
 import com.nextcloud.utils.e2ee.E2EVersionHelper
 import com.nextcloud.utils.e2ee.MetadataSignerCertificateResolver
+import com.nextcloud.utils.extensions.matchesStoredUserId
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
@@ -197,7 +198,7 @@ class EncryptionUtilsV2 {
             )
         } else {
             // Top folder
-            val encryptedUser = metadataFile.users?.find { E2EEUserIdMatcher.matches(it.userId, userId) }
+            val encryptedUser = metadataFile.users?.find { UserIdEncoder.matchesStoredUserId(it.userId, userId) }
                 ?: throw IllegalStateException("Cannot find current user in metadata")
 
             val decryptedMetadataKey = decryptMetadataKey(encryptedUser, privateKey)
@@ -475,7 +476,7 @@ class EncryptionUtilsV2 {
         userIdToRemove: String
     ): DecryptedFolderMetadataFile {
         val remove = metadataFile.users.remove(
-            metadataFile.users.find { E2EEUserIdMatcher.matches(it.userId, userIdToRemove) }
+            metadataFile.users.find { UserIdEncoder.matchesStoredUserId(it.userId, userIdToRemove) }
         )
 
         if (!remove) {
