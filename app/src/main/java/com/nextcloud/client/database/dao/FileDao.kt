@@ -7,8 +7,10 @@
  */
 package com.nextcloud.client.database.dao
 
+import androidx.annotation.VisibleForTesting
 import androidx.room.Dao
 import androidx.room.Query
+import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
 import com.nextcloud.client.database.entity.FileEntity
@@ -66,12 +68,15 @@ interface FileDao {
     @Query("SELECT * FROM filelist WHERE remote_id = :remoteId LIMIT 1")
     suspend fun getFileByRemoteId(remoteId: String): FileEntity?
 
+    @Transaction
     @Query("SELECT * FROM filelist WHERE parent = :parentId ORDER BY ${ProviderTableMeta.FILE_DEFAULT_SORT_ORDER}")
     fun getFolderContent(parentId: Long): List<FileEntity>
 
+    @Transaction
     @Query("SELECT * FROM filelist WHERE parent = :parentId ORDER BY ${ProviderTableMeta.FILE_DEFAULT_SORT_ORDER}")
     suspend fun getFolderContentSuspended(parentId: Long): List<FileEntity>
 
+    @Transaction
     @Query(
         "SELECT * FROM filelist WHERE modified >= :startDate" +
             " AND modified < :endDate" +
@@ -80,15 +85,6 @@ interface FileDao {
             " ORDER BY ${ProviderTableMeta.FILE_DEFAULT_SORT_ORDER}"
     )
     fun getGalleryItems(startDate: Long, endDate: Long, fileOwner: String): List<FileEntity>
-
-    @Query(
-        "SELECT * FROM filelist WHERE modified >= :startDate" +
-            " AND modified < :endDate" +
-            " AND (content_type LIKE 'image/%' OR content_type LIKE 'video/%')" +
-            " AND file_owner = :fileOwner" +
-            " ORDER BY ${ProviderTableMeta.FILE_DEFAULT_SORT_ORDER}"
-    )
-    suspend fun getGalleryItemsSuspended(startDate: Long, endDate: Long, fileOwner: String): List<FileEntity>
 
     @Query(
         "SELECT * FROM filelist" +
@@ -107,9 +103,11 @@ interface FileDao {
         offset: Int
     ): List<FileEntity>
 
+    @VisibleForTesting(otherwise = VisibleForTesting.NONE)
     @Query("SELECT * FROM filelist WHERE file_owner = :fileOwner ORDER BY ${ProviderTableMeta.FILE_DEFAULT_SORT_ORDER}")
     fun getAllFiles(fileOwner: String): List<FileEntity>
 
+    @Transaction
     @Query("SELECT * FROM filelist WHERE path LIKE :pathPattern AND file_owner = :fileOwner ORDER BY path ASC")
     fun getFolderWithDescendants(pathPattern: String, fileOwner: String): List<FileEntity>
 
@@ -168,6 +166,7 @@ interface FileDao {
     )
     fun searchFilesInFolder(parentId: Long, fileOwner: String, query: String): List<FileEntity>
 
+    @Transaction
     @Query(
         """
     SELECT *
@@ -204,9 +203,6 @@ interface FileDao {
     """
     )
     fun getFavoriteFilesNonBlocking(fileOwner: String): List<FileEntity>
-
-    @Query("SELECT remote_id FROM filelist WHERE file_owner = :accountName AND remote_id IS NOT NULL")
-    fun getAllRemoteIds(accountName: String): List<String>
 
     @Query(
         """

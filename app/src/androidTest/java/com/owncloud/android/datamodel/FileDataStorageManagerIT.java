@@ -50,7 +50,7 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
         // make sure everything is removed
         sut.deleteAllFiles();
         sut.deleteVirtuals(VirtualFolderType.GALLERY);
-        assertEquals(0, sut.getAllFiles().size());
+        assertEquals(0, getAllFiles(sut).size());
         final var result = new GetCapabilitiesRemoteOperation(null)
             .execute(client);
         assertTrue(result.isSuccess());
@@ -75,12 +75,12 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
 
     @Test
     public void getAllFiles_NoAvailable() {
-        assertEquals(0, sut.getAllFiles().size());
+        assertEquals(0, getAllFiles(sut).size());
     }
 
     @Test
     public void testFolderContent() throws IOException {
-        assertEquals(0, sut.getAllFiles().size());
+        assertEquals(0, getAllFiles(sut).size());
         assertTrue(new CreateFolderRemoteOperation("/1/1/", true).execute(client).isSuccess());
 
         assertTrue(new CreateFolderRemoteOperation("/1/2/", true).execute(client).isSuccess());
@@ -144,7 +144,7 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
         VirtualFolderType virtualType = VirtualFolderType.GALLERY;
 
         assertEquals(0, sut.getFolderContent(sut.getFileByDecryptedRemotePath("/"), false).size());
-        assertEquals(1, sut.getAllFiles().size());
+        assertEquals(1, getAllFiles(sut).size());
 
         File imageFile = getFile("imageFile.png");
         assertTrue(new UploadFileRemoteOperation(imageFile.getAbsolutePath(),
@@ -182,7 +182,7 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
         assertEquals(0, sut.getFolderContent(sut.getFileByDecryptedRemotePath("/"), false).size());
 
         assertEquals(1, sut.getVirtualFolderContent(virtualType, false).size());
-        assertEquals(2, sut.getAllFiles().size());
+        assertEquals(2, getAllFiles(sut).size());
 
         // update root
         assertTrue(new RefreshFolderOperation(sut.getFileByDecryptedRemotePath("/"),
@@ -196,7 +196,7 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
 
         assertEquals(1, sut.getFolderContent(sut.getFileByDecryptedRemotePath("/"), false).size());
         assertEquals(1, sut.getVirtualFolderContent(virtualType, false).size());
-        assertEquals(2, sut.getAllFiles().size());
+        assertEquals(2, getAllFiles(sut).size());
 
         assertEquals(sut.getVirtualFolderContent(virtualType, false).get(0),
                      sut.getFolderContent(sut.getFileByDecryptedRemotePath("/"), false).get(0));
@@ -218,7 +218,7 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
         VirtualFolderType virtualType = VirtualFolderType.GALLERY;
 
         assertEquals(0, sut.getFolderContent(sut.getFileByDecryptedRemotePath("/"), false).size());
-        assertEquals(1, sut.getAllFiles().size());
+        assertEquals(1, getAllFiles(sut).size());
 
         File imageFile = getFile("imageFile.png");
         assertTrue(new UploadFileRemoteOperation(imageFile.getAbsolutePath(),
@@ -279,7 +279,7 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
         assertEquals(0, sut.getFolderContent(sut.getFileByDecryptedRemotePath("/"), false).size());
 
         assertEquals(2, sut.getVirtualFolderContent(virtualType, false).size());
-        assertEquals(3, sut.getAllFiles().size());
+        assertEquals(3, getAllFiles(sut).size());
 
         // update root
         assertTrue(new RefreshFolderOperation(sut.getFileByDecryptedRemotePath("/"),
@@ -293,7 +293,7 @@ abstract public class FileDataStorageManagerIT extends AbstractOnServerIT {
 
         assertEquals(2, sut.getFolderContent(sut.getFileByDecryptedRemotePath("/"), false).size());
         assertEquals(2, sut.getVirtualFolderContent(virtualType, false).size());
-        assertEquals(3, sut.getAllFiles().size());
+        assertEquals(3, getAllFiles(sut).size());
 
         assertEquals(sut.getVirtualFolderContent(virtualType, false).get(0),
                      sut.getFolderContent(sut.getFileByDecryptedRemotePath("/"), false).get(0));

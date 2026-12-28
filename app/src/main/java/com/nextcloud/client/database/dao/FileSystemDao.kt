@@ -12,6 +12,7 @@ import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Transaction
 import com.nextcloud.client.database.entity.FilesystemEntity
 import com.owncloud.android.db.ProviderMeta
 
@@ -27,6 +28,7 @@ interface FileSystemDao {
     )
     suspend fun updateRemotePath(remotePath: String, localPath: String, syncedFolderId: String)
 
+    @Transaction
     @Query(
         """
     SELECT *

@@ -448,9 +448,6 @@ class FileDataStorageManager private constructor(
     fun getNonEncryptedSubfolders(id: Long, accountName: String): List<OCFile> =
         fileDao.getNonEncryptedSubfolders(id, accountName).map(::createFileInstance)
 
-    val allFiles: List<OCFile>
-        get() = fileDao.getAllFiles(user.accountName).map(::createFileInstance)
-
     val favoriteFiles: List<OCFile>
         get() = fileDao.getFavoriteFilesNonBlocking(user.accountName).map(::createFileInstance)
 
