@@ -149,7 +149,7 @@
     <string name="auto_upload_worker_start_text">正在從 %1$s 上傳檔案到 %2$s</string>
     <string name="autoupload_configure">設定</string>
     <string name="autoupload_create_new_custom_folder">新增自訂資料夾</string>
-    <string name="autoupload_custom_folder">設置自訂資料夾</string>
+    <string name="autoupload_custom_folder">設定自訂資料夾</string>
     <string name="autoupload_delete_uploaded">本機刪除已上傳的檔案</string>
     <string name="autoupload_delete_uploaded_all_dialog_button_all_users">來自所有使用者</string>
     <string name="autoupload_delete_uploaded_all_dialog_button_current_user">來自目前的使用者</string>
@@ -240,7 +240,7 @@
     <string name="community_rc_fdroid">從 F-Driod 應用程式取得發行候選版</string>
     <string name="community_rc_play_store">從 Google Play 商店取得發行候選版</string>
     <string name="community_release_candidate_headline">發行候選版</string>
-    <string name="community_release_candidate_text">發行候選版 (RC) 是新版本發行前的快照，預期應該相當穩定。您的個人設置測試將協助我們確保穩定性。請在 Play 商店中註冊成為測試者，或是在 F-Droid 中尋找「版本」區塊。</string>
+    <string name="community_release_candidate_text">發行候選版 (RC) 是新版本發行前的快照，預期應該相當穩定。您的個人設定測試將協助我們確保穩定性。請在 Play 商店中註冊成為測試者，或是在 F-Droid 中尋找「版本」區塊。</string>
     <string name="community_testing_bug_text">發現問題或瑕疵？</string>
     <string name="community_testing_headline">協助測試</string>
     <string name="community_testing_report_text">在 GitHub 上回報問題</string>
@@ -413,7 +413,7 @@
     <string name="encryption_open_no_network">無法連線至伺服器。嘗試稍後再次開啟資料夾。</string>
     <string name="encryption_open_unavailable">無法開啟此資料夾。伺服器並未設定端到端加密。</string>
     <string name="end_to_end_encryption_certificate_unavailable">無法擷取伺服器憑證</string>
-    <string name="end_to_end_encryption_confirm_button">設置加密</string>
+    <string name="end_to_end_encryption_confirm_button">設定加密</string>
     <string name="end_to_end_encryption_could_not_verify_certificate">無法驗證加密憑證</string>
     <string name="end_to_end_encryption_decrypting">正在解密…</string>
     <string name="end_to_end_encryption_dialog_close">關閉</string>
@@ -428,7 +428,7 @@
     <string name="end_to_end_encryption_server_private_key_unavailable">無法擷取私鑰</string>
     <string name="end_to_end_encryption_server_public_key_unavailable">無法擷取公鑰</string>
     <string name="end_to_end_encryption_storing_keys">儲存金鑰</string>
-    <string name="end_to_end_encryption_title">設置加密</string>
+    <string name="end_to_end_encryption_title">設定加密</string>
     <string name="end_to_end_encryption_unexpected_error_occurred">下載金鑰時發生了預料之外的錯誤</string>
     <string name="end_to_end_encryption_unsuccessful">無法儲存金鑰，請重試。</string>
     <string name="end_to_end_encryption_wrong_password">解密錯誤。密碼不正確？</string>
@@ -452,7 +452,7 @@
     <string name="error_retrieving_templates">擷取範本時發生錯誤</string>
     <string name="error_saving_local_file">儲存本機檔案時發生錯誤</string>
     <string name="error_setting_status_message">設定狀態訊息時發生錯誤！</string>
-    <string name="error_showing_encryption_dialog">顯示加密設置對話窗時發生錯誤！</string>
+    <string name="error_showing_encryption_dialog">顯示加密設定對話窗時發生錯誤！</string>
     <string name="error_starting_direct_camera_upload">無法啟動相機</string>
     <string name="error_starting_doc_scan">開始文件掃描時發生錯誤</string>
     <string name="error_uploading_direct_camera_upload">上傳拍攝的媒體失敗</string>
@@ -529,7 +529,7 @@
     <string name="file_list_folder">資料夾</string>
     <string name="file_list_live">即時</string>
     <string name="file_list_loading">正在載入…</string>
-    <string name="file_list_no_app_for_file_type">未設置適合處理此檔案類型的應用程式。</string>
+    <string name="file_list_no_app_for_file_type">未設定適合處理此檔案類型的應用程式。</string>
     <string name="file_list_out_of_memory_description">無法載入內容</string>
     <string name="file_list_seconds_ago">幾秒前</string>
     <string name="file_management_permission_optional">儲存空間取用權</string>
@@ -661,7 +661,7 @@
     <string name="link_name">連結名稱</string>
     <string name="link_not_followed_due_to_security_settings">因為安全性設定的關係，因此無法遵循連結</string>
     <string name="link_share_editing">編輯</string>
-    <string name="list_layout">列表版面配置</string>
+    <string name="list_layout">清單版面配置</string>
     <string name="load_more_results">載入更多結果</string>
     <string name="local_file_list_empty">這個資料夾中沒有任何檔案。</string>
     <string name="local_file_not_found_message">本機檔案系統中找不到檔案</string>
@@ -673,7 +673,7 @@
     <string name="locked_by">被 %1$s 鎖定</string>
     <string name="locked_by_app">被 %1$s 應用程式鎖定</string>
     <string name="log_send_mail_subject">%1$s Android 應用程式紀錄檔</string>
-    <string name="log_send_no_mail_app">找不到可用於傳送紀錄檔的應用程式。請安裝電子郵件客戶端。</string>
+    <string name="log_send_no_mail_app">找不到可用於傳送紀錄檔的應用程式。請安裝電子郵件用戶端。</string>
     <string name="login">登入</string>
     <string name="login_url_helper_text">在瀏覽器中開啟您 %1$s 網頁介面的連結。</string>
     <string name="logs_exported">紀錄檔已匯出</string>
@@ -823,7 +823,7 @@
     <string name="prefs_calendar_contacts">同步行事曆與聯絡人</string>
     <string name="prefs_calendar_contacts_no_store_error">尚未安裝 F-Droid 或 Google Play</string>
     <string name="prefs_calendar_contacts_summary">為目前帳號設定 DAVx⁵（以前稱為 DAVdroid）(v1.3.0+)。</string>
-    <string name="prefs_calendar_contacts_sync_setup_successful">行事曆與聯絡人同步設置</string>
+    <string name="prefs_calendar_contacts_sync_setup_successful">行事曆與聯絡人同步設定</string>
     <string name="prefs_category_about">關於</string>
     <string name="prefs_category_details">詳細資料</string>
     <string name="prefs_category_dev">開發版</string>
@@ -836,7 +836,7 @@
     <string name="prefs_data_storage_location">資料儲存位置</string>
     <string name="prefs_data_storage_location_summary">管理資料儲存位置</string>
     <string name="prefs_davx5_setup_error">設定 DAVx⁵（以前稱為 DAVdroid）時發生意外錯誤</string>
-    <string name="prefs_e2e_active">端對端加密已設置完成！</string>
+    <string name="prefs_e2e_active">端對端加密已設定完成！</string>
     <string name="prefs_e2e_mnemonic">端對端加密記憶密語</string>
     <string name="prefs_e2e_no_device_credentials">若要顯示記憶密語，請啟用裝置憑證。</string>
     <string name="prefs_enable_media_scan_notifications">顯示媒體掃描通知</string>
@@ -851,12 +851,12 @@
     <string name="prefs_instant_upload_path_use_date_subfolders_summary">根據日期儲存在子資料夾中</string>
     <string name="prefs_instant_upload_path_use_subfolders_title">使用子資料夾</string>
     <string name="prefs_instant_upload_subfolder_rule_title">子資料夾選項</string>
-    <string name="prefs_keys_exist">新增端對端加密到此客戶端</string>
+    <string name="prefs_keys_exist">新增端對端加密到此用戶端</string>
     <string name="prefs_keys_exist_summary">另一台裝置上已設定端對端加密。請輸入您的助記詞，以允許這台裝置同步並解密檔案。</string>
     <string name="prefs_license">授權條款</string>
     <string name="prefs_lock">應用程式通行碼</string>
     <string name="prefs_lock_device_credentials_enabled">裝置憑證已啟用</string>
-    <string name="prefs_lock_device_credentials_not_setup">未設置任何裝置憑證。</string>
+    <string name="prefs_lock_device_credentials_not_setup">未設定任何裝置憑證。</string>
     <string name="prefs_lock_none">無</string>
     <string name="prefs_lock_title">保護應用程式使用</string>
     <string name="prefs_lock_using_device_credentials">裝置憑證</string>
@@ -866,7 +866,7 @@
     <string name="prefs_remove_e2e">移除本機加密</string>
     <string name="prefs_remove_e2e_keys_and_files">移除加密的檔案與金鑰</string>
     <string name="prefs_renew_e2e_certificate">更新加密憑證</string>
-    <string name="prefs_setup_e2e">設置端對端加密</string>
+    <string name="prefs_setup_e2e">設定端對端加密</string>
     <string name="prefs_show_ecosystem_apps">顯示應用程式切換器</string>
     <string name="prefs_show_ecosystem_apps_summary">導覽標頭中的 Nextcloud 應用程式建議</string>
     <string name="prefs_show_hidden_files">顯示隱藏檔案</string>
@@ -905,9 +905,9 @@
     <string name="remote">（遠端）</string>
     <string name="remote_file_fetch_failed">找不到檔案！</string>
     <string name="remove">移除</string>
-    <string name="remove_e2e">您可以在此客戶端上移除本機的端對端加密</string>
+    <string name="remove_e2e">您可以在此用戶端上移除本機的端對端加密</string>
     <string name="remove_e2e_keys_and_files_dialog_warning">此操作將會移除所有加密檔案、私鑰、公鑰。您確定嗎？</string>
-    <string name="remove_e2e_message">您可以在此客戶端上移除本機的端對端加密。已加密的檔案將會保留在伺服器上，但不會再同步到此電腦。</string>
+    <string name="remove_e2e_message">您可以在此用戶端上移除本機的端對端加密。已加密的檔案將會保留在伺服器上，但不會再同步到此電腦。</string>
     <string name="remove_fail_msg">刪除失敗</string>
     <string name="remove_local_account">移除本機帳號</string>
     <string name="remove_local_account_details">從裝置移除帳號並刪除所有本機檔案</string>
@@ -973,7 +973,7 @@
     <string name="set_online_status">線上狀態</string>
     <string name="set_online_status_bottom_sheet_error_message">無法設定狀態！</string>
     <string name="set_picture_as">使用圖片作為</string>
-    <string name="setup_e2e">在設置端對端加密過程中，您會收到隨機的 12 字記憶密語，您需要有這段密語才能在其他裝置上開啟檔案。這只會儲存在此裝置上，之後可以在此畫面中再次顯示。請將密語寫下來，妥善存放在安全的地方！</string>
+    <string name="setup_e2e">在設定端對端加密過程中，您會收到隨機的 12 字記憶密語，您需要有這段密語才能在其他裝置上開啟檔案。這只會儲存在此裝置上，之後可以在此畫面中再次顯示。請將密語寫下來，妥善存放在安全的地方！</string>
     <string name="share">分享</string>
     <string name="share_allow_download_and_sync_permission">允許下載與同步</string>
     <string name="share_cannot_update_empty_note">我們無法更新分享。請新增備註並重試。</string>
@@ -1258,8 +1258,8 @@
     <string name="uploader_upload_in_progress_ticker">正在上傳…</string>
     <string name="uploader_upload_succeeded_content_single">%1$s 已上傳</string>
     <string name="uploader_wrn_no_account_quit_btn_text">離開</string>
-    <string name="uploader_wrn_no_account_setup_btn_text">設置</string>
-    <string name="uploader_wrn_no_account_text">您的裝置上無 %1$s 帳號。請先設置帳號。</string>
+    <string name="uploader_wrn_no_account_setup_btn_text">設定</string>
+    <string name="uploader_wrn_no_account_text">您的裝置上無 %1$s 帳號。請先設定帳號。</string>
     <string name="uploader_wrn_no_account_title">找不到帳號</string>
     <string name="uploads_view_group_completed_uploads">已完成</string>
     <string name="uploads_view_group_current_uploads">目前</string>
@@ -1323,7 +1323,7 @@
         <item quantity="other">%d 個項目</item>
     </plurals>
     <plurals name="hours">
-        <item quantity="other">%d小時 </item>
+        <item quantity="other">%d小時</item>
     </plurals>
     <plurals name="minutes">
         <item quantity="other">%d分鐘</item>

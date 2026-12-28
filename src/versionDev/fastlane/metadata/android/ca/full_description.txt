@@ -1,4 +1,4 @@
-La plataforma de productivitat privada (auto-allotjada) que us dóna el control sobre les vostres dades.
-Aquesta és la versió oficial en desenvolupament, que permet provar qualsevol novetat diària, i que per tant pot causar inestabilitat i fins i tot la pèrdua de dades. Aquesta aplicació és pels usuaris que estan disposats a provar i informar d'incidències. No feu servir aquesta versió de l'aplicació en el vostre entorn de feina!
+La plataforma de productivitat autoallotjada que us permet mantenir el control de les vostres dades.
+Aquesta és la versió oficial de desenvolupament. Cada dia incorpora funcions noves encara sense provar que poden causar inestabilitat i pèrdua de dades. Està pensada per a les persones que vulguin provar-les i informar dels errors que hi trobin. No la feu servir per a la feina diària!
 
-Ambdues versions, la de desenvolupament i la normal, són disponibles a F-droid, i poden ser instal·lades al mateix temps.
+Tant la versió oficial de desenvolupament com l'estable estan disponibles a F-Droid i es poden instal·lar alhora.

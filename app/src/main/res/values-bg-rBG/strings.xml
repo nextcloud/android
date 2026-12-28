@@ -194,6 +194,7 @@
     <string name="conversation_screen_delete_button_title">Изтриване на разговора</string>
     <string name="conversation_screen_empty_content_title">Няма намерени разговори</string>
     <string name="conversation_screen_title">Разговори</string>
+    <string name="copied">Copied</string>
     <string name="copy_file_error">Възникна грешка при опита за копиране на файла или папката</string>
     <string name="copy_file_invalid_into_descendent">Не може да копирате папка в нейна подпапка</string>
     <string name="copy_file_invalid_overwrite">Файлът вече съществува в зададената папка</string>

@@ -159,6 +159,7 @@
     <string name="contacts_preferences_no_file_found">לא נמצא קובץ</string>
     <string name="contacts_preferences_something_strange_happened">לא ניתן למצוא את הגיבוי האחרון שלך!</string>
     <string name="conversation_screen_title">דיונים</string>
+    <string name="copied">Copied</string>
     <string name="copy_file_error">אירעה שגיאה בזמן ניסיון להעתיק את הקובץ או התיקייה</string>
     <string name="copy_file_invalid_into_descendent">אי אפשר להעתיק תיקייה לתוך אחת התיקיות שתחתיה</string>
     <string name="copy_file_invalid_overwrite">הקובץ כבר קיים בתיקיית היעד</string>
@@ -540,6 +541,7 @@
     <string name="set_picture_as">שימוש בתמונה בתור</string>
     <string name="share">שיתוף</string>
     <string name="share_create_permission">יצירה</string>
+    <string name="share_custom_permission">Custom permissions</string>
     <string name="share_delete_permission">מחיקה</string>
     <string name="share_dialog_title">שיתוף</string>
     <string name="share_edit_permission">עריכה</string>
@@ -672,6 +674,7 @@
     <string name="unlock_file">שחרור קובץ</string>
     <string name="unread_comments">יש תגובות שלא נקראו</string>
     <string name="unset_encrypted">ביטול הגדרת ההצפנה</string>
+    <string name="unset_favorite">הסרה מהמועדפים</string>
     <string name="unshare_link_forbidden_permissions">לבטל שיתוף לקובץ זה</string>
     <string name="unsharing_failed">ביטול השיתוף נכשל</string>
     <string name="untrusted_domain">גישה דרך שם מתחם בלתי מהימן. נא לעיין בתיעוד לקבלת פרטים נוספים.</string>
