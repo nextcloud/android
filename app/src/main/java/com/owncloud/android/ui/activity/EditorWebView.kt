@@ -19,6 +19,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebChromeClient.FileChooserParams
 import android.webkit.WebView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
@@ -38,6 +39,7 @@ import com.owncloud.android.datamodel.AutoUploadFolderObserver
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
 import com.owncloud.android.ui.asynctasks.TextEditorLoadUrlTask
 import com.owncloud.android.utils.MimeTypeUtil
+import com.owncloud.android.utils.RichDocumentDownloadAsParser
 import com.owncloud.android.utils.RichDocumentDownloader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -247,7 +249,8 @@ abstract class EditorWebView : ExternalSiteWebView() {
         // downloadAs is invoked from the WebView JavaScript bridge thread, but WebView methods
         // (getSettings) must run on the main thread, so read the user agent there.
         lifecycleScope.launch {
-            RichDocumentDownloader(this@EditorWebView).download(uri, filename, webView.settings.userAgentString)
+            RichDocumentDownloader(this@EditorWebView, clientRepository)
+                .download(uri, filename, webView.settings.userAgentString)
         }
     }
 
@@ -270,6 +273,13 @@ abstract class EditorWebView : ExternalSiteWebView() {
         @JavascriptInterface
         fun reload() {
             this@EditorWebView.reload()
+        }
+
+        @JavascriptInterface
+        open fun downloadAs(json: String?) {
+            val result = RichDocumentDownloadAsParser.parse(json) ?: return
+
+            downloadFile(result.url.toUri(), result.filename)
         }
     }
 

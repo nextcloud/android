@@ -163,7 +163,7 @@ class RichDocumentsEditorWebView : EditorWebView() {
         }
 
         @JavascriptInterface
-        fun downloadAs(json: String?) {
+        override fun downloadAs(json: String?) {
             val result = RichDocumentDownloadAsParser.parse(json) ?: return
             val url = result.url.toUri()
             when (result.format) {

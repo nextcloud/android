@@ -7,58 +7,38 @@
 
 package com.owncloud.android.utils
 
-import android.app.DownloadManager
-import android.content.Context
 import android.net.Uri
-import android.os.Environment
 import android.webkit.CookieManager
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import com.nextcloud.repository.ClientRepository
 import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.utils.Log_OC
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.ResponseBody
 import java.io.File
 import java.net.URLDecoder
 import java.util.UUID
+import javax.net.ssl.HttpsURLConnection
 
-class RichDocumentDownloader(private val activity: AppCompatActivity) {
-    private val client = OkHttpClient()
-
+class RichDocumentDownloader(private val activity: AppCompatActivity, private val clientRepository: ClientRepository) {
     fun download(uri: Uri, filename: String?, userAgent: String?) {
         activity.lifecycleScope.launch(Dispatchers.IO) {
-            runCatching {
-                // if filename not provided get filename from header
-                if (filename == null) {
-                    val url = uri.toString()
-                    downloadWithOkHttp(url, userAgent)
-                } else {
-                    downloadWithDownloadManager(uri, filename)
+            runCatching { downloadWithOkHttp(uri.toString(), filename, userAgent) }
+                .onFailure {
+                    Log_OC.e(TAG, "download failed: $it")
+                    showMessage(false)
                 }
-            }
-                .onFailure { Log_OC.e(TAG, "download failed: $it") }
-                .getOrDefault(false)
         }
     }
 
-    private suspend fun downloadWithDownloadManager(url: Uri, filename: String) = withContext(Dispatchers.Main) {
-        val downloadManager = activity.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
-            ?: return@withContext showMessage(false)
-
-        DownloadManager.Request(url).apply {
-            @Suppress("DEPRECATION")
-            allowScanningByMediaScanner()
-            setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename)
-        }.let(downloadManager::enqueue)
-    }
-
-    private fun downloadWithOkHttp(url: String, userAgent: String?) {
+    private suspend fun downloadWithOkHttp(url: String, filename: String?, userAgent: String?) {
+        val client = clientRepository.getNextcloudClient()?.client?.newBuilder()
+            ?.hostnameVerifier(HttpsURLConnection.getDefaultHostnameVerifier())
+            ?.build() ?: return showMessage(false)
         val requestBuilder = Request.Builder().url(url).get()
 
         CookieManager.getInstance().getCookie(url)?.let { requestBuilder.header(COOKIE_HEADER, it) }
@@ -73,7 +53,8 @@ class RichDocumentDownloader(private val activity: AppCompatActivity) {
             }
 
             val disposition = response.header(CONTENT_DISPOSITION_HEADER)
-            val resolvedName = resolveFileName(disposition)
+            val resolvedName = filename?.let(Uri::decode)?.substringAfterLast('/')?.ifBlank { null }
+                ?: resolveFileName(disposition)
             val result = saveToDownloads(body, resolvedName)
             showMessage(result)
         }
