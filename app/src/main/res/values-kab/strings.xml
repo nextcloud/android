@@ -757,6 +757,7 @@
     <string name="set_online_status">Addad n tuqqna</string>
     <string name="share">Bḍu</string>
     <string name="share_create_permission">Snulfu-d</string>
+    <string name="share_custom_permission">Custom permissions</string>
     <string name="share_delete_permission">Kkes</string>
     <string name="share_dialog_title">Beṭṭu</string>
     <string name="share_edit_permission">Ẓreg</string>
