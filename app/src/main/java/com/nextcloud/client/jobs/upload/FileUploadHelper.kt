@@ -306,6 +306,7 @@ class FileUploadHelper {
         upload.uploadStatus = UploadStatus.UPLOAD_IN_PROGRESS
         upload.localAction = localBehaviour
         upload.nameCollisionPolicy = nameCollisionPolicy
+        upload.createdBy = UploadFileOperation.CREATED_BY_USER
         uploadsStorageManager.uploadDao.insertOrReplace(upload.toUploadEntity())
 
         return upload

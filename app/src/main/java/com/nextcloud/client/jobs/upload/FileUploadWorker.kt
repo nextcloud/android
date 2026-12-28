@@ -310,13 +310,9 @@ class FileUploadWorker(
 
             delay(retryPolicy.getDelay().milliseconds)
 
-            val matchingFolders = if (skipAutoUploadCheck) {
-                emptyList()
-            } else {
-                getMatchingSyncedFolders(upload, syncFolderHelper, syncedFolders)
-            }
+            val matchingFolders = getMatchingSyncedFolders(upload, syncFolderHelper, syncedFolders)
 
-            if (isHandledByAutoUpload(upload, matchingFolders)) {
+            if (!skipAutoUploadCheck && isHandledByAutoUpload(upload, matchingFolders)) {
                 Log_OC.d(TAG, "skipping upload, will be handled by AutoUploadWorker: ${upload.localPath}")
                 uploadsStorageManager.uploadDao.deleteByRemotePathAndAccountName(
                     remotePath = upload.remotePath,
@@ -415,6 +411,9 @@ class FileUploadWorker(
     }
 
     private fun isHandledByAutoUpload(upload: OCUpload, matchingFolders: List<AutoUploadFolder>): Boolean {
+        // a retried auto upload always goes back to its folder, otherwise it would bypass the minimum file age
+        if (upload.createdBy != UploadFileOperation.CREATED_BY_USER) return matchingFolders.isNotEmpty()
+
         val lastModified = File(upload.localPath).lastModified()
         val now = System.currentTimeMillis()
         return matchingFolders.any { !it.isWaitingForMinFileAge(lastModified, now) }

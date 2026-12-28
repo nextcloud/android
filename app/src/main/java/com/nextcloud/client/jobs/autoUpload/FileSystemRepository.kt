@@ -82,6 +82,8 @@ class FileSystemRepository(
         val syncedFolderId = syncedFolder.id.toString()
         Log_OC.d(TAG, "Fetching candidate files for syncedFolderId = $syncedFolderId")
 
+        // The age is deliberately not checked again later: once a file is picked for upload, editing it does not
+        // restart the wait.
         val now = clock.currentTime
         val entities = dao.getAutoUploadFilesEntities(
             syncedFolderId,
