@@ -134,9 +134,9 @@ class ReceiveExternalFilesAdapter(
                 val job = ThumbnailGenerationJob(context, creator, thumbnailImageView)
                 if (thumbnail == null) {
                     thumbnail = if (MimeTypeUtil.isVideo(file.mimeType)) {
-                        ThumbnailsCacheManager.mDefaultVideo
+                        ThumbnailsCacheManager.defaultVideo
                     } else {
-                        ThumbnailsCacheManager.mDefaultImg
+                        ThumbnailsCacheManager.defaultImg
                     }
                 }
                 thumbnailImageView.setImageDrawable(ThumbnailJobDrawable(context.resources, thumbnail, job))

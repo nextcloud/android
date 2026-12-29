@@ -61,9 +61,9 @@ object LocalFileThumbnailBinder {
     private fun generateThumbnail(file: File, thumbnailView: ImageView, context: Context) {
         val job = ThumbnailGenerationJob(context, LocalFileThumbnailCreator(), thumbnailView)
         val placeholder = if (MimeTypeUtil.isVideo(file.mimeType)) {
-            ThumbnailsCacheManager.mDefaultVideo
+            ThumbnailsCacheManager.defaultVideo
         } else {
-            ThumbnailsCacheManager.mDefaultImg
+            ThumbnailsCacheManager.defaultImg
         }
 
         thumbnailView.setImageDrawable(ThumbnailJobDrawable(context.resources, placeholder, job))

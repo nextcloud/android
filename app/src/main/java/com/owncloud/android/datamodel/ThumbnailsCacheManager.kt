@@ -71,10 +71,10 @@ object ThumbnailsCacheManager {
         private set
 
     @JvmField
-    val mDefaultImg: Bitmap? = decodeDrawable(R.drawable.file_image)
+    val defaultImg: Bitmap? = decodeDrawable(R.drawable.file_image)
 
     @JvmField
-    val mDefaultVideo: Bitmap? = decodeDrawable(R.drawable.file_movie)
+    val defaultVideo: Bitmap? = decodeDrawable(R.drawable.file_movie)
 
     private val executor = Executors.newSingleThreadExecutor()
 

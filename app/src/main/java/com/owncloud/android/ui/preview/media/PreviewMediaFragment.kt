@@ -253,7 +253,7 @@ class PreviewMediaFragment :
             binding.loadingThumbnail.setImageBitmap(thumbnail)
         } else {
             showBlurHash()
-            thumbnail = ThumbnailsCacheManager.mDefaultImg
+            thumbnail = ThumbnailsCacheManager.defaultImg
         }
 
         if (showResizedImage == true) {
