@@ -14,6 +14,7 @@ import android.net.Uri
 import com.nextcloud.client.account.User
 import com.nextcloud.utils.extensions.getSmallThumbnailKey
 import com.nextcloud.utils.extensions.isPNG
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.OwnCloudClient
@@ -27,7 +28,7 @@ import org.apache.commons.httpclient.methods.GetMethod
 internal class DocumentThumbnailGenerator(private val context: Context) {
 
     fun generate(file: OCFile, user: User) {
-        val px = ThumbnailsCacheManager.getThumbnailDimension()
+        val px = ScreenMetrics.getThumbnailDimension(context)
         var getMethod: GetMethod? = null
 
         try {

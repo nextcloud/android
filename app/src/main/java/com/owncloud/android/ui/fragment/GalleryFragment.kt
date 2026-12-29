@@ -39,10 +39,10 @@ import com.nextcloud.utils.extensions.getTypedActivity
 import com.nextcloud.utils.extensions.isLandscape
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.extensions.toGalleryItems
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.BuildConfig
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.EmptyRecyclerView
@@ -221,7 +221,7 @@ class GalleryFragment :
             requireContainerActivity(),
             viewThemeUtils,
             this.columnsCount,
-            ThumbnailsCacheManager.getThumbnailDimension(),
+            ScreenMetrics.getThumbnailDimension(requireContext()),
             thumbnailGenerator
         )
         galleryAdapter?.setHasStableIds(true)

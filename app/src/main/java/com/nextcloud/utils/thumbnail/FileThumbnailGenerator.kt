@@ -29,6 +29,7 @@ import com.nextcloud.utils.thumbnail.job.ThumbnailCreator
 import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
 import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationListener
 import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -204,7 +205,7 @@ class FileThumbnailGenerator @Inject constructor(
             val drawable = mimeIcon()
                 ?: ResourcesCompat.getDrawable(context.resources, R.drawable.file_image, null)
                 ?: Color.GRAY.toDrawable()
-            val size = ThumbnailsCacheManager.getThumbnailDimension()
+            val size = ScreenMetrics.getThumbnailDimension(context)
 
             BitmapUtils.drawableToBitmap(drawable, size, size)
         }

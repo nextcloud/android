@@ -58,10 +58,10 @@ import com.nextcloud.utils.extensions.isLandscape
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.extensions.toAlbumItem
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.R
 import com.owncloud.android.databinding.ListFragmentBinding
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.db.ProviderMeta.ProviderTableMeta
 import com.owncloud.android.lib.common.OwnCloudClient
@@ -300,7 +300,7 @@ class AlbumItemsFragment :
                 containerActivity!!,
                 viewThemeUtils,
                 columnSize,
-                ThumbnailsCacheManager.getThumbnailDimension(),
+                ScreenMetrics.getThumbnailDimension(requireContext()),
                 thumbnailGenerator
             ).apply { setHasStableIds(true) }
 

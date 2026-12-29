@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.widget.ImageView
 import com.nextcloud.utils.extensions.mimeType
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.BitmapUtils
@@ -65,7 +66,7 @@ class MediaThumbnailGenerationJob(
     }
 
     private fun generateImageThumbnail(file: File, key: String): Bitmap? {
-        val px = ThumbnailsCacheManager.getThumbnailDimension()
+        val px = ScreenMetrics.getThumbnailDimension(context)
         val bitmap = BitmapUtils.decodeSampledBitmapFromFile(file.absolutePath, px, px) ?: return null
         return ThumbnailsCacheManager.addThumbnailToCache(key, bitmap, file.path, px, px)
     }
@@ -76,7 +77,7 @@ class MediaThumbnailGenerationJob(
             return null
         }
 
-        val px = ThumbnailsCacheManager.getThumbnailDimension()
+        val px = ScreenMetrics.getThumbnailDimension(context)
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.absolutePath)

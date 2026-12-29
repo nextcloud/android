@@ -35,14 +35,13 @@ import java.io.FileNotFoundException
 import java.util.concurrent.Executors
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
-import kotlin.math.roundToInt
 
 @Suppress("TooGenericExceptionCaught")
 object ThumbnailsCacheManager {
     /** Cache key prefix `<prefix><remoteId>`; sized from [ScreenMetrics.size]. */
     const val PREFIX_RESIZED_IMAGE = "r"
 
-    /** Cache key prefix `<prefix><remoteId>`; square, sized from [getThumbnailDimension]. */
+    /** Cache key prefix `<prefix><remoteId>`; square, sized from [ScreenMetrics.getThumbnailDimension]. */
     const val PREFIX_THUMBNAIL = "t"
 
     /** Memory-only cache key prefix `<prefix><thumbnailKey>` for thumbnails with the video play overlay. */
@@ -117,10 +116,6 @@ object ThumbnailsCacheManager {
         FileStorageUtils.copyDirs(diskOldCacheDir, diskCacheDir)
 
         FileStorageUtils.deleteRecursive(diskOldCacheDir)
-    }
-
-    fun getThumbnailDimension(): Int {
-        return MainApp.getAppContext().resources.getDimension(R.dimen.file_icon_size_grid).roundToInt()
     }
 
     fun addThumbnailToCache(imageKey: String, bitmap: Bitmap, path: String?, pxW: Int, pxH: Int): Bitmap? {

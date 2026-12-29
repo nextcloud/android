@@ -31,6 +31,7 @@ import com.nextcloud.test.Flaky
 import com.nextcloud.test.TestActivity
 import com.nextcloud.utils.extensions.getBigThumbnail
 import com.nextcloud.utils.extensions.getBigThumbnailKey
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
@@ -185,7 +186,7 @@ class GalleryFragmentIT : AbstractIT() {
     }
 
     private fun createImage(id: Long, width: Int? = null, height: Int? = null) {
-        val defaultSize = ThumbnailsCacheManager.getThumbnailDimension().toFloat()
+        val defaultSize = ScreenMetrics.getThumbnailDimension(targetContext).toFloat()
         val file = OCFile("/$id.png").apply {
             fileId = id
             remoteId = "$id"
