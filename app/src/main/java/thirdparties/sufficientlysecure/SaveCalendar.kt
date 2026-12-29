@@ -36,7 +36,6 @@ import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.PeriodList
 import net.fortuna.ical4j.model.Property
-import net.fortuna.ical4j.model.PropertyFactoryRegistry
 import net.fortuna.ical4j.model.PropertyList
 import net.fortuna.ical4j.model.TemporalAmountAdapter
 import net.fortuna.ical4j.model.TimeZone
@@ -46,12 +45,22 @@ import net.fortuna.ical4j.model.component.CalendarComponent
 import net.fortuna.ical4j.model.component.VAlarm
 import net.fortuna.ical4j.model.component.VEvent
 import net.fortuna.ical4j.model.parameter.FbType
+import net.fortuna.ical4j.model.property.Clazz
 import net.fortuna.ical4j.model.property.Description
 import net.fortuna.ical4j.model.property.DtEnd
 import net.fortuna.ical4j.model.property.DtStamp
 import net.fortuna.ical4j.model.property.DtStart
+import net.fortuna.ical4j.model.property.ExDate
+import net.fortuna.ical4j.model.property.ExRule
+import net.fortuna.ical4j.model.property.Location
 import net.fortuna.ical4j.model.property.Organizer
 import net.fortuna.ical4j.model.property.ProdId
+import net.fortuna.ical4j.model.property.RDate
+import net.fortuna.ical4j.model.property.RRule
+import net.fortuna.ical4j.model.property.Status
+import net.fortuna.ical4j.model.property.Summary
+import net.fortuna.ical4j.model.property.Uid
+import net.fortuna.ical4j.model.property.Url
 import net.fortuna.ical4j.model.property.XProperty
 import net.fortuna.ical4j.model.property.immutable.ImmutableAction
 import net.fortuna.ical4j.model.property.immutable.ImmutableCalScale
@@ -79,7 +88,6 @@ class SaveCalendar(
     private val user: User
 ) {
     private val resolver: ContentResolver = context.contentResolver
-    private val propertyFactory = PropertyFactoryRegistry()
     private val timeZoneRegistry: TimeZoneRegistry by lazy { TimeZoneRegistryFactory.getInstance().createRegistry() }
     private val insertedTimeZones = mutableSetOf<TimeZone>()
     private val failedOrganizers = mutableSetOf<String>()
@@ -196,12 +204,12 @@ class SaveCalendar(
 
         val startMillis = getMillis(cursor, Events.DTSTART) ?: return null
         val properties = mutableListOf<Property>(timestamp)
-        copyProperty(properties, Property.UID, cursor, Events.UID_2445)
-        val summary = copyProperty(properties, Property.SUMMARY, cursor, Events.TITLE)
-        val description = copyProperty(properties, Property.DESCRIPTION, cursor, Events.DESCRIPTION)
+        copyProperty(properties, Uid(), cursor, Events.UID_2445)
+        val summary = copyProperty(properties, Summary(), cursor, Events.TITLE)
+        val description = copyProperty(properties, Description(), cursor, Events.DESCRIPTION)
         copyOrganizer(properties, cursor)
-        copyProperty(properties, Property.LOCATION, cursor, Events.EVENT_LOCATION)
-        copyEnumProperty(properties, Property.STATUS, cursor, Events.STATUS, STATUS_VALUES)
+        copyProperty(properties, Location(), cursor, Events.EVENT_LOCATION)
+        copyEnumProperty(properties, Status(), cursor, Events.STATUS, STATUS_VALUES)
 
         if (cursor.getString(Events.ALL_DAY) == "1") {
             copyAllDayPeriod(properties, cursor, startMillis)
@@ -209,12 +217,12 @@ class SaveCalendar(
             copyTimedPeriod(properties, cursor, startMillis, calendar)
         }
 
-        copyProperty(properties, Property.RRULE, cursor, Events.RRULE)
-        copyProperty(properties, Property.RDATE, cursor, Events.RDATE)
-        copyProperty(properties, Property.EXRULE, cursor, Events.EXRULE)
-        copyProperty(properties, Property.EXDATE, cursor, Events.EXDATE)
+        copyProperty(properties, RRule<Temporal>(), cursor, Events.RRULE)
+        copyProperty(properties, RDate<Temporal>(), cursor, Events.RDATE)
+        copyProperty(properties, ExRule<Temporal>(), cursor, Events.EXRULE)
+        copyProperty(properties, ExDate<Temporal>(), cursor, Events.EXDATE)
         if (cursor.getString(Events.CUSTOM_APP_PACKAGE).isNullOrEmpty()) {
-            copyProperty(properties, Property.URL, cursor, Events.CUSTOM_APP_URI)
+            copyProperty(properties, Url(), cursor, Events.CUSTOM_APP_URI)
         }
 
         val event = VEvent(PropertyList(properties))
@@ -245,7 +253,7 @@ class SaveCalendar(
 
         properties.add(DtStart<Temporal>(start))
         properties.add(DtEnd<Temporal>(end))
-        copyEnumProperty(properties, Property.CLASS, cursor, Events.ACCESS_LEVEL, CLASS_VALUES)
+        copyEnumProperty(properties, Clazz(), cursor, Events.ACCESS_LEVEL, CLASS_VALUES)
         addOpaqueIfNotFree(properties, cursor)
     }
 
@@ -264,7 +272,7 @@ class SaveCalendar(
             copyDuration(properties, startMillis, durationText)
         }
 
-        copyEnumProperty(properties, Property.CLASS, cursor, Events.ACCESS_LEVEL, CLASS_VALUES)
+        copyEnumProperty(properties, Clazz(), cursor, Events.ACCESS_LEVEL, CLASS_VALUES)
 
         if (end == null) {
             addOpaqueIfNotFree(properties, cursor)
@@ -381,23 +389,23 @@ class SaveCalendar(
     private fun toJavaDuration(amount: TemporalAmount): Duration =
         Duration.ofMillis(amount.units.sumOf { amount.get(it) * it.duration.toMillis() })
 
-    private fun createProperty(name: String, value: String): Property =
-        propertyFactory.createProperty(name).apply { setValue(value) }
-
     private fun copyProperty(
         properties: MutableList<Property>,
-        name: String,
+        property: Property,
         cursor: Cursor,
         column: String
     ): String? = try {
-        cursor.getString(column)?.also { properties.add(createProperty(name, it)) }
+        cursor.getString(column)?.also {
+            property.setValue(it)
+            properties.add(property)
+        }
     } catch (_: RuntimeException) {
         null
     }
 
     private fun copyEnumProperty(
         properties: MutableList<Property>,
-        name: String,
+        property: Property,
         cursor: Cursor,
         column: String,
         values: List<String?>
@@ -407,7 +415,8 @@ class SaveCalendar(
             if (cursor.isNull(index)) return
             val value = values.getOrNull(cursor.getLong(index).toInt()) ?: return
 
-            properties.add(createProperty(name, value))
+            property.setValue(value)
+            properties.add(property)
         } catch (_: RuntimeException) {
         }
     }

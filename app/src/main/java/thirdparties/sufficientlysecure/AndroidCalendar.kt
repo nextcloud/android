@@ -22,12 +22,8 @@ import com.owncloud.android.lib.common.utils.Log_OC
 class AndroidCalendar(
     @JvmField val mId: Long,
     @JvmField val mIdStr: String,
-    @JvmField val mName: String?,
     @JvmField val mDisplayName: String,
-    @JvmField val mAccountName: String?,
-    @JvmField val mAccountType: String?,
     @JvmField val mOwner: String?,
-    @JvmField val mIsActive: Boolean,
     @JvmField val mTimezone: String?
 ) {
     @JvmField
@@ -35,21 +31,10 @@ class AndroidCalendar(
 
     override fun toString(): String = "$mDisplayName ($mIdStr)"
 
-    fun differsFrom(other: AndroidCalendar): Boolean = mId != other.mId ||
-        mIsActive != other.mIsActive ||
-        mNumEntries != other.mNumEntries ||
-        mName != other.mName ||
-        mDisplayName != other.mDisplayName ||
-        mAccountName != other.mAccountName ||
-        mAccountType != other.mAccountType ||
-        mOwner != other.mOwner ||
-        mTimezone != other.mTimezone
-
     companion object {
         private const val TAG = "ICS_AndroidCalendar"
         private const val MISSING_VALUE = -1L
         private const val NOT_DELETED = 0L
-        private const val VISIBLE = 1L
 
         private val CALENDAR_COLUMNS = arrayOf(
             Calendars._ID,
@@ -57,9 +42,7 @@ class AndroidCalendar(
             Calendars.NAME,
             Calendars.CALENDAR_DISPLAY_NAME,
             Calendars.ACCOUNT_NAME,
-            Calendars.ACCOUNT_TYPE,
             Calendars.OWNER_ACCOUNT,
-            Calendars.VISIBLE,
             Calendars.CALENDAR_TIME_ZONE
         )
 
@@ -117,12 +100,8 @@ class AndroidCalendar(
             return AndroidCalendar(
                 mId = id,
                 mIdStr = idStr,
-                mName = cursor.getString(Calendars.NAME),
                 mDisplayName = cursor.getDisplayName() ?: idStr,
-                mAccountName = cursor.getString(Calendars.ACCOUNT_NAME),
-                mAccountType = cursor.getString(Calendars.ACCOUNT_TYPE),
                 mOwner = cursor.getString(Calendars.OWNER_ACCOUNT),
-                mIsActive = cursor.getLong(Calendars.VISIBLE) == VISIBLE,
                 mTimezone = cursor.getString(Calendars.CALENDAR_TIME_ZONE)
             )
         }
