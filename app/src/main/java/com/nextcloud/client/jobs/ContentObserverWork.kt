@@ -71,9 +71,8 @@ class ContentObserverWork(
     }
 
     private suspend fun checkAndTriggerAutoUpload() = withContext(Dispatchers.IO) {
-        val hasChargingOnlyFolder = syncedFolderProvider.syncedFolders.any { it.isEnabled && it.isChargingOnly }
-        if (powerManagementService.isAppRestrictedByPowerSaving && !hasChargingOnlyFolder) {
-            Log_OC.w(TAG, "⚡ Power saving mode active — skipping file sync.")
+        if (powerManagementService.isAppRestrictedByPowerSaving && !powerManagementService.battery.isPluggedIn) {
+            Log_OC.w(TAG, "⚡ Power saving mode active and device not plugged in — skipping file sync.")
             return@withContext
         }
 
