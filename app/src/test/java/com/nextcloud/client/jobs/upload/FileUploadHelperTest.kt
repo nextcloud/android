@@ -15,7 +15,7 @@ import com.owncloud.android.db.OCUpload
 import com.owncloud.android.operations.UploadFileOperation
 import io.mockk.every
 import io.mockk.mockk
-import io.mockk.mockkStatic
+import io.mockk.mockkObject
 import io.mockk.unmockkAll
 import org.junit.After
 import org.junit.Assert.assertFalse
@@ -29,7 +29,7 @@ class FileUploadHelperTest {
 
     @Before
     fun setUp() {
-        mockkStatic(MainApp::class)
+        mockkObject(MainApp)
         val appComponent = mockk<AppComponent>(relaxed = true)
         every { MainApp.getAppComponent() } returns appComponent
 
