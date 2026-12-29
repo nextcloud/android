@@ -30,9 +30,12 @@ import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.adapter.DiskLruImageCache
 import com.owncloud.android.utils.FileStorageUtils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 import java.io.FileNotFoundException
-import java.util.concurrent.Executors
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -69,11 +72,11 @@ object ThumbnailsCacheManager {
     @JvmField
     val defaultVideo: Bitmap? = decodeDrawable(R.drawable.file_movie)
 
-    private val executor = Executors.newSingleThreadExecutor()
+    private val initScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
     // region Initialization
     fun initAsync() {
-        executor.execute {
+        initScope.launch {
             diskCacheLock.withLock {
                 isDiskCacheStarting = true
 
