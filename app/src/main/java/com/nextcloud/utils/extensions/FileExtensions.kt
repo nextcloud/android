@@ -43,8 +43,7 @@ fun ServerFileInterface.getBigThumbnail(): Bitmap? = ThumbnailsCacheManager.get(
 
 fun ServerFileInterface.getBigThumbnailKey(): String = ThumbnailKeyPrefix.RESIZED_IMAGE.value + remoteId
 
-fun ServerFileInterface.getSmallThumbnail(): Bitmap? =
-    ThumbnailsCacheManager.get(getSmallThumbnailKey())
+fun ServerFileInterface.getSmallThumbnail(): Bitmap? = ThumbnailsCacheManager.get(getSmallThumbnailKey())
 
 fun ServerFileInterface.getSmallThumbnailKey(): String = ThumbnailKeyPrefix.THUMBNAIL.value + remoteId
 

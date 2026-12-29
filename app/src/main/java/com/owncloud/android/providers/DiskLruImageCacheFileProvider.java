@@ -80,6 +80,10 @@ public class DiskLruImageCacheFileProvider extends ContentProvider {
         try {
             Files.createFile(f.toPath());
 
+            if (thumbnail == null) {
+                throw new IllegalStateException("Default image could not be decoded");
+            }
+
             //Convert bitmap to byte array
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             thumbnail.compress(Bitmap.CompressFormat.PNG, 90, bos);
