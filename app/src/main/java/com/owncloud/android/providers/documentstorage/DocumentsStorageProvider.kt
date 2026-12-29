@@ -183,7 +183,7 @@ class DocumentsStorageProvider : DocumentsProvider() {
             }
 
             val descriptor = DiskLruImageCacheFileProvider.getParcelFileDescriptorForOCFile(file)
-            AssetFileDescriptor(descriptor, 0, file.fileLength)
+            AssetFileDescriptor(descriptor, 0, descriptor.statSize)
         }
     }
 
