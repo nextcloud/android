@@ -17,7 +17,9 @@ import java.net.MalformedURLException
 import java.net.URL
 import java.net.URLConnection
 
-class CalendarSource @Throws(MalformedURLException::class) constructor(
+class CalendarSource
+@Throws(MalformedURLException::class)
+constructor(
     url: String?,
     uri: Uri?,
     private val username: String?,

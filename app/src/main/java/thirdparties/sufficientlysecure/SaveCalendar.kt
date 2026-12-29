@@ -336,17 +336,22 @@ class SaveCalendar(
     private fun addAlarms(event: VEvent, eventId: Long, description: Description) {
         Reminders.query(resolver, eventId, REMINDER_COLUMNS)?.use { cursor ->
             while (cursor.moveToNext()) {
-                val method = cursor.getInt(Reminders.METHOD)
-                if (method != Reminders.METHOD_DEFAULT && method != Reminders.METHOD_ALERT) continue
-
-                val minutes = cursor.getInt(Reminders.MINUTES)
-                    .let { if (it == Reminders.MINUTES_DEFAULT) DEFAULT_REMINDER_MINUTES else it }
-                val alarm = VAlarm()
-                alarm.add<VAlarm>(createDurationProperty(Property.TRIGGER, Duration.ofMinutes(-minutes.toLong())))
-                alarm.add<VAlarm>(ImmutableAction.DISPLAY)
-                alarm.add<VAlarm>(description)
-                event.add<VEvent>(alarm)
+                createAlarm(cursor, description)?.let { event.add<VEvent>(it) }
             }
+        }
+    }
+
+    private fun createAlarm(cursor: Cursor, description: Description): VAlarm? {
+        val method = cursor.getInt(Reminders.METHOD)
+        if (method != Reminders.METHOD_DEFAULT && method != Reminders.METHOD_ALERT) return null
+
+        val minutes = cursor.getInt(Reminders.MINUTES)
+            .let { if (it == Reminders.MINUTES_DEFAULT) DEFAULT_REMINDER_MINUTES else it }
+
+        return VAlarm().apply {
+            add<VAlarm>(createDurationProperty(Property.TRIGGER, Duration.ofMinutes(-minutes.toLong())))
+            add<VAlarm>(ImmutableAction.DISPLAY)
+            add<VAlarm>(description)
         }
     }
 

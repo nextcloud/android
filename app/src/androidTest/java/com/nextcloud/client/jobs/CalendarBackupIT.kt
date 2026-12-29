@@ -454,11 +454,10 @@ class CalendarBackupIT {
     private fun eventIds(calendarId: Long): List<String?> =
         query(Events.CONTENT_URI, arrayOf(Events._ID), "${Events.CALENDAR_ID} = $calendarId").flatten()
 
-    private fun reminders(calendarId: Long): Set<String?> =
-        eventIds(calendarId)
-            .flatMap { query(Reminders.CONTENT_URI, arrayOf(Reminders.MINUTES), "${Reminders.EVENT_ID} = $it") }
-            .flatten()
-            .toSet()
+    private fun reminders(calendarId: Long): Set<String?> = eventIds(calendarId)
+        .flatMap { query(Reminders.CONTENT_URI, arrayOf(Reminders.MINUTES), "${Reminders.EVENT_ID} = $it") }
+        .flatten()
+        .toSet()
 
     private fun occurrences(calendarId: Long): Set<List<String?>> {
         val uri = Instances.CONTENT_URI.buildUpon()
