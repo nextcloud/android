@@ -13,19 +13,15 @@
  */
 package com.owncloud.android.datamodel
 
-import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.ThumbnailUtils
-import android.net.Uri
 import android.widget.ImageView
 import androidx.annotation.VisibleForTesting
-import com.nextcloud.client.account.User
 import com.nextcloud.utils.AppConstants
 import com.nextcloud.utils.allocationKilobyte
 import com.nextcloud.utils.extensions.getBigThumbnailKey
 import com.nextcloud.utils.extensions.getExifOrientation
-import com.nextcloud.utils.extensions.getSmallThumbnailKey
 import com.nextcloud.utils.extensions.getThumbnailKeys
 import com.nextcloud.utils.extensions.isPNG
 import com.nextcloud.utils.rotateBitmapViaExif
@@ -36,14 +32,10 @@ import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.OwnCloudClient
-import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
-import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.adapter.DiskLruImageCache
 import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.FileStorageUtils
-import org.apache.commons.httpclient.HttpStatus
-import org.apache.commons.httpclient.methods.GetMethod
 import java.io.File
 import java.io.FileNotFoundException
 import java.util.concurrent.Executors
@@ -70,9 +62,6 @@ object ThumbnailsCacheManager {
     private const val DISK_CACHE_SIZE = 200 * AppConstants.BYTES_PER_MB
     private const val COMPRESS_QUALITY = 70
     private const val RESIZED_IMAGE_SIZE_IN_KB = 10240
-    private const val THUMBNAIL_ENDPOINT = "/index.php/apps/files/api/v1/thumbnail"
-    private const val COOKIE_HEADER = "Cookie"
-    private const val SAME_SITE_COOKIES = "nc_sameSiteCookielax=true;nc_sameSiteCookiestrict=true"
 
     private val compressFormat = Bitmap.CompressFormat.JPEG
 
@@ -85,7 +74,8 @@ object ThumbnailsCacheManager {
     @Volatile
     private var isDiskCacheStarting = true
 
-    private var ownCloudClient: OwnCloudClient? = null
+    var ownCloudClient: OwnCloudClient? = null
+        private set
 
     @JvmField
     val mDefaultImg: Bitmap? = decodeDrawable(R.drawable.file_image)
@@ -231,57 +221,10 @@ object ThumbnailsCacheManager {
         val pxH = screenSize.y
 
         val decoded = BitmapUtils.decodeSampledBitmapFromFile(storagePath, pxW, pxH) ?: return
-        val bitmap = decoded.withPngBackground(file, pxW, pxH)
+        val bitmap = if (file.isPNG()) BitmapUtils.centerCropOnPngBackground(decoded, pxW, pxH) else decoded
 
         addThumbnailToCache(file.getBigThumbnailKey(), bitmap, storagePath, pxW, pxH)
     }
-
-    fun generateThumbnailFromOCFile(file: OCFile, user: User, context: Context) {
-        val px = getThumbnailDimension()
-        var getMethod: GetMethod? = null
-
-        try {
-            val client = ownCloudClient
-                ?: OwnCloudClientManagerFactory.getDefaultSingleton().getClientFor(user.toOwnCloudAccount(), context)
-
-            getMethod = createThumbnailRequest(client, file, px)
-            val thumbnail = downloadThumbnail(client, getMethod, px) ?: return
-            val bitmap = thumbnail.withPngBackground(file, px, px)
-
-            // Add thumbnail to cache
-            Log_OC.d(TAG, "add thumbnail to cache: ${file.fileName}")
-            addBitmapToCache(file.getSmallThumbnailKey(), bitmap)
-        } catch (e: Exception) {
-            Log_OC.d(TAG, e.message, e)
-        } finally {
-            getMethod?.releaseConnection()
-        }
-    }
-
-    private fun createThumbnailRequest(client: OwnCloudClient, file: OCFile, px: Int): GetMethod {
-        val uri = "${client.baseUri}$THUMBNAIL_ENDPOINT/$px/$px${Uri.encode(file.remotePath, "/")}"
-        Log_OC.d(TAG, "generate thumbnail: ${file.fileName} URI: $uri")
-
-        return GetMethod(uri).apply {
-            setRequestHeader(COOKIE_HEADER, SAME_SITE_COOKIES)
-            setRequestHeader(RemoteOperation.OCS_API_HEADER, RemoteOperation.OCS_API_HEADER_VALUE)
-        }
-    }
-
-    private fun downloadThumbnail(client: OwnCloudClient, getMethod: GetMethod, px: Int): Bitmap? {
-        val status = client.executeMethod(getMethod)
-        if (status != HttpStatus.SC_OK) {
-            client.exhaustResponse(getMethod.responseBodyAsStream)
-            return null
-        }
-
-        val bitmap = BitmapFactory.decodeStream(getMethod.responseBodyAsStream)
-
-        return ThumbnailUtils.extractThumbnail(bitmap, px, px, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
-    }
-
-    private fun Bitmap.withPngBackground(file: OCFile, pxW: Int, pxH: Int): Bitmap =
-        if (file.isPNG()) BitmapUtils.centerCropOnPngBackground(this, pxW, pxH) else this
 
     private fun decodeDrawable(drawableId: Int): Bitmap? =
         BitmapFactory.decodeResource(MainApp.getAppContext().resources, drawableId)
