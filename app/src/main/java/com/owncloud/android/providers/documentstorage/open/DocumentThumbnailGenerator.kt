@@ -41,7 +41,7 @@ internal class DocumentThumbnailGenerator(private val context: Context) {
 
             // Add thumbnail to cache
             Log_OC.d(TAG, "add thumbnail to cache: ${file.fileName}")
-            ThumbnailsCacheManager.addBitmapToCache(file.getSmallThumbnailKey(), bitmap)
+            ThumbnailsCacheManager.add(file.getSmallThumbnailKey(), bitmap)
         } catch (e: Exception) {
             Log_OC.d(TAG, e.message, e)
         } finally {

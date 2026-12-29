@@ -56,12 +56,12 @@ class GalleryFragmentIT : AbstractIT() {
     fun registerIdlingResource() {
         // initialise thumbnails cache on background thread
         @Suppress("DEPRECATION")
-        ThumbnailsCacheManager.initDiskCacheAsync()
+        ThumbnailsCacheManager.initAsync()
     }
 
     @After
     fun unregisterIdlingResource() {
-        ThumbnailsCacheManager.clearCache()
+        ThumbnailsCacheManager.clear()
     }
 
     @Test
@@ -220,7 +220,7 @@ class GalleryFragmentIT : AbstractIT() {
             drawRGB(random.nextInt(256), random.nextInt(256), random.nextInt(256))
             drawCircle(w / 2f, h / 2f, w.coerceAtMost(h) / 2f, Paint().apply { color = Color.BLACK })
         }
-        ThumbnailsCacheManager.addBitmapToCache(file.getBigThumbnailKey(), bitmap)
+        ThumbnailsCacheManager.add(file.getBigThumbnailKey(), bitmap)
 
         assertNotNull(file.getBigThumbnail())
 

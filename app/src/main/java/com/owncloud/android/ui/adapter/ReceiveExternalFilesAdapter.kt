@@ -124,7 +124,7 @@ class ReceiveExternalFilesAdapter(
 
     @Suppress("NestedBlockDepth")
     private fun setupThumbnailForImage(thumbnailImageView: ImageView, file: OCFile) {
-        var thumbnail = ThumbnailsCacheManager.getBitmapFromDiskCache(file.remoteId.toString())
+        var thumbnail = ThumbnailsCacheManager.get(file.remoteId.toString())
         if (thumbnail != null && !file.isUpdateThumbnailNeeded) {
             thumbnailImageView.setImageBitmap(thumbnail)
         } else {

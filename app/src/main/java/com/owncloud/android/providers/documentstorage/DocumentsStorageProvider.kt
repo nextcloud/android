@@ -178,7 +178,7 @@ class DocumentsStorageProvider : DocumentsProvider() {
             val document = resolver.toDocument(documentId)
             val file = document.requireFile()
 
-            if (!ThumbnailsCacheManager.containsBitmap(file.getSmallThumbnailKey())) {
+            if (!ThumbnailsCacheManager.contains(file.getSmallThumbnailKey())) {
                 thumbnailGenerator.generate(file, document.user)
             }
 

@@ -85,7 +85,7 @@ class FileThumbnailGenerator @Inject constructor(
             return
         }
 
-        val cached = ThumbnailsCacheManager.getBitmapFromDiskCache(file.getSmallThumbnailKey())
+        val cached = ThumbnailsCacheManager.get(file.getSmallThumbnailKey())
         if (cached == null || file.isUpdateThumbnailNeeded) {
             generate(file, view, arguments)
         } else {

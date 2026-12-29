@@ -38,18 +38,18 @@ fun ServerFileInterface.getThumbnailKeys(): List<String> = listOf(
     videoOverlayKey(getSmallThumbnailKey())
 )
 
-fun ServerFileInterface.getBigThumbnail(): Bitmap? = ThumbnailsCacheManager.getBitmapFromDiskCache(getBigThumbnailKey())
+fun ServerFileInterface.getBigThumbnail(): Bitmap? = ThumbnailsCacheManager.get(getBigThumbnailKey())
 
 fun ServerFileInterface.getBigThumbnailKey(): String = ThumbnailsCacheManager.PREFIX_RESIZED_IMAGE + remoteId
 
 fun ServerFileInterface.getSmallThumbnail(): Bitmap? =
-    ThumbnailsCacheManager.getBitmapFromDiskCache(getSmallThumbnailKey())
+    ThumbnailsCacheManager.get(getSmallThumbnailKey())
 
 fun ServerFileInterface.getSmallThumbnailKey(): String = ThumbnailsCacheManager.PREFIX_THUMBNAIL + remoteId
 
 fun videoOverlayKey(thumbnailKey: String): String = ThumbnailsCacheManager.PREFIX_VIDEO_OVERLAY + thumbnailKey
 
-fun File?.getSmallThumbnail(): Bitmap? = ThumbnailsCacheManager.getBitmapFromDiskCache(getSmallThumbnailKey())
+fun File?.getSmallThumbnail(): Bitmap? = ThumbnailsCacheManager.get(getSmallThumbnailKey())
 
 fun File?.getSmallThumbnailKey(): String = ThumbnailsCacheManager.PREFIX_THUMBNAIL + hashCode()
 

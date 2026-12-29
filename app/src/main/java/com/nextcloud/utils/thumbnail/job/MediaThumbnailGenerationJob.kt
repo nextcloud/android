@@ -52,10 +52,10 @@ class MediaThumbnailGenerationJob(
 
     private fun generateThumbnail(file: File, key: String): Bitmap? = try {
         when {
-            MimeTypeUtil.isImage(file.mimeType) -> ThumbnailsCacheManager.getBitmapFromDiskCache(key)
+            MimeTypeUtil.isImage(file.mimeType) -> ThumbnailsCacheManager.get(key)
                 ?: generateImageThumbnail(file, key)
 
-            MimeTypeUtil.isVideo(file.mimeType) -> ThumbnailsCacheManager.getBitmapFromDiskCache(key)
+            MimeTypeUtil.isVideo(file.mimeType) -> ThumbnailsCacheManager.get(key)
                 ?: generateVideoThumbnail(file, key)
 
             else -> null
@@ -68,7 +68,7 @@ class MediaThumbnailGenerationJob(
     private fun generateImageThumbnail(file: File, key: String): Bitmap? {
         val px = ScreenMetrics.getThumbnailDimension(context)
         val bitmap = BitmapUtils.decodeSampledBitmapFromFile(file.absolutePath, px, px) ?: return null
-        return ThumbnailsCacheManager.addThumbnailToCache(key, bitmap, file.path, px, px)
+        return ThumbnailsCacheManager.createAndAdd(key, bitmap, file.path, px, px)
     }
 
     private fun generateVideoThumbnail(file: File, key: String): Bitmap? {
@@ -91,7 +91,7 @@ class MediaThumbnailGenerationJob(
             when {
                 frame == null -> null
                 !isVideoLargerThanThumbnail && BitmapUtils.fitsInto(frame, px) -> frame
-                else -> ThumbnailsCacheManager.addThumbnailToCache(key, frame, file.path, px, px)
+                else -> ThumbnailsCacheManager.createAndAdd(key, frame, file.path, px, px)
             }
         } catch (_: Throwable) {
             Log_OC.w(TAG, "Failed to create bitmap from video ${file.absolutePath}")

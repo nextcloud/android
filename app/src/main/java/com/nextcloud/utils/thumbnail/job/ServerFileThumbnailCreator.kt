@@ -63,7 +63,7 @@ class ServerFileThumbnailCreator(
         if (isUpdateEnforced) {
             Log_OC.d(TAG, "Thumbnail update enforced for file: ${file.fileName}")
         } else {
-            val cachedThumbnail = ThumbnailsCacheManager.getBitmapFromDiskCache(imageKey)
+            val cachedThumbnail = ThumbnailsCacheManager.get(imageKey)
             if (cachedThumbnail != null) {
                 Log_OC.d(TAG, "Thumbnail found in disk cache for file: ${file.fileName}")
                 return cachedThumbnail
@@ -82,7 +82,7 @@ class ServerFileThumbnailCreator(
         }
 
         Log_OC.d(TAG, "Adding final thumbnail to cache for file: ${file.fileName}")
-        ThumbnailsCacheManager.addBitmapToCache(imageKey, thumbnail)
+        ThumbnailsCacheManager.add(imageKey, thumbnail)
 
         return thumbnail
     }
@@ -112,7 +112,7 @@ class ServerFileThumbnailCreator(
         } ?: return null
 
         val source = if (isPng(ocFile.mimeType)) BitmapUtils.centerCropOnPngBackground(bitmap, px, px) else bitmap
-        val thumbnail = ThumbnailsCacheManager.addThumbnailToCache(imageKey, source, storagePath, px, px)
+        val thumbnail = ThumbnailsCacheManager.createAndAdd(imageKey, source, storagePath, px, px)
         ocFile.isUpdateThumbnailNeeded = false
         storageManager.saveFile(ocFile)
 
@@ -123,7 +123,7 @@ class ServerFileThumbnailCreator(
         val resizedImage = if (isUpdateEnforced) {
             null
         } else {
-            ThumbnailsCacheManager.getBitmapFromDiskCache(file.getBigThumbnailKey())
+            ThumbnailsCacheManager.get(file.getBigThumbnailKey())
         }
 
         if (resizedImage == null) {

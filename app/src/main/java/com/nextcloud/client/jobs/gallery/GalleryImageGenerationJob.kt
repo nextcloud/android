@@ -114,7 +114,7 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
     }
 
     private suspend fun getBitmap(file: OCFile, imageView: ImageView): Bitmap? = withContext(Dispatchers.IO) {
-        val cached = ThumbnailsCacheManager.getBitmapFromDiskCacheWithoutLock(file.getBigThumbnailKey())
+        val cached = ThumbnailsCacheManager.getWithoutLock(file.getBigThumbnailKey())
         if (cached != null && !file.isUpdateThumbnailNeeded) {
             return@withContext cached
         }
@@ -124,7 +124,7 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         if (file.isDown) {
             val local = decodeLocalThumbnail(file, imageView.context)
             if (local != null) {
-                ThumbnailsCacheManager.addBitmapToCache(file.getBigThumbnailKey(), local)
+                ThumbnailsCacheManager.add(file.getBigThumbnailKey(), local)
                 return@withContext local
             }
         }
@@ -179,7 +179,7 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
             bitmap = BitmapUtils.centerCropOnPngBackground(bitmap, pxW, pxH)
         }
 
-        val thumbnail = ThumbnailsCacheManager.addThumbnailToCache(cacheKey, bitmap, file.storagePath, pxW, pxH)
+        val thumbnail = ThumbnailsCacheManager.createAndAdd(cacheKey, bitmap, file.storagePath, pxW, pxH)
         file.isUpdateThumbnailNeeded = false
 
         return thumbnail

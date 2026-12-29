@@ -38,6 +38,7 @@ import kotlin.concurrent.withLock
 
 @Suppress("TooGenericExceptionCaught")
 object ThumbnailsCacheManager {
+    // region Constants
     /** Cache key prefix `<prefix><remoteId>`; sized from [ScreenMetrics.size]. */
     const val PREFIX_RESIZED_IMAGE = "r"
 
@@ -55,6 +56,7 @@ object ThumbnailsCacheManager {
     private const val DISK_CACHE_SIZE = 200 * AppConstants.BYTES_PER_MB
     private const val COMPRESS_QUALITY = 70
     private const val RESIZED_IMAGE_SIZE_IN_KB = 10240
+    // endregion
 
     private val compressFormat = Bitmap.CompressFormat.JPEG
 
@@ -78,7 +80,8 @@ object ThumbnailsCacheManager {
 
     private val executor = Executors.newSingleThreadExecutor()
 
-    fun initDiskCacheAsync() {
+    // region Initialization
+    fun initAsync() {
         executor.execute {
             diskCacheLock.withLock {
                 isDiskCacheStarting = true
@@ -117,22 +120,24 @@ object ThumbnailsCacheManager {
 
         FileStorageUtils.deleteRecursive(diskOldCacheDir)
     }
+    // endregion
 
-    fun addThumbnailToCache(imageKey: String, bitmap: Bitmap, path: String?, pxW: Int, pxH: Int): Bitmap? {
+    // region Add and remove
+    fun createAndAdd(imageKey: String, bitmap: Bitmap, path: String?, pxW: Int, pxH: Int): Bitmap? {
         val extracted = ThumbnailUtils.extractThumbnail(bitmap, pxW, pxH, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
 
         // Rotate image, obeying exif tag
         val orientation = getExifOrientation(requireNotNull(path))
         val thumbnail = extracted.rotateBitmapViaExif(orientation) ?: return null
 
-        if (!containsBitmap(imageKey)) {
-            addBitmapToCache(imageKey, thumbnail)
+        if (!contains(imageKey)) {
+            add(imageKey, thumbnail)
         }
 
         return thumbnail
     }
 
-    fun removeFromCache(file: OCFile?) {
+    fun remove(file: OCFile?) {
         if (file == null) return
 
         val keys = file.getThumbnailKeys()
@@ -144,7 +149,7 @@ object ThumbnailsCacheManager {
         }
     }
 
-    fun addBitmapToCache(key: String, bitmap: Bitmap) {
+    fun add(key: String, bitmap: Bitmap) {
         diskCacheLock.withLock {
             val cache = diskCache ?: return
 
@@ -167,15 +172,25 @@ object ThumbnailsCacheManager {
         return bitmap.scaleUntil(maxSizeInKB)
     }
 
-    fun containsBitmap(key: String): Boolean = checkNotNull(diskCache).containsKey(key)
+    @VisibleForTesting
+    fun clear() {
+        diskCacheLock.withLock {
+            diskCache?.clearCache()
+            diskCache = null
+        }
+    }
+    // endregion
 
-    fun getScaledBitmapFromDiskCache(key: String, width: Int, height: Int): Bitmap? =
+    // region Read
+    fun contains(key: String): Boolean = checkNotNull(diskCache).containsKey(key)
+
+    fun getScaled(key: String, width: Int, height: Int): Bitmap? =
         readFromStartedDiskCache { it.getScaledBitmap(key, width, height) }
 
-    fun getBitmapFromDiskCacheWithoutLock(key: String): Bitmap? = diskCache?.getBitmap(key)
+    fun getWithoutLock(key: String): Bitmap? = diskCache?.getBitmap(key)
 
     @JvmStatic
-    fun getBitmapFromDiskCache(key: String): Bitmap? = readFromStartedDiskCache { it.getBitmap(key) }
+    fun get(key: String): Bitmap? = readFromStartedDiskCache { it.getBitmap(key) }
 
     private inline fun readFromStartedDiskCache(read: (DiskLruImageCache) -> Bitmap?): Bitmap? =
         diskCacheLock.withLock {
@@ -189,17 +204,10 @@ object ThumbnailsCacheManager {
 
             diskCache?.let(read)
         }
+    // endregion
 
     private fun decodeDrawable(drawableId: Int): Bitmap? =
         BitmapFactory.decodeResource(MainApp.getAppContext().resources, drawableId)
-
-    @VisibleForTesting
-    fun clearCache() {
-        diskCacheLock.withLock {
-            diskCache?.clearCache()
-            diskCache = null
-        }
-    }
 
     fun setClient(client: OwnCloudClient) {
         ownCloudClient = client

@@ -305,7 +305,7 @@ class PreviewMediaFragment :
         var i = 0
         while (i < 3 && cachedImage == null) {
             try {
-                cachedImage = ThumbnailsCacheManager.getScaledBitmapFromDiskCache(
+                cachedImage = ThumbnailsCacheManager.getScaled(
                     file.getBigThumbnailKey(),
                     scaledWidth,
                     scaledHeight

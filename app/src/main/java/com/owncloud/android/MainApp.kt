@@ -190,7 +190,7 @@ open class MainApp :
         storagePath = preferences.getStoragePath(applicationContext.filesDir.absolutePath)
         OwnCloudClientManagerFactory.setUserAgent(userAgent)
         initProxy()
-        ThumbnailsCacheManager.initDiskCacheAsync()
+        ThumbnailsCacheManager.initAsync()
         enableFileLoggingIfAllowed()
         disableDeathOnFileUriExposure()
 

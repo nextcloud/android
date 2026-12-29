@@ -36,7 +36,7 @@ object ResizedImageGenerator {
 
     fun getOrCreate(file: OCFile, client: OwnCloudClient, storageManager: FileDataStorageManager): Bitmap? {
         val cacheKey = file.getBigThumbnailKey()
-        val cachedImage = ThumbnailsCacheManager.getBitmapFromDiskCache(cacheKey)
+        val cachedImage = ThumbnailsCacheManager.get(cacheKey)
         if (cachedImage != null && !file.isUpdateThumbnailNeeded) {
             Log_OC.d(TAG, "cache hit: ${file.remotePath}")
             return cachedImage
@@ -73,7 +73,7 @@ object ResizedImageGenerator {
         val decoded = BitmapUtils.decodeSampledBitmapFromFile(storagePath, pxW, pxH) ?: return
         val bitmap = if (file.isPNG()) BitmapUtils.centerCropOnPngBackground(decoded, pxW, pxH) else decoded
 
-        ThumbnailsCacheManager.addThumbnailToCache(file.getBigThumbnailKey(), bitmap, storagePath, pxW, pxH)
+        ThumbnailsCacheManager.createAndAdd(file.getBigThumbnailKey(), bitmap, storagePath, pxW, pxH)
     }
 
     private fun resizeAndCacheLocalImage(
@@ -88,7 +88,7 @@ object ResizedImageGenerator {
             decodedImage
         }
         file.isUpdateThumbnailNeeded = false
-        return ThumbnailsCacheManager.addThumbnailToCache(cacheKey, image, file.storagePath, screenSize.x, screenSize.y)
+        return ThumbnailsCacheManager.createAndAdd(cacheKey, image, file.storagePath, screenSize.x, screenSize.y)
     }
 
     private fun downloadAndCacheServerPreview(
@@ -108,7 +108,7 @@ object ResizedImageGenerator {
         } else {
             preview
         }
-        ThumbnailsCacheManager.addBitmapToCache(cacheKey, image)
+        ThumbnailsCacheManager.add(cacheKey, image)
         return image
     }
 
