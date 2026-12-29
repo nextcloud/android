@@ -13,7 +13,6 @@ import android.net.Uri
 import com.nextcloud.client.player.util.PlayerUtil.observeContentChanges
 import com.nextcloud.client.player.util.PlayerUtil.toPlaybackFile
 import com.nextcloud.client.preferences.AppPreferences
-import com.owncloud.android.MainApp
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.db.ProviderMeta.ProviderTableMeta
@@ -42,7 +41,8 @@ class PlaybackFilesRepository @Inject constructor(
             PlaybackCollection.GALLERY -> observeGalleryPlaybackFiles(fileType)
             PlaybackCollection.SHARED -> observeSharedPlaybackFiles(fileType)
             PlaybackCollection.ALBUM -> observeAlbumPlaybackFiles(fileType)
-            PlaybackCollection.FOLDER -> observeFolderPlaybackFiles(folderId, fileType, MainApp.isOnlyOnDevice())
+            PlaybackCollection.FOLDER -> observeFolderPlaybackFiles(folderId, fileType, false)
+            PlaybackCollection.ON_DEVICE -> observeFolderPlaybackFiles(folderId, fileType, true)
         }
 
     private fun observeAlbumPlaybackFiles(fileType: PlaybackFileType): Flow<PlaybackFiles> =
@@ -50,7 +50,7 @@ class PlaybackFilesRepository @Inject constructor(
             withContext(Dispatchers.IO) {
                 storageManager.getVirtualFolderContent(VirtualFolderType.ALBUM, false)
                     .asSequence()
-                    .filter { it.mimeType.startsWith(fileType.value, ignoreCase = true) }
+                    .filter { it.mimeType?.startsWith(fileType.value, ignoreCase = true) == true }
                     .map { it.toPlaybackFile() }
                     .sortedWith(PlaybackFilesComparator.ALBUM)
                     .let { PlaybackFiles(it.toList(), PlaybackFilesComparator.ALBUM) }
@@ -62,7 +62,7 @@ class PlaybackFilesRepository @Inject constructor(
             withContext(Dispatchers.IO) {
                 storageManager.favoriteFiles
                     .asSequence()
-                    .filter { it.mimeType.startsWith(fileType.value, ignoreCase = true) }
+                    .filter { it.mimeType?.startsWith(fileType.value, ignoreCase = true) == true }
                     .map { it.toPlaybackFile() }
                     .sortedWith(PlaybackFilesComparator.FAVORITE)
                     .let { PlaybackFiles(it.toList(), PlaybackFilesComparator.FAVORITE) }
@@ -72,11 +72,11 @@ class PlaybackFilesRepository @Inject constructor(
     private fun observeGalleryPlaybackFiles(fileType: PlaybackFileType): Flow<PlaybackFiles> =
         observeData(ProviderTableMeta.CONTENT_URI, true) {
             withContext(Dispatchers.IO) {
-                val mediaFolderPath = preferences.getLastSelectedMediaFolder()
+                val mediaFolderPath = preferences.lastSelectedMediaFolder
                 storageManager.allGalleryItems
                     .asSequence()
                     .filter { it.remotePath.startsWith(mediaFolderPath) }
-                    .filter { it.mimeType.startsWith(fileType.value, ignoreCase = true) }
+                    .filter { it.mimeType?.startsWith(fileType.value, ignoreCase = true) == true }
                     .map { it.toPlaybackFile() }
                     .sortedWith(PlaybackFilesComparator.GALLERY)
                     .let { PlaybackFiles(it.toList(), PlaybackFilesComparator.GALLERY) }
@@ -109,7 +109,7 @@ class PlaybackFilesRepository @Inject constructor(
             withContext(Dispatchers.IO) {
                 storageManager.getFolderContent(getFolder(folderId), onDeviceOnly)
                     .asSequence()
-                    .filter { it.mimeType.startsWith(fileType.value, ignoreCase = true) }
+                    .filter { it.mimeType?.startsWith(fileType.value, ignoreCase = true) == true }
                     .map { it.toPlaybackFile() }
                     .sortedWith(comparator)
                     .let { PlaybackFiles(it.toList(), comparator) }

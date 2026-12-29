@@ -31,8 +31,7 @@ object ClipboardUtil {
 
     @JvmStatic
     @JvmOverloads
-    @Suppress("TooGenericExceptionCaught")
-    fun copyToClipboard(activity: Activity, text: String?, showToast: Boolean = true) {
+    fun copyToClipboard(activity: Activity, text: String?, showSnackbar: Boolean = true) {
         if (!MDMConfig.clipBoardSupport(activity)) {
             return
         }
@@ -48,7 +47,7 @@ object ClipboardUtil {
             val clipboardManager = (activity.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager)
             clipboardManager.setPrimaryClip(clip)
 
-            if (showToast) {
+            if (showSnackbar) {
                 SnackbarUtil.show(activity, R.string.copied)
             }
 

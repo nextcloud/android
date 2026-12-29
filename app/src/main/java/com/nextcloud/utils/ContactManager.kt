@@ -12,13 +12,15 @@ import android.content.Context
 import android.content.Intent
 import android.net.Uri
 import android.provider.ContactsContract
-import com.nextcloud.utils.extensions.showToast
+import android.view.View
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.SearchResultEntry
 import com.owncloud.android.ui.interfaces.UnifiedSearchListInterface
 import com.owncloud.android.utils.PermissionUtil.checkSelfPermission
 
-class ContactManager(private val context: Context) {
+class ContactManager(private val view: View) {
+
+    private val context: Context = view.context
 
     fun openContact(searchResult: SearchResultEntry, listInterface: UnifiedSearchListInterface) {
         val havePermission = checkSelfPermission(context, Manifest.permission.READ_CONTACTS)
@@ -37,7 +39,7 @@ class ContactManager(private val context: Context) {
             } else {
                 R.string.unified_search_fragment_permission_needed
             }
-            context.showToast(messageId)
+            SnackbarUtil.show(view, messageId)
             listInterface.onSearchResultClicked(searchResult)
         } else {
             val uri = Uri.withAppendedPath(ContactsContract.Contacts.CONTENT_URI, contactId.toString())

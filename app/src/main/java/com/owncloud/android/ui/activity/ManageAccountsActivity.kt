@@ -47,12 +47,15 @@ import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.lib.common.UserInfo
 import com.owncloud.android.lib.common.utils.Log_OC
-import com.owncloud.android.services.OperationsService.OperationsServiceBinder
+import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.adapter.UserListAdapter
 import com.owncloud.android.ui.adapter.UserListItem
 import com.owncloud.android.ui.dialog.AccountRemovalDialog.Companion.newInstance
 import com.owncloud.android.ui.events.AccountRemovedEvent
-import com.owncloud.android.ui.helpers.FileOperationsHelper
+import com.owncloud.android.ui.fragment.userInfo.UserInfoFragment
+import com.owncloud.android.ui.navigation.NavigatorActivity
+import com.owncloud.android.ui.navigation.NavigatorScreen
+import com.owncloud.android.ui.navigation.model.ActionBarStyle
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
 import javax.inject.Inject
@@ -68,7 +71,7 @@ class ManageAccountsActivity :
     UserListAdapter.ClickListener {
 
     private var recyclerView: RecyclerView? = null
-    private val handler = Handler()
+    override val handler = Handler()
     private var accountName: String? = null
     private var userListAdapter: UserListAdapter? = null
     private var originalUsers: Set<String>? = null
@@ -85,7 +88,7 @@ class ManageAccountsActivity :
 
         setContentView(R.layout.accounts_layout)
 
-        setupToolbar()
+        showActionBar(ActionBarStyle.Plain)
         setupActionBar()
         setupUsers()
 
@@ -132,7 +135,6 @@ class ManageAccountsActivity :
         recyclerView?.setLayoutManager(LinearLayoutManager(this))
     }
 
-    @Suppress("ReturnCount")
     @Deprecated("Use ActivityResultLauncher")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
@@ -142,11 +144,11 @@ class ManageAccountsActivity :
         }
 
         val bundle = data.extras
-        if (bundle == null || !bundle.containsKey(UserInfoActivity.KEY_ACCOUNT)) {
+        if (bundle == null || !bundle.containsKey(UserInfoFragment.KEY_ACCOUNT)) {
             return
         }
 
-        val account = bundle.getParcelableArgument(UserInfoActivity.KEY_ACCOUNT, Account::class.java) ?: return
+        val account = bundle.getParcelableArgument(UserInfoFragment.KEY_ACCOUNT, Account::class.java) ?: return
         val user = accountManager.getUser(account.name).orElseThrow { RuntimeException() }
         accountName = account.name
         performAccountRemoval(user)
@@ -248,7 +250,6 @@ class ManageAccountsActivity :
         startActivity(intent)
     }
 
-    @Suppress("TooGenericExceptionCaught")
     @SuppressLint("NotifyDataSetChanged")
     override fun startAccountCreation() {
         stopMediaPlayerAndHidePip()
@@ -342,13 +343,9 @@ class ManageAccountsActivity :
         }
     }
 
-    override fun getHandler(): Handler = handler
-
     override fun getOperationsServiceBinder(): OperationsServiceBinder? = null
 
     override fun getStorageManager(): FileDataStorageManager = super.getStorageManager()
-
-    override fun getFileOperationsHelper(): FileOperationsHelper? = null
 
     @Suppress("DEPRECATION")
     @SuppressLint("NotifyDataSetChanged")
@@ -420,8 +417,8 @@ class ManageAccountsActivity :
 
     @Suppress("DEPRECATION")
     private fun openAccount(user: User) {
-        val intent = Intent(this, UserInfoActivity::class.java).apply {
-            putExtra(UserInfoActivity.KEY_ACCOUNT, user)
+        val intent = NavigatorActivity.intent(this, NavigatorScreen.UserInfo).apply {
+            putExtra(UserInfoFragment.KEY_ACCOUNT, user)
 
             val oca = user.toOwnCloudAccount()
             putExtra(UserListAdapter.KEY_DISPLAY_NAME, oca.displayName)
@@ -433,11 +430,11 @@ class ManageAccountsActivity :
     @Suppress("DEPRECATION")
     @VisibleForTesting
     fun showUser(user: User, userInfo: UserInfo?) {
-        val intent = Intent(this, UserInfoActivity::class.java).apply {
+        val intent = NavigatorActivity.intent(this, NavigatorScreen.UserInfo).apply {
             val oca = user.toOwnCloudAccount()
-            putExtra(UserInfoActivity.KEY_ACCOUNT, user)
+            putExtra(UserInfoFragment.KEY_ACCOUNT, user)
             putExtra(UserListAdapter.KEY_DISPLAY_NAME, oca.displayName)
-            putExtra(UserInfoActivity.KEY_USER_DATA, userInfo)
+            putExtra(UserInfoFragment.KEY_USER_DATA, userInfo)
         }
 
         startActivityForResult(intent, UserListAdapter.KEY_USER_INFO_REQUEST_CODE)

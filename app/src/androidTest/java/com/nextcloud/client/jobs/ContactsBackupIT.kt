@@ -11,7 +11,6 @@ import androidx.test.rule.GrantPermissionRule
 import androidx.work.WorkManager
 import com.nextcloud.client.core.ClockImpl
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.test.RetryTestRule
 import com.nextcloud.utils.extensions.toByteArray
 import com.owncloud.android.AbstractOnServerIT
@@ -36,7 +35,7 @@ import java.io.IOException
 
 class ContactsBackupIT : AbstractOnServerIT() {
     private val workManager = WorkManager.getInstance(targetContext)
-    private val preferences: AppPreferences = AppPreferencesImpl.fromContext(targetContext)
+    private val preferences: AppPreferences = createAppPreferences()
     private val backgroundJobManager = BackgroundJobManagerImpl(workManager, ClockImpl(), preferences, targetContext)
 
     @get:Rule
@@ -101,7 +100,7 @@ class ContactsBackupIT : AbstractOnServerIT() {
             fail("folderPath cannot be empty")
         }
 
-        val folder = fileDataStorageManager.getFileByDecryptedRemotePath(folderPath)
+        val folder = storageManager.getFileByDecryptedRemotePath(folderPath)
         if (folder == null) {
             fail("folder cannot be null")
         }

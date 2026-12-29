@@ -33,7 +33,7 @@ import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.files.services.NameCollisionPolicy
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.services.OperationsService
-import com.owncloud.android.services.OperationsService.OperationsServiceBinder
+import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.activity.ContactsPreferenceActivity
 import ezvcard.Ezvcard
 import ezvcard.VCardVersion
@@ -43,8 +43,8 @@ import java.io.IOException
 import java.io.InputStream
 import java.io.InputStreamReader
 import java.util.Calendar
+import kotlin.time.Duration.Companion.days
 
-@Suppress("LongParameterList") // legacy code
 class ContactsBackupWork(
     appContext: Context,
     params: WorkerParameters,
@@ -58,14 +58,13 @@ class ContactsBackupWork(
         val TAG = ContactsBackupWork::class.java.simpleName
         const val KEY_ACCOUNT = "account"
         const val KEY_FORCE = "force"
-        const val JOB_INTERVAL_MS: Long = 24L * 60L * 60L * 1000L
+        val JOB_INTERVAL_MS = 1.days.inWholeMilliseconds
         const val BUFFER_SIZE = 1024
     }
 
     private var operationsServiceConnection: OperationsServiceConnection? = null
     private var operationsServiceBinder: OperationsServiceBinder? = null
 
-    @Suppress("ReturnCount") // pre-existing issue
     override fun doWork(): Result {
         val accountName = inputData.getString(KEY_ACCOUNT) ?: ""
         if (TextUtils.isEmpty(accountName)) {
@@ -97,7 +96,7 @@ class ContactsBackupWork(
             applicationContext.bindService(
                 Intent(applicationContext, OperationsService::class.java),
                 operationsServiceConnection as OperationsServiceConnection,
-                OperationsService.BIND_AUTO_CREATE
+                Context.BIND_AUTO_CREATE
             )
             // store execution date
             arbitraryDataProvider.storeOrUpdateKeyValue(
@@ -170,7 +169,7 @@ class ContactsBackupWork(
                 user,
                 applicationContext.getContentResolver()
             )
-            val backupFolder: OCFile = storageManager.getFileByPath(backupFolderString)
+            val backupFolder = storageManager.getFileByPath(backupFolderString)
             val cal = Calendar.getInstance()
             cal.add(Calendar.DAY_OF_YEAR, -daysToExpire)
             val timestampToExpire = cal.timeInMillis

@@ -31,9 +31,11 @@ import com.nextcloud.utils.extensions.isUserCancellation
 import com.nextcloud.utils.extensions.toFile
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ForegroundServiceType
-import com.owncloud.android.datamodel.SyncedFolder
-import com.owncloud.android.datamodel.SyncedFolderProvider
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
+import com.owncloud.android.datamodel.AutoUploadFolder
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
+import com.owncloud.android.datamodel.OCFile
+import com.nextcloud.utils.thumbnail.job.LocalFileThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
 import com.owncloud.android.db.OCUpload
@@ -57,7 +59,6 @@ import java.io.File
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.time.Duration.Companion.milliseconds
 
-@Suppress("LongParameterList", "TooGenericExceptionCaught")
 class FileUploadWorker(
     val uploadsStorageManager: UploadsStorageManager,
     val connectivityService: ConnectivityService,
@@ -68,7 +69,7 @@ class FileUploadWorker(
     private val backgroundJobManager: BackgroundJobManager,
     val preferences: AppPreferences,
     val filesystemRepository: FileSystemRepository,
-    val syncedFolderProvider: SyncedFolderProvider,
+    val syncedFolderProvider: AutoUploadFolderProvider,
     val context: Context,
     val uploadFileOperationFactory: UploadFileOperationFactory,
     val notificationManager: UploadNotificationManager,
@@ -135,6 +136,10 @@ class FileUploadWorker(
             it.remotePath == remotePath && it.user.accountName == accountName
         }
 
+        fun isUnlockingFolder(folder: OCFile): Boolean = activeOperations.values.any {
+            it.unlockingFolder?.fileId == folder.fileId
+        }
+
         /**
          * [activeOperations] tracks every upload running in this process, not only the ones this worker started.
          * Auto upload has to register here too, otherwise a retry pass sees its in-progress row as abandoned and
@@ -180,8 +185,6 @@ class FileUploadWorker(
         activeOperations.clear()
         Result.failure()
     } finally {
-        // Ensure all database operations are complete before signaling completion
-        uploadsStorageManager.notifyObserversNow()
         notificationManager.dismissNotification()
         retryPolicy.reset()
     }
@@ -243,7 +246,7 @@ class FileUploadWorker(
         }
     }
 
-    @Suppress("ReturnCount", "LongMethod", "DEPRECATION")
+    @Suppress("LongMethod", "DEPRECATION", "CyclomaticComplexMethod")
     private suspend fun uploadFiles(): Result = withContext(Dispatchers.IO) {
         val accountName = inputData.getString(ACCOUNT)
         if (accountName == null) {
@@ -330,7 +333,7 @@ class FileUploadWorker(
             }
 
             fileUploadEventBroadcaster.sendUploadEnqueued(context)
-            val operation = uploadFileOperationFactory.create(context, upload, this@FileUploadWorker)
+            val operation = uploadFileOperationFactory.create(context, upload, this@FileUploadWorker, user = user)
             activeOperations[upload.uploadId] = operation
 
             val currentIndex = (index + 1)
@@ -342,16 +345,20 @@ class FileUploadWorker(
                 totalUploadSize = totalUploadSize
             )
 
-            val result = withContext(Dispatchers.IO) {
-                upload(operation, user, client)
+            val result = try {
+                withContext(Dispatchers.IO) {
+                    upload(operation, user, client)
+                }
+            } finally {
+                activeOperations.remove(upload.uploadId)
             }
-            activeOperations.remove(upload.uploadId)
 
             // check quota first
             if (result.code == ResultCode.QUOTA_EXCEEDED) {
                 Log_OC.w(TAG, "Quota exceeded, stopping uploads")
-                notificationManager.showQuotaExceedNotification(operation)
-                break
+                uploadsStorageManager.markInProgressUploadsAsQuotaExceeded(accountName)
+                fileUploadEventBroadcaster.sendUploadCompleted(operation, result, context)
+                return@withContext Result.failure()
             }
 
             if (!result.isSuccess && !result.code.isUserCancellation()) {
@@ -386,11 +393,10 @@ class FileUploadWorker(
         else -> false
     }
 
-    @Suppress("ReturnCount")
     suspend fun isBelongToAnySyncedFolder(
         upload: OCUpload,
         syncFolderHelper: SyncFolderHelper,
-        syncedFolders: List<SyncedFolder>
+        syncedFolders: List<AutoUploadFolder>
     ): Boolean {
         if (!filesystemRepository.isBelongToAnyAutoFolder(upload.localPath)) return false
 
@@ -436,7 +442,7 @@ class FileUploadWorker(
         return result
     }
 
-    @Suppress("TooGenericExceptionCaught", "DEPRECATION")
+    @Suppress("DEPRECATION")
     private suspend fun upload(
         operation: UploadFileOperation,
         user: User,
@@ -445,16 +451,14 @@ class FileUploadWorker(
         var result: RemoteOperationResult<Any?>
 
         try {
-            val storageManager = operation.storageManager
             fileUploadEventBroadcaster.sendUploadStarted(operation, context)
             result = operation.execute(client)
 
             // only generate a thumbnail if the upload actually succeeded
             if (result.isSuccess) {
-                val task = ThumbnailsCacheManager.ThumbnailGenerationTask(storageManager, user)
                 val file = File(operation.originalStoragePath)
                 val remoteId: String? = operation.file.remoteId
-                task.execute(ThumbnailsCacheManager.ThumbnailGenerationTaskObject(file, remoteId))
+                ThumbnailGenerationJob(context, LocalFileThumbnailCreator(remoteId)).execute(file)
             }
         } catch (e: Exception) {
             Log_OC.e(TAG, "Error uploading", e)

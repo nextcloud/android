@@ -8,13 +8,13 @@
 package com.nextcloud.utils.extensions
 
 import android.os.Parcel
-import android.os.Parcelable
-import androidx.core.os.ParcelCompat
 
-inline fun <reified T : Parcelable> Parcel?.readParcelableCompat(classLoader: ClassLoader?): T? {
-    if (this == null) {
-        return null
-    }
+fun Parcel.readIntBoolean(): Boolean = readInt() == 1
 
-    return ParcelCompat.readParcelable(this, classLoader, T::class.java)
+fun Parcel.writeIntBoolean(value: Boolean) = writeInt(if (value) 1 else 0)
+
+inline fun <reified T : Enum<T>> Parcel.readEnum(fallback: T): T = try {
+    enumValueOf<T>(readString().orEmpty())
+} catch (_: IllegalArgumentException) {
+    fallback
 }

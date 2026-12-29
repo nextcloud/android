@@ -25,6 +25,7 @@
     <color name="fg_inverse">#FFFFFF</color>
     <color name="filelist_icon_background">#DDDDDD</color>
     <color name="transparent">#00000000</color>
+    <color name="gallery_selection_scrim">#33000000</color>
     <color name="secondary_text_color">#666666</color>
     <color name="highlight_textColor_Warning">#e53935</color>
 
@@ -96,8 +97,6 @@
     <color name="player_toolbar_text_color">@color/white</color>
     <color name="player_default_icon_color">@color/white</color>
     <color name="player_toolbar_icon_color">@color/white</color>
-    <color name="player_video_toolbar_background_color">#21000000</color>
-    <color name="player_video_control_view_background_color">#21000000</color>
     <color name="player_video_scrim_color">#B3000000</color>
     <color name="player_progressbar_background_color">#979797</color>
 </resources>

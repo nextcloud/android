@@ -20,27 +20,54 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
+import kotlin.time.Duration.Companion.seconds
 
 class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
     companion object {
-        private const val ETAG_POLL_INTERVAL_MS = 30_000L
+        private val ETAG_POLL_INTERVAL = 10.seconds
+        private val MAX_ETAG_POLL_INTERVAL = 5.minutes
         private const val TAG = "FolderRefreshScheduler"
     }
 
     private var job: Job? = null
+    private var pollInterval = ETAG_POLL_INTERVAL
 
     fun start() {
         stop()
 
         job = activity.lifecycleScope.launch {
             while (isActive) {
-                delay(ETAG_POLL_INTERVAL_MS.milliseconds)
+                delay(pollInterval)
                 checkAndRefreshIfETagChanged()
             }
         }
 
-        Log_OC.d(TAG, "eTag polling started interval 30 seconds")
+        Log_OC.d(TAG, "eTag polling started interval $pollInterval")
+    }
+
+    fun onFolderSyncFinished(result: RemoteOperationResult<*>) {
+        Log_OC.d(TAG, "folder sync finished: ${result.code}")
+
+        updatePollInterval(isServerReachable = result.isSuccess)
+    }
+
+    private fun updatePollInterval(isServerReachable: Boolean) {
+        val previousInterval = pollInterval
+        pollInterval = if (isServerReachable) {
+            ETAG_POLL_INTERVAL
+        } else {
+            (pollInterval * 2).coerceAtMost(MAX_ETAG_POLL_INTERVAL)
+        }
+
+        if (pollInterval == previousInterval) return
+
+        Log_OC.d(TAG, "eTag poll interval $previousInterval → $pollInterval")
+
+        // needed to take immediate reaction
+        if (job != null && pollInterval < previousInterval) {
+            start()
+        }
     }
 
     fun stop() {
@@ -49,7 +76,6 @@ class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
         Log_OC.d(TAG, "eTag polling stopped")
     }
 
-    @Suppress("ReturnCount", "TooGenericExceptionCaught")
     private suspend fun checkAndRefreshIfETagChanged() {
         if (activity.isFinishing || activity.isSearchOpen()) {
             Log_OC.w(TAG, "activity is finished or search is opened")
@@ -75,6 +101,11 @@ class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
             return
         }
 
+        if (activity.isSyncingFolder(currentDir)) {
+            Log_OC.d(TAG, "eTag poll → sync of '${currentDir.remotePath}' still running, skipped")
+            return
+        }
+
         val localEtag = currentDir.etag ?: ""
 
         Log_OC.d(TAG, "eTag poll → checking '${currentDir.remotePath}' (local eTag='$localEtag')")
@@ -88,23 +119,28 @@ class FolderRefreshScheduler(private val activity: FileDisplayActivity) {
             }
         } ?: return
 
-        when (result.code) {
+        handleEtagResult(result.code, currentDir)
+    }
+
+    private fun handleEtagResult(code: RemoteOperationResult.ResultCode, currentDir: OCFile) {
+        when (code) {
             RemoteOperationResult.ResultCode.ETAG_CHANGED -> {
                 Log_OC.i(TAG, "eTag poll → eTag changed for '${currentDir.remotePath}', triggering sync")
-                activity.startSyncFolderOperation(currentDir, ignoreETag = true)
+                activity.refreshFolderSilently(currentDir)
             }
 
             RemoteOperationResult.ResultCode.ETAG_UNCHANGED -> {
                 Log_OC.d(TAG, "eTag poll → no change for '${currentDir.remotePath}'")
+                updatePollInterval(isServerReachable = true)
             }
 
             RemoteOperationResult.ResultCode.FILE_NOT_FOUND -> {
                 Log_OC.w(TAG, "eTag poll → directory not found on server")
-                activity.startSyncFolderOperation(currentDir, ignoreETag = true)
+                activity.refreshFolderSilently(currentDir)
             }
 
             else -> {
-                Log_OC.w(TAG, "eTag poll → unexpected result code: ${result.code}")
+                Log_OC.w(TAG, "eTag poll → unexpected result code: $code")
             }
         }
     }

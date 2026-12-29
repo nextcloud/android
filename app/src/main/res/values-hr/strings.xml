@@ -303,7 +303,6 @@
     <string name="downloader_download_in_progress_ticker">Preuzimanje...</string>
     <string name="downloader_download_succeeded_content">%1$s je preuzeto</string>
     <string name="downloader_download_succeeded_ticker">Preuzeto</string>
-    <string name="downloader_file_download_cancelled">Korisnik je otkazao preuzimanje nekih datoteka</string>
     <string name="downloader_file_download_failed">Došlo je do pogreške pri preuzimanju datoteka</string>
     <string name="downloader_not_downloaded_yet">Nema preuzimanja</string>
     <string name="downloader_unexpected_error">Došlo je do neočekivane pogreške pri preuzimanju datoteka</string>
@@ -343,7 +342,6 @@
     <string name="email_pick_failed">Odabir adrese e‑pošte nije uspio.</string>
     <string name="encrypted">Postavi kao šifrirano</string>
     <string name="end_to_end_encryption_certificate_unavailable">Nije moguće dohvatiti certifikat poslužitelja</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Neuspjela provjera javnog ključa</string>
     <string name="end_to_end_encryption_confirm_button">Postavi šifriranje</string>
     <string name="end_to_end_encryption_decrypting">Dešifriranje u tijeku...</string>
     <string name="end_to_end_encryption_dialog_close">Zatvori</string>
@@ -598,6 +596,8 @@
     <string name="logs_menu_refresh">Osvježi</string>
     <string name="logs_menu_search">Pretraži zapise</string>
     <string name="logs_menu_send">Pošalji zapise e-poštom</string>
+    <string name="logs_menu_share">Dijeli</string>
+    <string name="logs_open_in_files">Otvori u datotekama</string>
     <string name="logs_status_filtered">Zapisi: %1$d kB, podudarnih upita %2$d / %3$d za %4$d ms</string>
     <string name="logs_status_loading">Učitavanje…</string>
     <string name="logs_status_not_filtered">Zapisi: %1$d kB, bez filtra</string>

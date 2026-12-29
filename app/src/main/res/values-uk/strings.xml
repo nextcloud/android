@@ -30,6 +30,7 @@
     <string name="activity_chooser_send_file_title">Надіслати</string>
     <string name="activity_chooser_title">Надіслати посилання до…</string>
     <string name="activity_icon">Ваші дії</string>
+    <string name="add_media">Додати мультимедію</string>
     <string name="add_new_public_share">Додати нове публічне посилання</string>
     <string name="add_new_secure_file_drop">Додати новий захищений файл</string>
     <string name="add_to_album">Додати в альбом</string>
@@ -318,7 +319,6 @@
     <string name="downloader_download_in_progress_ticker">Звантаження…</string>
     <string name="downloader_download_succeeded_content">%1$s звантажено</string>
     <string name="downloader_download_succeeded_ticker">Звантажено</string>
-    <string name="downloader_file_download_cancelled">Окремі файли було скасовано під час звантаження користувачем</string>
     <string name="downloader_file_download_failed">Помилка під час звантаження файлів</string>
     <string name="downloader_not_downloaded_yet">Ще не звантажено</string>
     <string name="downloader_unexpected_error">Неочікувана помилка під час звантаження файлів</string>
@@ -358,7 +358,6 @@
     <string name="email_pick_failed">Не вдалося вибрати ел. адресу.</string>
     <string name="encrypted">Позначити як зашифроване</string>
     <string name="end_to_end_encryption_certificate_unavailable">Неможливо отримати сертифікат сервера</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Не вдалося перевірити публічний ключ</string>
     <string name="end_to_end_encryption_confirm_button">Налаштування шифрування</string>
     <string name="end_to_end_encryption_decrypting">Розшифровування...</string>
     <string name="end_to_end_encryption_dialog_close">Закрити</string>
@@ -620,6 +619,8 @@
     <string name="logs_menu_refresh">Оновити</string>
     <string name="logs_menu_search">Шукати у журналі</string>
     <string name="logs_menu_send">Надіслати журнал ел.поштою</string>
+    <string name="logs_menu_share">Спільний доступ</string>
+    <string name="logs_open_in_files">Відкрити у файлах</string>
     <string name="logs_status_filtered">Журнал: %1$d кБ, збіг запиту %2$d / %3$d за %4$d мс</string>
     <string name="logs_status_loading">Завантаження…</string>
     <string name="logs_status_not_filtered">Журнал: %1$d кБ, без фільтру</string>

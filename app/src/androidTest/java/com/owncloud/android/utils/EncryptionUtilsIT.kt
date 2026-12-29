@@ -15,6 +15,7 @@ import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFolderMetadataFi
 import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedMetadata
 import com.owncloud.android.lib.resources.e2ee.CsrHelper
 import com.owncloud.android.operations.RefreshFolderOperation
+import com.owncloud.android.ui.dialog.setupEncryption.EncryptionKeyGenerator
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -25,15 +26,15 @@ class EncryptionUtilsIT : EncryptionIT() {
         org.bouncycastle.operator.OperatorCreationException::class
     )
     @Test
-    fun saveAndRestorePublicKey() {
+    fun saveAndRestoreShareeCertificate() {
         val arbitraryDataProvider = ArbitraryDataProviderImpl(targetContext)
-        val keyPair = EncryptionUtils.generateKeyPair()
+        val keyPair = EncryptionKeyGenerator.generateKeyPair()
         val e2eUser = "e2e-user"
         val key = CsrHelper().generateCsrPemEncodedString(keyPair, e2eUser)
 
-        EncryptionUtils.savePublicKey(user, key, e2eUser, arbitraryDataProvider)
+        EncryptionUtils.saveShareeCertificate(user, key, e2eUser, arbitraryDataProvider)
 
-        assertEquals(key, EncryptionUtils.getPublicKey(user, e2eUser, arbitraryDataProvider))
+        assertEquals(key, EncryptionUtils.getShareeCertificate(user, e2eUser, arbitraryDataProvider))
     }
 
     @Test

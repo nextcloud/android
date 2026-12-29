@@ -51,7 +51,6 @@ import androidx.annotation.NonNull;
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings;
 
 import static com.owncloud.android.datamodel.OCFile.PATH_SEPARATOR;
-import static com.owncloud.android.datamodel.OCFile.ROOT_PATH;
 
 /**
  * Access to remote operation performing the creation of a new folder in the ownCloud server. Save the new folder in
@@ -130,7 +129,7 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
     private RemoteOperationResult encryptedCreateV1(OCFile parent, OwnCloudClient client) {
         ArbitraryDataProvider arbitraryDataProvider = new ArbitraryDataProviderImpl(context);
         String privateKey = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.PRIVATE_KEY);
-        String publicKey = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.PUBLIC_KEY);
+        String certificate = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.CERTIFICATE);
 
         String token = null;
         Boolean metadataExists;
@@ -149,7 +148,7 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
             Pair<Boolean, DecryptedFolderMetadataFileV1> metadataPair = EncryptionUtils.retrieveMetadataV1(parent,
                                                                                                            client,
                                                                                                            privateKey,
-                                                                                                           publicKey,
+                                                                                                           certificate,
                                                                                                            arbitraryDataProvider,
                                                                                                            user,
                                                                                                            e2eeVersion);
@@ -175,12 +174,12 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
                 // update metadata
                 metadata.getFiles().put(encryptedFileName, createDecryptedFile(filename));
 
-                EncryptedFolderMetadataFileV1 encryptedFolderMetadata = EncryptionUtils.encryptFolderMetadata(metadata,
-                                                                                                              publicKey,
-                                                                                                              parent.getLocalId(),
-                                                                                                              user,
-                                                                                                              arbitraryDataProvider
-                                                                                                             );
+                EncryptedFolderMetadataFileV1 encryptedFolderMetadata = EncryptionUtils.encryptFolderMetadata(
+                    metadata,
+                    certificate,
+                    parent.getLocalId(),
+                    user,
+                    arbitraryDataProvider);
                 String serializedFolderMetadata = EncryptionUtils.serializeJSON(encryptedFolderMetadata);
 
                 final var e2eeVersionAsObject = getStorageManager().getE2EEVersionObject(user);
@@ -516,19 +515,22 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
     private RemoteOperationResult<?> normalCreate(OwnCloudClient client) {
         final var result = new CreateFolderRemoteOperation(remotePath, true).execute(client);
 
-        if (result.isSuccess()) {
-            final var remoteFolderOperationResult = new ReadFolderRemoteOperation(remotePath)
-                .execute(client);
-
-            if (remoteFolderOperationResult.isSuccess() &&
-                remoteFolderOperationResult.getData().get(0) instanceof RemoteFile remoteFile) {
-                createdRemoteFolder = remoteFile;
-            }
-
-            saveFolderInDB();
-        } else {
+        if (!result.isSuccess()) {
             Log_OC.e(TAG, remotePath + " hasn't been created");
+            return result;
         }
+
+        final var readResult = new ReadFolderRemoteOperation(remotePath).execute(client);
+        final var readData = readResult.getData();
+
+        if (!readResult.isSuccess() || readData == null || readData.isEmpty() ||
+            !(readData.get(0) instanceof RemoteFile remoteFolder)) {
+            Log_OC.e(TAG, remotePath + " has been created but could not be read back");
+            return readResult;
+        }
+
+        createdRemoteFolder = remoteFolder;
+        saveFolderInDB();
 
         return result;
     }
@@ -552,33 +554,7 @@ public class CreateFolderOperation extends SyncOperation implements OnRemoteOper
      * Save new directory in local database.
      */
     private void saveFolderInDB() {
-        if (getStorageManager().getFileByPath(FileStorageUtils.getParentPath(remotePath)) == null) {
-            // When parent of remote path is not created
-            String[] subFolders = remotePath.split(PATH_SEPARATOR);
-            String composedRemotePath = ROOT_PATH;
-
-            // For each ancestor folders create them recursively
-            for (String subFolder : subFolders) {
-                if (!subFolder.isEmpty()) {
-                    composedRemotePath = composedRemotePath + subFolder + PATH_SEPARATOR;
-                    remotePath = composedRemotePath;
-                    saveFolderInDB();
-                }
-            }
-        } else {
-            // Create directory on DB
-            OCFile newDir = new OCFile(remotePath);
-            newDir.setMimeType(MimeType.DIRECTORY);
-            long parentId = getStorageManager().getFileByPath(FileStorageUtils.getParentPath(remotePath)).getFileId();
-            newDir.setParentId(parentId);
-            newDir.setRemoteId(createdRemoteFolder.getRemoteId());
-            newDir.setModificationTimestamp(System.currentTimeMillis());
-            newDir.setEncrypted(FileStorageUtils.checkEncryptionStatus(newDir, getStorageManager()));
-            newDir.setPermissions(createdRemoteFolder.getPermissions());
-            getStorageManager().saveFile(newDir);
-
-            Log_OC.d(TAG, "Create directory " + remotePath + " in Database");
-        }
+        getStorageManager().createDirectoryTree(remotePath, createdRemoteFolder);
     }
 
     public String getRemotePath() {

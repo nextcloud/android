@@ -12,7 +12,6 @@ import androidx.test.core.app.launchActivity
 import androidx.test.platform.app.InstrumentationRegistry
 import com.nextcloud.client.account.UserAccountManagerImpl
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.SearchResultEntry
@@ -31,7 +30,6 @@ import javax.inject.Provider
 import org.junit.Before
 import org.junit.Test
 
-@Suppress("TooManyFunctions")
 class UnifiedSearchListAdapterIT : AbstractIT() {
 
     private val testClassName = "com.owncloud.android.ui.adapter.UnifiedSearchListAdapterIT"
@@ -39,10 +37,9 @@ class UnifiedSearchListAdapterIT : AbstractIT() {
     private lateinit var thumbnailGenerator: ThumbnailGenerator
     private lateinit var preferences: AppPreferences
 
-    @Suppress("DEPRECATION")
     @Before
     fun setup() {
-        preferences = AppPreferencesImpl.fromContext(targetContext)
+        preferences = createAppPreferences()
     }
 
     // region Fake Data
@@ -141,8 +138,7 @@ class UnifiedSearchListAdapterIT : AbstractIT() {
         thumbnailGenerator = ThumbnailGenerator(
             fileThumbnailGenerator = FileThumbnailGenerator(
                 storageManager = Provider { sut.storageManager },
-                preferences = preferences,
-                viewThemeUtils = sut.viewThemeUtils,
+                viewThemeUtils = Provider { sut.viewThemeUtils },
                 context = targetContext,
                 accountManager = accountManager
             ),

@@ -9,11 +9,10 @@ package com.owncloud.android.ui.asynctasks
 import android.content.ContentResolver
 import android.content.Context
 import android.net.Uri
-import android.provider.DocumentsContract
-import android.widget.Toast
 import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.model.OCUploadLocalPathData
+import com.nextcloud.utils.ToastUtil
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -27,7 +26,6 @@ import java.io.FileNotFoundException
 import java.io.FileOutputStream
 import java.lang.ref.WeakReference
 
-@Suppress("TooGenericExceptionCaught")
 class CopyAndUploadContentUrisTask(
     listener: OnCopyTmpFilesTaskListener?,
     context: Context,
@@ -66,11 +64,12 @@ class CopyAndUploadContentUrisTask(
         val localPaths = arrayOfNulls<String>(sourceUris.size)
         val resolvedRemotePaths = arrayOfNulls<String>(sourceUris.size)
         var currentTempPath: String? = null
+        val lastModifiedResolver = ContentUriLastModifiedResolver(contentResolver)
 
         return try {
             sourceUris.forEachIndexed { index, uri ->
                 val remotePath = remotePaths[index]
-                val lastModified = queryLastModified(contentResolver, uri)
+                val lastModified = lastModifiedResolver.resolve(uri)
 
                 currentTempPath = "${FileStorageUtils.getTemporalPath(user.accountName)}$remotePath"
                 val cacheFile = File(currentTempPath)
@@ -130,18 +129,11 @@ class CopyAndUploadContentUrisTask(
         }
     }
 
-    private fun queryLastModified(contentResolver: ContentResolver, uri: Uri): Long = runCatching {
-        contentResolver.query(uri, null, null, null, null)?.use { cursor ->
-            if (!cursor.moveToFirst()) return@use 0L
-            val col = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_LAST_MODIFIED)
-            if (col >= 0) cursor.getLong(col) else 0L
-        } ?: 0L
-    }.getOrDefault(0L)
-
     private fun applyLastModified(file: File, lastModified: Long) {
-        if (lastModified == 0L) return
-        runCatching { file.setLastModified(lastModified) }
-            .onFailure { Log_OC.w(TAG, "Could not set lastModified on cache file: ${it.message}") }
+        if (lastModified <= 0L) return
+        if (!file.setLastModified(lastModified)) {
+            Log_OC.w(TAG, "Could not set lastModified on cache file: ${file.path}")
+        }
     }
 
     private fun dispatchResult(result: ResultCode) {
@@ -153,11 +145,7 @@ class CopyAndUploadContentUrisTask(
                 ResultCode.FORBIDDEN -> R.string.uploader_error_message_read_permission_not_granted
                 else -> R.string.common_error_unknown
             }
-            Toast.makeText(
-                appContext,
-                appContext.getString(messageResId, appContext.getString(R.string.app_name)),
-                Toast.LENGTH_LONG
-            ).show()
+            ToastUtil.show(appContext, messageResId, appContext.getString(R.string.app_name))
         }
     }
 

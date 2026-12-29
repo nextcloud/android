@@ -88,6 +88,7 @@
     <string name="calendars">Kalendāri</string>
     <string name="cancel_upload">Atcelt</string>
     <string name="certificate_load_problem">Radusies problēma, ielādējot sertifikātu.</string>
+    <string name="checkbox">Izvēles rūtiņa</string>
     <string name="choose_local_folder">Izvēlēties vietēju mapi…</string>
     <string name="choose_remote_folder">Izvēlēties attālu mapi…</string>
     <string name="clear">Notīrīt</string>
@@ -133,6 +134,7 @@
     <string name="community_testing_bug_text">Atradi kļūdu vai nepilnību?</string>
     <string name="community_testing_headline">Palīdzi testējot</string>
     <string name="community_testing_report_text">Ziņot par nepilnību Github</string>
+    <string name="compose_activity_label">Nextcloud palīgs</string>
     <string name="configure_new_media_folder_detection_notifications">Konfigurēt</string>
     <string name="confirmation_remove_file_alert">Vai tiešām izdzēst %1$s?</string>
     <string name="confirmation_remove_files_alert">Vai tiešām izdzēst atlasītos vienumus?</string>
@@ -147,6 +149,7 @@
     <string name="contacts_preferences_no_file_found">Datne nav atrasta</string>
     <string name="contacts_preferences_something_strange_happened">Nevarēja atrast pēdējo dublējumu!</string>
     <string name="conversation_screen_delete_button_title">Izdzēst sarunu</string>
+    <string name="copied">Copied</string>
     <string name="copy_file_error">Radās kļūda, mēģinot kopēt šo datni vai mapi</string>
     <string name="copy_file_invalid_into_descendent">Nav iespējams kopēt mapi tās apakšmapē</string>
     <string name="copy_file_invalid_overwrite">Datne jau pastāv mērķa mapē</string>
@@ -343,6 +346,7 @@
     <string name="login">Pieteikties</string>
     <string name="login_url_helper_text">Saite uz %1$s tīmekļa saskarni, kad tā tiek atvērta pārlūkā.</string>
     <string name="logs_menu_refresh">Atsvaidzināt</string>
+    <string name="logs_menu_share">Kopīgot</string>
     <string name="logs_status_loading">Notiek ielāde...</string>
     <string name="logs_title">Žurnāli</string>
     <string name="manage_space_clear_data">Notīrīt datus</string>
@@ -468,6 +472,8 @@
     <string name="reload">Reload</string>
     <string name="remove">Noņemt</string>
     <string name="remove_fail_msg">Dzēšana neizdevās</string>
+    <string name="remove_local_account">Noņemt vietēju kontu</string>
+    <string name="remove_local_account_details">Noņemt no ierīces kontu un izdzēst visas vietējās datnes </string>
     <string name="remove_push_notification">Noņemt</string>
     <string name="remove_success_msg">Izdzēsta</string>
     <string name="rename_dialog_button">Pārdēvēt</string>
@@ -487,6 +493,7 @@
     <string name="set_picture_as">Izmantot attēlu kā</string>
     <string name="share">Kopīgot</string>
     <string name="share_copy_link">Kopīgot saiti un ievietot to starpliktuvē</string>
+    <string name="share_custom_permission">Custom permissions</string>
     <string name="share_delete_permission">Izdzēst</string>
     <string name="share_dialog_title">Koplietošana</string>
     <string name="share_edit_permission">Labot</string>
@@ -516,6 +523,7 @@
     <string name="share_via_link_unset_password">Neuzstādīts</string>
     <string name="shared_icon_shared">koplietots</string>
     <string name="sharee_add_failed">Dalībnieka pievienošana neizdevās</string>
+    <string name="show_all">Rādīt visu</string>
     <string name="signup_with_provider">Reģistrēties ar pakalpojumu sniedzēju</string>
     <string name="single_sign_on_request_token" formatted="true">Ļaut %1$s piekļūt Tavam Nextcloud kontam %2$s?</string>
     <string name="sort_by">Kārtot pēc</string>

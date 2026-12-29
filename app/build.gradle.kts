@@ -5,20 +5,28 @@
  * SPDX-FileCopyrightText: 2025 Jimly Asshiddiqy <jimly.asshiddiqy@accenture.com>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
-@file:Suppress("UnstableApiUsage", "DEPRECATION")
 
 import com.github.spotbugs.snom.Confidence
 import com.github.spotbugs.snom.Effort
 import com.github.spotbugs.snom.SpotBugsTask
 import com.karumi.shot.ShotExtension
-import org.gradle.internal.jvm.Jvm
+import org.gradle.api.tasks.testing.logging.TestLogEvent
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-import java.io.FileInputStream
-import java.util.Properties
 
-val shotTest = System.getenv("SHOT_TEST") == "true"
-val ciBuild = System.getenv("CI") == "true"
-val perfAnalysis = project.hasProperty("perfAnalysis")
+val shotTest = providers.environmentVariable("SHOT_TEST").orNull == "true"
+val ciBuild = providers.environmentVariable("CI").orNull == "true"
+val perfAnalysis = providers.gradleProperty("perfAnalysis").isPresent
+val coverage = providers.gradleProperty("coverage").isPresent
+val instrumentedTestBuild = coverage || shotTest ||
+    gradle.startParameter.taskNames.any { it.contains("AndroidTest", ignoreCase = true) }
+val enableR8 = !instrumentedTestBuild
+val conscryptFlavors = listOf("generic", "huawei", "versionDev", "qa")
+
+val allAbis = listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+val localDebugAbis = when (System.getProperty("os.arch")) {
+    "aarch64", "arm64" -> listOf("arm64-v8a")
+    else -> listOf("arm64-v8a", "x86_64")
+}
 
 plugins {
     alias(libs.plugins.android.application)
@@ -32,65 +40,58 @@ plugins {
     // needed to make renovate run without shot, as shot requires Android SDK
     // https://github.com/pedrovgs/Shot/issues/300
     if (System.getenv("SHOT_TEST") == "true") alias(libs.plugins.shot)
-    id("checkstyle")
-    id("pmd")
+    checkstyle
+    pmd
+    id("nextcloud.jacoco-report")
 }
-apply(from = "${rootProject.projectDir}/jacoco.gradle.kts")
 
-println("Gradle uses Java ${Jvm.current()}")
+println(
+    "Gradle uses Java ${System.getProperty("java.version")} " +
+        "(${System.getProperty("java.vm.vendor")} ${System.getProperty("java.vm.version")})"
+)
 
 configurations.configureEach {
     // via prism4j, already using annotations explicitly
     exclude(group = "org.jetbrains", module = "annotations-java5")
 
-    resolutionStrategy {
-        eachDependency {
-            when (requested.group) {
-                "org.checkerframework" if requested.name != "checker-compat-qual" -> {
-                    useVersion(libs.versions.checker.get())
-                    because("https://github.com/google/ExoPlayer/issues/10007")
-                }
-                "org.jacoco" -> {
-                    useVersion(libs.versions.jacoco.get())
-                }
-                "commons-logging" if requested.name == "commons-logging" -> {
-                    useTarget(libs.slfj)
-                }
-                "org.hamcrest" -> {
-                    useVersion("2.2")
-                    because(
-                        "Align hamcrest on compile and runtime. 1.3 (via junit) exposes fixed-arity " +
-                            "anyOf/allOf overloads that 2.2 (via androidx.test) removed, causing NoSuchMethodError."
-                    )
-                }
+    resolutionStrategy.eachDependency {
+        when (requested.group) {
+            "com.fasterxml.jackson.core" if requested.name == "jackson-core" -> {
+                useVersion(libs.versions.jacksonCoreVersion.get())
+            }
+            "commons-logging" if requested.name == "commons-logging" -> {
+                useTarget(libs.slfj)
+            }
+            "org.hamcrest" -> {
+                useVersion("2.2")
+                because(
+                    "Align hamcrest on compile and runtime. 1.3 (via junit) exposes fixed-arity " +
+                        "anyOf/allOf overloads that 2.2 (via androidx.test) removed, causing NoSuchMethodError."
+                )
             }
         }
     }
 }
 
-// semantic versioning for version code
-val versionMajor = 35
-val versionMinor = 1
-val versionPatch = 0
-val versionBuild = 50 // 0-50=Alpha / 51-98=RC / 90-99=stable
-
-val ndkEnv = buildMap {
-    file("${project.rootDir}/ndk.env").readLines().forEach {
-        val (key, value) = it.split("=")
-        put(key, value)
-    }
+val ndkEnv = rootDir.resolve("ndk.env").readLines().associate { line ->
+    val (key, value) = line.split("=")
+    key to value
 }
 
-val configProps = Properties().apply {
-    val file = rootProject.file("gradle.properties")
-    if (file.exists()) load(FileInputStream(file))
-}
-
-val ncTestServerUsername = configProps["NC_TEST_SERVER_USERNAME"]
-val ncTestServerPassword = configProps["NC_TEST_SERVER_PASSWORD"]
-val ncTestServerBaseUrl = configProps["NC_TEST_SERVER_BASEURL"]
+val ncTestServerUsername = providers.gradleProperty("NC_TEST_SERVER_USERNAME").get()
+val ncTestServerPassword = providers.gradleProperty("NC_TEST_SERVER_PASSWORD").get()
+val ncTestServerBaseUrl = providers.gradleProperty("NC_TEST_SERVER_BASEURL").get()
 
 android {
+    namespace = "com.owncloud.android"
+    testNamespace = "$namespace.test"
+
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
+
     // install this NDK version and CMake to produce smaller APKs. Build will still work if not installed
     ndkVersion = "${ndkEnv["NDK_VERSION"]}"
     externalNativeBuild {
@@ -100,88 +101,95 @@ android {
         }
     }
 
-    namespace = "com.owncloud.android"
-    testNamespace = "${namespace}.test"
-
-    androidResources.generateLocaleConfig = true
+    androidResources {
+        generateLocaleConfig = true
+        additionalParameters += listOf("--preferred-density", "xxxhdpi")
+    }
 
     defaultConfig {
-        testInstrumentationRunnerArguments += mapOf(
-            "TEST_SERVER_URL" to ncTestServerBaseUrl.toString(),
-            "TEST_SERVER_USERNAME" to ncTestServerUsername.toString(),
-            "TEST_SERVER_PASSWORD" to ncTestServerPassword.toString(),
-            "disableAnalytics" to "true"
-        )
         applicationId = "com.nextcloud.client"
-        minSdk = 28
-        targetSdk = 36
-        compileSdk = 37
-
-        ndk {
-            abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
+        minSdk {
+            version = release(28)
         }
+        targetSdk {
+            version = release(36)
+        }
+        // mayor.minor.hotfix.increment (for increment: 01-50=Alpha / 51-89=RC / 90-99=stable)
+        // xx   .xxx  .xx    .xx
+        versionCode = 350020000
+        versionName = "35.2.0 Alpha 51"
 
         buildConfigField("boolean", "CI", ciBuild.toString())
         buildConfigField("boolean", "RUNTIME_PERF_ANALYSIS", perfAnalysis.toString())
 
+        testInstrumentationRunner = if (shotTest) {
+            "com.karumi.shot.ShotTestRunner"
+        } else {
+            "com.nextcloud.client.TestRunner"
+        }
+
         // arguments to be passed to functional tests
-        testInstrumentationRunner = if (shotTest) "com.karumi.shot.ShotTestRunner"
-        else "com.nextcloud.client.TestRunner"
+        testInstrumentationRunnerArguments += mapOf(
+            "TEST_SERVER_URL" to ncTestServerBaseUrl,
+            "TEST_SERVER_USERNAME" to ncTestServerUsername,
+            "TEST_SERVER_PASSWORD" to ncTestServerPassword,
+            "disableAnalytics" to "true"
+        )
+    }
 
-        versionCode = versionMajor * 10000000 + versionMinor * 10000 + versionPatch * 100 + versionBuild
-        versionName = when {
-            versionBuild > 89 -> "${versionMajor}.${versionMinor}.${versionPatch}"
-            versionBuild > 50 -> "${versionMajor}.${versionMinor}.${versionPatch} RC" + (versionBuild - 50)
-            else -> "${versionMajor}.${versionMinor}.${versionPatch} Alpha" + (versionBuild + 1)
-        }
-
-        // adapt structure from Eclipse to Gradle/Android Studio expectations;
-        // see http://tools.android.com/tech-docs/new-build-system/user-guide#TOC-Configuring-the-Structure
-
-        flavorDimensions += "default"
-
-        buildTypes {
-            release {
-                buildConfigField("String", "NC_TEST_SERVER_DATA_STRING", "\"\"")
-            }
-
-            debug {
-                enableUnitTestCoverage = project.hasProperty("coverage")
-                enableAndroidTestCoverage = project.hasProperty("coverage")
-                resConfigs("xxxhdpi")
+    buildTypes {
+        release {
+            buildConfigField("String", "NC_TEST_SERVER_DATA_STRING", "\"\"")
+            ndk {
+                abiFilters += allAbis
             }
         }
-
-        productFlavors {
-            // used for f-droid
-            register("generic") {
-                applicationId = "com.nextcloud.client"
-                dimension = "default"
+        debug {
+            enableUnitTestCoverage = coverage
+            enableAndroidTestCoverage = coverage
+            optimization {
+                enable = false
             }
-
-            register("gplay") {
-                applicationId = "com.nextcloud.client"
-                dimension = "default"
+            ndk {
+                abiFilters += if (ciBuild) allAbis else localDebugAbis
             }
+        }
+    }
 
-            register("huawei") {
-                applicationId = "com.nextcloud.client"
-                dimension = "default"
-            }
+    flavorDimensions += "default"
 
-            register("versionDev") {
-                applicationId = "com.nextcloud.android.beta"
-                dimension = "default"
-                versionCode = 20220322
-                versionName = "20220322"
-            }
+    productFlavors {
+        // used for f-droid
+        register("generic") {
+            applicationId = "com.nextcloud.client"
+            dimension = "default"
+        }
 
-            register("qa") {
-                applicationId = "com.nextcloud.android.qa"
-                dimension = "default"
-                versionCode = 1
-                versionName = "1"
+        register("gplay") {
+            applicationId = "com.nextcloud.client"
+            dimension = "default"
+        }
+
+        register("huawei") {
+            applicationId = "com.nextcloud.client"
+            dimension = "default"
+        }
+
+        register("versionDev") {
+            applicationId = "com.nextcloud.android.beta"
+            dimension = "default"
+            versionCode = 20220322
+            versionName = "20220322"
+            optimization {
+                enable = enableR8
             }
+        }
+
+        register("qa") {
+            applicationId = "com.nextcloud.android.qa"
+            dimension = "default"
+            versionCode = 1
+            versionName = "1"
         }
     }
 
@@ -190,16 +198,13 @@ android {
         animationsDisabled = true
     }
 
-    // adapt structure from Eclipse to Gradle/Android Studio expectations;
-    // see http://tools.android.com/tech-docs/new-build-system/user-guide#TOC-Configuring-the-Structure
     packaging.resources {
-        excludes.addAll(listOf("META-INF/LICENSE*", "META-INF/versions/9/OSGI-INF/MANIFEST*"))
-        pickFirsts.add("MANIFEST.MF") // workaround for duplicated manifest on some dependencies
+        excludes += setOf("META-INF/LICENSE*", "META-INF/versions/9/OSGI-INF/MANIFEST*")
+        pickFirsts += "MANIFEST.MF" // workaround for duplicated manifest on some dependencies
     }
 
     buildFeatures {
         buildConfig = true
-        dataBinding = true
         viewBinding = true
         aidl = true
         compose = true
@@ -215,44 +220,49 @@ android {
         abortOnError = true
         warningsAsErrors = true
         checkGeneratedSources = true
-        disable.addAll(
-            listOf(
-                "MissingTranslation",
-                "GradleDependency",
-                "VectorPath",
-                "IconMissingDensityFolder",
-                "IconDensities",
-                "GoogleAppIndexingWarning",
-                "MissingDefaultResource",
-                "InvalidPeriodicWorkRequestInterval",
-                "StringFormatInvalid",
-                "MissingQuantity",
-                "IconXmlAndPng",
-                "SelectedPhotoAccess",
-                "UnsafeIntentLaunch",
-                "OldTargetApi",
-                "AndroidGradlePluginVersion"
-            )
+        disable += setOf(
+            "MissingTranslation",
+            "GradleDependency",
+            "VectorPath",
+            "IconMissingDensityFolder",
+            "IconDensities",
+            "GoogleAppIndexingWarning",
+            "MissingDefaultResource",
+            "InvalidPeriodicWorkRequestInterval",
+            "StringFormatInvalid",
+            "MissingQuantity",
+            "IconXmlAndPng",
+            "SelectedPhotoAccess",
+            "UnsafeIntentLaunch",
+            "OldTargetApi",
+            "AndroidGradlePluginVersion"
         )
-        htmlOutput = layout.buildDirectory.file("reports/lint/lint.html").get().asFile
-        htmlReport = true
     }
 
     sourceSets {
         // Adds exported schema location as test app assets.
-        getByName("androidTest") {
-            assets.srcDirs(files("$projectDir/schemas"))
+        named("androidTest") {
+            assets.directories += "$projectDir/schemas"
+        }
+
+        conscryptFlavors.forEach { flavor ->
+            named(flavor) {
+                kotlin.directories += "src/conscrypt/kotlin"
+            }
         }
     }
-
 }
 
-ksp.arg("room.schemaLocation", "$projectDir/schemas")
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+    arg("dagger.moduleName", project.name)
+}
 
-// Configure KSP for test variants
-ksp.arg("dagger.moduleName", project.name)
-
-kotlin.compilerOptions.jvmTarget.set(JvmTarget.JVM_21)
+kotlin {
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_21
+    }
+}
 
 spotless.kotlin {
     target("**/*.kt")
@@ -261,25 +271,26 @@ spotless.kotlin {
 
 detekt.config.setFrom("detekt.yml")
 
-if (shotTest) configure<ShotExtension> {
-    showOnlyFailingTestsInReports = ciBuild
-    // CI environment renders some shadows slightly different from local VMs
-    // Add a 0.5% tolerance to account for that
-    tolerance = if (ciBuild) 0.1 else 0.0
+if (shotTest) {
+    configure<ShotExtension> {
+        showOnlyFailingTestsInReports = ciBuild
+        // CI environment renders some shadows slightly different from local VMs
+        // Add a 0.5% tolerance to account for that
+        tolerance = if (ciBuild) 0.1 else 0.0
+    }
 }
-
 
 spotbugs {
     ignoreFailures = true // should continue checking
     effort = Effort.MAX
-    reportLevel = Confidence.valueOf("MEDIUM")
+    reportLevel = Confidence.MEDIUM
 }
 
 tasks.register<Checkstyle>("checkstyle") {
     description = "Runs Checkstyle static analysis on the Java sources to enforce the project's coding style."
-    configFile = file("${rootProject.projectDir}/checkstyle.xml")
-    setConfigProperties(
-        "checkstyleSuppressionsPath" to file("${rootProject.rootDir}/suppressions.xml").absolutePath
+    configFile = rootDir.resolve("checkstyle.xml")
+    configProperties = mapOf(
+        "checkstyleSuppressionsPath" to rootDir.resolve("suppressions.xml").absolutePath
     )
     source("src")
     include("**/*.java")
@@ -289,7 +300,7 @@ tasks.register<Checkstyle>("checkstyle") {
 
 tasks.register<Pmd>("pmd") {
     description = "Runs PMD static analysis on the Java sources to detect common programming flaws and bad practices."
-    ruleSetFiles = files("${rootProject.rootDir}/ruleset.xml")
+    ruleSetFiles = files(rootDir.resolve("ruleset.xml"))
     ignoreFailures = true // should continue checking
     ruleSets = emptyList()
 
@@ -298,49 +309,45 @@ tasks.register<Pmd>("pmd") {
     exclude("**/gen/**")
 
     reports {
-        xml.outputLocation.set(layout.buildDirectory.file("reports/pmd/pmd.xml").get().asFile)
-        html.outputLocation.set(layout.buildDirectory.file("reports/pmd/pmd.html").get().asFile)
+        xml.outputLocation = layout.buildDirectory.file("reports/pmd/pmd.xml")
+        html.outputLocation = layout.buildDirectory.file("reports/pmd/pmd.html")
     }
 }
 
 tasks.withType<SpotBugsTask>().configureEach {
-    val variantNameCap = name.replace("spotbugs", "")
-    val variantName = variantNameCap.substring(0, 1).lowercase() + variantNameCap.substring(1)
+    val variantNameCap = name.removePrefix("spotbugs")
+    val variantName = variantNameCap.replaceFirstChar { it.lowercase() }
     dependsOn("compile${variantNameCap}Sources")
 
     classes = fileTree(
-        layout.buildDirectory.get().asFile.toString() +
-            "/intermediates/javac/${variantName}/compile${variantNameCap}JavaWithJavac/classes/"
+        layout.buildDirectory.dir("intermediates/javac/$variantName/compile${variantNameCap}JavaWithJavac/classes")
     )
-    excludeFilter.set(file("${project.rootDir}/scripts/analysis/spotbugs-filter.xml"))
+    excludeFilter = rootDir.resolve("scripts/analysis/spotbugs-filter.xml")
 
     reports.create("xml") {
-        required.set(true)
+        required = true
     }
     reports.create("html") {
-        required.set(true)
-        outputLocation.set(layout.buildDirectory.file("reports/spotbugs/spotbugs.html"))
+        required = true
+        outputLocation = layout.buildDirectory.file("reports/spotbugs/spotbugs.html")
         setStylesheet("fancy.xsl")
     }
 }
 
-// Run the compiler as a separate process
 tasks.withType<JavaCompile>().configureEach {
-    options.isFork = true
-
     // Enable Incremental Compilation
     options.isIncremental = true
 }
 
 tasks.withType<Test>().configureEach {
     // Run tests in parallel
-    maxParallelForks = maxOf(1, Runtime.getRuntime().availableProcessors().div(2))
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / 2).coerceAtLeast(1)
 
     // increased logging for tests
-    testLogging.events("passed", "skipped", "failed")
+    testLogging.events(TestLogEvent.PASSED, TestLogEvent.SKIPPED, TestLogEvent.FAILED)
 }
 
-tasks.named("check").configure {
+tasks.named("check") {
     dependsOn("checkstyle", "spotbugsGplayDebug", "pmd", "lint", "spotlessKotlinCheck", "detekt")
 }
 
@@ -409,6 +416,7 @@ dependencies {
 
     // region Lifecycle
     implementation(libs.lifecycle.viewmodel.ktx)
+    implementation(libs.lifecycle.process)
     implementation(libs.lifecycle.service)
     implementation(libs.lifecycle.runtime.ktx)
     // endregion
@@ -426,7 +434,6 @@ dependencies {
     testImplementation(libs.kotlinx.coroutines.test)
 
     // region other libraries
-    compileOnly(libs.org.jbundle.util.osgi.wrapped.org.apache.http.client)
     implementation(libs.commons.httpclient.commons.httpclient) // remove after entire switch to lib v2
     implementation(libs.jackrabbit.webdav) // remove after entire switch to lib v2
     implementation(libs.constraintlayout)
@@ -438,14 +445,12 @@ dependencies {
     implementation(libs.commons.io)
     implementation(libs.eventbus)
     implementation(libs.ez.vcard)
-    implementation(libs.nnio)
     implementation(libs.bcpkix.jdk18on)
     implementation(libs.gson)
     implementation(libs.sectioned.recyclerview)
     implementation(libs.photoview)
     implementation(libs.android.gif.drawable)
     implementation(libs.qrcodescanner) // "com.github.blikoon:QRCodeScanner:0.1.2"
-    implementation(libs.flexbox)
     implementation(libs.androidsvg)
     implementation(libs.annotation)
     implementation(libs.emoji.google)
@@ -474,7 +479,9 @@ dependencies {
     // endregion
 
     // region Crypto
-    implementation(libs.conscrypt.android)
+    conscryptFlavors.forEach { flavor ->
+        add("${flavor}Implementation", libs.conscrypt.android)
+    }
     implementation(libs.android.openssl)
     // endregion
 
@@ -529,10 +536,6 @@ dependencies {
     implementation(libs.kotlinx.coroutines.core)
     // endregion
 
-    // region Stateless
-    implementation(libs.stateless4j)
-    // endregion
-
     // region Google Play dependencies, upon each update first test: new registration, receive push
     add(gplayImplementationConfiguration, libs.bundles.gplay)
     // endregion
@@ -548,4 +551,11 @@ dependencies {
 
     // kotlinx.serialization
     implementation(libs.kotlinx.serialization.json)
+
+    // region transitive dependencies
+    constraints {
+        implementation(transitive.guava)
+        implementation(transitive.jsoup)
+    }
+    // endregion
 }

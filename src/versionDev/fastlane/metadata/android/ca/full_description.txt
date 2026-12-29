@@ -1,0 +1,4 @@
+La plataforma de productivitat autoallotjada que us permet mantenir el control de les vostres dades.
+Aquesta és la versió oficial de desenvolupament. Cada dia incorpora funcions noves encara sense provar que poden causar inestabilitat i pèrdua de dades. Està pensada per a les persones que vulguin provar-les i informar dels errors que hi trobin. No la feu servir per a la feina diària!
+
+Tant la versió oficial de desenvolupament com l'estable estan disponibles a F-Droid i es poden instal·lar alhora.

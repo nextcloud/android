@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">mantido na pasta original, já que é somente leitura</string>
     <string name="auto_upload_low_battery_warning_info">Bateria fraca, o upload pode demorar mais tempo</string>
     <string name="auto_upload_on_wifi">Enviar só por Wi-Fi não medida</string>
+    <string name="auto_upload_overview_empty_folder">A pasta está vazia</string>
     <string name="auto_upload_path">/UploadAutomático</string>
     <string name="auto_upload_sub_folder_warning">Esta pasta já está incluída na sincronização da pasta pai, o que pode causar uploads duplicados</string>
     <string name="auto_upload_sync_now_action">Sincronizar agora</string>
@@ -168,8 +169,10 @@
     <string name="backup_list_adapter_local_contacts">Contatos locais</string>
     <string name="backup_settings">Configurações de backup </string>
     <string name="backup_title">Backup de contatos e calendário</string>
+    <string name="battery_optimization_banner_message">O uso da bateria do Nextcloud é restrito; por isso, o Android pode atrasar o upload automático. Com o uso da bateria irrestrito, o upload automático continua funcionando mesmo no modo de economia de energia.</string>
     <string name="battery_optimization_close">Fechar</string>
     <string name="battery_optimization_disable">Desativar</string>
+    <string name="battery_optimization_exempt_action">Permitir o uso irrestrito da bateria</string>
     <string name="battery_optimization_message">Seu dispositivo pode ter a otimização da bateria ativada. AutoUpload funciona corretamente apenas se você excluir este aplicativo a partir dele.</string>
     <string name="battery_optimization_title">Otimização da bateria</string>
     <string name="bottom_navigation_menu_assistant_label">Assistente</string>
@@ -225,9 +228,11 @@
     <string name="community_beta_headline">Teste a versão de desenvolvimento</string>
     <string name="community_beta_text">Isso inclui todos os recursos futuros e está num limite perigoso. Erros podem ocorrer e se acontecerem, informe-nos.</string>
     <string name="community_contribute_forum_forum">fórum</string>
+    <string name="community_contribute_forum_help">Ajude outras pessoas em %1$s</string>
     <string name="community_contribute_forum_text">Ajude outras pessoas no</string>
     <string name="community_contribute_github_text">Revise, altere e escreva código, consulte %1$s para detalhes</string>
     <string name="community_contribute_headline">Contribua ativamente</string>
+    <string name="community_contribute_translate_app">%1$s o aplicativo</string>
     <string name="community_contribute_translate_text">o aplicativo</string>
     <string name="community_contribute_translate_translate">Traduzir</string>
     <string name="community_dev_direct_download">Baixar versão de desenvolvimento diretamente</string>
@@ -343,6 +348,7 @@
     <string name="download_download_invalid_local_file_name">Nome de arquivo inválido para o arquivo local</string>
     <string name="download_latest_dev_version">Baixar a última versão dev</string>
     <string name="download_limit">Limite de download </string>
+    <string name="downloader_download_canceled">Download cancelado</string>
     <string name="downloader_download_failed_content">Não foi possível baixar %1$s</string>
     <string name="downloader_download_failed_credentials_error">Download falhou, logue-se novamente</string>
     <string name="downloader_download_failed_ticker">Download falhou</string>
@@ -351,7 +357,6 @@
     <string name="downloader_download_in_progress_ticker">Baixando…</string>
     <string name="downloader_download_succeeded_content">%1$s baixado</string>
     <string name="downloader_download_succeeded_ticker">Baixado</string>
-    <string name="downloader_file_download_cancelled">Certos arquivos foram cancelados durante o download pelo usuário</string>
     <string name="downloader_file_download_failed">Ocorreu um erro ao baixar arquivos</string>
     <string name="downloader_not_downloaded_yet">Ainda não baixado</string>
     <string name="downloader_unexpected_error">Ocorreu um erro inesperado ao baixar arquivos</string>
@@ -397,11 +402,9 @@
     <string name="encryption_encrypt_unavailable">Não é possível criptografar esta pasta. A criptografia de ponta-a-ponta não está configurada neste servidor.</string>
     <string name="encryption_key_checking_keys">Verificando as chaves…</string>
     <string name="encryption_key_handle_folder_read_only_description">As chaves de criptografia desta conta foram removidas ou substituídas, portanto, o conteúdo desta pasta não pode mais ser descriptografado.\n\nA partir de agora, a pasta estará apenas para leitura. Para voltar a usar pastas criptografadas, faça um backup desta pasta e configure sua nova chave de criptografia nas configurações.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_description">A chave de criptografia armazenada neste dispositivo não é mais válida. As chaves foram revogadas pelo servidor. \n\nRemova a criptografia localmente nas configurações para criar uma nova pasta criptografada.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_outdated_description">A chave de criptografia armazenada neste dispositivo não é mais válida. As chaves foram revogadas pelo servidor. \n\nFaça um backup da pasta criptografada criada anteriormente. \n\nEm seguida, remova a criptografia localmente nas configurações para criar uma nova pasta criptografada.</string>
     <string name="encryption_key_handle_key_removed_title">Chaves de criptografia alteradas</string>
+    <string name="encryption_key_handle_keys_changed_on_server_description">As chaves de criptografia no servidor foram removidas ou substituídas; portanto, as pastas criptografadas estão na modalidade somente leitura neste dispositivo.\n\nPara continuar usando a criptografia de ponta-a-ponta, faça backup dos seus arquivos criptografados, remova a criptografia localmente nas configurações e configure-a novamente.</string>
     <string name="encryption_key_handle_no_keys_description">Esta pasta não pode ser aberta porque suas chaves de criptografia não existem mais neste dispositivo nem no servidor.</string>
-    <string name="encryption_key_handle_setup_new_key_before_encrypting_description">As chaves de criptografia desta conta foram removidas ou substituídas.\n\nConfigure sua nova chave de criptografia nas configurações antes de criptografar uma pasta.</string>
     <string name="encryption_new_folder_check_failed">Não foi possível verificar suas chaves de criptografia. Tente criar a pasta novamente.</string>
     <string name="encryption_new_folder_no_network">Não é possível acessar o servidor. Tente criar a pasta novamente mais tarde.</string>
     <string name="encryption_new_folder_unavailable">Não é possível criar pastas criptografadas. A criptografia de ponta-a-ponta não está configurada neste servidor.</string>
@@ -410,8 +413,8 @@
     <string name="encryption_open_no_network">Não é possível acessar o servidor. Tente abrir a pasta novamente mais tarde.</string>
     <string name="encryption_open_unavailable">Não é possível abrir esta pasta. A criptografia de ponta-a-ponta não está configurada neste servidor.</string>
     <string name="end_to_end_encryption_certificate_unavailable">Não é possível recuperar o certificado do servidor</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Falha ao verificar a chave pública</string>
     <string name="end_to_end_encryption_confirm_button">Definir criptografia</string>
+    <string name="end_to_end_encryption_could_not_verify_certificate">Não foi possível verificar o certificado de criptografia</string>
     <string name="end_to_end_encryption_decrypting">Descriptografando…</string>
     <string name="end_to_end_encryption_dialog_close">Fechar</string>
     <string name="end_to_end_encryption_enter_passphrase_to_access_files">Digite sua senha para acessar seus arquivos</string>
@@ -436,14 +439,18 @@
     <string name="error_choosing_date">Erro ao escolher a data </string>
     <string name="error_comment_file">Erro ao comentar arquivo</string>
     <string name="error_crash_title">%1$s travou</string>
+    <string name="error_creating_file">Erro ao criar o arquivo</string>
     <string name="error_creating_file_from_template">Erro ao criar o arquivo a partir do modelo</string>
     <string name="error_fetching_sharees">Não é possível obter os destinatários do compartilhamento.</string>
     <string name="error_file_actions">Erro ao mostrar as ações do arquivo</string>
     <string name="error_file_lock">Erro ao alterar o status de trancamento do arquivo</string>
+    <string name="error_reading_file">Erro ao ler o arquivo</string>
     <string name="error_report_issue_action">Reportar</string>
     <string name="error_report_issue_text">Reportar problema ao rastreador? (requer uma conta GitHub)</string>
     <string name="error_retrieving_file">Erro ao recuperar o arquivo</string>
+    <string name="error_retrieving_mnemonic">Erro ao recuperar o mnemônico!</string>
     <string name="error_retrieving_templates">Erro recuperando modelos</string>
+    <string name="error_saving_local_file">Erro ao salvar o arquivo local</string>
     <string name="error_setting_status_message">Erro ao definir a mensagem de status!</string>
     <string name="error_showing_encryption_dialog">Erro ao mostrar o diálogo de configuração de criptografia!</string>
     <string name="error_starting_direct_camera_upload">Erro ao inicializar a câmera</string>
@@ -575,6 +582,7 @@
     <string name="filename_forbidden_characters">Caracteres proibidos: / \\ &lt; &gt; : \" | ? *</string>
     <string name="filename_forbidden_charaters_from_server">O nome do arquivo contém pelo menos um caractere inválido  </string>
     <string name="filename_hint">Nome de arquivo</string>
+    <string name="filename_too_long">O nome do arquivo não pode ter mais de 250 caracteres</string>
     <string name="first_run_1_text">Mantenha seus dados seguros e sob seu controle</string>
     <string name="first_run_2_text">Colaboração segura e troca de arquivos</string>
     <string name="first_run_3_text">Webmail, calendário e contatos fáceis de usar</string>
@@ -606,6 +614,7 @@
     <string name="foreign_files_remote_text">Remoto: %1$s</string>
     <string name="forward">Adiante</string>
     <string name="fourHours">4 horas</string>
+    <string name="gallery_unsupported_file">Tipo de arquivo não suportado</string>
     <string name="governance_file_retention_label">Retenção de arquivo</string>
     <string name="governance_legal_hold_label">Retenção legal</string>
     <string name="governance_no_label">Nenhum</string>
@@ -667,14 +676,19 @@
     <string name="log_send_no_mail_app">Nenhum aplicativo para envio de registros foi encontrado. Instale um cliente de e-mail.</string>
     <string name="login">Entrar</string>
     <string name="login_url_helper_text">O link da interface da web do seu %1$s quando você o abre no navegador.</string>
+    <string name="logs_exported">Registros exportados</string>
     <string name="logs_menu_delete">Excluir logs</string>
     <string name="logs_menu_export">Exportar registros</string>
     <string name="logs_menu_refresh">Atualizar</string>
     <string name="logs_menu_search">Pesquisar logs</string>
     <string name="logs_menu_send">Enviar registros por e-mail </string>
+    <string name="logs_menu_share">Compartilhar</string>
+    <string name="logs_no_files_app">Não foi encontrado nenhum aplicativo para abrir a pasta de downloads</string>
+    <string name="logs_open_in_files">Abrir no Arquivos</string>
     <string name="logs_status_filtered">Logs: %1$d kB, pesquisa confere %2$d / %3$d em %4$d ms</string>
     <string name="logs_status_loading">Carregando…</string>
     <string name="logs_status_not_filtered">Logs: %1$d kB, sem filtro</string>
+    <string name="logs_summary">Compartilhe essas informações para receber suporte no aplicativo</string>
     <string name="logs_title">Logs</string>
     <string name="maintenance_mode">O servidor está em modo de manutenção</string>
     <string name="manage_space_auto_upload_clear_data">Excluir localmente os arquivos enviados automaticamente</string>
@@ -781,6 +795,7 @@
     <string name="pin_shortcut_label">Abrir %1$s</string>
     <string name="player_audio_title_with_artist">%1$s • %2$s</string>
     <string name="player_control_view_next_button_content_description">Botão Próximo</string>
+    <string name="player_control_view_play_mode_button_content_description">Botão do modo de reprodução</string>
     <string name="player_control_view_play_pause_button_content_description">Botão Reproduzir/Pausar</string>
     <string name="player_control_view_previous_button_content_description">Botão Anterior</string>
     <string name="player_control_view_random_button_content_description">Botão Aleatório</string>
@@ -790,6 +805,9 @@
     <string name="player_media_controls_close_action_title">Fechar</string>
     <string name="please_select_a_server">Selecione um servidor…</string>
     <string name="power_save_check_dialog_message">Desativar a verificação de economia de energia pode resultar em uploads com a bateria baixa!</string>
+    <string name="power_saving_banner_ignored_by_app_message">O modo de economia de energia está ativado, mas o Nextcloud não tem restrições de uso da bateria, então o upload automático continua funcionando.</string>
+    <string name="power_saving_banner_restricting_app_message">O modo de economia de energia está ativado, portanto, o upload automático está suspenso até que você o desative.</string>
+    <string name="power_saving_settings_action">Abrir as configurações de economia de energia</string>
     <string name="pref_behaviour_entries_delete_file">excluído</string>
     <string name="pref_behaviour_entries_keep_file">Mantido na pasta original</string>
     <string name="pref_behaviour_entries_move">Movido para a pasta aplicativos</string>
@@ -834,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">Usar subpastas</string>
     <string name="prefs_instant_upload_subfolder_rule_title">Opções de subpasta</string>
     <string name="prefs_keys_exist">Adicionar criptografia de ponta-a-ponta a este cliente</string>
+    <string name="prefs_keys_exist_summary">A criptografia de ponta-a-ponta já estava configurada em outro cliente. Digite sua frase mnemônica para permitir que este cliente sincronize e descriptografe os arquivos.</string>
     <string name="prefs_license">Licença</string>
     <string name="prefs_lock">Senha do aplicativo</string>
     <string name="prefs_lock_device_credentials_enabled">Credenciais de dispositivo ativadas</string>
@@ -918,6 +937,7 @@
     <string name="retrieving_file">Recuperando arquivo…</string>
     <string name="retry">Tentar novamente</string>
     <string name="richdocuments_failed_to_load_document">Falhou ao carregar documento!</string>
+    <string name="run_two_way_sync">Executar a sincronização agora</string>
     <string name="scanQR_description">Entrar via código QR</string>
     <string name="scan_page">Digitalizar página</string>
     <string name="screenshot_01_gridView_heading">Protegendo seus dados</string>
@@ -977,6 +997,7 @@
     <string name="share_link_file_no_exist">Não foi possível compartilhar. Verifique se o arquivo existe.</string>
     <string name="share_link_forbidden_permissions">para compartilhar este arquivo</string>
     <string name="share_link_optional_password_title">Digite uma senha opcional</string>
+    <string name="share_link_password_rejected">A senha não atende aos requisitos de senha. Tente usar uma senha mais longa ou mais complexa.</string>
     <string name="share_link_password_title">Digite uma senha</string>
     <string name="share_link_with_label">Compartilhar link (%1$s)</string>
     <string name="share_no_expiration_date_label">Definir data de expiração</string>
@@ -1135,6 +1156,7 @@
     <string name="two_way_sync_activity_empty_list_desc">Para configurar uma pasta de sincronização bidirecional, ative-a na aba de detalhes da pasta em questão.</string>
     <string name="two_way_sync_activity_empty_list_title">Sincronização bidirecional não configurada</string>
     <string name="two_way_sync_activity_title">Sincronização bidirecional interna</string>
+    <string name="two_way_sync_file_details_enable">Ativar a sincronização bidirecional interna</string>
     <string name="unexpected_error_occurred">Ocorreu um erro inesperado</string>
     <string name="unified_search_fragment_calendar_event_not_found">Evento não encontrado, você sempre pode sincronizar para atualizar. Redirecionando para a web…</string>
     <string name="unified_search_fragment_contact_not_found">Contato não encontrado, você sempre pode sincronizar para atualizar. Redirecionando para web…</string>
@@ -1166,6 +1188,7 @@
     <string name="upload_cannot_create_file">Não foi possível criar o arquivo local</string>
     <string name="upload_chooser_title">Enviar de…</string>
     <string name="upload_content_from_other_apps">Enviar conteúdo de outros aplicativos</string>
+    <string name="upload_direct_camera_not_found">Nenhuma câmera encontrada</string>
     <string name="upload_direct_camera_photo">Foto</string>
     <string name="upload_direct_camera_promt">Deseja tirar uma foto ou gravar um vídeo?</string>
     <string name="upload_direct_camera_upload">Enviar da câmera</string>
@@ -1199,6 +1222,7 @@
     <string name="upload_old_android">A criptografia só é possível com Android &gt;= 5.0</string>
     <string name="upload_query_move_foreign_files">O espaço insuficiente está impedindo a cópia dos arquivos selecionados para a pasta %1$s. Em vez de copiá-los, gostaria de movê-los para lá?</string>
     <string name="upload_quota_exceeded">Cota de armazenamento excedida</string>
+    <string name="upload_quota_exceeded_notification_description">Sua cota de armazenamento está esgotada, por isso os envios foram interrompidos. Libere espaço ou solicite mais cota ao seu administrador e, em seguida, tente novamente os envios que falharam na seção “Uploads”.</string>
     <string name="upload_scan_doc_upload">Digitalizar documento com a câmera</string>
     <string name="upload_sync_conflict_check">Pode haver um conflito com o seu último envio. Toque para verificar.</string>
     <string name="upload_sync_conflict_check_error">Não foi possível verificar se há conflitos de upload. Tente novamente.</string>
@@ -1222,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Upload falhou. Logue-se novamente</string>
     <string name="uploader_upload_failed_sync_conflict_error">Conflito no upload de arquivo</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Escolha qual versão manter de %1$s</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Escolha qual versão deseja manter de %1$s. Você pode removê-la ou reativá-la em “Uploads”</string>
     <string name="uploader_upload_failed_ticker">Falha no upload</string>
     <string name="uploader_upload_files_behaviour">Opção de upload:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Mover arquivo para a pasta %1$s</string>

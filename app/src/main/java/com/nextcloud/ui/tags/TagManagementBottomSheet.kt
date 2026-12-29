@@ -12,7 +12,6 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import androidx.core.widget.doAfterTextChanged
-import androidx.fragment.app.setFragmentResult
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
@@ -49,7 +48,7 @@ class TagManagementBottomSheet :
     private lateinit var tagAdapter: TagListAdapter
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View {
-        viewModel = ViewModelProvider(this, vmFactory)[TagManagementViewModel::class.java]
+        viewModel = ViewModelProvider(requireParentFragment(), vmFactory)[TagManagementViewModel::class.java]
         _binding = TagManagementBottomSheetBinding.inflate(inflater, container, false)
 
         val bottomSheetDialog = dialog as BottomSheetDialog
@@ -126,16 +125,11 @@ class TagManagementBottomSheet :
     }
 
     override fun onDestroyView() {
-        val assignedTags = viewModel.getAssignedTags()
-        setFragmentResult(REQUEST_KEY, bundleOf(RESULT_KEY_TAGS to ArrayList(assignedTags)))
-
         super.onDestroyView()
         _binding = null
     }
 
     companion object {
-        const val REQUEST_KEY = "TAG_MANAGEMENT_REQUEST"
-        const val RESULT_KEY_TAGS = "RESULT_TAGS"
         private const val ARG_FILE_ID = "ARG_FILE_ID"
         private const val ARG_CURRENT_TAGS = "ARG_CURRENT_TAGS"
 

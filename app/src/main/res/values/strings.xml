@@ -6,7 +6,6 @@
 -->
 <resources>
     <string name="backup_list_adapter_local_contacts">Local contacts</string>
-
     <string name="preview_text_string_fragment_open_rich_text_editor_error_message">Failed to open text editor</string>
     <string name="bottom_navigation_menu_files_label">All files</string>
     <string name="bottom_navigation_menu_favorites_label">Favorites</string>
@@ -53,6 +52,7 @@
     <string name="add_to_album">Add to album</string>
     <string name="album_file_added_message">File added successfully</string>
     <string name="album_unsupported_file">Unsupported media</string>
+    <string name="gallery_unsupported_file">Unsupported file type</string>
     <string name="album_upload_from_account">Select images from account</string>
     <string name="album_rename_conflict">This name is already in use.</string>
     <string name="album_copy_file_conflict">Already exists.</string>
@@ -246,6 +246,7 @@
     <string name="uploader_upload_files_behaviour_upload_and_delete_from_source">Delete file from source folder</string>
     <string name="file_list_seconds_ago">seconds ago</string>
     <string name="file_list_live">LIVE</string>
+    <string name="auto_upload_overview_empty_folder">Folder is empty</string>
     <string name="file_list_empty_headline">No files here</string>
     <string name="file_list_empty_recent_files_headline">No recently modified files</string>
     <string name="file_list_empty_recent_files_description">Files and folders you recently modified will show up here.</string>
@@ -308,6 +309,7 @@
     <string name="set_online_status_bottom_sheet_error_message">Failed to set status!</string>
 
 
+    <!-- Upload notification title while several files are uploaded, e.g. "3 / 10 - photo.jpg": %1$d = number of the current file, %2$d = total number of files, %3$s = file name. Change only the order or separators if your language needs it. -->
     <string name="upload_notification_manager_start_text">%1$d / %2$d - %3$s</string>
 
     <string name="folder_download_worker_ticker_id">Syncing…</string>
@@ -354,7 +356,7 @@
     <string name="downloader_download_failed_ticker">Download failed</string>
     <string name="downloader_download_failed_content">Could not download %1$s</string>
     <string name="downloader_not_downloaded_yet">Not downloaded yet</string>
-    <string name="downloader_file_download_cancelled">Certain files were canceled during the download by user</string>
+    <string name="downloader_download_canceled">Download canceled</string>
     <string name="downloader_file_download_failed">Error occurred while downloading files</string>
     <string name="downloader_unexpected_error">Unexpected error occurred while downloading files</string>
     <string name="downloader_download_failed_credentials_error">Download failed, log in again</string>
@@ -486,6 +488,7 @@
     <string name="filename_forbidden_characters">Forbidden characters: / \\ &lt; &gt; : " | ? *</string>
     <string name="filename_forbidden_charaters_from_server">Filename contains at least one invalid character</string>
     <string name="filename_empty">Filename cannot be empty</string>
+    <string name="filename_too_long">Filename cannot be longer than 250 characters</string>
     <string name="folder_name_empty">Folder name cannot be empty</string>
     <string name="label_empty">Label cannot be empty</string>
     <string name="wait_a_moment">Wait a moment…</string>
@@ -531,6 +534,7 @@
     <string name="placeholder_fileSize" translatable="false">389 KB</string>
     <string name="placeholder_fileSize_2" translatable="false">5 MB</string>
     <string name="placeholder_fileSize_3" translatable="false">3 MB</string>
+    <string name="placeholder_remaining_file_count" translatable="false">12</string>
     <string name="placeholder_current_2" translatable="false">Current (2)</string>
     <string name="placeholder_send_button" translatable="false">Send button</string>
     <string name="placeholder_first_name_last_name" translatable="false">Firstname Lastname</string>
@@ -622,6 +626,7 @@
     <string name="share_link_password_title">Enter a password</string>
     <string name="share_link_optional_password_title">Enter an optional password</string>
     <string name="share_link_empty_password">You must enter a password</string>
+    <string name="share_link_password_rejected">The password does not meet the password requirements. Try a longer or more complex password.</string>
 
     <string name="activity_chooser_send_file_title">Send</string>
 
@@ -684,10 +689,14 @@
     <string name="auth_redirect_non_secure_connection_title">Secure connection redirected through an unsecured route.</string>
 
     <string name="logs_title">Logs</string>
+    <string name="logs_summary">Share these information to receive support on the app</string>
     <string name="logs_menu_refresh">Refresh</string>
-    <string name="logs_menu_send">Send logs by email</string>
+    <string name="logs_menu_share">Share</string>
     <string name="logs_menu_export">Export logs</string>
     <string name="logs_menu_delete">Delete logs</string>
+    <string name="logs_exported">Logs exported</string>
+    <string name="logs_open_in_files">Open in files</string>
+    <string name="logs_no_files_app">No app found to open the Downloads folder</string>
     <string name="log_send_no_mail_app">No app for sending logs found. Please install an email client.</string>
     <string name="log_send_mail_subject">%1$s Android app logs</string>
 
@@ -804,11 +813,15 @@
     <string name="community_release_candidate_headline">Release candidate</string>
     <string name="community_release_candidate_text">The release candidate (RC) is a snapshot of the upcoming release and is expected to be stable. Testing your individual setup could help ensure this. Sign up for testing on the Play store or manually look in the \"Version\" section of F-Droid.</string>
     <string name="community_contribute_headline">Actively Contribute</string>
-    <string name="community_contribute_forum_text">Help others on the</string>
+    <!-- %1$s is a link with the text of community_contribute_forum_forum -->
+    <string name="community_contribute_forum_help">Help others on the %1$s</string>
+    <!-- Link text inside community_contribute_forum_help -->
     <string name="community_contribute_forum_forum">forum</string>
     <string name="community_contribute_forum_text_link" translatable="false">&lt;font color=\"%1$s\">&lt;a href=\"%2$s\">%3$s&lt;/a>&lt;/font></string>
+    <!-- %1$s is a link with the text of community_contribute_translate_translate -->
+    <string name="community_contribute_translate_app">%1$s the app</string>
+    <!-- Link text inside community_contribute_translate_app; opens the translation platform -->
     <string name="community_contribute_translate_translate">Translate</string>
-    <string name="community_contribute_translate_text">the app</string>
     <string name="community_contribute_translate_link" translatable="false">&lt;font color=\"%1$s\">&lt;a href=\"%2$s\">%3$s&lt;/a>&lt;/font></string>
     <string name="community_contribute_github_text">Review, amend and write code, see %1$s for details.</string>
     <string name="community_contribute_github_text_link" translatable="false">&lt;font color=\"%1$s\">&lt;a href=\"%2$s\">CONTRIBUTING.md&lt;/a>&lt;/font></string>
@@ -1017,7 +1030,7 @@
     <string name="file_detail_sharing_fragment_no_contact_app_message">No app available to select contacts</string>
     <string name="file_detail_share_already_active">You cannot create a share, sharing is already active from this user.</string>
 
-    <string name="end_to_end_encryption_certificate_verification_failed">Failed to verify public key</string>
+    <string name="end_to_end_encryption_could_not_verify_certificate">Could not verify the encryption certificate</string>
     <string name="end_to_end_encryption_server_public_key_unavailable">Unable to retrieve public key</string>
     <string name="end_to_end_encryption_server_private_key_unavailable">Unable to retrieve private key</string>
     <string name="end_to_end_encryption_certificate_unavailable">Unable to retrieve server certificate</string>
@@ -1053,6 +1066,7 @@
     <string name="upload_direct_camera_promt">Do you want to take a photo or video?</string>
     <string name="upload_direct_camera_photo">Photo</string>
     <string name="upload_direct_camera_video">Video</string>
+    <string name="upload_direct_camera_not_found">No camera found</string>
     <string name="error_uploading_direct_camera_upload">Failed to upload taken media</string>
     <string name="upload_scan_doc_upload">Scan document from camera</string>
     <string name="upload_content_from_other_apps">Upload content from other apps</string>
@@ -1070,6 +1084,7 @@
     <string name="updating_share_failed">Updating share failed</string>
     <string name="prefs_e2e_mnemonic">E2E mnemonic</string>
     <string name="prefs_e2e_no_device_credentials">To show mnemonic please enable device credentials.</string>
+    <string name="error_retrieving_mnemonic">Error retrieving mnemonic!</string>
     <string name="login">Log in</string>
     <string name="signup_with_provider">Sign up with provider</string>
     <string name="host_your_own_server">Host your own server</string>
@@ -1159,6 +1174,7 @@
     <string name="upload_local_storage_not_copied">File could not be copied to local storage</string>
     <string name="upload_global_pause_title">All uploads are paused</string>
     <string name="upload_quota_exceeded">Storage quota exceeded</string>
+    <string name="upload_quota_exceeded_notification_description">Your storage quota is full, so uploads were stopped. Free up space or ask your administrator for more quota, then retry the failed uploads from Uploads.</string>
     <string name="host_not_available">Server not available</string>
     <string name="delete_entries">Delete entries</string>
     <string name="upload_list_expand_header">Toggle expansion of header</string>
@@ -1251,6 +1267,7 @@
     <string name="uploader_file_not_found_message">File not found. Are you sure that this file exists or has a previous conflict not been resolved?</string>
     <string name="uploader_upload_failed_sync_conflict_error">File upload conflict</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Pick which version to keep of %1$s</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Pick which version to keep of %1$s. You can remove or resume it from Uploads</string>
     <string name="upload_list_resolve_conflict">Resolve conflict</string>
     <string name="upload_list_delete">Delete</string>
     <string name="create_new">New</string>
@@ -1389,7 +1406,10 @@
     <string name="file_list_empty_unified_search_start_search_description">Type in the search bar above to find files, contacts, calendar events, and more across your account.</string>
 
     <string name="file_list_empty_gallery">Found no images or videos</string>
+    <string name="error_creating_file">Error creating file</string>
     <string name="error_creating_file_from_template">Error creating file from template</string>
+    <string name="error_reading_file">Error reading file</string>
+    <string name="error_saving_local_file">Error saving local file</string>
     <string name="no_send_app">No app available for sending the selected files</string>
     <string name="storage_permission_all_files_access">All files access</string>
     <string name="storage_permission_media_read_only">Media read-only</string>
@@ -1447,6 +1467,7 @@
     <string name="setup_e2e">During setup of end-to-end encryption, you will receive a random 12 word mnemonic, which you will need to open your files on other devices. This will only be stored on this device, and can be shown again in this screen. Please note it down in a secure place!</string>
     <string name="error_showing_encryption_dialog">Error showing encryption setup dialog!</string>
     <string name="prefs_keys_exist">Add end-to-end encryption to this client</string>
+    <string name="prefs_keys_exist_summary">End to end encryption was already set up on another client. Please enter your mnemonic to allow this client to sync and decrypt the files.</string>
     <string name="add_new_secure_file_drop">Add new secure file drop</string>
     <string name="e2e_offline">Not possible without internet connection</string>
     <string name="scan_page">Scan page</string>
@@ -1511,9 +1532,7 @@
     <string name="encryption_key_handle_key_removed_title">Encryption keys changed</string>
     <string name="encryption_key_handle_no_keys_description">This folder cannot be opened because its encryption keys no longer exist on this device or on the server.</string>
     <string name="encryption_key_handle_folder_read_only_description">The encryption keys of this account were removed or replaced, so the contents of this folder can no longer be decrypted.\n\nThe folder is read only from now on. To use encrypted folders again, backup this folder and set up your new encryption key in the settings.</string>
-    <string name="encryption_key_handle_setup_new_key_before_encrypting_description">The encryption keys of this account were removed or replaced.\n\nSet up your new encryption key in the settings before you encrypt a folder.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_outdated_description">The encryption key stored on this device is not valid anymore. Keys are revoked from server. \n\nBackup previously created encrypted folder. \n\nThen remove encryption locally from settings to create new encryption folder.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_description">The encryption key stored on this device is not valid anymore. Keys are revoked from server. \n\nRemove encryption locally from settings to create new encryption folder.</string>
+    <string name="encryption_key_handle_keys_changed_on_server_description">The encryption keys on the server were removed or replaced, so encrypted folders are read-only on this device.\n\nTo keep using end-to-end encryption, back up your encrypted files, remove encryption locally in the settings and set it up again.</string>
 
     <string name="internal_two_way_sync">Internal two way sync</string>
     <string name="prefs_two_way_sync_summary">Manage internal folders for two way sync</string>
@@ -1532,7 +1551,6 @@
     <string name="file_name_validator_error_reserved_names">%s is a forbidden name</string>
     <string name="file_name_validator_error_forbidden_file_extensions">%s is a forbidden file extension</string>
     <string name="file_name_validator_error_forbidden_space_character_extensions">Filenames must not contain spaces at the beginning or end</string>
-    <string name="sync">Sync</string>
     <string name="please_select_a_server">Please select a server…</string>
     <string name="notification_icon_description">Unread notifications exist</string>
     <string name="unset_internal_two_way_sync_description">Remove folder from internal two way sync</string>
@@ -1540,6 +1558,7 @@
     <string name="two_way_sync_activity_empty_list_desc">To set up a two way sync folder, please enable it in the details tab of the folder in question.</string>
     <string name="two_way_sync_activity_title">Internal two way sync</string>
     <string name="two_way_sync_activity_disable_all_button_title">Disable for all folders</string>
+    <string name="two_way_sync_file_details_enable">Enable internal two way sync</string>
     <string name="oc_file_list_adapter_offline_operation_remove_description_text">Pending Remove Operation</string>
     <string name="warn_rename_extension">Changing the extension might cause this file to open in a different application</string>
     <string name="pick_contact_to_share_with">Pick contact to share with</string>
@@ -1561,10 +1580,11 @@
     <string name="folder_best_viewed_in">This folder is best viewed in %1$s.</string>
     <string name="open_in_app">Open in %1$s</string>
     <string name="auto_upload_delete_dialog_title">Delete auto-upload folder?</string>
-    <string name="auto_upload_battery_saver_reason">Battery saver is active and may pause uploads.</string>
-    <string name="auto_upload_battery_optimization_reason">Nextcloud\'s background activity is limited by battery optimization.</string>
-    <string name="auto_upload_battery_saver_action">Open battery saver settings</string>
-    <string name="auto_upload_background_activity_action">Allow background activity</string>
+    <string name="power_saving_banner_restricting_app_message">Power saving mode is on, so auto upload is paused until you turn it off.</string>
+    <string name="power_saving_banner_ignored_by_app_message">Power saving mode is on, but Nextcloud has unrestricted battery usage, so auto upload keeps running.</string>
+    <string name="power_saving_settings_action">Open power saving settings</string>
+    <string name="battery_optimization_banner_message">Nextcloud\'s battery usage is restricted, so Android may delay auto upload. With unrestricted battery usage, auto upload also keeps running in power saving mode.</string>
+    <string name="battery_optimization_exempt_action">Allow unrestricted battery usage</string>
     <string name="auto_upload_sync_now_action">Sync now</string>
     <string name="auto_upload_sync_now_started">Auto upload started</string>
     <string name="auto_upload_sync_now_running">Auto upload already running</string>
@@ -1633,10 +1653,10 @@
     <string name="player_media_controls_close_action_title">Close</string>
     <string name="player_last_modified">Modified: %s</string>
     <string name="player_audio_title_with_artist">%1$s • %2$s</string>
-    <string name="player_control_view_repeat_button_content_description">Repeat button</string>
+    <string name="player_control_view_play_mode_button_content_description">Play mode button</string>
     <string name="player_control_view_previous_button_content_description">Previous button</string>
     <string name="player_control_view_play_pause_button_content_description">Play/Pause button</string>
     <string name="player_control_view_next_button_content_description">Next button</string>
-    <string name="player_control_view_random_button_content_description">Random button</string>
     <string name="server_not_allowed">Server not allowed</string>
+    <string name="run_two_way_sync">Run sync now</string>
 </resources>

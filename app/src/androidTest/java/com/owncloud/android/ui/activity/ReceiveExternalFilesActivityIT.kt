@@ -24,9 +24,7 @@ import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import com.facebook.testing.screenshot.internal.TestNameDetector
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.nextcloud.test.Flaky
-import com.nextcloud.test.GrantStoragePermissionRule
 import com.nextcloud.test.withSelectedText
 import com.nextcloud.utils.extensions.removeFileExtension
 import com.owncloud.android.AbstractIT
@@ -37,15 +35,10 @@ import org.hamcrest.Matchers.not
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TestRule
 import java.io.File
 
 class ReceiveExternalFilesActivityIT : AbstractIT() {
-
-    @get:Rule
-    var storagePermissionRule: TestRule = GrantStoragePermissionRule.grant()
 
     lateinit var mainFolder: OCFile
     lateinit var subFolder: OCFile
@@ -57,15 +50,15 @@ class ReceiveExternalFilesActivityIT : AbstractIT() {
         mainFolder = OCFile("/folder/").apply {
             permissions = OCFile.PERMISSION_CAN_CREATE_FILE_AND_FOLDER
             setFolder()
-            fileDataStorageManager.saveNewFile(this)
+            storageManager.saveNewFile(this)
         }
         subFolder = OCFile("${mainFolder.remotePath}sub folder/").apply {
             permissions = OCFile.PERMISSION_CAN_CREATE_FILE_AND_FOLDER
             setFolder()
-            fileDataStorageManager.saveNewFile(this)
+            storageManager.saveNewFile(this)
         }
         existingImageFile = OCFile("${mainFolder.remotePath}Existing Image File.jpg").apply {
-            fileDataStorageManager.saveNewFile(this)
+            storageManager.saveNewFile(this)
         }
     }
 
@@ -111,9 +104,8 @@ class ReceiveExternalFilesActivityIT : AbstractIT() {
         val intent = createSendIntent(imageFile)
 
         // Store the folder in preferences, so the activity starts from there.
-        @Suppress("DEPRECATION")
-        val preferences = AppPreferencesImpl.fromContext(targetContext)
-        preferences.setLastUploadPath(mainFolder.remotePath)
+        val preferences = createAppPreferences()
+        preferences.lastUploadPath = mainFolder.remotePath
 
         launchActivity<ReceiveExternalFilesActivity>(intent).use {
             val expectedMainFolderTitle = (getCurrentActivity() as ToolbarActivity).getActionBarTitle(mainFolder, false)
@@ -230,9 +222,8 @@ class ReceiveExternalFilesActivityIT : AbstractIT() {
         val intent = createSendIntent(testFiles)
 
         // Store the folder in preferences, so the activity starts from there.
-        @Suppress("DEPRECATION")
-        val preferences = AppPreferencesImpl.fromContext(targetContext)
-        preferences.setLastUploadPath(mainFolder.remotePath)
+        val preferences = createAppPreferences()
+        preferences.lastUploadPath = mainFolder.remotePath
 
         // In the multi-upload case the rename field is hidden and no view requests focus, so the
         // activity window never gains focus on the CI emulator and Espresso's onView(...) fails with

@@ -217,8 +217,11 @@
     </style>
 
     <style name="Theme.ownCloud.Overlay" parent="Theme.ownCloud.OverlayBase">
+        <item name="android:windowFullscreen">false</item>
+        <item name="android:statusBarColor">@color/black</item>
         <item name="android:navigationBarColor">@color/black</item>
-        <item name="toolbarStyle">@style/Theme.ownCloud.Overlay.ActionBar</item>
+        <item name="android:windowBackground">@color/black</item>
+        <item name="toolbarStyle">@style/Theme.ownCloud.Overlay.Toolbar</item>
         <item name="actionOverflowButtonStyle">@style/ToolbarStyle.Overflow</item>
         <item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
     </style>
@@ -243,6 +246,11 @@
         <item name="background">@color/color_transparent</item>
         <item name="windowActionBarOverlay">true</item>
         <item name="titleTextColor">@color/white</item>
+    </style>
+
+    <style name="Theme.ownCloud.Overlay.Toolbar" parent="Theme.ownCloud.Overlay.ActionBar">
+        <item name="android:background">@android:color/transparent</item>
+        <item name="background">@android:color/transparent</item>
     </style>
 
     <!-- Launch screen -->
@@ -467,6 +475,25 @@
     <style name="PreferenceTheme" parent="FallbackThemingTheme">
         <item name="android:colorBackground">@color/bg_default</item>
         <item name="android:listDivider">@null</item>
+        <item name="preferenceTheme">@style/PreferenceThemeOverlay.App</item>
+    </style>
+
+    <style name="PreferenceThemeOverlay.App" parent="PreferenceThemeOverlay">
+        <item name="preferenceStyle">@style/Preference.App</item>
+        <item name="preferenceCategoryStyle">@style/Preference.Category.App</item>
+        <item name="switchPreferenceCompatStyle">@style/Preference.SwitchPreferenceCompat.App</item>
+    </style>
+
+    <style name="Preference.App" parent="Preference.Material">
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <style name="Preference.Category.App" parent="Preference.Category.Material">
+        <item name="iconSpaceReserved">false</item>
+    </style>
+
+    <style name="Preference.SwitchPreferenceCompat.App" parent="Preference.SwitchPreferenceCompat.Material">
+        <item name="iconSpaceReserved">false</item>
     </style>
 
 
@@ -545,8 +572,6 @@
         <item name="android:textColor">@color/player_default_text_color</item>
     </style>
 
-    <style name="ShapeAppearance.App.Player.Media" parent="ShapeAppearance.Material3.Corner.None" />
-
     <style name="ShapeAppearance.App.Player.AlbumCover" parent="ShapeAppearance.Material3.Corner.Large" />
 
     <style name="PlayerSliderStyle" parent="Widget.Material3.Slider">
@@ -567,10 +592,6 @@
         <item name="android:layout_height">wrap_content</item>
         <item name="android:layout_marginTop">@dimen/player_button_margin_vertical</item>
         <item name="android:layout_marginBottom">@dimen/player_button_margin_vertical</item>
-    </style>
-
-    <style name="PlayerControlToggleButtonStyle" parent="PlayerControlButtonStyle">
-        <item name="android:checkable">true</item>
     </style>
 
     <style name="PlayerPlayPauseButtonStyle" parent="Widget.Material3Expressive.Button.IconButton.Filled">

@@ -20,10 +20,10 @@ import android.view.inputmethod.InputMethodManager
 import androidx.annotation.VisibleForTesting
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
-import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.preferences.AppPreferences
+import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.owncloud.android.R
 import com.owncloud.android.authentication.PassCodeManager
@@ -37,8 +37,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import androidx.activity.OnBackPressedCallback
+import com.nextcloud.utils.AppConstants.ONE_SECOND
 
-@Suppress("TooManyFunctions", "MagicNumber")
+@Suppress("MagicNumber")
 class PassCodeActivity :
     AppCompatActivity(),
     Injectable {
@@ -46,7 +47,6 @@ class PassCodeActivity :
     companion object {
         private val TAG = PassCodeActivity::class.java.simpleName
 
-        private const val ONE_SECOND_MS = 1000L
         private const val KEY_PASSCODE_DIGITS = "PASSCODE_DIGITS"
         private const val KEY_CONFIRMING_PASSCODE = "CONFIRMING_PASSCODE"
         const val ACTION_REQUEST_WITH_RESULT = "ACTION_REQUEST_WITH_RESULT"
@@ -294,7 +294,7 @@ class PassCodeActivity :
     }
 
     private fun showErrorAndRestart(errorMessage: Int, headerMessage: Int, explanationVisibility: Int) {
-        Snackbar.make(findViewById(android.R.id.content), getString(errorMessage), Snackbar.LENGTH_LONG).show()
+        SnackbarUtil.show(this, errorMessage)
         binding.header.setText(headerMessage) // TODO check if really needed
         binding.explanation.visibility = explanationVisibility // TODO check if really needed
         clearBoxes()
@@ -384,7 +384,7 @@ class PassCodeActivity :
         lifecycleScope.launch(Dispatchers.Main) {
             while (counter != 0) {
                 binding.explanation.text = delayFormatter.getExplanationText(counter)
-                delay(ONE_SECOND_MS)
+                delay(ONE_SECOND)
                 counter -= 1
             }
 

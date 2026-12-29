@@ -26,7 +26,9 @@ import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.utils.IntentUtil.createSendIntent
+import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.mdm.MDMConfig
 import com.owncloud.android.BuildConfig
 import com.owncloud.android.R
@@ -144,8 +146,9 @@ class SendShareDialog :
     private fun shareByLink() {
         val fileOperationsHelper = (requireActivity() as FileActivity).fileOperationsHelper
 
-        if (file?.isSharedViaLink == true) {
-            fileOperationsHelper.getFileWithLink(file!!, viewThemeUtils)
+        val sharedFile = file
+        if (sharedFile?.isSharedViaLink == true) {
+            fileOperationsHelper.getFileWithLink(sharedFile)
         } else if (sharingPublicPasswordEnforced || sharingPublicAskForPassword) {
             // password enforced by server, request to the user before trying to create
             requestPasswordForShareViaLink()
@@ -168,7 +171,8 @@ class SendShareDialog :
     }
 
     private fun showSharingNotAllowedMessage() {
-        val message = Snackbar.make(binding.root, R.string.resharing_is_not_allowed, Snackbar.LENGTH_LONG)
+        val message =
+            SnackbarUtil.create(binding.root, R.string.resharing_is_not_allowed, Snackbar.LENGTH_LONG) ?: return
 
         message.addCallback(object : Snackbar.Callback() {
             override fun onDismissed(transientBottomBar: Snackbar, event: Int) {
@@ -216,14 +220,13 @@ class SendShareDialog :
         this.fileOperationsHelper = fileOperationsHelper
     }
 
-    @Suppress("ReturnCount")
     override fun onSendButtonClick(sendButtonData: SendButtonData) {
         val packageName = sendButtonData.packageName
         val activityName = sendButtonData.activityName
         val file = file ?: return
 
         try {
-            if (MimeTypeUtil.isImage(file) && !file.isDown) {
+            if (file.matchesMimeType(MimeTypeUtil::isImage) && !file.isDown) {
                 fileOperationsHelper?.sendCachedImage(file, packageName, activityName)
                 return
             }

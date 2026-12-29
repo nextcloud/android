@@ -4,6 +4,7 @@
  * @author Mario Danic
  * @author Andy Scherzinger
  * @author Chris Narkiewicz
+ * Copyright (C) 2026 Alper Öztürk
  * Copyright (C) 2018 Mario Danic
  * Copyright (C) 2018 Andy Scherzinger
  * Copyright (C) 2020 Chris Narkiewicz <hello@ezaquarii.com>
@@ -12,10 +13,8 @@
  */
 package com.nextcloud.client.jobs
 
-import android.app.Activity
 import android.app.NotificationManager
 import android.app.PendingIntent
-import android.content.BroadcastReceiver
 import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
@@ -29,25 +28,23 @@ import com.google.gson.Gson
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.core.Clock
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.preferences.AppPreferencesImpl
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.MediaFoldersModel
 import com.owncloud.android.datamodel.MediaProvider
-import com.owncloud.android.datamodel.SyncedFolderProvider
-import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.ui.activity.ManageAccountsActivity
-import com.owncloud.android.ui.activity.SyncedFoldersActivity
+import com.owncloud.android.ui.navigation.NavigatorActivity
+import com.owncloud.android.ui.navigation.NavigatorScreen
 import com.owncloud.android.ui.notifications.NotificationUtils
-import com.owncloud.android.utils.SyncedFolderUtils
+import com.owncloud.android.utils.AutoUploadFolderUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import java.util.Random
 
-@Suppress("LongParameterList") // dependencies injection
 class MediaFoldersDetectionWork(
     private val context: Context,
     params: WorkerParameters,
@@ -57,7 +54,7 @@ class MediaFoldersDetectionWork(
     private val preferences: AppPreferences,
     private val clock: Clock,
     private val viewThemeUtils: ViewThemeUtils,
-    private val syncedFolderProvider: SyncedFolderProvider
+    private val syncedFolderProvider: AutoUploadFolderProvider
 ) : Worker(context, params) {
 
     companion object {
@@ -67,12 +64,11 @@ class MediaFoldersDetectionWork(
         private const val ACCOUNT_NAME_GLOBAL = "global"
         private const val KEY_MEDIA_FOLDERS = "media_folders"
         const val NOTIFICATION_ID = "NOTIFICATION_ID"
-        private val DISABLE_DETECTION_CLICK = MainApp.getAuthority() + "_DISABLE_DETECTION_CLICK"
     }
 
     private val randomIdGenerator = Random(clock.currentTime)
 
-    @Suppress("LongMethod", "ComplexMethod", "NestedBlockDepth", "ReturnCount") // legacy code
+    @Suppress("LongMethod", "CyclomaticComplexMethod", "NestedBlockDepth") // legacy code
     override fun doWork(): Result {
         val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
         val gson = Gson()
@@ -81,12 +77,14 @@ class MediaFoldersDetectionWork(
             contentResolver,
             1,
             null,
+            preferences,
             true
         )
         val videoMediaFolders = MediaProvider.getVideoFolders(
             contentResolver,
             1,
             null,
+            preferences,
             true
         )
         val imageMediaFolderPaths: MutableList<String> = ArrayList()
@@ -142,7 +140,7 @@ class MediaFoldersDetectionWork(
                                 user
                             )
                             if (folder == null &&
-                                SyncedFolderUtils.isQualifyingMediaFolder(imageMediaFolder, MediaFolderType.IMAGE)
+                                AutoUploadFolderUtils.isQualifyingMediaFolder(imageMediaFolder, MediaFolderType.IMAGE)
                             ) {
                                 val contentTitle = String.format(
                                     resources.getString(R.string.new_media_folder_detected),
@@ -195,7 +193,7 @@ class MediaFoldersDetectionWork(
     private fun sendNotification(contentTitle: String, subtitle: String, user: User, path: String, type: Int) {
         val notificationId = randomIdGenerator.nextInt()
 
-        val intent = Intent(context, SyncedFoldersActivity::class.java).apply {
+        val intent = NavigatorActivity.intent(context, NavigatorScreen.AutoUpload).apply {
             putExtra(NOTIFICATION_ID, notificationId)
             addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             putExtra(NotificationWork.KEY_NOTIFICATION_ACCOUNT, user.accountName)
@@ -226,25 +224,8 @@ class MediaFoldersDetectionWork(
 
         viewThemeUtils.androidx.themeNotificationCompatBuilder(context, notificationBuilder)
 
-        val disableDetection = Intent(context, NotificationReceiver::class.java).apply {
-            putExtra(NOTIFICATION_ID, notificationId)
-            action = DISABLE_DETECTION_CLICK
-        }
-
-        val disableIntent = PendingIntent.getBroadcast(
-            context,
-            notificationId,
-            disableDetection,
-            PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-
-        notificationBuilder.addAction(
-            NotificationCompat.Action(
-                R.drawable.ic_close,
-                context.getString(R.string.disable_new_media_folder_detection_notifications),
-                disableIntent
-            )
-        )
+        val disableAction = NotificationAction.DISABLE_MEDIA_FOLDER_DETECTION.toAction(context, notificationId)
+        notificationBuilder.addAction(disableAction)
 
         val configureIntent = PendingIntent.getActivity(
             context,
@@ -263,23 +244,5 @@ class MediaFoldersDetectionWork(
 
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.notify(notificationId, notificationBuilder.build())
-    }
-
-    class NotificationReceiver : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val action = intent.action
-            val notificationId = intent.getIntExtra(NOTIFICATION_ID, 0)
-            val preferences = AppPreferencesImpl.fromContext(context)
-            if (DISABLE_DETECTION_CLICK == action) {
-                Log_OC.d(this, "Disable media scan notifications")
-                preferences.isShowMediaScanNotifications = false
-                cancel(context, notificationId)
-            }
-        }
-
-        private fun cancel(context: Context, notificationId: Int) {
-            val notificationManager = context.getSystemService(Activity.NOTIFICATION_SERVICE) as NotificationManager
-            notificationManager.cancel(notificationId)
-        }
     }
 }

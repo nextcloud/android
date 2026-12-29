@@ -22,7 +22,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-@Suppress("LongParameterList")
 class E2EEActionResolver @Inject constructor(
     private val storageManager: FileDataStorageManager,
     private val arbitraryDataProvider: ArbitraryDataProvider,
@@ -39,8 +38,14 @@ class E2EEActionResolver @Inject constructor(
         storageManager.setReadOnly(file, true)
     }
 
+    suspend fun setReadOnlyAndCanDecrypt(file: OCFile): Boolean = withContext(Dispatchers.IO) {
+        storageManager.setReadOnly(file, true)
+        val capability = storageManager.getCapability(accountManager.user.accountName)
+        return@withContext inspector.canDecryptFolderMetadata(file, capability)
+    }
+
     suspend fun checkFolderMetadataKey(file: OCFile): Boolean = withContext(Dispatchers.IO) {
-        val capability = storageManager.getCapability(accountManager.user)
+        val capability = storageManager.getCapability(accountManager.user.accountName)
         val canDecrypt = inspector.canDecryptFolderMetadata(file, capability)
         storageManager.setReadOnly(file, !canDecrypt)
         return@withContext canDecrypt
@@ -49,6 +54,7 @@ class E2EEActionResolver @Inject constructor(
     suspend fun checkKeys(): E2EEKeyCheck = withContext(Dispatchers.IO) { resolveKeyCheck() }
 
     private suspend fun resolveKeyCheck(): E2EEKeyCheck {
+        inspector.discardCertificateNotMatchingPrivateKey()
         val keysAbsentLocally = inspector.isLocalKeysAbsent()
 
         if (!inspector.fetchCapabilities()) {
@@ -76,13 +82,15 @@ class E2EEActionResolver @Inject constructor(
     }
 
     private suspend fun compareKeys(): E2EEKeyCheck {
-        val storedPublicKey = arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.PUBLIC_KEY)
+        val storedCertificate = arbitraryDataProvider.getValue(accountManager.user, EncryptionUtils.CERTIFICATE)
 
-        return when (val result = inspector.compareWithServerKey(storedPublicKey)) {
+        return when (val result = inspector.compareWithServerCertificate(storedCertificate)) {
             is DownloadKeyResult.CompareKeys ->
                 if (result.same) E2EEKeyCheck.SAME_AS_SERVER else E2EEKeyCheck.DIFFERS_FROM_SERVER
 
-            is DownloadKeyResult.NoServerKey -> E2EEKeyCheck.ONLY_ON_DEVICE
+            is DownloadKeyResult.NoCertificateOnServer -> E2EEKeyCheck.ONLY_ON_DEVICE
+
+            is DownloadKeyResult.CertificateNotSignedByStoredServerKey -> E2EEKeyCheck.UNTRUSTED_CERTIFICATE
 
             else -> E2EEKeyCheck.CHECK_FAILED
         }

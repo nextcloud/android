@@ -71,6 +71,7 @@ data class UploadEntity(
     val folderUnlockToken: String?
 )
 
+@Suppress("CyclomaticComplexMethod")
 fun UploadEntity.toOCUpload(capability: OCCapability? = null): OCUpload? {
     val localPath = localPath
     var remotePath = remotePath
@@ -86,7 +87,7 @@ fun UploadEntity.toOCUpload(capability: OCCapability? = null): OCUpload? {
 
     fileSize?.let { upload.fileSize = it }
     id?.let { upload.uploadId = it.toLong() }
-    status?.let { upload.uploadStatus = UploadsStorageManager.UploadStatus.fromValue(it) }
+    status?.let(UploadsStorageManager.UploadStatus::fromValue)?.let { upload.uploadStatus = it }
     localBehaviour?.let { upload.localAction = it }
     nameCollisionPolicy?.let { upload.nameCollisionPolicy = NameCollisionPolicy.deserialize(it) }
     isCreateRemoteFolder?.let { upload.isCreateRemoteFolder = it == 1 }
@@ -126,13 +127,13 @@ fun OCUpload.toUploadEntity(): UploadEntity {
         remotePath = remotePath,
         accountName = accountName,
         fileSize = fileSize,
-        status = uploadStatus?.value,
+        status = uploadStatus.value,
         localBehaviour = localAction,
-        nameCollisionPolicy = nameCollisionPolicy?.serialize(),
+        nameCollisionPolicy = nameCollisionPolicy.serialize(),
         isCreateRemoteFolder = if (isCreateRemoteFolder) 1 else 0,
         uploadEndTimestamp = 0,
         uploadEndTimestampLong = uploadEndTimestamp,
-        lastResult = lastResult?.value,
+        lastResult = lastResult.value,
         createdBy = createdBy,
         isWifiOnly = if (isUseWifiOnly) 1 else 0,
         isWhileChargingOnly = if (isWhileChargingOnly) 1 else 0,

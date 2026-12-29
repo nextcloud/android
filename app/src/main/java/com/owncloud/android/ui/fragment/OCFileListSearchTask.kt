@@ -16,7 +16,7 @@ import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.User
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.SnackbarUtil
-import com.nextcloud.utils.share.UnifiedShareSharees
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -43,7 +43,6 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.lang.ref.WeakReference
 
-@Suppress("LongParameterList", "ReturnCount", "TooGenericExceptionCaught")
 @SuppressLint("NotifyDataSetChanged")
 class OCFileListSearchTask(
     fragment: OCFileListFragment,
@@ -61,7 +60,7 @@ class OCFileListSearchTask(
     private val fragmentReference: WeakReference<OCFileListFragment> = WeakReference(fragment)
     private var job: Job? = null
 
-    @Suppress("TooGenericExceptionCaught", "DEPRECATION", "ReturnCount")
+    @Suppress("DEPRECATION")
     fun execute() {
         Log_OC.d(TAG, "search task running, query: ${event.searchType}")
         val fragment = fragmentReference.get() ?: return
@@ -85,7 +84,7 @@ class OCFileListSearchTask(
                 return@launch
             }
 
-            fragment.adapter.prepareForSearchData(storageManager, fragment.currentSearchType)
+            fragment.adapter?.prepareForSearchData(fragment.currentSearchType)
             val remoteFiles = fetchAndSortRemoteFiles(searchType, cachedFiles, resultData, fragment)
             updateAdapterData(fragment, remoteFiles)
         }
@@ -133,8 +132,8 @@ class OCFileListSearchTask(
                 sortedFilesInDb,
                 resultData,
                 storageManager,
-                currentUser.accountName
-            ).also { UnifiedShareSharees.fill(currentUser, it) }
+                currentUser
+            )
         } else {
             parseAndSaveVirtuals(resultData, fragment)
         }
@@ -159,12 +158,12 @@ class OCFileListSearchTask(
 
     private suspend fun updateAdapterData(fragment: OCFileListFragment, newList: List<OCFile>) =
         withContext(Dispatchers.Main) {
-            if (!fragment.isAdded || !fragment.searchFragment) {
+            if (!fragment.isAdded || !fragment.isSearchFragment) {
                 Log_OC.e(TAG, "cannot update adapter data, fragment is not ready")
                 return@withContext
             }
 
-            fragment.adapter.updateAdapter(newList, null)
+            fragment.adapter?.updateAdapter(newList, null)
         }
 
     private fun sortSearchData(list: List<OCFile>, searchType: SearchType, fragment: OCFileListFragment): List<OCFile> {
@@ -174,8 +173,8 @@ class OCFileListSearchTask(
             return FileStorageUtils.sortOcFolderDescDateModifiedWithoutFavoritesFirst(list)
         }
 
-        val foldersBeforeFiles = preferences.isSortFoldersBeforeFiles()
-        val favoritesFirst = preferences.isSortFavoritesFirst()
+        val foldersBeforeFiles = preferences.isSortFoldersBeforeFiles
+        val favoritesFirst = preferences.isSortFavoritesFirst
 
         val sortOrder = when (searchType) {
             SearchType.FAVORITE_SEARCH -> {
@@ -191,11 +190,11 @@ class OCFileListSearchTask(
             }
         }
 
-        fragment.adapter.setSortOrder(sortOrder)
-        return sortOrder.sortCloudFiles(list.toMutableList(), foldersBeforeFiles, favoritesFirst)
+        fragment.adapter?.setDisplayedSortOrder(sortOrder)
+        return sortOrder.sortCloudFiles(list, foldersBeforeFiles, favoritesFirst)
     }
 
-    @Suppress("DEPRECATION")
+    @Suppress("DEPRECATION", "CyclomaticComplexMethod")
     private suspend fun parseAndSaveVirtuals(data: List<Any>, fragment: OCFileListFragment): List<OCFile> =
         withContext(Dispatchers.IO) {
             val activity = fragment.activity ?: return@withContext emptyList()
@@ -211,14 +210,11 @@ class OCFileListSearchTask(
             val resultFiles = ArrayList<OCFile>()
             var cachedClient: Account? = null
 
-            for (obj in data) {
+            val files = data.filterIsInstance<RemoteFile>().mapNotNull(::toLocalOCFile)
+
+            for (file in files) {
                 try {
-                    val remoteFile = (obj as? RemoteFile) ?: continue
-                    var ocFile = FileStorageUtils.fillOCFile(remoteFile)
-                    FileStorageUtils.searchForLocalFileInDefaultPath(ocFile, currentUser.accountName)
-                    resolveLocalFileId(ocFile)
-                    UnifiedShareSharees.fill(currentUser, listOf(ocFile))
-                    ocFile = storageManager.saveFileWithParent(ocFile, activity)
+                    var ocFile = storageManager.saveFileWithParent(file, activity)
                     ocFile = handleEncryptionIfNeeded(ocFile, storageManager, activity) {
                         cachedClient ?: currentUser.toPlatformAccount().also { cachedClient = it }
                     }
@@ -228,7 +224,9 @@ class OCFileListSearchTask(
                             .execute(currentUser, activity)
                     }
 
-                    val isMediaAllowed = !onlyMedia || MimeTypeUtil.isImage(ocFile) || MimeTypeUtil.isVideo(ocFile)
+                    val isMediaAllowed = !onlyMedia ||
+                        ocFile.matchesMimeType(MimeTypeUtil::isImage) ||
+                        MimeTypeUtil.isVideo(ocFile.mimeType)
                     if (isMediaAllowed) {
                         resultFiles.add(ocFile)
                     }
@@ -244,7 +242,7 @@ class OCFileListSearchTask(
                 }
             }
 
-            preferences.setPhotoSearchTimestamp(System.currentTimeMillis())
+            preferences.photoSearchTimestamp = System.currentTimeMillis()
             storageManager.saveVirtuals(contentValuesList)
 
             return@withContext resultFiles
@@ -291,10 +289,22 @@ class OCFileListSearchTask(
         return fileDataStorage.saveFileWithParent(ocFile, activity)
     }
 
+    private fun toLocalOCFile(remoteFile: RemoteFile): OCFile? = try {
+        FileStorageUtils.fillOCFile(remoteFile).also {
+            FileStorageUtils.searchForLocalFileInDefaultPath(it, currentUser.accountName)
+            resolveLocalFileId(it)
+        }
+    } catch (e: Exception) {
+        Log_OC.e(TAG, "toLocalOCFile():", e)
+        null
+    }
+
     private fun resolveLocalFileId(ocFile: OCFile) {
         if (ocFile.fileId != -1L) return
         val localFile = storageManager.getFileByLocalId(ocFile.localId) ?: return
         ocFile.fileId = localFile.fileId
+        ocFile.internalFolderSyncTimestamp = localFile.internalFolderSyncTimestamp
+        ocFile.internalFolderSyncResult = localFile.internalFolderSyncResult
     }
 
     // region public methods

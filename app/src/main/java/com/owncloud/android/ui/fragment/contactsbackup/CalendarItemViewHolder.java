@@ -10,9 +10,9 @@ package com.owncloud.android.ui.fragment.contactsbackup;
 import android.content.Context;
 import android.view.View;
 import android.widget.ArrayAdapter;
-import android.widget.Toast;
 
 import com.afollestad.sectionedrecyclerview.SectionedViewHolder;
+import com.nextcloud.utils.SnackbarUtil;
 import com.owncloud.android.R;
 import com.owncloud.android.databinding.CalendarlistListItemBinding;
 
@@ -24,13 +24,11 @@ import thirdparties.sufficientlysecure.AndroidCalendar;
 class CalendarItemViewHolder extends SectionedViewHolder {
     public CalendarlistListItemBinding binding;
     private final ArrayAdapter<AndroidCalendar> adapter;
-    private final Context context;
 
     CalendarItemViewHolder(CalendarlistListItemBinding binding, Context context) {
         super(binding.getRoot());
 
         this.binding = binding;
-        this.context = context;
 
         adapter = new ArrayAdapter<>(context,
                                      android.R.layout.simple_spinner_dropdown_item,
@@ -51,10 +49,7 @@ class CalendarItemViewHolder extends SectionedViewHolder {
     public void showCalendars(boolean show) {
         if (show) {
             if (adapter.isEmpty()) {
-                Toast.makeText(context,
-                               context.getResources().getString(R.string.no_calendar_exists),
-                               Toast.LENGTH_LONG)
-                    .show();
+                SnackbarUtil.show(itemView, R.string.no_calendar_exists);
             } else {
                 binding.spinner.setVisibility(View.VISIBLE);
             }

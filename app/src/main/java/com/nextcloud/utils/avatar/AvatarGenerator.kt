@@ -30,7 +30,6 @@ import java.lang.ref.WeakReference
 import javax.inject.Inject
 import javax.inject.Singleton
 
-@Suppress("LongParameterList")
 @Singleton
 class AvatarGenerator @Inject constructor(
     private val context: Context,
@@ -67,8 +66,7 @@ class AvatarGenerator @Inject constructor(
         avatarRadius: Float,
         callContext: Any,
         displayName: String? = userId,
-        user: User = currentAccountProvider.user,
-        avatarBorder: Int = 0
+        user: User = currentAccountProvider.user
     ) {
         (callContext as? View)?.contentDescription = user.toPlatformAccount().hashCode().toString()
 
@@ -76,7 +74,7 @@ class AvatarGenerator @Inject constructor(
         val hasUserId = userId.isNotEmpty()
 
         val placeholder = if (hasUserId) {
-            createInitialAvatar(displayName, avatarRadius - avatarBorder)
+            createInitialAvatar(displayName, avatarRadius)
         } else {
             createLinkAvatar(callContext)
         }
@@ -106,7 +104,6 @@ class AvatarGenerator @Inject constructor(
         }
     }
 
-    @Suppress("TooGenericExceptionCaught")
     private fun createInitialAvatar(displayName: String?, radius: Float): Drawable? = try {
         TextDrawable.createAvatarByUserId(displayName, radius)
     } catch (e: Exception) {

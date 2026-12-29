@@ -9,26 +9,34 @@ package com.owncloud.android.ui.fragment
 
 import com.nextcloud.client.account.User
 import com.nextcloud.utils.SnackbarUtil
-import com.nextcloud.utils.e2ee.E2EVersionHelper
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.e2ee.ToggleEncryptionRemoteOperation
-import com.owncloud.android.lib.resources.status.E2EVersion
+import com.owncloud.android.ui.dialog.setupEncryption.EncryptionKeyGenerator
 import com.owncloud.android.ui.events.EncryptionEvent
 import com.owncloud.android.utils.EncryptionUtils
-import com.owncloud.android.utils.EncryptionUtilsV2
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import org.apache.commons.httpclient.HttpStatus
+import java.util.concurrent.ConcurrentHashMap
 
-@Suppress("TooGenericExceptionCaught")
 class FolderEncryption(private val fragment: OCFileListFragment) {
 
     companion object {
         private const val TAG = "FolderEncryption"
+    }
+
+    private val pendingToggles = ConcurrentHashMap<String, Job>()
+
+    suspend fun awaitPendingToggle(folder: OCFile) {
+        val remoteId = folder.remoteId ?: return
+
+        pendingToggles[remoteId]?.join()
     }
 
     suspend fun toggle(event: EncryptionEvent): Boolean = withContext(Dispatchers.IO) {
@@ -36,9 +44,10 @@ class FolderEncryption(private val fragment: OCFileListFragment) {
         val remoteId = event.remoteId
         val remotePath = event.remotePath
         val shouldBeEncrypted = event.shouldBeEncrypted
+        pendingToggles[remoteId] = coroutineContext.job
 
         try {
-            val storageManager = fragment.containerActivity.storageManager
+            val storageManager = fragment.requireContainerActivity().storageManager
             val folder = storageManager.getFileByRemoteId(remoteId) ?: run {
                 Log_OC.e(TAG, "folder is null, cannot encrypt")
                 return@withContext false
@@ -46,9 +55,12 @@ class FolderEncryption(private val fragment: OCFileListFragment) {
 
             val user = fragment.accountManager.user
             val provider = fragment.arbitraryDataProvider
-            val publicKey = provider.getValue(user, EncryptionUtils.PUBLIC_KEY)
+            val certificate = provider.getValue(user, EncryptionUtils.CERTIFICATE)
             val privateKey = provider.getValue(user, EncryptionUtils.PRIVATE_KEY)
-            val client = fragment.clientFactory.create(user)
+            val client = fragment.clientRepository.getOwncloudClient() ?: run {
+                Log_OC.e(TAG, "client is not available, cannot toggle encryption of $remotePath")
+                return@withContext false
+            }
 
             val result = ToggleEncryptionRemoteOperation(localId, remotePath, shouldBeEncrypted)
                 .execute(client)
@@ -60,7 +72,7 @@ class FolderEncryption(private val fragment: OCFileListFragment) {
                     folder,
                     client,
                     user,
-                    publicKey,
+                    certificate,
                     privateKey,
                     storageManager
                 )
@@ -80,77 +92,39 @@ class FolderEncryption(private val fragment: OCFileListFragment) {
         } catch (t: Throwable) {
             Log_OC.e(TAG, "error encrypting folder", t)
             false
+        } finally {
+            pendingToggles.remove(remoteId)
         }
     }
 
-    @Suppress("LongParameterList")
-    private suspend fun onToggleSuccess(
+    suspend fun onToggleSuccess(
         remoteId: String,
         shouldBeEncrypted: Boolean,
         folder: OCFile,
         client: OwnCloudClient,
         user: User,
-        publicKey: String,
+        certificate: String,
         privateKey: String,
         storageManager: FileDataStorageManager
     ): Boolean {
-        val capability = storageManager.getCapability(user.accountName)
-        val isE2EEV2 = E2EVersionHelper.isV2Plus(capability)
-        var e2eCounter = EncryptionUtils.E2E_V1_INITIAL_COUNTER
-        if (isE2EEV2) {
-            e2eCounter = EncryptionUtils.E2E_V2_INITIAL_COUNTER
-        }
-        val token = EncryptionUtils.lockFolder(folder, client, e2eCounter)
-
-        val result = when {
-            isE2EEV2 -> {
-                val result = EncryptionUtils.retrieveMetadata(
-                    folder,
-                    client,
-                    privateKey,
-                    publicKey,
-                    storageManager,
-                    user,
-                    fragment.requireContext(),
-                    fragment.arbitraryDataProvider
-                )
-                val encryptionUtil = EncryptionUtilsV2()
-                encryptionUtil.serializeAndUploadMetadata(
-                    folder,
-                    result.second,
-                    token,
-                    client,
-                    result.first,
-                    fragment.requireContext(),
-                    user,
-                    storageManager
-                )
-                EncryptionUtils.unlockFolder(folder, client, token)
-                true
-            }
-
-            E2EVersionHelper.isV1(capability) -> {
-                EncryptionUtils.unlockFolderV1(folder, client, token)
-                false
-            }
-
-            capability.endToEndEncryptionApiVersion == E2EVersion.UNKNOWN -> {
-                throw IllegalArgumentException("Unknown E2E version")
-            }
-
-            else -> {
-                false
-            }
-        }
+        val result = EncryptionKeyGenerator(fragment.requireContext(), user)
+            .uploadEncryptedFolderMetadata(
+                folder,
+                client,
+                certificate,
+                privateKey,
+                storageManager,
+                fragment.arbitraryDataProvider
+            )
 
         withContext(Dispatchers.Main) {
-            val isFileExists = (fragment.adapter.getFileByRemoteId(remoteId) != null)
-            if (!isFileExists) {
-                val newFile = storageManager.getFileByRemoteId(remoteId)
-                fragment.adapter.insertFile(newFile)
-            }
+            fragment.adapter?.run {
+                if (getFileByRemoteId(remoteId) == null) {
+                    insertFile(storageManager.getFileByRemoteId(remoteId))
+                }
 
-            fragment.adapter.updateFileEncryptionById(remoteId, shouldBeEncrypted)
+                updateFileEncryptionById(remoteId, shouldBeEncrypted)
+            }
         }
 
         return result

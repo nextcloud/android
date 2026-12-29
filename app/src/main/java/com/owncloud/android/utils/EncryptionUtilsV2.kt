@@ -14,9 +14,10 @@ import androidx.annotation.VisibleForTesting
 import com.google.gson.reflect.TypeToken
 import com.nextcloud.client.account.User
 import com.nextcloud.utils.CmsSignatureVerifier
+import com.nextcloud.utils.ToastUtil
 import com.nextcloud.utils.autoRename.AutoRename
 import com.nextcloud.utils.e2ee.E2EVersionHelper
-import com.nextcloud.utils.extensions.showToast
+import com.nextcloud.utils.e2ee.MetadataSignerCertificateResolver
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
@@ -65,7 +66,7 @@ import java.security.cert.X509Certificate
 import java.util.zip.GZIPInputStream
 import java.util.zip.GZIPOutputStream
 
-@Suppress("TooManyFunctions", "LargeClass")
+@Suppress("LargeClass")
 class EncryptionUtilsV2 {
     @VisibleForTesting
     fun encryptMetadata(metadata: DecryptedMetadata, metadataKey: ByteArray): EncryptedMetadata {
@@ -95,7 +96,6 @@ class EncryptionUtilsV2 {
         return decryptedMetadata
     }
 
-    @Suppress("LongParameterList")
     fun encryptFolderMetadataFile(
         metadataFile: DecryptedFolderMetadataFile,
         userId: String,
@@ -143,7 +143,7 @@ class EncryptionUtilsV2 {
     }
 
     @Throws(IllegalStateException::class, UploadException::class, Throwable::class)
-    @Suppress("LongParameterList", "LongMethod", "ThrowsCount")
+    @Suppress("LongMethod", "ThrowsCount")
     fun decryptFolderMetadataFile(
         metadataFile: EncryptedFolderMetadataFile,
         userId: String,
@@ -158,7 +158,7 @@ class EncryptionUtilsV2 {
         arbitraryDataProvider: ArbitraryDataProvider
     ): DecryptedFolderMetadataFile {
         if (signature.isEmpty()) {
-            context.showToast(R.string.e2e_signature_is_empty)
+            ToastUtil.show(context, R.string.e2e_signature_is_empty)
             throw IllegalStateException("Cannot decryptFolderMetadataFile, signature is empty")
         }
 
@@ -167,6 +167,7 @@ class EncryptionUtilsV2 {
 
         var filesDropCountBefore = 0
         var filesBefore = 0
+        val signerUsers: List<DecryptedUser>
         val decryptedFolderMetadataFile = if (parent.isEncrypted) {
             // we are in a subfolder, decrypt information is in top most encrypted folder
             val topMostMetadata = retrieveTopMostMetadata(
@@ -179,6 +180,8 @@ class EncryptionUtilsV2 {
                 context,
                 arbitraryDataProvider
             )
+
+            signerUsers = topMostMetadata.users
 
             val decryptedMetadata = decryptMetadata(metadataFile.metadata, topMostMetadata.metadata.metadataKey)
             decryptedMetadata.metadataKey = topMostMetadata.metadata.metadataKey
@@ -193,12 +196,13 @@ class EncryptionUtilsV2 {
             )
         } else {
             // Top folder
-            val encryptedUser = metadataFile.users.find { it.userId == userId }
+            val encryptedUser = metadataFile.users?.find { it.userId == userId }
                 ?: throw IllegalStateException("Cannot find current user in metadata")
 
             val decryptedMetadataKey = decryptMetadataKey(encryptedUser, privateKey)
 
             val users = metadataFile.users.map { transformUser(it) }.toMutableList()
+            signerUsers = users
 
             val decryptedMetadata = decryptMetadata(
                 metadataFile.metadata,
@@ -236,7 +240,21 @@ class EncryptionUtilsV2 {
             )
         }
 
-        if (!verifyMetadata(metadataFile, decryptedFolderMetadataFile, counterInDatabase, signature)) {
+        val trustedCertificates = MetadataSignerCertificateResolver().resolve(
+            users = signerUsers,
+            ownUserId = userId,
+            ownCertificate = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.CERTIFICATE),
+            serverPublicKey = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.SERVER_PUBLIC_KEY)
+        )
+
+        val isMetadataValid = verifyMetadata(
+            metadataFile,
+            decryptedFolderMetadataFile,
+            counterInDatabase,
+            signature,
+            trustedCertificates
+        )
+        if (!isMetadataValid) {
             throw IllegalStateException("Metadata is corrupt!")
         }
 
@@ -300,7 +318,7 @@ class EncryptionUtilsV2 {
     }
 
     @Throws(IllegalStateException::class)
-    @Suppress("ThrowsCount", "LongParameterList")
+    @Suppress("ThrowsCount")
     fun retrieveTopMostMetadata(
         folder: OCFile,
         storageManager: FileDataStorageManager,
@@ -350,7 +368,7 @@ class EncryptionUtilsV2 {
     }
 
     @Throws(IllegalStateException::class)
-    @Suppress("ThrowsCount", "LongParameterList")
+    @Suppress("ThrowsCount")
     fun retrieveTopMostMetadataKey(
         folder: OCFile,
         storageManager: FileDataStorageManager,
@@ -467,7 +485,6 @@ class EncryptionUtilsV2 {
         return metadataFile
     }
 
-    @Suppress("LongParameterList")
     fun addFileToMetadata(
         encryptedFileName: String,
         ocFile: OCFile,
@@ -478,7 +495,7 @@ class EncryptionUtilsV2 {
     ): DecryptedFolderMetadataFile {
         val decryptedFile = DecryptedFile(
             ocFile.decryptedFileName,
-            ocFile.mimeType,
+            checkNotNull(ocFile.mimeType),
             EncryptionUtils.encodeBytesToBase64String(initializationVector),
             authenticationTag,
             EncryptionUtils.encodeBytesToBase64String(key)
@@ -559,9 +576,9 @@ class EncryptionUtilsV2 {
             } else {
                 // new metadata
                 val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
-                val publicKey: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.PUBLIC_KEY)
+                val certificate: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.CERTIFICATE)
                 createDecryptedFolderMetadataFile(storageManager.getE2EEVersion(user)).apply {
-                    users = mutableListOf(DecryptedUser(client.userId, publicKey, null))
+                    users = mutableListOf(DecryptedUser(client.userId, certificate, null))
                 }
             }
 
@@ -573,7 +590,7 @@ class EncryptionUtilsV2 {
     }
 
     @Throws(IllegalStateException::class)
-    @Suppress("TooGenericExceptionCaught", "LongMethod")
+    @Suppress("LongMethod")
     fun parseAnyMetadata(
         metadataResponse: MetadataResponse,
         user: User,
@@ -627,16 +644,16 @@ class EncryptionUtilsV2 {
                     user,
                     folder.localId
                 )
-                val publicKey: String = arbitraryDataProvider.getValue(
+                val certificate: String = arbitraryDataProvider.getValue(
                     user.accountName,
-                    EncryptionUtils.PUBLIC_KEY
+                    EncryptionUtils.CERTIFICATE
                 )
 
                 // migrate to v2
                 migrateV1ToV2andUpload(
                     decryptedV1,
                     client.userIdPlain,
-                    publicKey,
+                    certificate,
                     folder,
                     storageManager,
                     client,
@@ -658,7 +675,6 @@ class EncryptionUtilsV2 {
     }
 
     @Throws(UploadException::class)
-    @Suppress("LongParameterList")
     fun migrateV1ToV2andUpload(
         v1: DecryptedFolderMetadataFileV1,
         userId: String,
@@ -762,7 +778,6 @@ class EncryptionUtilsV2 {
         )
 
     @Throws(UploadException::class)
-    @Suppress("LongParameterList")
     fun serializeAndUploadMetadata(
         folder: OCFile,
         metadata: DecryptedFolderMetadataFile,
@@ -773,8 +788,10 @@ class EncryptionUtilsV2 {
         user: User,
         storageManager: FileDataStorageManager
     ) {
+        val remoteId = folder.remoteId ?: throw UploadException("Missing remote id for ${folder.remotePath}")
+
         serializeAndUploadMetadata(
-            folder.remoteId,
+            remoteId,
             metadata,
             token,
             client,
@@ -787,7 +804,6 @@ class EncryptionUtilsV2 {
     }
 
     @Throws(UploadException::class)
-    @Suppress("LongParameterList")
     fun serializeAndUploadMetadata(
         remoteId: String,
         metadata: DecryptedFolderMetadataFile,
@@ -801,7 +817,7 @@ class EncryptionUtilsV2 {
     ) {
         val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(context)
         val privateKeyString: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.PRIVATE_KEY)
-        val publicKeyString: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.PUBLIC_KEY)
+        val certificateString: String = arbitraryDataProvider.getValue(user.accountName, EncryptionUtils.CERTIFICATE)
 
         val encryptedFolderMetadata = encryptFolderMetadataFile(
             metadata,
@@ -815,7 +831,7 @@ class EncryptionUtilsV2 {
             arbitraryDataProvider
         )
         val serializedFolderMetadata = EncryptionUtils.serializeJSON(encryptedFolderMetadata, true)
-        val cert = EncryptionUtils.convertCertFromString(publicKeyString)
+        val cert = EncryptionUtils.convertCertFromString(certificateString)
         val privateKey = EncryptionUtils.PEMtoPrivateKey(privateKeyString)
 
         val signature = getMessageSignature(cert, privateKey, encryptedFolderMetadata)
@@ -847,32 +863,31 @@ class EncryptionUtilsV2 {
         }
     }
 
-    @Suppress("ReturnCount")
     fun verifyMetadata(
         encryptedFolderMetadataFile: EncryptedFolderMetadataFile,
         decryptedFolderMetadataFile: DecryptedFolderMetadataFile,
         counterInDatabase: Long,
-        signature: String
+        signature: String,
+        trustedCertificates: List<X509Certificate>
     ): Boolean {
         val counterInServer = decryptedFolderMetadataFile.metadata.counter
         if (counterInServer < counterInDatabase) {
             Log_OC.e(TAG, "counter in: $counterInDatabase, metadata counter $counterInServer")
-            MainApp.showMessage(R.string.e2e_counter_too_old)
+            ToastUtil.show(MainApp.getAppContext(), R.string.e2e_counter_too_old)
             return false
         }
 
         val message = EncryptionUtils.serializeJSON(encryptedFolderMetadataFile, true)
-        val certs = decryptedFolderMetadataFile.users.map { EncryptionUtils.convertCertFromString(it.certificate) }
         val signedData = getSignedData(signature, message)
 
-        if (certs.isNotEmpty() && !verifySignedData(signedData, certs)) {
-            MainApp.showMessage(R.string.e2e_signature_does_not_match)
+        if (!verifySignedData(signedData, trustedCertificates)) {
+            ToastUtil.show(MainApp.getAppContext(), R.string.e2e_signature_does_not_match)
             return false
         }
 
         val hashedMetadataKey = hashMetadataKey(decryptedFolderMetadataFile.metadata.metadataKey)
         if (!decryptedFolderMetadataFile.metadata.keyChecksums.contains(hashedMetadataKey)) {
-            MainApp.showMessage(R.string.e2e_hash_not_found)
+            ToastUtil.show(MainApp.getAppContext(), R.string.e2e_hash_not_found)
             return false
         }
         return true
@@ -905,7 +920,6 @@ class EncryptionUtilsV2 {
         }
     }
 
-    @Suppress("TooGenericExceptionCaught", "ReturnCount")
     private fun verifySignedDataViaBouncyCastle(data: CMSSignedData, certs: List<X509Certificate>): Boolean {
         val signers = data.signerInfos.signers
         if (signers.isEmpty()) {

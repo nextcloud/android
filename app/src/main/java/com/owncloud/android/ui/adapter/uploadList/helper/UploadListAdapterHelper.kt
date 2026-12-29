@@ -17,14 +17,14 @@ import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.db.OCUpload
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.ConflictsResolveActivity
-import com.owncloud.android.ui.activity.FileActivity
+import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.activity.FileDisplayActivity
-import com.owncloud.android.ui.preview.PreviewImageFragment
+import com.owncloud.android.ui.preview.media.PreviewMediaFragment
 import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.MimeTypeUtil
 import java.io.File
 
-class UploadListAdapterHelper(private val activity: FileActivity) {
+class UploadListAdapterHelper(private val activity: DrawerActivity) {
 
     companion object {
         private const val TAG = "UploadListAdapterHelper"
@@ -32,8 +32,8 @@ class UploadListAdapterHelper(private val activity: FileActivity) {
     }
 
     fun openConflictActivity(file: OCFile, upload: OCUpload) {
-        file.setStoragePath(upload.localPath)
-        val user = activity.accountManager.getUser(upload.accountName)
+        file.storagePath = upload.localPath
+        val user = activity.userAccountManager.getUser(upload.accountName)
         user.ifPresent {
             val intent = ConflictsResolveActivity.createIntent(
                 file,
@@ -56,7 +56,7 @@ class UploadListAdapterHelper(private val activity: FileActivity) {
     }
 
     fun onUploadedItemClick(upload: OCUpload) {
-        val file = activity.storageManager.getFileByEncryptedRemotePath(upload.remotePath)
+        val file = activity.getStorageManager().getFileByEncryptedRemotePath(upload.remotePath)
         if (file == null) {
             SnackbarUtil.show(activity, R.string.error_retrieving_file)
             Log_OC.i(TAG, "Could not find uploaded file on remote.")
@@ -64,7 +64,7 @@ class UploadListAdapterHelper(private val activity: FileActivity) {
         }
 
         val optionalUser = activity.user
-        if (PreviewImageFragment.canBePreviewed(file) && optionalUser.isPresent) {
+        if (PreviewMediaFragment.canBePreviewed(file) && optionalUser.isPresent) {
             // show image preview and stay in uploads tab
             val intent = FileDisplayActivity.openFileIntent(activity, optionalUser.get(), file)
             activity.startActivity(intent)

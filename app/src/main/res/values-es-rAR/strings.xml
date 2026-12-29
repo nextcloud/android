@@ -178,6 +178,7 @@
     <string name="contacts_preferences_import_scheduled">La importación está calendarizada y deberá iniciar en breve</string>
     <string name="contacts_preferences_no_file_found">No se encontraron archivos</string>
     <string name="contacts_preferences_something_strange_happened">No se pudo encontrar su última copia de seguridad!</string>
+    <string name="copied">Copied</string>
     <string name="copy_file_error">Se presentó un error al intentar copiar este archivo o carpeta</string>
     <string name="copy_file_invalid_into_descendent">No es posible copiar una carpeta dentro de una de sus sub carpetas</string>
     <string name="copy_file_invalid_overwrite">El archivo ya existe en la carpeta destino</string>
@@ -189,12 +190,15 @@
     <string name="could_not_retrieve_url"> No se pudo recuperar la URL</string>
     <string name="create">Crear</string>
     <string name="create_dir_fail_msg">No fue posible crear la carpeta</string>
+    <string name="create_document">Documento</string>
     <string name="create_folder">Carpeta</string>
     <string name="create_new">Nuevo</string>
     <string name="create_new_document">Nuevo documento</string>
     <string name="create_new_presentation">Nueva presentación</string>
     <string name="create_new_spreadsheet">Nueva hoja de cálculo</string>
+    <string name="create_presentation">Presentación</string>
     <string name="create_rich_workspace">Agregar una descripción a la carpeta</string>
+    <string name="create_spreadsheet">Hoja de cálculo</string>
     <string name="credentials_disabled">Contraseña deshabilitada</string>
     <string name="daily_backup">Copia de seguridad diaria</string>
     <string name="data_to_back_up">Datos a respaldar</string>
@@ -235,7 +239,6 @@
     <string name="downloader_download_in_progress_ticker">Descargando…</string>
     <string name="downloader_download_succeeded_content">%1$s descargado</string>
     <string name="downloader_download_succeeded_ticker">Descargado</string>
-    <string name="downloader_file_download_cancelled">Ciertos archivos fueron cancelados durante la descarga por el usuario</string>
     <string name="downloader_file_download_failed">Ocurrió un error al descargar los archivos</string>
     <string name="downloader_not_downloaded_yet">Aún no ha descargado</string>
     <string name="downloader_unexpected_error">Ocurrió un error inesperado mientras se descargaban los archivos</string>
@@ -679,6 +682,7 @@
     <string name="set_picture_as">Usar imagen como</string>
     <string name="setup_e2e">Durante la configuración del cifrado de extremo a extremo, recibirá un mnemónico aleatorio de 12 palabras, que necesitará para abrir sus archivos en otros dispositivos. Esto solo se almacenará en este dispositivo y se puede volver a mostrar en esta pantalla. ¡Por favor anótelo en un lugar seguro!</string>
     <string name="share">Compartir</string>
+    <string name="share_custom_permission">Custom permissions</string>
     <string name="share_delete_permission">Eliminar</string>
     <string name="share_dialog_title">Compartiendo</string>
     <string name="share_edit_permission">Editar</string>
@@ -719,6 +723,7 @@
     <string name="shared_with_you_by">Compartido contigo por %1$s</string>
     <string name="sharee_add_failed">No se pudo agregar el archivo compartido</string>
     <string name="sharee_already_added_to_file">Error al añadir el recurso compartido. Este archivo o carpeta ya se ha compartido con esta persona o grupo.</string>
+    <string name="show_all">Mostrar todo</string>
     <string name="show_images">Mostrar fotos</string>
     <string name="show_video">Mostrar videos</string>
     <string name="signup_with_provider">Registrarse con el proveedor</string>

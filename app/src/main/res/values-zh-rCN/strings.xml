@@ -317,7 +317,6 @@
     <string name="downloader_download_in_progress_ticker">正在下载…</string>
     <string name="downloader_download_succeeded_content">已下载了 %1$s</string>
     <string name="downloader_download_succeeded_ticker">已下载</string>
-    <string name="downloader_file_download_cancelled">某些文件在下载过程中被用户取消</string>
     <string name="downloader_file_download_failed">下载文件时发生错误</string>
     <string name="downloader_not_downloaded_yet">尚未下载</string>
     <string name="downloader_unexpected_error">下载文件时发生意外错误</string>
@@ -357,7 +356,6 @@
     <string name="email_pick_failed">未能选择电子邮箱地址</string>
     <string name="encrypted">设置为加密</string>
     <string name="end_to_end_encryption_certificate_unavailable">无法检索服务器证书</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">无法验证公钥</string>
     <string name="end_to_end_encryption_confirm_button">设置加密</string>
     <string name="end_to_end_encryption_decrypting">正在解密…</string>
     <string name="end_to_end_encryption_dialog_close">关闭</string>
@@ -619,6 +617,8 @@
     <string name="logs_menu_refresh">刷新</string>
     <string name="logs_menu_search">搜索日志</string>
     <string name="logs_menu_send">通过电子邮件发送日志</string>
+    <string name="logs_menu_share">共享</string>
+    <string name="logs_open_in_files">在文件中打开</string>
     <string name="logs_status_filtered">日志：%1$d kB，查询匹配 %2$d / %3$d 用时 %4$d 毫秒</string>
     <string name="logs_status_loading">正在加载…</string>
     <string name="logs_status_not_filtered">日志：%1$d kB，没有筛选</string>

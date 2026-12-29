@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">kept in original folder, as it is readonly</string>
     <string name="auto_upload_low_battery_warning_info">Low battery, upload might take longer</string>
     <string name="auto_upload_on_wifi">Only upload on unmetered Wi-Fi</string>
+    <string name="auto_upload_overview_empty_folder">Folder is empty</string>
     <string name="auto_upload_path">/AutoUpload</string>
     <string name="auto_upload_sub_folder_warning">This folder is already included in the parent folder’s sync, which may cause duplicate uploads</string>
     <string name="auto_upload_sync_now_action">Sync now</string>
@@ -168,8 +169,10 @@
     <string name="backup_list_adapter_local_contacts">Local contacts</string>
     <string name="backup_settings">Backup settings</string>
     <string name="backup_title">Contacts and calendar backup</string>
+    <string name="battery_optimization_banner_message">Nextcloud\'s battery usage is restricted, so Android may delay auto upload. With unrestricted battery usage, auto upload also keeps running in power saving mode.</string>
     <string name="battery_optimization_close">Close</string>
     <string name="battery_optimization_disable">Disable</string>
+    <string name="battery_optimization_exempt_action">Allow unrestricted battery usage</string>
     <string name="battery_optimization_message">Your device may have battery optimization enabled. AutoUpload works only properly if you exclude this app from it.</string>
     <string name="battery_optimization_title">Battery optimization</string>
     <string name="bottom_navigation_menu_assistant_label">Assistant</string>
@@ -225,9 +228,11 @@
     <string name="community_beta_headline">Test the dev version</string>
     <string name="community_beta_text">This includes all upcoming features and it is on the very bleeding edge. Bugs/errors can occur, if and when they do, please report of your findings.</string>
     <string name="community_contribute_forum_forum">forum</string>
+    <string name="community_contribute_forum_help">Help others on the %1$s</string>
     <string name="community_contribute_forum_text">Help others on the</string>
     <string name="community_contribute_github_text">Review, amend and write code, see %1$s for details.</string>
     <string name="community_contribute_headline">Actively Contribute</string>
+    <string name="community_contribute_translate_app">%1$s the app</string>
     <string name="community_contribute_translate_text">the app</string>
     <string name="community_contribute_translate_translate">Translate</string>
     <string name="community_dev_direct_download">Download development release directly</string>
@@ -343,6 +348,7 @@
     <string name="download_download_invalid_local_file_name">Invalid filename for local file</string>
     <string name="download_latest_dev_version">Download latest dev version</string>
     <string name="download_limit">Download limit</string>
+    <string name="downloader_download_canceled">Download canceled</string>
     <string name="downloader_download_failed_content">Could not download %1$s</string>
     <string name="downloader_download_failed_credentials_error">Download failed, log in again</string>
     <string name="downloader_download_failed_ticker">Download failed</string>
@@ -351,7 +357,6 @@
     <string name="downloader_download_in_progress_ticker">Downloading…</string>
     <string name="downloader_download_succeeded_content">%1$s downloaded</string>
     <string name="downloader_download_succeeded_ticker">Downloaded</string>
-    <string name="downloader_file_download_cancelled">Certain files were canceled during the download by user</string>
     <string name="downloader_file_download_failed">Error occurred while downloading files</string>
     <string name="downloader_not_downloaded_yet">Not downloaded yet</string>
     <string name="downloader_unexpected_error">Unexpected error occurred while downloading files</string>
@@ -397,11 +402,9 @@
     <string name="encryption_encrypt_unavailable">Cannot encrypt this folder. End-to-end encryption is not set up on this server.</string>
     <string name="encryption_key_checking_keys">Checking keys…</string>
     <string name="encryption_key_handle_folder_read_only_description">The encryption keys of this account were removed or replaced, so the contents of this folder can no longer be decrypted.\n\nThe folder is read only from now on. To use encrypted folders again, backup this folder and set up your new encryption key in the settings.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_description">The encryption key stored on this device is not valid anymore. Keys are revoked from server. \n\nRemove encryption locally from settings to create new encryption folder.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_outdated_description">The encryption key stored on this device is not valid anymore. Keys are revoked from server. \n\nBackup previously created encrypted folder. \n\nThen remove encryption locally from settings to create new encryption folder.</string>
     <string name="encryption_key_handle_key_removed_title">Encryption keys changed</string>
+    <string name="encryption_key_handle_keys_changed_on_server_description">The encryption keys on the server were removed or replaced, so encrypted folders are read-only on this device.\n\nTo keep using end-to-end encryption, back up your encrypted files, remove encryption locally in the settings and set it up again.</string>
     <string name="encryption_key_handle_no_keys_description">This folder cannot be opened because its encryption keys no longer exist on this device or on the server.</string>
-    <string name="encryption_key_handle_setup_new_key_before_encrypting_description">The encryption keys of this account were removed or replaced.\n\nSet up your new encryption key in the settings before you encrypt a folder.</string>
     <string name="encryption_new_folder_check_failed">Could not check your encryption keys. Try creating the folder again.</string>
     <string name="encryption_new_folder_no_network">Cannot reach the server. Try creating the folder again later.</string>
     <string name="encryption_new_folder_unavailable">Cannot create encrypted folders. End-to-end encryption is not set up on this server.</string>
@@ -410,8 +413,8 @@
     <string name="encryption_open_no_network">Cannot reach the server. Try opening the folder again later.</string>
     <string name="encryption_open_unavailable">Cannot open this folder. End-to-end encryption is not set up on this server.</string>
     <string name="end_to_end_encryption_certificate_unavailable">Unable to retrieve server certificate</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Failed to verify public key</string>
     <string name="end_to_end_encryption_confirm_button">Set up encryption</string>
+    <string name="end_to_end_encryption_could_not_verify_certificate">Could not verify the encryption certificate</string>
     <string name="end_to_end_encryption_decrypting">Decrypting…</string>
     <string name="end_to_end_encryption_dialog_close">Close</string>
     <string name="end_to_end_encryption_enter_passphrase_to_access_files">Enter your passphrase to access your files</string>
@@ -436,14 +439,18 @@
     <string name="error_choosing_date">Error choosing date</string>
     <string name="error_comment_file">Error commenting file</string>
     <string name="error_crash_title">%1$s crashed</string>
+    <string name="error_creating_file">Error creating file</string>
     <string name="error_creating_file_from_template">Error creating file from template</string>
     <string name="error_fetching_sharees">Unable to fetch sharees.</string>
     <string name="error_file_actions">Error showing file actions</string>
     <string name="error_file_lock">Error changing file lock status</string>
+    <string name="error_reading_file">Error reading file</string>
     <string name="error_report_issue_action">Report</string>
     <string name="error_report_issue_text">Report issue to tracker? (requires a GitHub account)</string>
     <string name="error_retrieving_file">Error retrieving file</string>
+    <string name="error_retrieving_mnemonic">Error retrieving mnemonic!</string>
     <string name="error_retrieving_templates">Error retrieving templates</string>
+    <string name="error_saving_local_file">Error saving local file</string>
     <string name="error_setting_status_message">Error setting status message!</string>
     <string name="error_showing_encryption_dialog">Error showing encryption setup dialogue!</string>
     <string name="error_starting_direct_camera_upload">Error starting camera</string>
@@ -575,6 +582,7 @@
     <string name="filename_forbidden_characters">Forbidden characters: / \\ &lt; &gt; : \" | ? *</string>
     <string name="filename_forbidden_charaters_from_server">Filename contains at least one invalid character</string>
     <string name="filename_hint">Filename</string>
+    <string name="filename_too_long">Filename cannot be longer than 250 characters</string>
     <string name="first_run_1_text">Keep your data secure and under your control</string>
     <string name="first_run_2_text">Secure collaboration and file exchange</string>
     <string name="first_run_3_text">Easy-to-use webmail, calendar and contacts</string>
@@ -606,6 +614,7 @@
     <string name="foreign_files_remote_text">Remote: %1$s</string>
     <string name="forward">Forward</string>
     <string name="fourHours">4 hours</string>
+    <string name="gallery_unsupported_file">Unsupported file type</string>
     <string name="governance_file_retention_label">File retention</string>
     <string name="governance_legal_hold_label">Legal hold</string>
     <string name="governance_no_label">None</string>
@@ -667,14 +676,19 @@
     <string name="log_send_no_mail_app">No app for sending logs found. Please install an email client.</string>
     <string name="login">Log in</string>
     <string name="login_url_helper_text">The link to your %1$s web interface when you open it in the browser.</string>
+    <string name="logs_exported">Logs exported</string>
     <string name="logs_menu_delete">Delete logs</string>
     <string name="logs_menu_export">Export logs</string>
     <string name="logs_menu_refresh">Refresh</string>
     <string name="logs_menu_search">Search logs</string>
     <string name="logs_menu_send">Send logs by email</string>
+    <string name="logs_menu_share">Share</string>
+    <string name="logs_no_files_app">No app found to open the Downloads folder</string>
+    <string name="logs_open_in_files">Open in files</string>
     <string name="logs_status_filtered">Logs: %1$d kB, query matched %2$d / %3$d in %4$d ms</string>
     <string name="logs_status_loading">Loading…</string>
     <string name="logs_status_not_filtered">Logs: %1$d kB, no filter</string>
+    <string name="logs_summary">Share these information to receive support on the app</string>
     <string name="logs_title">Logs</string>
     <string name="maintenance_mode">Server is in maintenance mode</string>
     <string name="manage_space_auto_upload_clear_data">Locally delete auto uploaded files</string>
@@ -781,6 +795,7 @@
     <string name="pin_shortcut_label">Open %1$s</string>
     <string name="player_audio_title_with_artist">%1$s • %2$s</string>
     <string name="player_control_view_next_button_content_description">Next button</string>
+    <string name="player_control_view_play_mode_button_content_description">Play mode button</string>
     <string name="player_control_view_play_pause_button_content_description">Play/Pause button</string>
     <string name="player_control_view_previous_button_content_description">Previous button</string>
     <string name="player_control_view_random_button_content_description">Random button</string>
@@ -790,6 +805,9 @@
     <string name="player_media_controls_close_action_title">Close</string>
     <string name="please_select_a_server">Please select a server…</string>
     <string name="power_save_check_dialog_message">Disabling power save check might result in uploading files when in low battery state!</string>
+    <string name="power_saving_banner_ignored_by_app_message">Power saving mode is on, but Nextcloud has unrestricted battery usage, so auto upload keeps running.</string>
+    <string name="power_saving_banner_restricting_app_message">Power saving mode is on, so auto upload is paused until you turn it off.</string>
+    <string name="power_saving_settings_action">Open power saving settings</string>
     <string name="pref_behaviour_entries_delete_file">deleted</string>
     <string name="pref_behaviour_entries_keep_file">kept in original folder</string>
     <string name="pref_behaviour_entries_move">moved to app folder</string>
@@ -834,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">Use subfolders</string>
     <string name="prefs_instant_upload_subfolder_rule_title">Subfolder options</string>
     <string name="prefs_keys_exist">Add end-to-end encryption to this client</string>
+    <string name="prefs_keys_exist_summary">End to end encryption was already set up on another client. Please enter your mnemonic to allow this client to sync and decrypt the files.</string>
     <string name="prefs_license">License</string>
     <string name="prefs_lock">App passcode</string>
     <string name="prefs_lock_device_credentials_enabled">Device credentials enabled</string>
@@ -918,6 +937,7 @@
     <string name="retrieving_file">Retrieving file…</string>
     <string name="retry">Retry</string>
     <string name="richdocuments_failed_to_load_document">Failed to load document!</string>
+    <string name="run_two_way_sync">Run sync now</string>
     <string name="scanQR_description">Login via QR code</string>
     <string name="scan_page">Scan page</string>
     <string name="screenshot_01_gridView_heading">Protecting your data</string>
@@ -977,6 +997,7 @@
     <string name="share_link_file_no_exist">Unable to share. Please check whether the file exists.</string>
     <string name="share_link_forbidden_permissions">to share this file</string>
     <string name="share_link_optional_password_title">Enter an optional password</string>
+    <string name="share_link_password_rejected">The password does not meet the password requirements. Try a longer or more complex password.</string>
     <string name="share_link_password_title">Enter a password</string>
     <string name="share_link_with_label">Share link (%1$s)</string>
     <string name="share_no_expiration_date_label">Set expiration date</string>
@@ -1135,6 +1156,7 @@
     <string name="two_way_sync_activity_empty_list_desc">To set up a two way sync folder, please enable it in the details tab of the folder in question.</string>
     <string name="two_way_sync_activity_empty_list_title">Two way sync not set up</string>
     <string name="two_way_sync_activity_title">Internal two way sync</string>
+    <string name="two_way_sync_file_details_enable">Enable internal two way sync</string>
     <string name="unexpected_error_occurred">Unexpected error occurred</string>
     <string name="unified_search_fragment_calendar_event_not_found">Event not found, you can always sync to update. Redirecting to web…</string>
     <string name="unified_search_fragment_contact_not_found">Contact not found, you can always sync to update. Redirecting to web…</string>
@@ -1166,6 +1188,7 @@
     <string name="upload_cannot_create_file">Cannot create local file</string>
     <string name="upload_chooser_title">Upload from…</string>
     <string name="upload_content_from_other_apps">Upload content from other apps</string>
+    <string name="upload_direct_camera_not_found">No camera found</string>
     <string name="upload_direct_camera_photo">Photo</string>
     <string name="upload_direct_camera_promt">Do you want to take a photo or video?</string>
     <string name="upload_direct_camera_upload">Upload from camera</string>
@@ -1199,6 +1222,7 @@
     <string name="upload_old_android">Encryption is only possible with &gt;= Android 5.0</string>
     <string name="upload_query_move_foreign_files">Insufficient space prevents copying the selected files into the %1$s folder. Would you like to move them there instead?</string>
     <string name="upload_quota_exceeded">Storage quota exceeded</string>
+    <string name="upload_quota_exceeded_notification_description">Your storage quota is full, so uploads were stopped. Free up space or ask your administrator for more quota, then retry the failed uploads from Uploads.</string>
     <string name="upload_scan_doc_upload">Scan document from camera</string>
     <string name="upload_sync_conflict_check">There might be a conflict from your last upload. Tap to check.</string>
     <string name="upload_sync_conflict_check_error">Could not check for upload conflicts. Please try again.</string>
@@ -1222,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Upload failed, log in again</string>
     <string name="uploader_upload_failed_sync_conflict_error">File upload conflict</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Pick which version to keep of %1$s</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Pick which version to keep of %1$s. You can remove or resume it from Uploads</string>
     <string name="uploader_upload_failed_ticker">Upload failed</string>
     <string name="uploader_upload_files_behaviour">Upload option:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Move file to %1$s folder</string>

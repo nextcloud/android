@@ -7,68 +7,76 @@
 
 package com.nextcloud.utils.thumbnail
 
+import android.content.ComponentCallbacks2
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.drawable.Drawable
-import android.os.AsyncTask
-import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.graphics.drawable.toDrawable
-import com.elyeproj.loaderviewlibrary.LoaderImageView
+import com.nextcloud.android.common.ui.image.blurhash.BlurHash
 import com.nextcloud.client.account.UserAccountManager
-import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.model.OfflineOperationType
 import com.nextcloud.utils.extensions.getSmallThumbnailKey
-import com.nextcloud.utils.extensions.startShimmer
-import com.nextcloud.utils.extensions.stopShimmer
+import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.extensions.toFile
+import com.nextcloud.utils.thumbnail.job.LocalFileThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationListener
+import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.AsyncThumbnailDrawable
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTask
-import com.owncloud.android.datamodel.ThumbnailsCacheManager.ThumbnailGenerationTaskObject
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.model.ServerFileInterface
 import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.MimeTypeUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
-import java.util.concurrent.CopyOnWriteArrayList
-import java.util.concurrent.Executors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Provider
 import javax.inject.Singleton
-import kotlin.math.roundToInt
 
 @Singleton
 class FileThumbnailGenerator @Inject constructor(
     private val storageManager: Provider<FileDataStorageManager>,
-    private val preferences: AppPreferences,
-    private val viewThemeUtils: ViewThemeUtils,
+    private val viewThemeUtils: Provider<ViewThemeUtils>,
     private val context: Context,
     private val accountManager: UserAccountManager
-) {
+) : ComponentCallbacks2 {
 
     companion object {
         private const val TAG = "FileThumbnailGenerator"
-        private const val SHIMMER_DELAY_MS = 100L
-        private const val MIN_THREADS = 3
-        private const val CORES_PER_THREAD = 2
         private const val OFFLINE_ICON_SIZE = 105
         private const val OFFLINE_ICON_ALPHA = 100
     }
 
-    private val executor = Executors.newFixedThreadPool(
-        maxOf(MIN_THREADS, Runtime.getRuntime().availableProcessors() / CORES_PER_THREAD)
-    )
-
-    private val tasks = CopyOnWriteArrayList<ThumbnailGenerationTask>()
+    private val scope = ThumbnailGenerationJob.newScope()
     private val placeholders = mutableMapOf<String, Bitmap>()
+
+    init {
+        context.applicationContext.registerComponentCallbacks(this)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        if (level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN) {
+            synchronized(placeholders) { placeholders.clear() }
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) = Unit
+
+    @Deprecated("Deprecated in Java")
+    override fun onLowMemory() = Unit
 
     fun setThumbnail(file: OCFile, view: ImageView, arguments: ThumbnailArguments) {
         if (file.remoteId == null) {
@@ -80,6 +88,7 @@ class FileThumbnailGenerator @Inject constructor(
         if (cached == null || file.isUpdateThumbnailNeeded) {
             generate(file, view, arguments)
         } else {
+            ThumbnailsCacheManager.getBitmapWorkerTask(view)?.cancel()
             show(cached, file, view, arguments)
         }
 
@@ -87,9 +96,7 @@ class FileThumbnailGenerator @Inject constructor(
     }
 
     private fun show(bitmap: Bitmap, file: OCFile, view: ImageView, arguments: ThumbnailArguments) {
-        view.stopShimmer(arguments.shimmer)
-
-        if (MimeTypeUtil.isVideo(file) && !arguments.hideVideoOverlay) {
+        if (MimeTypeUtil.isVideo(file.mimeType) && !arguments.hideVideoOverlay) {
             view.setImageBitmap(VideoOverlayGenerator.addOverlay(bitmap, context))
         } else {
             BitmapUtils.setRoundedBitmapAccordingToListType(arguments.isGrid, bitmap, view)
@@ -102,8 +109,11 @@ class FileThumbnailGenerator @Inject constructor(
             return
         }
 
-        file.offlineCreateFileBitmap()?.let { bitmap ->
+        val bitmap = file.offlineCreateFileBitmap()
+        if (bitmap != null) {
             view.setImageBitmap(BitmapUtils.addColorFilter(bitmap, Color.GRAY, OFFLINE_ICON_ALPHA))
+        } else {
+            view.setImageDrawable(file.mimeIcon())
         }
     }
 
@@ -115,117 +125,82 @@ class FileThumbnailGenerator @Inject constructor(
     }
 
     fun cancelPendingTasks() {
-        tasks.forEach { task ->
-            task.cancel(true)
-            task.getMethod?.abort()
-        }
-        tasks.clear()
+        ThumbnailGenerationJob.cancelAll(scope)
     }
 
     private fun setLocalThumbnail(file: OCFile, view: ImageView, arguments: ThumbnailArguments) {
         val localFile = file.storagePath.toFile()
 
-        if (localFile == null || !MimeTypeUtil.isImageOrVideo(file)) {
-            view.stopShimmer(arguments.shimmer)
+        val isImageOrVideo = file.matchesMimeType(MimeTypeUtil::isImage) || MimeTypeUtil.isVideo(file.mimeType)
+        if (localFile == null || !isImageOrVideo) {
             view.setImageDrawable(file.mimeIcon())
         } else if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(localFile, view)) {
-            startTask(
-                file,
-                view,
-                arguments,
-                ThumbnailGenerationTaskObject(localFile, null),
-                localFile.hashCode()
-            )
+            startJob(file, view, arguments, LocalFileThumbnailCreator(), localFile, localFile.hashCode())
         }
     }
 
-    @Suppress("DEPRECATION")
     private fun generate(file: OCFile, view: ImageView, arguments: ThumbnailArguments) {
         if (!ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, view)) {
             return
         }
 
-        tasks.removeIf { it.isCancelled || it.status == AsyncTask.Status.FINISHED }
+        val creator = ServerFileThumbnailCreator(context, storageManager.get(), accountManager.user)
 
-        startTask(
-            file,
-            view,
-            arguments,
-            ThumbnailGenerationTaskObject(file, file.remoteId),
-            file.fileId
-        )
+        startJob(file, view, arguments, creator, file, file.fileId)
     }
 
-    @Suppress("TooGenericExceptionCaught", "LongParameterList", "DEPRECATION")
-    private fun startTask(
+    private fun <T : Any> startJob(
         file: OCFile,
         view: ImageView,
         arguments: ThumbnailArguments,
-        target: ThumbnailGenerationTaskObject,
+        creator: ThumbnailCreator<T>,
+        target: T,
         tag: Any
     ) {
         view.tag = tag
 
         try {
-            val task = ThumbnailGenerationTask(
+            val job = ThumbnailGenerationJob(
+                context,
+                creator,
                 view,
-                storageManager.get(),
-                accountManager.user,
-                tasks,
                 arguments.isGrid,
-                file.remoteId,
                 arguments.hideVideoOverlay
             ).apply {
-                setListener(object : ThumbnailGenerationTask.Listener {
-                    override fun onSuccess() = view.stopShimmer(arguments.shimmer)
-
+                listener = object : ThumbnailGenerationListener {
                     override fun onError() {
-                        view.stopShimmer(arguments.shimmer)
                         view.setImageDrawable(file.mimeIcon())
                         view.invalidate()
                         Log_OC.w(TAG, "setting thumbnail failed, using icon from mime type")
                     }
-                })
+                }
             }
-            view.setImageDrawable(AsyncThumbnailDrawable(context.resources, file.placeholder(), task))
-            startShimmerLater(view, arguments.isGrid, arguments.shimmer)
-            tasks.add(task)
-            task.executeOnExecutor(executor, target)
+            val placeholder = if (file.blurHash == null) file.placeholder() else null
+            view.setImageDrawable(ThumbnailJobDrawable(context.resources, placeholder, job))
+            showBlurHash(file, view, job)
+            job.execute(target, scope)
             view.invalidate()
         } catch (e: Exception) {
-            Log_OC.d(TAG, "ThumbnailGenerationTask: ${e.message}")
+            Log_OC.d(TAG, "ThumbnailGenerationJob: ${e.message}")
         }
     }
 
-    private fun startShimmerLater(view: ImageView, isGrid: Boolean, shimmer: LoaderImageView?) {
-        shimmer?.postDelayed({
-            if (view.drawable != null) {
-                return@postDelayed
+    private fun showBlurHash(file: OCFile, view: ImageView, job: ThumbnailGenerationJob<*>) {
+        val blurHash = file.blurHash ?: return
+
+        scope.launch {
+            val bitmap = withContext(Dispatchers.Default) { BlurHash.decodeBitmap(blurHash) } ?: return@launch
+            if (ThumbnailsCacheManager.getBitmapWorkerTask(view) === job) {
+                view.setImageDrawable(ThumbnailJobDrawable(context.resources, bitmap, job))
             }
-
-            if (isGrid) {
-                shimmer.resizeToGridCell(preferences.gridColumns)
-            }
-
-            view.startShimmer(shimmer)
-        }, SHIMMER_DELAY_MS)
-    }
-
-    private fun LoaderImageView.resizeToGridCell(columns: Float) {
-        val current = layoutParams as? FrameLayout.LayoutParams ?: return
-        val horizontalMargin = current.leftMargin + current.rightMargin
-        val screenWidth = context.resources.displayMetrics.widthPixels
-        val size = (screenWidth / columns - horizontalMargin).roundToInt()
-
-        layoutParams = FrameLayout.LayoutParams(size, size).apply {
-            setMargins(current.leftMargin, current.topMargin, current.rightMargin, current.bottomMargin)
         }
     }
 
-    private fun OCFile.mimeIcon(): Drawable? = MimeTypeUtil.getFileTypeIcon(mimeType, fileName, context, viewThemeUtils)
+    private fun OCFile.mimeIcon(): Drawable? =
+        MimeTypeUtil.getFileTypeIcon(mimeType, fileName, context, viewThemeUtils.get())
 
     private fun OCFile.placeholder(): Bitmap = synchronized(placeholders) {
-        placeholders.getOrPut(mimeType.orEmpty()) {
+        placeholders.getOrPut("${accountManager.user.accountName}:${mimeType.orEmpty()}") {
             val drawable = mimeIcon()
                 ?: ResourcesCompat.getDrawable(context.resources, R.drawable.file_image, null)
                 ?: Color.GRAY.toDrawable()

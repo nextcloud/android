@@ -8,11 +8,10 @@
 package com.nextcloud.client.jobs.folderDownload
 
 import android.app.Notification
-import android.app.PendingIntent
 import android.content.Context
-import android.content.Intent
 import androidx.work.ForegroundInfo
 import com.nextcloud.client.jobs.notification.WorkerNotificationManager
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.nextcloud.utils.extensions.mainThread
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
@@ -21,6 +20,7 @@ import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.random.Random
+import com.nextcloud.utils.AppConstants.PROGRESS_PERCENTAGE_MAX
 
 class FolderDownloadWorkerNotificationManager(
     private val context: Context,
@@ -36,7 +36,6 @@ class FolderDownloadWorkerNotificationManager(
 
     companion object {
         private const val NOTIFICATION_ID = 391
-        private const val MAX_PROGRESS = 100
     }
 
     private fun getNotification(title: String, description: String = "", progress: Int? = null): Notification =
@@ -47,13 +46,9 @@ class FolderDownloadWorkerNotificationManager(
             setContentText(description)
 
             if (progress != null) {
-                setProgress(MAX_PROGRESS, progress, false)
+                setProgress(PROGRESS_PERCENTAGE_MAX, progress, false)
                 if (showCancel) {
-                    addAction(
-                        R.drawable.ic_cancel,
-                        context.getString(R.string.common_cancel),
-                        getCancelPendingIntent()
-                    )
+                    addAction(NotificationAction.CANCEL_FOLDER_DOWNLOAD.toAction(context, NOTIFICATION_ID))
                 }
             } else {
                 setProgress(0, 0, false)
@@ -62,24 +57,13 @@ class FolderDownloadWorkerNotificationManager(
             setAutoCancel(true)
         }.build()
 
-    private fun getCancelPendingIntent(): PendingIntent {
-        val intent = Intent(context, FolderDownloadWorkerReceiver::class.java)
-
-        return PendingIntent.getBroadcast(
-            context,
-            Random.nextInt(),
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-    }
-
     @Suppress("MagicNumber")
     fun showProgressNotification(folderName: String, filename: String, currentIndex: Int, totalFileSize: Int) {
         mainThread(delay = 0) {
             val currentFileIndex = (currentIndex + 1)
             val description =
                 context.getString(R.string.folder_download_counter, currentFileIndex, totalFileSize, filename)
-            val progress = (currentFileIndex * MAX_PROGRESS) / totalFileSize
+            val progress = (currentFileIndex * PROGRESS_PERCENTAGE_MAX) / totalFileSize
             val notification = getNotification(folderName, description, progress)
             showNotification(notification)
         }

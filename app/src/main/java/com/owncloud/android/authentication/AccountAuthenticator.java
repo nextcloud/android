@@ -18,9 +18,9 @@ import android.accounts.NetworkErrorException;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.os.Handler;
-import android.widget.Toast;
 
+import com.nextcloud.utils.ToastUtil;
+import com.nextcloud.utils.extensions.BundleExtensionsKt;
 import com.nextcloud.utils.mdm.MDMConfig;
 import com.owncloud.android.MainApp;
 import com.owncloud.android.R;
@@ -49,12 +49,9 @@ public class AccountAuthenticator extends AbstractAccountAuthenticator {
 
     private Context mContext;
 
-    private Handler mHandler;
-
     public AccountAuthenticator(Context context) {
         super(context);
         mContext = context;
-        mHandler = new Handler();
     }
 
     /**
@@ -96,7 +93,7 @@ public class AccountAuthenticator extends AbstractAccountAuthenticator {
             final String message = String.format(mContext.getString(R.string.auth_unsupported_multiaccount), mContext.getString(R.string.app_name));
             bundle.putString(AccountManager.KEY_ERROR_MESSAGE, message);
 
-            mHandler.post(() -> Toast.makeText(mContext, message, Toast.LENGTH_SHORT).show());
+            ToastUtil.show(mContext, message);
         }
 
         return bundle;
@@ -150,18 +147,16 @@ public class AccountAuthenticator extends AbstractAccountAuthenticator {
 
         /// check if required token is stored
         final AccountManager am = AccountManager.get(mContext);
-        String accessToken;
+        // In practice this is always the app password: setAuthToken is never called, so peekAuthToken returns null.
+        String authToken;
         if (authTokenType.equals(AccountTypeUtils.getAuthTokenTypePass(MainApp.getAccountType(mContext)))) {
-            accessToken = am.getPassword(account);
+            authToken = am.getPassword(account);
         } else {
-            accessToken = am.peekAuthToken(account, authTokenType);
+            authToken = am.peekAuthToken(account, authTokenType);
         }
-        if (accessToken != null) {
-            final Bundle result = new Bundle();
-            result.putString(AccountManager.KEY_ACCOUNT_NAME, account.name);
-            result.putString(AccountManager.KEY_ACCOUNT_TYPE, MainApp.getAccountType(mContext));
-            result.putString(AccountManager.KEY_AUTHTOKEN, accessToken);
-            return result;
+        if (authToken != null) {
+            final String accountType = MainApp.getAccountType(mContext);
+            return BundleExtensionsKt.buildAccount(new Bundle(), account, authToken, accountType);
         }
 
         /// if not stored, return Intent to access the AuthenticatorActivity and UPDATE the token for the account

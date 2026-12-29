@@ -14,6 +14,7 @@ import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedUser
 import com.owncloud.android.datamodel.e2e.v2.encrypted.EncryptedFolderMetadataFile
 import com.owncloud.android.datamodel.e2e.v2.encrypted.EncryptedMetadata
 import com.owncloud.android.datamodel.e2e.v2.encrypted.EncryptedUser
+import com.owncloud.android.ui.dialog.setupEncryption.EncryptionKeyGenerator
 import org.bouncycastle.asn1.x500.X500Name
 import org.bouncycastle.cert.jcajce.JcaX509CertificateConverter
 import org.bouncycastle.cert.jcajce.JcaX509v3CertificateBuilder
@@ -65,7 +66,7 @@ class E2ECertificateRenewalMetadataVerificationTest {
 
     @Test
     fun oldCertificateInMetadataVerifiesSignatureCreatedWithRenewedCertificate() {
-        val keyPair = EncryptionUtils.generateKeyPair()
+        val keyPair = EncryptionKeyGenerator.generateKeyPair()
         val oldCertificate = createCertificate(keyPair, OLD_CERTIFICATE_SERIAL)
         val renewedCertificate = createCertificate(keyPair, RENEWED_CERTIFICATE_SERIAL)
 
@@ -81,12 +82,14 @@ class E2ECertificateRenewalMetadataVerificationTest {
         val signature = sut.getMessageSignature(renewedCertificate, keyPair.private, message)
         val decryptedMetadata = buildDecryptedMetadata(toPem(oldCertificate))
 
-        assertTrue(sut.verifyMetadata(encryptedMetadata, decryptedMetadata, INITIAL_COUNTER, signature))
+        assertTrue(
+            sut.verifyMetadata(encryptedMetadata, decryptedMetadata, INITIAL_COUNTER, signature, listOf(oldCertificate))
+        )
     }
 
     @Test
     fun unchangedOldMetadataStillVerifiesAfterRenewal() {
-        val keyPair = EncryptionUtils.generateKeyPair()
+        val keyPair = EncryptionKeyGenerator.generateKeyPair()
         val oldCertificate = createCertificate(keyPair, OLD_CERTIFICATE_SERIAL)
 
         val encryptedMetadata = buildEncryptedMetadata(toPem(oldCertificate))
@@ -94,12 +97,14 @@ class E2ECertificateRenewalMetadataVerificationTest {
         val signature = sut.getMessageSignature(oldCertificate, keyPair.private, message)
         val decryptedMetadata = buildDecryptedMetadata(toPem(oldCertificate))
 
-        assertTrue(sut.verifyMetadata(encryptedMetadata, decryptedMetadata, INITIAL_COUNTER, signature))
+        assertTrue(
+            sut.verifyMetadata(encryptedMetadata, decryptedMetadata, INITIAL_COUNTER, signature, listOf(oldCertificate))
+        )
     }
 
     @Test
     fun signatureIsInterchangeableBetweenOldAndRenewedCertificate() {
-        val keyPair = EncryptionUtils.generateKeyPair()
+        val keyPair = EncryptionKeyGenerator.generateKeyPair()
         val oldCertificate = createCertificate(keyPair, OLD_CERTIFICATE_SERIAL)
         val renewedCertificate = createCertificate(keyPair, RENEWED_CERTIFICATE_SERIAL)
 

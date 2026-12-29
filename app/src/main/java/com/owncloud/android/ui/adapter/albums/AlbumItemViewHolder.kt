@@ -9,7 +9,6 @@ package com.owncloud.android.ui.adapter.albums
 
 import android.widget.ImageView
 import android.widget.TextView
-import com.elyeproj.loaderviewlibrary.LoaderImageView
 
 interface AlbumItemViewHolder {
     val thumbnail: ImageView

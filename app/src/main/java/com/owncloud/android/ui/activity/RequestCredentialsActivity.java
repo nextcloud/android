@@ -17,19 +17,22 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 
-import com.nextcloud.client.preferences.AppPreferencesImpl;
+import com.nextcloud.client.di.Injectable;
+import com.nextcloud.client.preferences.AppPreferences;
 import com.nextcloud.utils.SnackbarUtil;
 import com.owncloud.android.R;
 import com.owncloud.android.authentication.PassCodeManager;
 import com.owncloud.android.lib.common.utils.Log_OC;
 import com.owncloud.android.utils.DeviceCredentialUtils;
 
+import javax.inject.Inject;
+
 import androidx.annotation.Nullable;
 
 /**
  * Dummy activity that is used to handle the device's default authentication workflow.
  */
-public class RequestCredentialsActivity extends Activity {
+public class RequestCredentialsActivity extends Activity implements Injectable {
 
     private static final String TAG = RequestCredentialsActivity.class.getSimpleName();
 
@@ -38,6 +41,8 @@ public class RequestCredentialsActivity extends Activity {
     public final static int KEY_CHECK_RESULT_FALSE = 0;
     public final static int KEY_CHECK_RESULT_CANCEL = -1;
     private static final int REQUEST_CODE_CONFIRM_DEVICE_CREDENTIALS = 1;
+
+    @Inject AppPreferences preferences;
 
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
@@ -49,7 +54,7 @@ public class RequestCredentialsActivity extends Activity {
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == REQUEST_CODE_CONFIRM_DEVICE_CREDENTIALS) {
             if (resultCode == Activity.RESULT_OK) {
-                AppPreferencesImpl.fromContext(this).setLockTimestamp(SystemClock.elapsedRealtime());
+                preferences.setLockTimestamp(SystemClock.elapsedRealtime());
                 finishWithResult(KEY_CHECK_RESULT_TRUE);
             } else if (resultCode == Activity.RESULT_CANCELED) {
                 finishWithResult(KEY_CHECK_RESULT_CANCEL);

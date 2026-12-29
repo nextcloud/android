@@ -16,17 +16,21 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
-import android.view.WindowInsets
-import android.view.WindowManager
-import android.widget.Toast
+import android.util.Log
 import androidx.core.net.toUri
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
+import androidx.webkit.WebViewCompat
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ReceiverFlag
+
+private const val TAG = "ContextExtensions"
+
+fun Context.isWebViewAvailable(): Boolean = try {
+    WebViewCompat.getCurrentWebViewPackage(this) != null
+} catch (e: Exception) {
+    Log.w(TAG, "WebView provider cannot be resolved: ${e.message}")
+    false
+}
 
 fun Context.hourPlural(hour: Int): String = resources.getQuantityString(R.plurals.hours, hour, hour)
 
@@ -39,33 +43,6 @@ fun Context.registerBroadcastReceiver(receiver: BroadcastReceiver?, filter: Inte
     } else {
         registerReceiver(receiver, filter)
     }
-
-fun Context.statusBarHeight(): Int = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-    val windowInsets = (getSystemService(Context.WINDOW_SERVICE) as WindowManager)
-        .currentWindowMetrics
-        .windowInsets
-    val insets = windowInsets.getInsets(WindowInsets.Type.statusBars())
-    insets.top
-} else {
-    @Suppress("DEPRECATION")
-    val decorView = (getSystemService(Context.WINDOW_SERVICE) as WindowManager)
-        .defaultDisplay
-        .let { display ->
-            val decorView = android.view.View(this)
-            display.getRealMetrics(android.util.DisplayMetrics())
-            decorView
-        }
-    val windowInsetsCompat = ViewCompat.getRootWindowInsets(decorView)
-    windowInsetsCompat?.getInsets(WindowInsetsCompat.Type.statusBars())?.top ?: 0
-}
-
-fun Context.showToast(message: String) {
-    Handler(Looper.getMainLooper()).post {
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
-    }
-}
-
-fun Context.showToast(messageId: Int) = showToast(getString(messageId))
 
 fun Context.getActivity(): Activity? = when (this) {
     is Activity -> this
@@ -80,14 +57,18 @@ fun Activity.openMediaPermissions(requestCode: Int) {
     startActivityForResult(intent, requestCode)
 }
 
-fun Activity.openAllFilesAccessSettings(requestCode: Int) {
+fun Context.createAllFilesAccessSettingsIntent(): Intent? {
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-        return
+        return null
     }
 
-    val intent = Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
+    return Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION).apply {
         data = "package:$packageName".toUri()
     }
+}
+
+fun Activity.openAllFilesAccessSettings(requestCode: Int) {
+    val intent = createAllFilesAccessSettingsIntent() ?: return
 
     startActivityForResult(intent, requestCode)
 }

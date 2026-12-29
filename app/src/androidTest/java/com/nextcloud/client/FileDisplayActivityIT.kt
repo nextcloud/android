@@ -37,7 +37,7 @@ import com.owncloud.android.lib.resources.shares.OCShare
 import com.owncloud.android.lib.resources.shares.ShareType
 import com.owncloud.android.operations.CreateFolderOperation
 import com.owncloud.android.ui.activity.FileDisplayActivity
-import com.owncloud.android.ui.adapter.OCFileListItemViewHolder
+import com.owncloud.android.ui.adapter.filelist.item.FileItemViewHolder
 import com.owncloud.android.utils.EspressoIdlingResource
 import org.hamcrest.Matchers.allOf
 import org.junit.After
@@ -139,7 +139,7 @@ class FileDisplayActivityIT : AbstractOnServerIT() {
                     val test = storageManager.getFileByPath("/test/")
                     sut.file = test
                     sut.startSyncFolderOperation(test, false)
-                    assertEquals(storageManager.getFileByPath("/test/"), sut.currentDir)
+                    assertEquals(storageManager.getFileByPath("/test/"), sut.getCurrentDir())
                     EspressoIdlingResource.decrement()
 
                     // open drawer
@@ -150,7 +150,7 @@ class FileDisplayActivityIT : AbstractOnServerIT() {
                         .perform(NavigationViewActions.navigateTo(R.id.nav_all_files))
 
                     // then should be in root again
-                    assertEquals(storageManager.getFileByPath("/"), sut.currentDir)
+                    assertEquals(storageManager.getFileByPath("/"), sut.getCurrentDir())
                 }
             }
         }
@@ -196,7 +196,7 @@ class FileDisplayActivityIT : AbstractOnServerIT() {
                     onView(withId(R.id.list_root))
                         .perform(closeSoftKeyboard())
                         .perform(
-                            RecyclerViewActions.actionOnItemAtPosition<OCFileListItemViewHolder>(
+                            RecyclerViewActions.actionOnItemAtPosition<FileItemViewHolder>(
                                 0,
                                 click()
                             )

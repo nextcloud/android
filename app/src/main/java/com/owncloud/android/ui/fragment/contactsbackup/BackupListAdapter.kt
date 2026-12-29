@@ -26,7 +26,6 @@ import com.bumptech.glide.request.target.CustomTarget
 import com.bumptech.glide.request.transition.Transition
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.account.UserAccountManager
-import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.utils.GlideHelper
 import com.owncloud.android.R
 import com.owncloud.android.databinding.BackupListItemHeaderBinding
@@ -35,7 +34,7 @@ import com.owncloud.android.databinding.ContactlistListItemBinding
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.TextDrawable
-import com.owncloud.android.ui.fragment.contactsbackup.BackupListFragment.getDisplayName
+import com.owncloud.android.ui.fragment.contactsbackup.BackupListFragment.Companion.getDisplayName
 import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.PermissionUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -43,10 +42,8 @@ import ezvcard.VCard
 import ezvcard.property.Photo
 import thirdparties.sufficientlysecure.AndroidCalendar
 
-@Suppress("LongParameterList", "TooManyFunctions")
 class BackupListAdapter(
     val accountManager: UserAccountManager,
-    val clientFactory: ClientFactory,
     private val checkedVCards: MutableSet<Int> = mutableSetOf(),
     private val checkedCalendars: MutableMap<String, Int> = mutableMapOf(),
     val backupListFragment: BackupListFragment,
@@ -228,10 +225,10 @@ class BackupListAdapter(
 
         holder.binding.spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, calendarPosition: Int, id: Long) {
-                checkedCalendars[storagePath] = calendarPosition
+                storagePath?.let { checkedCalendars[it] = calendarPosition }
             }
             override fun onNothingSelected(parent: AdapterView<*>?) {
-                checkedCalendars[storagePath] = -1
+                storagePath?.let { checkedCalendars[it] = -1 }
             }
         }
 
@@ -305,7 +302,7 @@ class BackupListAdapter(
 
     private fun toggleCalendar(holder: CalendarItemViewHolder, position: Int) {
         val isChecked = !holder.binding.name.isChecked
-        val storagePath = calendarFiles[position].storagePath
+        val storagePath = calendarFiles[position].storagePath ?: return
 
         holder.binding.name.isChecked = isChecked
         holder.showCalendars(isChecked)
@@ -325,7 +322,7 @@ class BackupListAdapter(
         backupListFragment.showRestoreButton(hasSelection && hasAvailableCalendar)
     }
 
-    @Suppress("NestedBlockDepth", "TooGenericExceptionCaught")
+    @Suppress("NestedBlockDepth")
     private fun getAccountsForImport(): List<ContactsAccount> {
         val accounts =
             mutableListOf(ContactsAccount(context.getString(R.string.backup_list_adapter_local_contacts), null, null))

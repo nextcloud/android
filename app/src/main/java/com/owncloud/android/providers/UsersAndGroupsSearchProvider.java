@@ -19,16 +19,15 @@ import android.database.Cursor;
 import android.database.MatrixCursor;
 import android.graphics.Bitmap;
 import android.net.Uri;
-import android.os.Handler;
-import android.os.Looper;
 import android.os.ParcelFileDescriptor;
 import android.provider.BaseColumns;
 import android.text.TextUtils;
 import android.util.Log;
-import android.widget.Toast;
 
+import com.nextcloud.android.common.core.utils.AccountNameUtils;
 import com.nextcloud.client.account.User;
 import com.nextcloud.client.account.UserAccountManager;
+import com.nextcloud.utils.ToastUtil;
 import com.owncloud.android.R;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
@@ -293,10 +292,9 @@ public class UsersAndGroupsSearchProvider extends ContentProvider {
                                     displayName = name;
                                     subline = getContext().getString(R.string.remote);
                                 } else {
-                                    String[] uriSplitted = shareWith.split("@");
                                     displayName = name;
                                     subline = getContext().getString(R.string.share_known_remote_on_clarification,
-                                                                     uriSplitted[uriSplitted.length - 1]);
+                                                                     AccountNameUtils.getServerPart(shareWith));
                                 }
                             }
                             break;
@@ -311,10 +309,9 @@ public class UsersAndGroupsSearchProvider extends ContentProvider {
                                     subline = getContext().getString(R.string.remote);
                                     subline = "";
                                 } else {
-                                    String[] uriSplitted = shareWith.split("@");
                                     displayName = name;
                                     subline = getContext().getString(R.string.share_known_remote_on_clarification,
-                                                                     uriSplitted[uriSplitted.length - 1]);
+                                                                     AccountNameUtils.getServerPart(shareWith));
                                 }
                             }
                             break;
@@ -404,9 +401,10 @@ public class UsersAndGroupsSearchProvider extends ContentProvider {
         String userId = uri.getQueryParameter("shareWith");
         String displayName = uri.getQueryParameter("displayName");
         String accountName = accountManager.getUser().getAccountName();
-        String serverName = accountName.substring(accountName.lastIndexOf('@') + 1);
+        String serverName = AccountNameUtils.getServerPart(accountName);
 
-        String eTag = arbitraryDataProvider.getValue(userId + "@" + serverName, ThumbnailsCacheManager.AVATAR);
+        String eTag = arbitraryDataProvider.getValue(AccountNameUtils.build(userId, serverName),
+                                                     ThumbnailsCacheManager.AVATAR);
         String avatarKey = "a_" + userId + "_" + serverName + "_" + eTag;
 
         StatusType status = StatusType.valueOf(uri.getQueryParameter("status"));
@@ -463,21 +461,13 @@ public class UsersAndGroupsSearchProvider extends ContentProvider {
      * @param result Result with the failure information.
      */
     private void showErrorMessage(final RemoteOperationResult result) {
-        Handler handler = new Handler(Looper.getMainLooper());
-        handler.post(() -> {
-            // The Toast must be shown in the main thread to grant that will be hidden correctly; otherwise
-            // the thread may die before, an exception will occur, and the message will be left on the screen
-            // until the app dies
+        Context context = getContext();
 
-            Context context = getContext();
+        if (context == null) {
+            throw new IllegalArgumentException("Context may not be null!");
+        }
 
-            if (context == null) {
-                throw new IllegalArgumentException("Context may not be null!");
-            }
-
-            Toast.makeText(getContext().getApplicationContext(),
-                           ErrorMessageAdapter.getErrorCauseMessage(result, null, getContext().getResources()),
-                           Toast.LENGTH_SHORT).show();
-        });
+        String message = ErrorMessageAdapter.getErrorCauseMessage(result, null, context.getResources());
+        ToastUtil.show(context.getApplicationContext(), message);
     }
 }

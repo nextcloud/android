@@ -103,7 +103,7 @@ class TestPowerManagementService {
             whenever(platformPowerManager.isPowerSaveMode).thenReturn(true)
             givenBatteryOptimizationIsIgnored(false)
 
-            assertTrue(powerManagementService.blocksAutoUpload)
+            assertTrue(powerManagementService.isAppRestrictedByPowerSaving)
         }
 
         @Test
@@ -111,14 +111,14 @@ class TestPowerManagementService {
             whenever(platformPowerManager.isPowerSaveMode).thenReturn(true)
             givenBatteryOptimizationIsIgnored(true)
 
-            assertFalse(powerManagementService.blocksAutoUpload)
+            assertFalse(powerManagementService.isAppRestrictedByPowerSaving)
         }
 
         @Test
         fun `auto upload is not blocked while battery saver is off`() {
             whenever(platformPowerManager.isPowerSaveMode).thenReturn(false)
 
-            assertFalse(powerManagementService.blocksAutoUpload)
+            assertFalse(powerManagementService.isAppRestrictedByPowerSaving)
         }
     }
 
@@ -144,16 +144,15 @@ class TestPowerManagementService {
             // GIVEN
             //      battery status sticky intent is available
             whenever(deviceInfo.apiLevel).thenReturn(Build.VERSION_CODES.P)
-            val powerSources = setOf(
-                BatteryManager.BATTERY_PLUGGED_AC,
-                BatteryManager.BATTERY_PLUGGED_USB,
-                BatteryManager.BATTERY_PLUGGED_WIRELESS
+            val chargingStatuses = setOf(
+                BatteryManager.BATTERY_STATUS_CHARGING,
+                BatteryManager.BATTERY_STATUS_FULL
             )
 
-            for (row in powerSources) {
+            for (row in chargingStatuses) {
                 // WHEN
-                //      device is charging using supported power source
-                whenever(intent.getIntExtra(eq(BatteryManager.EXTRA_PLUGGED), any()))
+                //      battery is charging or full
+                whenever(intent.getIntExtra(eq(BatteryManager.EXTRA_STATUS), any()))
                     .thenReturn(row)
 
                 // THEN

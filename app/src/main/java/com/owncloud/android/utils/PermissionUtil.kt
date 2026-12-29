@@ -24,11 +24,9 @@ import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.preferences.AppPreferencesImpl
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.dialog.StoragePermissionDialogFragment
 
-@Suppress("TooManyFunctions")
 object PermissionUtil {
     private const val TAG = "PermissionUtil"
 
@@ -58,14 +56,14 @@ object PermissionUtil {
      * - Legacy storage (Android < 11)
      */
     @JvmStatic
-    fun requestStoragePermissionIfNeeded(activity: AppCompatActivity) {
+    fun requestStoragePermissionIfNeeded(activity: AppCompatActivity, preferences: AppPreferences) {
         if (checkStoragePermission(activity)) {
             Log_OC.d(TAG, "Storage permissions are already granted")
             return
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && canRequestAllFilesPermission(activity)) {
-            showStoragePermissionDialogFragment(activity)
+            showStoragePermissionDialogFragment(activity, preferences)
             return
         }
 
@@ -108,8 +106,7 @@ object PermissionUtil {
      * sdk >= 30: Choice between All Files access or read_external_storage
      */
     @RequiresApi(Build.VERSION_CODES.R)
-    private fun showStoragePermissionDialogFragment(activity: AppCompatActivity) {
-        val preferences: AppPreferences = AppPreferencesImpl.fromContext(activity)
+    private fun showStoragePermissionDialogFragment(activity: AppCompatActivity, preferences: AppPreferences) {
         val existingDialog = activity.supportFragmentManager.findFragmentByTag(PERMISSION_CHOICE_DIALOG_TAG)
         if (preferences.isStoragePermissionRequested || existingDialog != null) {
             return

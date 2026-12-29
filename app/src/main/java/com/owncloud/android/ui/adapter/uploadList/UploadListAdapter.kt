@@ -42,7 +42,7 @@ import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
 import com.owncloud.android.db.UploadResult
 import com.owncloud.android.lib.common.utils.Log_OC
-import com.owncloud.android.ui.activity.FileActivity
+import com.owncloud.android.ui.activity.drawer.DrawerActivity
 import com.owncloud.android.ui.adapter.progressListener.UploadProgressListener
 import com.owncloud.android.ui.adapter.uploadList.helper.UploadListAdapterHelper
 import com.owncloud.android.ui.adapter.uploadList.helper.UploadListItemOnClick
@@ -58,15 +58,12 @@ import java.util.function.Consumer
 
 @Suppress(
     "LongMethod",
-    "TooManyFunctions",
     "LargeClass",
-    "LongParameterList",
     "NestedBlockDepth",
-    "MaxLineLength",
-    "ReturnCount"
+    "MaxLineLength"
 )
 class UploadListAdapter(
-    private val activity: FileActivity,
+    private val activity: DrawerActivity,
     private val fileDataStorageManager: FileDataStorageManager,
     private val uploadsStorageManager: UploadsStorageManager,
     private val accountManager: UserAccountManager,
@@ -79,7 +76,8 @@ class UploadListAdapter(
 ) : SectionedRecyclerViewAdapter<SectionedViewHolder>() {
 
     private val uploadListSections = UploadListSection.sections()
-    private val showUser: Boolean = accountManager.getAccounts().size > 1
+    private var latestLoadId = 0
+    private val showUser: Boolean = accountManager.accounts.size > 1
     private val uploadHelper = FileUploadHelper.instance()
     private var uploadProgressListener: UploadProgressListener? = null
     private var notificationManager: NotificationManager? = null
@@ -459,7 +457,7 @@ class UploadListAdapter(
         val user = optionalUser.get()
 
         if (item.lastResult == UploadResult.CREDENTIAL_ERROR) {
-            activity.fileOperationsHelper.checkCurrentCredentials(user)
+            itemOnClick.onCredentialErrorClick(user)
         } else if (item.isLastResultConflictError()) {
             itemOnClick.onLastUploadResultConflictClick(item)
         } else {
@@ -472,18 +470,17 @@ class UploadListAdapter(
         if (user.isEmpty) return
 
         activity.lifecycleScope.launch(Dispatchers.IO) {
-            val file = item.localPath.toFile()
-
-            withContext(Dispatchers.Main) {
-                if (file != null) {
-                    uploadHelper.retryUpload(item, user.get())
-                } else {
+            if (item.localPath.toFile() == null) {
+                withContext(Dispatchers.Main) {
                     SnackbarUtil.show(
                         activity,
                         R.string.local_file_not_found_message
                     )
                 }
+                return@launch
             }
+
+            uploadHelper.retryUpload(item, user.get())
         }
     }
 
@@ -504,7 +501,7 @@ class UploadListAdapter(
 
     private fun OCUpload.toOCFile(): OCFile =
         fileDataStorageManager.getFileByDecryptedRemotePath(remotePath) ?: OCFile(remotePath).apply {
-            setStoragePath(localPath)
+            storagePath = localPath
             mimeType = this@toOCFile.mimeType
         }
 
@@ -562,6 +559,7 @@ class UploadListAdapter(
 
         val accountName = optionalUser.get().accountName
         val capabilities = optionalCapabilities.get()
+        val loadId = ++latestLoadId
 
         activity.lifecycleScope.launch(Dispatchers.IO) {
             val succeededUploads = uploadHelper.getUploadsByStatus(
@@ -581,6 +579,11 @@ class UploadListAdapter(
             }
 
             withContext(Dispatchers.Main) {
+                if (loadId != latestLoadId) {
+                    onCompleted.run()
+                    return@withContext
+                }
+
                 for (i in uploadListSections.indices) {
                     uploadListSections[i] = updatedSections[i]
                 }

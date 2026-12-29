@@ -32,5 +32,7 @@ enum class DateFormatPattern(val pattern: String) {
 
     FullMonth("MMMM"),
 
-    Year("yyyy")
+    Year("yyyy"),
+
+    FileNameTimestamp("yyyyMMdd_kkmmss")
 }

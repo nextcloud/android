@@ -15,6 +15,8 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.content.res.Resources
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Parcelable
 import android.view.ActionMode
 import android.view.Menu
@@ -47,6 +49,7 @@ import com.owncloud.android.ui.events.SearchEvent
 import com.owncloud.android.ui.fragment.EmptyListState
 import com.owncloud.android.ui.fragment.FileFragment
 import com.owncloud.android.ui.fragment.OCFileListFragment
+import com.owncloud.android.ui.navigation.model.ActionBarStyle
 import com.owncloud.android.utils.DataHolderUtil
 import com.owncloud.android.utils.ErrorMessageAdapter
 import com.owncloud.android.utils.FileSortOrder
@@ -56,7 +59,6 @@ import kotlinx.coroutines.launch
 import java.io.File
 import javax.inject.Inject
 
-@Suppress("Detekt.TooManyFunctions")
 open class FolderPickerActivity :
     FileActivity(),
     FileFragment.ContainerActivity,
@@ -88,8 +90,6 @@ open class FolderPickerActivity :
             folderPickerBinding = FilesFolderPickerBinding.inflate(layoutInflater)
             setContentView(folderPickerBinding.root)
         }
-
-        OCFileListFragment.isMultipleFileSelectedForCopyOrMove = true
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -99,7 +99,7 @@ open class FolderPickerActivity :
 
         initBinding()
         initControls()
-        setupToolbar()
+        showActionBar(ActionBarStyle.Plain)
         setupActionBar()
         setupAction()
         initTargetFilesPath()
@@ -108,13 +108,8 @@ open class FolderPickerActivity :
             createFragments()
         }
 
-        updateActionBarTitleAndHomeButtonByString(captionText)
+        setActionBarTitle(captionText)
         handleBackPress()
-    }
-
-    override fun onDestroy() {
-        OCFileListFragment.isMultipleFileSelectedForCopyOrMove = false
-        super.onDestroy()
     }
 
     private fun setupActionBar() {
@@ -130,7 +125,7 @@ open class FolderPickerActivity :
         if (action != null && action == CHOOSE_LOCATION) {
             setupUIForChooseButton()
         } else {
-            captionText = themeUtils.getDefaultDisplayNameForRootFolder(this)
+            captionText = serverBranding.getDefaultDisplayNameForRootFolder()
         }
     }
 
@@ -189,7 +184,7 @@ open class FolderPickerActivity :
             folder = file
         }
 
-        listOfFilesFragment?.listDirectory(folder, false)
+        listOfFilesFragment?.listDirectory(folder)
         startSyncFolderOperation(folder, false)
         updateUiElements()
     }
@@ -239,7 +234,7 @@ open class FolderPickerActivity :
     }
 
     override fun onSavedCertificate() {
-        startSyncFolderOperation(currentDir, false)
+        startSyncFolderOperation(getCurrentDir(), false)
     }
 
     private fun startSyncFolderOperation(folder: OCFile?, ignoreETag: Boolean) {
@@ -267,7 +262,7 @@ open class FolderPickerActivity :
                 { _, _ ->
                     listOfFilesFragment?.setEmptyListMessage(EmptyListState.LOCAL_FILE_LIST_EMPTY_FILE)
                 },
-                null
+                Handler(Looper.getMainLooper())
             )
         }
     }
@@ -358,13 +353,13 @@ open class FolderPickerActivity :
         }
 
     private fun refreshListOfFilesFragment(directory: OCFile?) {
-        listOfFilesFragment?.listDirectory(directory, false)
+        listOfFilesFragment?.listDirectory(directory)
     }
 
     fun browseToRoot() {
         listOfFilesFragment?.let {
             val root = storageManager.getFileByEncryptedRemotePath(OCFile.ROOT_PATH)
-            it.listDirectory(root, false)
+            it.listDirectory(root)
             file = it.currentFile
             updateUiElements()
             startSyncFolderOperation(root, false)
@@ -376,7 +371,6 @@ open class FolderPickerActivity :
         updateNavigationElementsInActionBar()
     }
 
-    @Suppress("ReturnCount")
     private fun toggleChooseEnabled() {
         if (this is FilePickerActivity) {
             return
@@ -449,7 +443,8 @@ open class FolderPickerActivity :
     }
 
     private fun getSelectedFolderPathTitle(): String? {
-        val atRoot = (currentDir == null || currentDir?.parentId == 0L)
+        val currentDir = getCurrentDir()
+        val atRoot = (currentDir == null || currentDir.parentId == 0L)
         return if (atRoot) captionText ?: "" else currentDir?.fileName
     }
 
@@ -517,8 +512,8 @@ open class FolderPickerActivity :
      */
     private fun onCreateFolderOperationFinish(operation: CreateFolderOperation, result: RemoteOperationResult<*>) {
         if (result.isSuccess) {
-            val fileListFragment = listOfFilesFragment
-            fileListFragment?.onItemClicked(storageManager.getFileByPath(operation.remotePath))
+            val createdFolder = storageManager.getFileByPath(operation.remotePath) ?: return
+            listOfFilesFragment?.onItemClicked(createdFolder)
         } else {
             try {
                 SnackbarUtil.show(
@@ -536,7 +531,7 @@ open class FolderPickerActivity :
             return
         }
 
-        listOfFilesFragment?.onMessageEvent(
+        listOfFilesFragment?.onSearchEvent(
             SearchEvent(
                 query,
                 SearchRemoteOperation.SearchType.FILE_SEARCH
@@ -549,9 +544,8 @@ open class FolderPickerActivity :
          * [BroadcastReceiver] to enable syncing feedback in UI
          */
         @Suppress(
-            "Detekt.ComplexMethod",
+            "Detekt.CyclomaticComplexMethod",
             "Detekt.NestedBlockDepth",
-            "Detekt.TooGenericExceptionCaught",
             "Detekt.LongMethod"
         ) // legacy code
         override fun onReceive(context: Context, intent: Intent) {
@@ -589,7 +583,7 @@ open class FolderPickerActivity :
                             currentFile = currentDir
                         }
                         if (currentDir.remotePath == syncFolderRemotePath) {
-                            listOfFilesFragment?.listDirectory(currentDir, false)
+                            listOfFilesFragment?.listDirectory(currentDir)
                         }
                         file = currentFile
                     }

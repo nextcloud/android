@@ -399,6 +399,7 @@
     <string name="logs_menu_refresh">Agiorna</string>
     <string name="logs_menu_search">Chirca log</string>
     <string name="logs_menu_send">Imbia log tràmite posta eletrònica</string>
+    <string name="logs_menu_share">Cumpartzidura</string>
     <string name="logs_status_filtered">Log: %1$d kB, query dedicada %2$d / %3$d in %4$d ms</string>
     <string name="logs_status_loading">Carrighende…</string>
     <string name="logs_status_not_filtered">Log: %1$d kB, perunu filtru</string>
@@ -555,6 +556,7 @@
     <string name="restore_item">Riprìstina</string>
     <string name="restore_selected">Recùpera sa seletzione</string>
     <string name="retrieving_file">Recuperende su documentu…</string>
+    <string name="retry">Retry</string>
     <string name="richdocuments_failed_to_load_document">No at fatu a carrigare su documentu!</string>
     <string name="scanQR_description">Intra cun còdighe QR</string>
     <string name="screenshot_01_gridView_heading">Amparende is datos tuos</string>

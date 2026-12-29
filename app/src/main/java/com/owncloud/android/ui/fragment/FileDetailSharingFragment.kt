@@ -59,14 +59,15 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.shares.OCShare
 import com.owncloud.android.lib.resources.shares.ShareType
-import com.owncloud.android.lib.resources.status.NextcloudVersion
 import com.owncloud.android.lib.resources.status.OCCapability
 import com.owncloud.android.operations.RefreshFolderOperation
 import com.owncloud.android.providers.UsersAndGroupsSearchConfig
 import com.owncloud.android.ui.activity.FileActivity
+import com.owncloud.android.ui.activity.fileactivity.ShareLinkHelper
 import com.owncloud.android.ui.adapter.ShareeListAdapter
 import com.owncloud.android.ui.adapter.ShareeListAdapterListener
 import com.owncloud.android.ui.asynctasks.RetrieveHoverCardAsyncTask
+import com.owncloud.android.ui.dialog.SendShareDialog
 import com.owncloud.android.ui.dialog.SharePasswordDialogFragment
 import com.owncloud.android.ui.dialog.SharePasswordDialogFragment.Companion.newInstance
 import com.owncloud.android.ui.fragment.QuickSharingPermissionsBottomSheetDialog.QuickPermissionSharingBottomSheetActions
@@ -81,7 +82,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
-@Suppress("TooManyFunctions", "LargeClass", "TooGenericExceptionCaught", "ReturnCount")
+@Suppress("LargeClass")
 class FileDetailSharingFragment :
     Fragment(),
     ShareeListAdapterListener,
@@ -344,9 +345,15 @@ class FileDetailSharingFragment :
             }
 
             sendCopyBtn.setOnClickListener {
+                val file = file ?: return@setOnClickListener
+                if (!file.isDown && activity is SendShareDialog.SendShareDialogDownloader) {
+                    fileOperationsHelper?.sendShareFile(file, true)
+                    return@setOnClickListener
+                }
+
                 startActivity(
                     Intent.createChooser(
-                        IntentUtil.createSendIntent(requireContext(), file!!),
+                        IntentUtil.createSendIntent(requireContext(), file),
                         requireContext().getString(R.string.activity_chooser_send_file_title)
                     )
                 )
@@ -462,12 +469,14 @@ class FileDetailSharingFragment :
     }
 
     private suspend fun fetchE2EECounter(): Boolean = withContext(Dispatchers.IO) {
+        val currentFile = file ?: return@withContext false
+
         return@withContext try {
             val context = requireContext()
             val client = clientFactory.create(user)
-            val metadata = RefreshFolderOperation.getDecryptedFolderMetadata(true, file, client, user, context)
+            val metadata = RefreshFolderOperation.getDecryptedFolderMetadata(true, currentFile, client, user, context)
             if (metadata is DecryptedFolderMetadataFile) {
-                fileDataStorageManager?.updateE2EECounter(file, metadata)
+                fileDataStorageManager?.updateE2EECounter(currentFile, metadata)
             }
             true
         } catch (e: Exception) {
@@ -494,13 +503,16 @@ class FileDetailSharingFragment :
     }
 
     private fun setShareWithYou() {
+        val file = file ?: return
+        val user = user ?: return
+
         binding?.run {
             if (accountManager.userOwnsFile(file, user)) {
                 sharedWithYouContainer.visibility = View.GONE
                 return
             }
 
-            sharedWithYouUsername.text = String.format(getString(R.string.shared_with_you_by), file?.ownerDisplayName)
+            sharedWithYouUsername.text = String.format(getString(R.string.shared_with_you_by), file.ownerDisplayName)
             setupUserAvatar(sharedWithYouAvatar)
             setupNote(this)
         }
@@ -522,10 +534,10 @@ class FileDetailSharingFragment :
     }
 
     private fun setupNote(binding: FileDetailsSharingFragmentBinding) {
-        val note = file?.getNote()
+        val note = file?.note
 
         if (!note.isNullOrEmpty()) {
-            binding.sharedWithYouNote.text = file?.getNote()
+            binding.sharedWithYouNote.text = file?.note
             binding.sharedWithYouNoteContainer.visibility = View.VISIBLE
             return
         }
@@ -551,11 +563,12 @@ class FileDetailSharingFragment :
         }
 
         if (publicShare.shareLink.isNullOrEmpty()) {
-            fileOperationsHelper?.getFileWithLink(file, viewThemeUtils)
+            fileOperationsHelper?.getFileWithLink(file)
             return
         }
 
-        FileActivity.showShareLinkDialog(fileActivity, file, publicShare.shareLink)
+        val activity = fileActivity ?: return
+        ShareLinkHelper.showShareLinkDialog(activity, file, publicShare.shareLink)
     }
 
     private fun refreshLegacyShareUiFromDb() {
@@ -718,8 +731,10 @@ class FileDetailSharingFragment :
     }
 
     override fun sendLink(share: OCShare) {
-        if (file?.isSharedViaLink == true && !share.shareLink.isNullOrEmpty()) {
-            FileActivity.showShareLinkDialog(fileActivity, file, share.shareLink)
+        val currentFile = file
+        val activity = fileActivity
+        if (currentFile?.isSharedViaLink == true && !share.shareLink.isNullOrEmpty() && activity != null) {
+            ShareLinkHelper.showShareLinkDialog(activity, currentFile, share.shareLink)
         } else {
             showSendLinkTo(share)
         }
@@ -737,15 +752,17 @@ class FileDetailSharingFragment :
             return
         }
 
-        file?.let { FileActivity.showShareLinkDialog(fileActivity, file, createInternalLink(user, it, capabilities)) }
+        val currentFile = file ?: return
+        val activity = fileActivity ?: return
+        ShareLinkHelper.showShareLinkDialog(activity, currentFile, createInternalLink(user, currentFile, capabilities))
     }
 
-    private fun OCCapability?.isPasswordEnforced(): Boolean =
-        this?.filesSharingPublicPasswordEnforced?.isTrue == true &&
-            filesSharingPublicAskForOptionalPassword.isTrue
+    private fun OCCapability?.shouldAskForPublicLinkPassword(): Boolean =
+        this?.filesSharingPublicPasswordEnforced?.isTrue == true ||
+            this?.filesSharingPublicAskForOptionalPassword?.isTrue == true
 
     override fun createPublicShareLink() {
-        if (capabilities?.isPasswordEnforced() == true) {
+        if (capabilities.shouldAskForPublicLinkPassword()) {
             requestPasswordForShareViaLink(
                 true,
                 (capabilities?.filesSharingPublicAskForOptionalPassword?.isTrue == true)
@@ -768,7 +785,7 @@ class FileDetailSharingFragment :
         }
 
         if (share.shareLink.isNullOrEmpty()) {
-            fileOperationsHelper?.getFileWithLink(file, viewThemeUtils)
+            fileOperationsHelper?.getFileWithLink(file)
             return
         }
 
@@ -805,10 +822,6 @@ class FileDetailSharingFragment :
     }
 
     override fun showProfileBottomSheet(user: User, shareWith: String?) {
-        if (!user.server.version.isNewerOrEqual(NextcloudVersion.nextcloud_23)) {
-            return
-        }
-
         val userId = shareWith ?: return
         val activity = fileActivity ?: return
 
@@ -869,7 +882,8 @@ class FileDetailSharingFragment :
     }
 
     fun refreshCapabilitiesFromDB() {
-        capabilities = fileDataStorageManager?.getCapability(user?.accountName)
+        val accountName = user?.accountName ?: return
+        capabilities = fileDataStorageManager?.getCapability(accountName)
     }
 
     fun refreshSharesFromDB() {
@@ -930,7 +944,7 @@ class FileDetailSharingFragment :
     // endregion
 
     interface OnEditShareListener {
-        fun editExistingShare(share: OCShare?, screenTypePermission: Int, isReshareShown: Boolean)
+        fun editExistingShare(share: OCShare, screenTypePermission: Int, isReshareShown: Boolean)
 
         fun onShareProcessClosed()
     }

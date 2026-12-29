@@ -14,32 +14,67 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.database.entity.OfflineOperationEntity
 import com.nextcloud.utils.HumanReadableFormatter
 import com.nextcloud.utils.text.DisplayTextFormatter
+import com.nextcloud.model.OfflineOperationType
+import com.nextcloud.utils.extensions.toFile
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.ui.dialog.conflict.model.ConflictDialogData
 import com.owncloud.android.ui.dialog.conflict.model.ConflictDialogType
 import com.owncloud.android.ui.dialog.conflict.model.ConflictFileData
 import java.io.File
+import com.nextcloud.utils.AppConstants.MILLIS_PER_SECOND
 
 object ConflictResolveDialogFactory {
+    fun forOffline(
+        context: Context,
+        leftFile: OfflineOperationEntity,
+        rightFile: OCFile,
+        user: User?
+    ): ConflictsResolveDialog {
+        val offlineCreatedLocalFile =
+            if (leftFile.type is OfflineOperationType.CreateFile) {
+                (leftFile.type as OfflineOperationType.CreateFile).localPath.toFile()
+            } else {
+                null
+            }
 
-    private const val SECONDS_TO_MILLIS = 1000L
-    private const val UNKNOWN_FOLDER_SIZE = 0L
+        val isFolderConflict = leftFile.type is OfflineOperationType.CreateFolder
+        val serverFileTitleId = if (isFolderConflict) {
+            R.string.prefs_synced_folders_remote_path_title
+        } else {
+            R.string.conflict_server_file
+        }
 
-    fun forOffline(context: Context, leftFile: OfflineOperationEntity, rightFile: OCFile): ConflictsResolveDialog {
         val data = ConflictDialogData(
-            headline = context.getString(R.string.conflict_folder_headline),
-            description = context.getString(R.string.conflict_message_description_for_folder),
-            localFile = context.conflictFileData(
-                titleId = R.string.prefs_synced_folders_local_path_title,
-                timestamp = (leftFile.createdAt ?: 0L) * SECONDS_TO_MILLIS,
-                fileLength = UNKNOWN_FOLDER_SIZE
+            headline = context.getString(
+                if (isFolderConflict) {
+                    R.string.conflict_folder_headline
+                } else {
+                    R.string.choose_which_file
+                }
             ),
-            serverFile = context.conflictFileData(R.string.prefs_synced_folders_remote_path_title, rightFile)
+            description = context.getString(
+                if (isFolderConflict) {
+                    R.string.conflict_message_description_for_folder
+                } else {
+                    R.string.conflict_message_description
+                }
+            ),
+            localFile = context.conflictFileData(
+                titleId = R.string.conflict_local_file,
+                timestamp = (
+                    offlineCreatedLocalFile?.lastModified()
+                        ?: leftFile.createdAt?.times(MILLIS_PER_SECOND) ?: 0L
+                    ),
+                fileLength = (offlineCreatedLocalFile?.length() ?: 0L)
+            ),
+            serverFile = context.conflictFileData(serverFileTitleId, rightFile)
         )
 
         return createDialog(ConflictDialogType.Offline(data)) {
+            putSerializable(ConflictsResolveDialog.ARG_LEFT_FILE, offlineCreatedLocalFile)
             putParcelable(ConflictsResolveDialog.ARG_RIGHT_FILE, rightFile)
+            putParcelable(ConflictsResolveDialog.ARG_USER, user)
         }
     }
 

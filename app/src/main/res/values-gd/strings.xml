@@ -139,6 +139,7 @@
     <string name="contacts_preferences_import_scheduled">Chaidh ion-phortadh a chur air an sgeideal is tòisichidh i a dh’aithghearr</string>
     <string name="contacts_preferences_no_file_found">Cha deach faidhle a lorg</string>
     <string name="contacts_preferences_something_strange_happened">Cha deach an lethbhreac-glèidhidh mu dheireadh agad a lorg!</string>
+    <string name="copied">Copied</string>
     <string name="copy_file_error">Thachair mearachd le lethbhreac dhen fhaidhle no pasgan seo</string>
     <string name="copy_file_invalid_into_descendent">Cha ghabh lethbhreac de phasgan a chur am broinn fo-phasgan aige fhèin</string>
     <string name="copy_file_invalid_overwrite">Tha am faidhle sa cheann-uidhe mu thràth</string>
@@ -349,6 +350,7 @@
     <string name="logs_menu_refresh">Ath-nuadhaich</string>
     <string name="logs_menu_search">Lorg sna logaichean</string>
     <string name="logs_menu_send">Cuir logaichean air a’ phost-d</string>
+    <string name="logs_menu_share">Co-roinn</string>
     <string name="logs_status_filtered">Logaichean: %1$d kB, fhuaras %2$d / %3$d freagairt(ean) am broinn %4$d ms</string>
     <string name="logs_status_loading">’Ga luchdadh…</string>
     <string name="logs_status_not_filtered">Logaichean: %1$d kB, gun chriathrag</string>
@@ -490,6 +492,7 @@
     <string name="restore">Aisig am faidhle</string>
     <string name="restore_button_description">Aisig faidhle a chaidh a sguabadh às</string>
     <string name="retrieving_file">A’ faighinn an fhaidhle…</string>
+    <string name="retry">Retry</string>
     <string name="richdocuments_failed_to_load_document">Cha deach leinn an sgrìobhainn a luchdadh!</string>
     <string name="scanQR_description">Clàraich a-steach le còd QR</string>
     <string name="screenshot_01_gridView_heading">A’ dìon an dàta agad</string>
@@ -510,6 +513,7 @@
     <string name="set_picture_as">Cleachd an dealbh mar</string>
     <string name="share">Co-roinn</string>
     <string name="share_create_permission">Cruthaich</string>
+    <string name="share_custom_permission">Custom permissions</string>
     <string name="share_delete_permission">Sguab às</string>
     <string name="share_dialog_title">Co-roinneadh</string>
     <string name="share_edit_permission">Deasaich</string>

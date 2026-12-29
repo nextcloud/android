@@ -13,26 +13,25 @@ package com.owncloud.android.operations;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
-import android.net.Uri;
 import android.text.TextUtils;
 import android.text.format.Formatter;
 
 import com.nextcloud.client.account.User;
-import com.nextcloud.client.device.BatteryStatus;
 import com.nextcloud.client.device.PowerManagementService;
 import com.nextcloud.client.jobs.upload.FileUploadHelper;
 import com.nextcloud.client.jobs.upload.FileUploadWorker;
-import com.nextcloud.client.network.Connectivity;
 import com.nextcloud.client.network.ConnectivityService;
+import com.nextcloud.utils.AppConstants;
 import com.nextcloud.utils.autoRename.AutoRename;
 import com.nextcloud.utils.e2ee.E2ECounterHelper;
 import com.nextcloud.utils.e2ee.E2EVersionHelper;
 import com.nextcloud.utils.extensions.RemoteOperationResultExtensionsKt;
+import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator;
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.datamodel.OCFile;
-import com.owncloud.android.datamodel.ThumbnailsCacheManager;
 import com.owncloud.android.datamodel.UploadsStorageManager;
 import com.owncloud.android.datamodel.e2e.v1.decrypted.Data;
 import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFile;
@@ -51,37 +50,34 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode;
 import com.owncloud.android.lib.common.utils.Log_OC;
 import com.owncloud.android.lib.resources.files.ChunkedFileUploadRemoteOperation;
-import com.owncloud.android.lib.resources.files.ExistenceCheckRemoteOperation;
 import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation;
 import com.owncloud.android.lib.resources.files.UploadFileRemoteOperation;
 import com.owncloud.android.lib.resources.files.model.RemoteFile;
+import com.owncloud.android.lib.resources.status.NextcloudVersion;
 import com.owncloud.android.lib.resources.status.OCCapability;
 import com.owncloud.android.operations.common.SyncOperation;
 import com.owncloud.android.operations.e2e.E2EClientData;
 import com.owncloud.android.operations.e2e.E2EData;
 import com.owncloud.android.operations.e2e.E2EFiles;
 import com.owncloud.android.operations.upload.RemoteFileExistence;
+import com.owncloud.android.operations.upload.UploadFileChecker;
 import com.owncloud.android.operations.upload.UploadFileException;
 import com.owncloud.android.operations.upload.UploadFileOperationExtensionsKt;
+import com.owncloud.android.operations.upload.UploadFileResolver;
+import com.owncloud.android.operations.upload.UploadLocalFileTransfer;
 import com.owncloud.android.utils.EncryptionUtils;
 import com.owncloud.android.utils.EncryptionUtilsV2;
 import com.owncloud.android.utils.FileStorageUtils;
 import com.owncloud.android.utils.FileUtil;
-import com.owncloud.android.utils.MimeType;
 import com.owncloud.android.utils.MimeTypeUtil;
-import com.owncloud.android.utils.UriUtils;
 import com.owncloud.android.utils.theme.CapabilityUtils;
 
 import org.apache.commons.httpclient.HttpStatus;
 import org.apache.commons.httpclient.methods.RequestEntity;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileNotFoundException;
-import java.io.FileOutputStream;
 import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
@@ -94,12 +90,10 @@ import java.security.InvalidAlgorithmParameterException;
 import java.security.InvalidKeyException;
 import java.security.NoSuchAlgorithmException;
 import java.security.cert.CertificateException;
-import java.security.spec.InvalidParameterSpecException;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -170,34 +164,17 @@ public class UploadFileOperation extends SyncOperation {
     private final OCUpload mUpload;
     private final UploadsStorageManager uploadsStorageManager;
     private final ConnectivityService connectivityService;
-    private final PowerManagementService powerManagementService;
 
     private volatile boolean encryptedAncestor;
+    private volatile OCFile unlockingFolder;
     private OCFile duplicatedEncryptedFile;
     private AtomicBoolean missingPermissionThrown = new AtomicBoolean(false);
+    private final UploadFileResolver uploadFileResolver;
+    private final UploadLocalFileTransfer localFileTransfer;
+    private final UploadFileChecker uploadFileChecker;
 
     public static OCFile obtainNewOCFileToUpload(String remotePath, String localPath, String mimeType) {
-        OCFile newFile = new OCFile(remotePath);
-        newFile.setStoragePath(localPath);
-        newFile.setLastSyncDateForProperties(0);
-        newFile.setLastSyncDateForData(0);
-
-        // size
-        if (!TextUtils.isEmpty(localPath)) {
-            File localFile = new File(localPath);
-            newFile.setFileLength(localFile.length());
-            newFile.setLastSyncDateForData(localFile.lastModified());
-        } // don't worry about not assigning size, the problems with localPath
-        // are checked when the UploadFileOperation instance is created
-
-        // MIME type
-        if (TextUtils.isEmpty(mimeType)) {
-            newFile.setMimeType(MimeTypeUtil.getBestMimeTypeByFilename(localPath));
-        } else {
-            newFile.setMimeType(mimeType);
-        }
-
-        return newFile;
+        return UploadFileResolver.obtainNewOCFileToUpload(remotePath, localPath, mimeType);
     }
 
     public UploadFileOperation(UploadsStorageManager uploadsStorageManager,
@@ -255,7 +232,6 @@ public class UploadFileOperation extends SyncOperation {
         Log_OC.d(TAG, "creating upload file operation, user: " + user.getAccountName() + " upload account name " + upload.getAccountName());
         this.uploadsStorageManager = uploadsStorageManager;
         this.connectivityService = connectivityService;
-        this.powerManagementService = powerManagementService;
         this.user = user;
         mUpload = upload;
         if (file == null) {
@@ -272,7 +248,7 @@ public class UploadFileOperation extends SyncOperation {
         mRemotePath = upload.getRemotePath();
         mNameCollisionPolicy = nameCollisionPolicy;
         mLocalBehaviour = localBehaviour;
-        mOriginalStoragePath = mFile.getStoragePath();
+        mOriginalStoragePath = Objects.requireNonNull(mFile.getStoragePath(), "Missing storage path");
         mContext = context;
         mOCUploadId = upload.getUploadId();
         mCreatedBy = upload.getCreatedBy();
@@ -281,6 +257,17 @@ public class UploadFileOperation extends SyncOperation {
         mIgnoringPowerSaveMode = mCreatedBy == CREATED_BY_USER;
         mFolderUnlockToken = upload.getFolderUnlockToken();
         mDisableRetries = disableRetries;
+        uploadFileResolver = new UploadFileResolver(this);
+        localFileTransfer = new UploadLocalFileTransfer(context,
+                                                        user.getAccountName(),
+                                                        mOriginalStoragePath,
+                                                        localBehaviour,
+                                                        mCancellationRequested);
+        uploadFileChecker = new UploadFileChecker(connectivityService,
+                                                  powerManagementService,
+                                                  user,
+                                                  context,
+                                                  uploadFileResolver);
     }
 
     public boolean isWifiRequired() {
@@ -335,6 +322,11 @@ public class UploadFileOperation extends SyncOperation {
         return mFile.getDecryptedRemotePath();
     }
 
+    @Nullable
+    public OCFile getUnlockingFolder() {
+        return unlockingFolder;
+    }
+
     public String getMimeType() {
         return mFile.getMimeType();
     }
@@ -382,6 +374,10 @@ public class UploadFileOperation extends SyncOperation {
 
     public long getOCUploadId() {
         return mOCUploadId;
+    }
+
+    public UploadsStorageManager getUploadsStorageManager() {
+        return uploadsStorageManager;
     }
 
     public Set<OnDatatransferProgressListener> getDataTransferListeners() {
@@ -452,7 +448,7 @@ public class UploadFileOperation extends SyncOperation {
         mPaused.set(false);
         mUploadStarted.set(true);
 
-        updateSize(0);
+        uploadFileResolver.updateSize(0);
         Log_OC.d(TAG, "file size set to 0KB before upload");
 
         String remoteParentPath = new File(getRemotePath()).getParent();
@@ -474,45 +470,70 @@ public class UploadFileOperation extends SyncOperation {
         Log_OC.d(TAG, "parent lookup for path: " + remoteParentPath + " → " +
             (parent == null ? "not found in DB" : "found, id=" + parent.getFileId()));
 
-        final boolean isResumingEncryptedUpload = (mFolderUnlockToken != null && !mFolderUnlockToken.isEmpty());
-        if (!isResumingEncryptedUpload && (parent == null || mRemoteFolderToBeCreated)) {
-            Log_OC.d(TAG, "verifying remote parent folder exists: " + remoteParentPath);
-            final var result = grantFolderExistence(remoteParentPath, client);
 
-            if (!result.isSuccess()) {
-                Log_OC.e(TAG, "grantFolderExistence failed for: " + remoteParentPath + ", code: " +
-                    result.getCode() + ", message: " + result.getMessage());
-                return result;
+        // Nextcloud 32+ creates missing parent folders on PUT, but not for chunked uploads.
+        // After server implement this check should be removed: https://github.com/nextcloud/server/issues/57875
+        final boolean serverCreatesParentFolders =
+            getCapabilities().getVersion().isNewerOrEqual(NextcloudVersion.nextcloud_32) &&
+                !isChunkedUpload(localFile.length());
+        if (!serverCreatesParentFolders) {
+            final boolean isResumingEncryptedUpload = (mFolderUnlockToken != null && !mFolderUnlockToken.isEmpty());
+            if (!isResumingEncryptedUpload && (parent == null || mRemoteFolderToBeCreated)) {
+                Log_OC.d(TAG, "verifying remote parent folder exists: " + remoteParentPath);
+                final var result = uploadFileChecker.ensureFolderExists(client,
+                                                                        getStorageManager(),
+                                                                        remoteParentPath,
+                                                                        mRemoteFolderToBeCreated);
+
+                if (!result.isSuccess()) {
+                    Log_OC.e(TAG, "ensureFolderExists failed for: " + remoteParentPath + ", code: " +
+                        result.getCode() + ", message: " + result.getMessage());
+                    return result;
+                }
+
+                parent = getStorageManager().getFileByPath(remoteParentPath);
+                if (parent == null) {
+                    Log_OC.e(TAG, "parent still null after ensureFolderExists: " + remoteParentPath);
+                    return new RemoteOperationResult<>(ResultCode.UNKNOWN_ERROR);
+                }
+
+                Log_OC.d(TAG, "remote parent folder confirmed: " + remoteParentPath + ", id=" + parent.getFileId());
             }
 
-            parent = getStorageManager().getFileByPath(remoteParentPath);
             if (parent == null) {
-                Log_OC.e(TAG, "parent still null after grantFolderExistence: " + remoteParentPath);
-                return new RemoteOperationResult<>(ResultCode.UNKNOWN_ERROR);
+                Log_OC.e(TAG, "parent is null, cannot proceed: " + remoteParentPath + "," + " unlock token: " + mFolderUnlockToken);
+                return new RemoteOperationResult<>(false, "Parent folder not found", HttpStatus.SC_NOT_FOUND);
             }
-
-            Log_OC.d(TAG, "remote parent folder confirmed: " + remoteParentPath + ", id=" + parent.getFileId());
         }
-
-        if (parent == null) {
-            Log_OC.e(TAG, "parent is null, cannot proceed: " + remoteParentPath + "," + " unlock token: " + mFolderUnlockToken);
-            return new RemoteOperationResult<>(false, "Parent folder not found", HttpStatus.SC_NOT_FOUND);
-        }
-
-        // - resume of encrypted upload, then parent file exists already as unlock is only for direct parent
-        mFile.setParentId(parent.getFileId());
 
         // check if any parent is encrypted
         encryptedAncestor = FileStorageUtils.checkEncryptionStatus(parent, getStorageManager());
         mFile.setEncrypted(encryptedAncestor);
+        if (parent != null) {
+            mFile.setParentId(parent.getFileId());
+        }
 
+        RemoteOperationResult result;
         if (encryptedAncestor) {
             Log_OC.d(TAG, "⬆️🔗" + "encrypted upload");
-            return encryptedUpload(client, parent);
+            result = encryptedUpload(client, parent);
         } else {
             Log_OC.d(TAG, "⬆️" + "normal upload");
-            return normalUpload(client);
+            result = normalUpload(client);
         }
+
+        if (result.isSuccess() && serverCreatesParentFolders) {
+            // Add the folders that the server creates automatically (from Nextcloud 32) to local db
+            getStorageManager().createDirectoryTree(remoteParentPath, null);
+        }
+
+        return result;
+    }
+
+    private boolean isChunkedUpload(long size) {
+        final long serverMaxChunkSize = getCapabilities().getChunkedUploadMaxSize();
+
+        return size > ChunkedFileUploadRemoteOperation.chunkSize(mOnWifiOnly, serverMaxChunkSize);
     }
 
     // region E2E Upload
@@ -527,10 +548,10 @@ public class UploadFileOperation extends SyncOperation {
         Object object = null;
         FileChannel channel = null;
         ArbitraryDataProvider arbitraryDataProvider = new ArbitraryDataProviderImpl(getContext());
-        String publicKey = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.PUBLIC_KEY);
+        String certificate = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.CERTIFICATE);
 
         try {
-            result = checkConditions(e2eFiles.getOriginalFile());
+            result = uploadFileChecker.checkConditions(getRemotePath(), e2eFiles.getOriginalFile(), mOnWifiOnly, mWhileChargingOnly, mIgnoringPowerSaveMode);
 
             if (result != null) {
                 return result;
@@ -549,7 +570,7 @@ public class UploadFileOperation extends SyncOperation {
                     return new RemoteOperationResult<>(new IllegalStateException("Metadata does not exist"));
                 }
             } else {
-                object = getDecryptedFolderMetadataV1(publicKey, object);
+                object = getDecryptedFolderMetadataV1(certificate, object);
             }
 
             long counter = E2ECounterHelper.INSTANCE.getCounter(mContext, parentFile, object);
@@ -562,9 +583,9 @@ public class UploadFileOperation extends SyncOperation {
                 return new RemoteOperationResult<>(e);
             }
 
-            E2EClientData clientData = new E2EClientData(client, token, publicKey);
+            E2EClientData clientData = new E2EClientData(client, token, certificate);
 
-            List<String> fileNames = getCollidedFileNames(object);
+            List<String> fileNames = uploadFileResolver.getCollidedFileNames(object);
 
             final var collisionResult = checkNameCollision(parentFile, client, fileNames, parentFile.isEncrypted());
             if (collisionResult != null) {
@@ -576,12 +597,12 @@ public class UploadFileOperation extends SyncOperation {
             String expectedPath = FileStorageUtils.getDefaultSavePathFor(user.getAccountName(), mFile);
             e2eFiles.setExpectedFile(new File(expectedPath));
 
-            result = copyFile(e2eFiles.getOriginalFile(), expectedPath);
+            result = localFileTransfer.copyToTemporalFileIfNeeded(mFile, e2eFiles.getOriginalFile(), expectedPath);
             if (!result.isSuccess()) {
                 return result;
             }
 
-            long lastModifiedTimestamp = e2eFiles.getOriginalFile().lastModified() / 1000;
+            long lastModifiedTimestamp = e2eFiles.getOriginalFile().lastModified() / AppConstants.MILLIS_PER_SECOND;
             Long creationTimestamp = FileUtil.getCreationTimestamp(e2eFiles.getOriginalFile());
             if (creationTimestamp == null) {
                 Log_OC.e(TAG, "UploadFileOperation creationTimestamp cannot be null");
@@ -601,7 +622,7 @@ public class UploadFileOperation extends SyncOperation {
             channel = channelResult.getThird();
 
             size = getChannelSize(channel);
-            updateSize(size);
+            uploadFileResolver.updateSize(size);
             setUploadOperationForE2E(token, e2eFiles.getEncryptedTempFile(), e2eData.getEncryptedFileName(), lastModifiedTimestamp, creationTimestamp, size);
 
             result = performE2EUpload(clientData);
@@ -649,7 +670,7 @@ public class UploadFileOperation extends SyncOperation {
         return token;
     }
 
-    private DecryptedFolderMetadataFileV1 getDecryptedFolderMetadataV1(String publicKey, Object object)
+    private DecryptedFolderMetadataFileV1 getDecryptedFolderMetadataV1(String certificate, Object object)
         throws NoSuchPaddingException, IllegalBlockSizeException, CertificateException, NoSuchAlgorithmException, BadPaddingException, InvalidKeyException {
 
         DecryptedFolderMetadataFileV1 metadata = new DecryptedFolderMetadataFileV1();
@@ -657,7 +678,7 @@ public class UploadFileOperation extends SyncOperation {
         metadata.getMetadata().setVersion(1.2);
         metadata.getMetadata().setMetadataKeys(new HashMap<>());
         String metadataKey = EncryptionUtils.encodeBytesToBase64String(EncryptionUtils.generateKey());
-        String encryptedMetadataKey = EncryptionUtils.encryptStringAsymmetric(metadataKey, publicKey);
+        String encryptedMetadataKey = EncryptionUtils.encryptStringAsymmetric(metadataKey, certificate);
         metadata.getMetadata().setMetadataKey(encryptedMetadataKey);
 
         if (object instanceof DecryptedFolderMetadataFileV1) {
@@ -665,23 +686,6 @@ public class UploadFileOperation extends SyncOperation {
         }
 
         return metadata;
-    }
-
-    private List<String> getCollidedFileNames(Object object) {
-        List<String> result = new ArrayList<>();
-
-        if (object instanceof DecryptedFolderMetadataFileV1 metadata) {
-            for (DecryptedFile file : metadata.getFiles().values()) {
-                result.add(file.getEncrypted().getFilename());
-            }
-        } else if (object instanceof DecryptedFolderMetadataFile metadataFile) {
-            Map<String, com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedFile> files = metadataFile.getMetadata().getFiles();
-            for (com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedFile file : files.values()) {
-                result.add(file.getFilename());
-            }
-        }
-
-        return result;
     }
 
     private String getEncryptedFileName(Object object) {
@@ -708,7 +712,7 @@ public class UploadFileOperation extends SyncOperation {
                                           long size) {
 
         final long serverMaxChunkSize = getCapabilities().getChunkedUploadMaxSize();
-        if (size > ChunkedFileUploadRemoteOperation.chunkSize(mOnWifiOnly, serverMaxChunkSize)) {
+        if (isChunkedUpload(size)) {
             boolean onWifiConnection = connectivityService.getConnectivity().isWifi();
 
             mUploadOperation = new ChunkedFileUploadRemoteOperation(encryptedTempFile.getAbsolutePath(),
@@ -757,7 +761,7 @@ public class UploadFileOperation extends SyncOperation {
             }
 
             Files.deleteIfExists(Paths.get(temporalPath));
-            result = copy(e2eFiles.getOriginalFile(), e2eFiles.getTemporalFile());
+            result = localFileTransfer.copy(e2eFiles.getOriginalFile(), e2eFiles.getTemporalFile());
 
             if (result.isSuccess()) {
                 if (e2eFiles.getTemporalFile().length() == e2eFiles.getOriginalFile().length()) {
@@ -804,7 +808,7 @@ public class UploadFileOperation extends SyncOperation {
         return result;
     }
 
-    private E2EData getE2EData(Object object) throws InvalidAlgorithmParameterException, NoSuchPaddingException, NoSuchAlgorithmException, InvalidKeyException, InvalidParameterSpecException, IOException {
+    private E2EData getE2EData(Object object) throws InvalidAlgorithmParameterException, NoSuchPaddingException, NoSuchAlgorithmException, InvalidKeyException, IOException {
         byte[] key = EncryptionUtils.generateKey();
         byte[] iv = EncryptionUtils.randomBytes(EncryptionUtils.ivLength);
         Cipher cipher = EncryptionUtils.getCipher(Cipher.ENCRYPT_MODE, key, iv);
@@ -867,7 +871,7 @@ public class UploadFileOperation extends SyncOperation {
 
         EncryptedFolderMetadataFileV1 encryptedFolderMetadata =
             EncryptionUtils.encryptFolderMetadata(metadata,
-                                                  clientData.getPublicKey(),
+                                                  clientData.getCertificate(),
                                                   parentFile.getLocalId(),
                                                   user,
                                                   arbitraryDataProvider
@@ -954,6 +958,7 @@ public class UploadFileOperation extends SyncOperation {
             result = new RemoteOperationResult<>(ResultCode.UNKNOWN_ERROR);
         }
 
+        localFileTransfer.deleteTemporalCopyUnlessConflict(result.getCode());
         logResult(result, mFile.getStoragePath(), mFile.getRemotePath());
 
         if (token == null || token.isEmpty()) {
@@ -972,6 +977,7 @@ public class UploadFileOperation extends SyncOperation {
 
         // Unlock must be done otherwise folder stays locked and user can't upload any file
         RemoteOperationResult<Void> unlockFolderResult;
+        unlockingFolder = e2eFiles.getParentFile();
         try {
             if (object instanceof DecryptedFolderMetadataFileV1) {
                 unlockFolderResult = EncryptionUtils.unlockFolderV1(e2eFiles.getParentFile(), client, token);
@@ -981,6 +987,8 @@ public class UploadFileOperation extends SyncOperation {
         } catch (Exception e) {
             Log_OC.e(TAG, "CRITICAL ERROR: Exception during folder unlock", e);
             unlockFolderResult = new RemoteOperationResult<>(e);
+        } finally {
+            unlockingFolder = null;
         }
 
         if (unlockFolderResult != null && !unlockFolderResult.isSuccess()) {
@@ -1010,43 +1018,6 @@ public class UploadFileOperation extends SyncOperation {
     }
     // endregion
 
-    private RemoteOperationResult checkConditions(File originalFile) {
-        RemoteOperationResult remoteOperationResult = null;
-
-        // check that connectivity conditions are met and delays the upload otherwise
-        Connectivity connectivity = connectivityService.getConnectivity();
-        if (mOnWifiOnly && (!connectivity.isWifi() || connectivity.isMetered())) {
-            Log_OC.d(TAG, "Upload delayed until WiFi is available: " + getRemotePath());
-            remoteOperationResult = new RemoteOperationResult(ResultCode.DELAYED_FOR_WIFI);
-        }
-
-        // check if charging conditions are met and delays the upload otherwise
-        final BatteryStatus battery = powerManagementService.getBattery();
-        if (mWhileChargingOnly && !battery.isCharging()) {
-            Log_OC.d(TAG, "Upload delayed until the device is charging: " + getRemotePath());
-            remoteOperationResult = new RemoteOperationResult(ResultCode.DELAYED_FOR_CHARGING);
-        }
-
-        // check that device is not in power save mode
-        if (!mIgnoringPowerSaveMode && powerManagementService.isPowerSavingEnabled()) {
-            Log_OC.d(TAG, "Upload delayed because device is in power save mode: " + getRemotePath());
-            remoteOperationResult = new RemoteOperationResult(ResultCode.DELAYED_IN_POWER_SAVE_MODE);
-        }
-
-        // check if the file continues existing before schedule the operation
-        if (!originalFile.exists()) {
-            Log_OC.d(TAG, mOriginalStoragePath + " does not exist anymore");
-            remoteOperationResult = new RemoteOperationResult(ResultCode.LOCAL_FILE_NOT_FOUND);
-        }
-
-        // check that internet is not behind walled garden
-        if (!connectivityService.getConnectivity().isConnected() || connectivityService.isInternetWalled()) {
-            remoteOperationResult = new RemoteOperationResult(ResultCode.NO_NETWORK_CONNECTION);
-        }
-
-        return remoteOperationResult;
-    }
-
     private RemoteOperationResult normalUpload(OwnCloudClient client) {
         RemoteOperationResult<?> result = null;
         File temporalFile = null;
@@ -1054,8 +1025,7 @@ public class UploadFileOperation extends SyncOperation {
         File expectedFile = null;
 
         try {
-            Log_OC.d(TAG, "checking conditions");
-            result = checkConditions(originalFile);
+            result = uploadFileChecker.checkConditions(getRemotePath(), originalFile, mOnWifiOnly, mWhileChargingOnly, mIgnoringPowerSaveMode);
             if (result != null) {
                 return result;
             }
@@ -1070,14 +1040,14 @@ public class UploadFileOperation extends SyncOperation {
             String expectedPath = FileStorageUtils.getDefaultSavePathFor(user.getAccountName(), mFile);
             expectedFile = new File(expectedPath);
 
-            result = copyFile(originalFile, expectedPath);
+            result = localFileTransfer.copyToTemporalFileIfNeeded(mFile, originalFile, expectedPath);
             if (!result.isSuccess()) {
                 Log_OC.e(TAG, "file copying failed");
                 return result;
             }
 
             // Get the last modification date of the file from the file system
-            long lastModifiedTimestamp = originalFile.lastModified() / 1000;
+            long lastModifiedTimestamp = originalFile.lastModified() / AppConstants.MILLIS_PER_SECOND;
             final Long creationTimestamp = FileUtil.getCreationTimestamp(originalFile);
 
             Path filePath = Paths.get(mFile.getStoragePath());
@@ -1091,7 +1061,7 @@ public class UploadFileOperation extends SyncOperation {
                 temporalFile = new File(temporalPath);
 
                 Files.deleteIfExists(Paths.get(temporalPath));
-                result = copy(originalFile, temporalFile);
+                result = localFileTransfer.copy(originalFile, temporalFile);
 
                 if (!result.isSuccess()) return result;
 
@@ -1130,11 +1100,11 @@ public class UploadFileOperation extends SyncOperation {
                 }
 
                 final var formattedFileSize = Formatter.formatFileSize(mContext, size);
-                updateSize(size);
+                uploadFileResolver.updateSize(size);
                 Log_OC.d(TAG, "file size set to " + formattedFileSize);
 
                 final long serverMaxChunkSize = getCapabilities().getChunkedUploadMaxSize();
-                if (size > ChunkedFileUploadRemoteOperation.chunkSize(mOnWifiOnly, serverMaxChunkSize)) {
+                if (isChunkedUpload(size)) {
                     Log_OC.d(TAG, "chunked upload operation will be used");
 
                     boolean onWifiConnection = connectivityService.getConnectivity().isWifi();
@@ -1215,6 +1185,7 @@ public class UploadFileOperation extends SyncOperation {
 
             logResult(result, mOriginalStoragePath, mRemotePath);
             uploadsStorageManager.updateDatabaseUploadResult(result, this);
+            localFileTransfer.deleteTemporalCopyUnlessConflict(result.getCode());
         }
 
         if (result.isSuccess()) {
@@ -1226,14 +1197,6 @@ public class UploadFileOperation extends SyncOperation {
         Log_OC.d(TAG, "returning normalupload() result");
 
         return result;
-    }
-
-    private void updateSize(long size) {
-        OCUpload ocUpload = uploadsStorageManager.getUploadById(getOCUploadId());
-        if (ocUpload != null) {
-            ocUpload.setFileSize(size);
-            uploadsStorageManager.updateUpload(ocUpload);
-        }
     }
 
     private void logResult(RemoteOperationResult<?> result, String sourcePath, String targetPath) {
@@ -1254,24 +1217,6 @@ public class UploadFileOperation extends SyncOperation {
         }
     }
 
-    private RemoteOperationResult copyFile(File originalFile, String expectedPath) throws OperationCancelledException,
-        IOException {
-        if (mLocalBehaviour == FileUploadWorker.LOCAL_BEHAVIOUR_COPY && !mOriginalStoragePath.equals(expectedPath)) {
-            String temporalPath = FileStorageUtils.getInternalTemporalPath(user.getAccountName(), mContext) +
-                mFile.getRemotePath();
-            mFile.setStoragePath(temporalPath);
-            File temporalFile = new File(temporalPath);
-
-            return copy(originalFile, temporalFile);
-        }
-
-        if (mCancellationRequested.get()) {
-            throw new OperationCancelledException();
-        }
-
-        return new RemoteOperationResult<>(ResultCode.OK);
-    }
-
     @CheckResult
     private RemoteOperationResult checkNameCollision(OCFile parentFile,
                                                      OwnCloudClient client,
@@ -1280,11 +1225,16 @@ public class UploadFileOperation extends SyncOperation {
         throws OperationCancelledException {
         Log_OC.d(TAG, "Checking name collision in server");
 
-        final var existence = existsFile(client, mRemotePath, fileNames, encrypted);
+        final var existence = UploadFileChecker.checkFileExistence(client, mRemotePath, fileNames, encrypted);
 
         if (existence == RemoteFileExistence.UNAUTHORIZED) {
             Log_OC.e(TAG, "existence check answered with unauthorized, credentials are no longer valid");
             return new RemoteOperationResult<>(ResultCode.UNAUTHORIZED);
+        }
+
+        if (existence == RemoteFileExistence.CHECK_FAILED) {
+            Log_OC.e(TAG, "existence check failed, cannot tell whether the upload would overwrite " + mRemotePath);
+            return new RemoteOperationResult<>(ResultCode.UNKNOWN_ERROR);
         }
 
         if (existence == RemoteFileExistence.EXISTS) {
@@ -1294,9 +1244,20 @@ public class UploadFileOperation extends SyncOperation {
                     mWasSkipped = true;
                     return new RemoteOperationResult<>(ResultCode.OK);
                 case RENAME:
-                    mRemotePath = getNewAvailableRemotePath(client, mRemotePath, fileNames, encrypted);
+                    final String availableRemotePath =
+                        UploadFileChecker.findAvailableRemotePath(client, mRemotePath, fileNames, encrypted);
+                    if (availableRemotePath == null) {
+                        Log_OC.e(TAG, "no available remote path to rename " + mRemotePath);
+                        return new RemoteOperationResult<>(ResultCode.UNKNOWN_ERROR);
+                    }
+
+                    mRemotePath = availableRemotePath;
                     mWasRenamed = true;
-                    createNewOCFile(mRemotePath);
+
+                    final var newFile = uploadFileResolver.createNewOCFile(mFile, mRemotePath);
+                    mOldFile = mFile;
+                    mFile = newFile;
+
                     Log_OC.d(TAG, "File renamed as " + mRemotePath);
                     if (mRenameUploadListener != null) {
                         mRenameUploadListener.onRenameUpload();
@@ -1377,7 +1338,7 @@ public class UploadFileOperation extends SyncOperation {
                 Log_OC.d(TAG, "COPY local behaviour will be handled");
                 if (temporalFile != null) {
                     try {
-                        move(temporalFile, expectedFile);
+                        localFileTransfer.move(temporalFile, expectedFile);
                     } catch (IOException e) {
                         Log_OC.e(TAG, e.getMessage());
 
@@ -1386,7 +1347,7 @@ public class UploadFileOperation extends SyncOperation {
                     }
                 } else if (originalFile != null) {
                     try {
-                        copy(originalFile, expectedFile);
+                        localFileTransfer.copy(originalFile, expectedFile);
                     } catch (IOException e) {
                         Log_OC.e(TAG, e.getMessage());
                     }
@@ -1404,11 +1365,17 @@ public class UploadFileOperation extends SyncOperation {
                 File newFile = new File(expectedPath);
 
                 try {
-                    move(originalFile, newFile);
+                    localFileTransfer.move(originalFile, newFile);
                 } catch (IOException e) {
-                    Log_OC.e(TAG, "Error moving file", e);
+                    Log_OC.e(TAG, "Error moving file, keeping original: " + originalFile.getAbsolutePath(), e);
+                    mFile.setStoragePath("");
+                    saveUploadedFile(client);
+                    break;
                 }
-                getStorageManager().deleteFileInMediaScan(originalFile.getAbsolutePath());
+
+                if (!originalFile.equals(newFile)) {
+                    getStorageManager().deleteFileInMediaScan(originalFile.getAbsolutePath());
+                }
                 mFile.setStoragePath(newFile.getAbsolutePath());
                 saveUploadedFile(client);
                 if (MimeTypeUtil.isMedia(mFile.getMimeType())) {
@@ -1426,136 +1393,6 @@ public class UploadFileOperation extends SyncOperation {
 
     private OCCapability getCapabilities() {
         return CapabilityUtils.getCapability(user, mContext);
-    }
-
-    /**
-     * Checks the existence of the folder where the current file will be uploaded both in the remote server and in the
-     * local database.
-     * <p/>
-     * If the upload is set to enforce the creation of the folder, the method tries to create it both remote and
-     * locally.
-     *
-     * @param pathToGrant Full remote path whose existence will be granted.
-     * @return An {@link OCFile} instance corresponding to the folder where the file will be uploaded.
-     */
-    private RemoteOperationResult<?> grantFolderExistence(String pathToGrant, OwnCloudClient client) {
-        var operation = new ExistenceCheckRemoteOperation(pathToGrant, false);
-        var result = operation.execute(client);
-        if (!result.isSuccess() && result.getCode() == ResultCode.FILE_NOT_FOUND && mRemoteFolderToBeCreated) {
-            SyncOperation syncOp = new CreateFolderOperation(pathToGrant, user, getContext(), getStorageManager());
-            result = syncOp.execute(client);
-        }
-        if (result.isSuccess()) {
-            OCFile parentDir = getStorageManager().getFileByPath(pathToGrant);
-            if (parentDir == null) {
-                parentDir = createLocalFolder(pathToGrant);
-            }
-            if (parentDir != null) {
-                result = new RemoteOperationResult<>(ResultCode.OK);
-            } else {
-                result = new RemoteOperationResult<>(ResultCode.CANNOT_CREATE_FILE);
-            }
-        }
-        return result;
-    }
-
-    private OCFile createLocalFolder(String remotePath) {
-        String parentPath = new File(remotePath).getParent();
-        parentPath = parentPath.endsWith(OCFile.PATH_SEPARATOR) ?
-            parentPath : parentPath + OCFile.PATH_SEPARATOR;
-        OCFile parent = getStorageManager().getFileByPath(parentPath);
-        if (parent == null) {
-            parent = createLocalFolder(parentPath);
-        }
-        if (parent != null) {
-            OCFile createdFolder = new OCFile(remotePath);
-            createdFolder.setMimeType(MimeType.DIRECTORY);
-            createdFolder.setParentId(parent.getFileId());
-            getStorageManager().saveFile(createdFolder);
-            return createdFolder;
-        }
-        return null;
-    }
-
-
-    /**
-     * Create a new OCFile mFile with new remote path. This is required if nameCollisionPolicy==RENAME. New file is
-     * stored as mFile, original as mOldFile.
-     *
-     * @param newRemotePath new remote path
-     */
-    private void createNewOCFile(String newRemotePath) {
-        // a new OCFile instance must be created for a new remote path
-        OCFile newFile = new OCFile(newRemotePath);
-        newFile.setCreationTimestamp(mFile.getCreationTimestamp());
-        newFile.setFileLength(mFile.getFileLength());
-        newFile.setMimeType(mFile.getMimeType());
-        newFile.setModificationTimestamp(mFile.getModificationTimestamp());
-        newFile.setModificationTimestampAtLastSyncForData(
-            mFile.getModificationTimestampAtLastSyncForData()
-                                                         );
-        newFile.setEtag(mFile.getEtag());
-        newFile.setLastSyncDateForProperties(mFile.getLastSyncDateForProperties());
-        newFile.setLastSyncDateForData(mFile.getLastSyncDateForData());
-        newFile.setStoragePath(mFile.getStoragePath());
-        newFile.setParentId(mFile.getParentId());
-        mOldFile = mFile;
-        mFile = newFile;
-    }
-
-    /**
-     * Returns a new and available (does not exists on the server) remotePath. This adds an incremental suffix.
-     *
-     * @param client     OwnCloud client
-     * @param remotePath remote path of the file
-     * @param fileNames  list of decrypted file names
-     * @return new remote path
-     */
-    public static String getNewAvailableRemotePath(OwnCloudClient client,
-                                             String remotePath,
-                                             List<String> fileNames,
-                                             boolean encrypted) {
-        int extPos = remotePath.lastIndexOf('.');
-        String suffix;
-        String extension = "";
-        String remotePathWithoutExtension = "";
-        if (extPos >= 0) {
-            extension = remotePath.substring(extPos + 1);
-            remotePathWithoutExtension = remotePath.substring(0, extPos);
-        }
-
-        int count = 2;
-        RemoteFileExistence existence;
-        String newPath;
-
-        do {
-            suffix = " (" + count + ")";
-            newPath = extPos >= 0 ? remotePathWithoutExtension + suffix + "." + extension : remotePath + suffix;
-            existence = existsFile(client, newPath, fileNames, encrypted);
-            count++;
-        } while (existence == RemoteFileExistence.EXISTS);
-
-        return newPath;
-    }
-
-    private static RemoteFileExistence existsFile(OwnCloudClient client,
-                                                  String remotePath,
-                                                  List<String> fileNames,
-                                                  boolean encrypted) {
-        if (encrypted) {
-            String fileName = new File(remotePath).getName();
-
-            for (String name : fileNames) {
-                if (name.equalsIgnoreCase(fileName)) {
-                    return RemoteFileExistence.EXISTS;
-                }
-            }
-
-            return RemoteFileExistence.DOES_NOT_EXIST;
-        }
-
-        ExistenceCheckRemoteOperation existsOperation = new ExistenceCheckRemoteOperation(remotePath, false);
-        return RemoteFileExistence.fromExistenceCheck(existsOperation.execute(client));
     }
 
     /**
@@ -1611,123 +1448,6 @@ public class UploadFileOperation extends SyncOperation {
     }
 
     /**
-     * TODO rewrite with homogeneous fail handling, remove dependency on {@link RemoteOperationResult},
-     * TODO     use Exceptions instead
-     *
-     * @param sourceFile Source file to copy.
-     * @param targetFile Target location to copy the file.
-     * @return {@link RemoteOperationResult}
-     * @throws IOException exception if file cannot be accessed
-     */
-    private RemoteOperationResult copy(File sourceFile, File targetFile) throws IOException {
-        Log_OC.d(TAG, "Copying local file");
-
-        if (FileStorageUtils.getUsableSpace() < sourceFile.length()) {
-            return new RemoteOperationResult(ResultCode.LOCAL_STORAGE_FULL); // error when the file should be copied
-        } else {
-            Log_OC.d(TAG, "Creating temporal folder");
-            File temporalParent = targetFile.getParentFile();
-
-            if (!temporalParent.mkdirs() && !temporalParent.isDirectory()) {
-                return new RemoteOperationResult(ResultCode.CANNOT_CREATE_FILE);
-            }
-
-            Log_OC.d(TAG, "Creating temporal file");
-            if (!targetFile.createNewFile() && !targetFile.isFile()) {
-                return new RemoteOperationResult(ResultCode.CANNOT_CREATE_FILE);
-            }
-
-            Log_OC.d(TAG, "Copying file contents");
-            InputStream in = null;
-            OutputStream out = null;
-
-            try {
-                if (!mOriginalStoragePath.equals(targetFile.getAbsolutePath())) {
-                    // In case document provider schema as 'content://'
-                    if (mOriginalStoragePath.startsWith(UriUtils.URI_CONTENT_SCHEME)) {
-                        Uri uri = Uri.parse(mOriginalStoragePath);
-                        in = mContext.getContentResolver().openInputStream(uri);
-                    } else {
-                        in = new FileInputStream(sourceFile);
-                    }
-                    out = new FileOutputStream(targetFile);
-                    int nRead;
-                    byte[] buf = new byte[4096];
-                    while (!mCancellationRequested.get() &&
-                        (nRead = in.read(buf)) > -1) {
-                        out.write(buf, 0, nRead);
-                    }
-                    out.flush();
-
-                } // else: weird but possible situation, nothing to copy
-
-                if (mCancellationRequested.get()) {
-                    return new RemoteOperationResult(new OperationCancelledException());
-                }
-            } catch (Exception e) {
-                return new RemoteOperationResult(ResultCode.LOCAL_STORAGE_NOT_COPIED);
-            } finally {
-                try {
-                    if (in != null) {
-                        in.close();
-                    }
-                } catch (Exception e) {
-                    Log_OC.d(TAG, "Weird exception while closing input stream for " +
-                        mOriginalStoragePath + " (ignoring)", e);
-                }
-                try {
-                    if (out != null) {
-                        out.close();
-                    }
-                } catch (Exception e) {
-                    Log_OC.d(TAG, "Weird exception while closing output stream for " +
-                        targetFile.getAbsolutePath() + " (ignoring)", e);
-                }
-            }
-        }
-        return new RemoteOperationResult(ResultCode.OK);
-    }
-
-
-    /**
-     * TODO rewrite with homogeneous fail handling, remove dependency on {@link RemoteOperationResult},
-     * TODO     use Exceptions instead
-     * TODO refactor both this and 'copy' in a single method
-     *
-     * @param sourceFile Source file to move.
-     * @param targetFile Target location to move the file.
-     * @throws IOException exception if file cannot be read/wrote
-     */
-    private void move(File sourceFile, File targetFile) throws IOException {
-
-        if (!targetFile.equals(sourceFile)) {
-            File expectedFolder = targetFile.getParentFile();
-            Files.createDirectories(expectedFolder.toPath());
-
-            if (expectedFolder.isDirectory()) {
-                if (!sourceFile.renameTo(targetFile)) {
-                    // try to copy and then delete
-                    Files.createFile(targetFile.toPath());
-                    try (
-                        FileChannel inChannel = new FileInputStream(sourceFile).getChannel();
-                        FileChannel outChannel = new FileOutputStream(targetFile).getChannel()
-                    ) {
-                        inChannel.transferTo(0, inChannel.size(), outChannel);
-                        Files.delete(sourceFile.toPath());
-                    } catch (Exception e) {
-                        mFile.setStoragePath(""); // forget the local file
-                        // by now, treat this as a success; the file was uploaded
-                        // the best option could be show a warning message
-                    }
-                }
-
-            } else {
-                mFile.setStoragePath("");
-            }
-        }
-    }
-
-    /**
      * Saves a OC File after a successful upload.
      * <p>
      * A PROPFIND is necessary to keep the props in the local database synchronized with the server, specially the
@@ -1759,7 +1479,7 @@ public class UploadFileOperation extends SyncOperation {
         ReadFileRemoteOperation operation = new ReadFileRemoteOperation(path);
         RemoteOperationResult result = operation.execute(client);
         if (result.isSuccess()) {
-            updateOCFile(file, (RemoteFile) result.getData().get(0));
+            uploadFileResolver.updateOCFile(file, (RemoteFile) result.getData().get(0));
             file.setLastSyncDateForProperties(syncDate);
         } else {
             Log_OC.e(TAG, "Error reading properties of file after successful upload; this is gonna hurt...");
@@ -1785,26 +1505,11 @@ public class UploadFileOperation extends SyncOperation {
         }
 
         // generate new Thumbnail
-        final ThumbnailsCacheManager.ThumbnailGenerationTask task =
-            new ThumbnailsCacheManager.ThumbnailGenerationTask(getStorageManager(), user);
-        task.execute(new ThumbnailsCacheManager.ThumbnailGenerationTaskObject(file, file.getRemoteId()));
-    }
-
-    private void updateOCFile(OCFile file, RemoteFile remoteFile) {
-        file.setCreationTimestamp(remoteFile.getCreationTimestamp());
-        file.setFileLength(remoteFile.getLength());
-        file.setMimeType(remoteFile.getMimeType());
-        file.setModificationTimestamp(remoteFile.getModifiedTimestamp());
-        file.setModificationTimestampAtLastSyncForData(remoteFile.getModifiedTimestamp());
-        file.setEtag(remoteFile.getEtag());
-        file.setRemoteId(remoteFile.getRemoteId());
-        file.setPermissions(remoteFile.getPermissions());
-        file.setUploadTimestamp(remoteFile.getUploadTimestamp());
-        file.setPreviewAvailable(remoteFile.isHasPreview());
+        final var creator = new ServerFileThumbnailCreator(mContext, getStorageManager(), user);
+        new ThumbnailGenerationJob<>(mContext, creator).execute(file);
     }
 
     public interface OnRenameListener {
-
         void onRenameUpload();
     }
 }

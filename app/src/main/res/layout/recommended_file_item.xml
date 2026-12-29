@@ -13,19 +13,6 @@
     android:layout_width="@dimen/grid_recommended_file_container_width"
     android:layout_height="wrap_content">
 
-    <com.elyeproj.loaderviewlibrary.LoaderImageView
-        android:id="@+id/thumbnail_shimmer"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:contentDescription="@null"
-        android:src="@drawable/folder"
-        android:visibility="gone"
-        app:layout_constraintBottom_toBottomOf="@id/thumbnail"
-        app:layout_constraintEnd_toEndOf="@id/thumbnail"
-        app:layout_constraintStart_toStartOf="@id/thumbnail"
-        app:layout_constraintTop_toTopOf="@id/thumbnail"
-        tools:visibility="visible" />
-
     <com.owncloud.android.ui.SquareImageView
         android:id="@+id/thumbnail"
         android:layout_width="@dimen/standard_list_item_size"
@@ -150,52 +137,17 @@
         app:layout_constraintTop_toBottomOf="@+id/thumbnail"
         android:orientation="vertical">
 
-        <TextView
+        <com.nextcloud.ui.component.filename.FilenameView
             android:id="@+id/filename"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginVertical="@dimen/standard_quarter_margin"
-            android:ellipsize="middle"
+            app:filenameEllipsize="middle"
             android:gravity="center"
-            android:textColor="@color/text_color"
-            android:singleLine="true"
-            android:textSize="@dimen/grid_item_text_size"
-            tools:text="@string/placeholder_filename" />
-
-        <LinearLayout
-            android:id="@+id/bidi_filename_container"
-            android:layout_width="match_parent"
-            android:gravity="center"
-            android:layout_height="wrap_content"
-            android:layout_marginVertical="@dimen/standard_quarter_margin"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <TextView
-                android:id="@+id/bidi_filename"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxWidth="@dimen/grid_container_default_max_file_name"
-                android:ellipsize="end"
-                android:gravity="center"
-                android:textColor="@color/text_color"
-                android:singleLine="true"
-                android:textSize="@dimen/grid_item_text_size"
-                tools:text="@string/placeholder_filename" />
-
-            <TextView
-                android:id="@+id/extension"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:ellipsize="start"
-                android:gravity="center"
-                android:textColor="@color/text_color"
-                android:maxLines="1"
-                android:textSize="@dimen/grid_item_text_size"
-                tools:text="@string/placeholder_extension" />
-
-        </LinearLayout>
+            app:filenameMaxLines="1"
+            app:filenameTextAppearance="@style/TextAppearance.AppCompat.Body1"
+            app:filenameTextColor="@color/text_color"
+            app:filenameTextSize="@dimen/grid_item_text_size" />
 
         <TextView
             android:id="@+id/reason"

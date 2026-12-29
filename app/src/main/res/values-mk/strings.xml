@@ -146,6 +146,7 @@
     <string name="community_testing_bug_text">Најдовте грешка? </string>
     <string name="community_testing_headline">Помогни со тестирање</string>
     <string name="community_testing_report_text">Пријави проблем на GitHub</string>
+    <string name="compose_activity_label">Асистент</string>
     <string name="configure_new_media_folder_detection_notifications">Конфигурирај</string>
     <string name="confirmation_remove_file_alert">Дали си сигурен дека сакаш да ја избришеш %1$s?</string>
     <string name="confirmation_remove_files_alert">Дали си сигурен дека сакаш да ја избришеш означената ставка?</string>
@@ -163,8 +164,10 @@
     <string name="contacts_preferences_import_scheduled">Увозот е закажан и ќе започне наскоро</string>
     <string name="contacts_preferences_no_file_found">Не е пронајдена датотека</string>
     <string name="contacts_preferences_something_strange_happened">Неможам да ја пронајдам последната резервна копија!</string>
+    <string name="conversation_screen_delete_button_title">Избриши разговор</string>
     <string name="conversation_screen_empty_content_title">Нема пронајдено разговори</string>
     <string name="conversation_screen_title">Разговори</string>
+    <string name="copied">Копирано</string>
     <string name="copy_file_error">Настана грешка при обидот за копирање на оваа датотека или папка</string>
     <string name="copy_file_invalid_into_descendent">Не е возможно да се копира папката во истата таа папка</string>
     <string name="copy_file_invalid_overwrite">Датотеката веќе постои во папката</string>
@@ -179,12 +182,14 @@
     <string name="create_dir_fail_msg">Не може да креира папка</string>
     <string name="create_document">Документ</string>
     <string name="create_folder">Папка</string>
+    <string name="create_link">Креирај линк</string>
     <string name="create_new">Ново</string>
     <string name="create_new_document">Нов Документ</string>
     <string name="create_new_presentation">Нова Презентација</string>
     <string name="create_new_spreadsheet">Нова Табела</string>
     <string name="create_presentation">Презентација</string>
     <string name="create_rich_workspace">Додади опис на папката</string>
+    <string name="create_spreadsheet">Табела</string>
     <string name="credentials_disabled">Акредитивите се оневозможени</string>
     <string name="daily_backup">Дневена резервна копија</string>
     <string name="default_credentials_wrong">Погрешни акредитиви</string>
@@ -375,6 +380,9 @@
     <string name="hint_password">Лозинка</string>
     <string name="host_not_available">Серверот не е достапен</string>
     <string name="host_your_own_server">Хостирајте го вашиот сервер</string>
+    <string name="image_editor_file_edited_suffix">изменето</string>
+    <string name="image_preview_unit_millimetres">%s mm</string>
+    <string name="image_preview_unit_seconds">%s s</string>
     <string name="instant_upload_existing">Прикачување на постоечките датотеки</string>
     <string name="instant_upload_on_charging">Прикачувај само додека се полни</string>
     <string name="instant_upload_path">/InstantUpload</string>
@@ -399,6 +407,8 @@
     <string name="logs_menu_refresh">Освежи</string>
     <string name="logs_menu_search">Пребарувај записи</string>
     <string name="logs_menu_send">Испрати записи преку е-пошта</string>
+    <string name="logs_menu_share">Сподели</string>
+    <string name="logs_open_in_files">Отвори во датотеките</string>
     <string name="logs_status_filtered">Записи: %1$d kB, совпаднати барања %2$d / %3$d во %4$d ms</string>
     <string name="logs_status_loading">Се вчитува…</string>
     <string name="logs_status_not_filtered">Записи: %1$d kB, без филтер</string>
@@ -556,6 +566,7 @@
     <string name="screenshot_04_accounts_heading">Сите ваши сметки</string>
     <string name="screenshot_04_accounts_subline">на едно место</string>
     <string name="screenshot_05_autoUpload_heading">Автоматско прикачување</string>
+    <string name="screenshot_06_davdroid_heading">Календар и контакти</string>
     <string name="select_all">Избери се</string>
     <string name="select_one_template">Изберете еден шаблон</string>
     <string name="select_template">Избери шаблон</string>
@@ -751,7 +762,7 @@
     <string name="uploader_wrn_no_account_setup_btn_text">Нагодување</string>
     <string name="uploader_wrn_no_account_text">Нема %1$s сметка на твојот уред. Додадете сметка.</string>
     <string name="uploader_wrn_no_account_title">Не е пронајдена сметка</string>
-    <string name="uploads_view_group_completed_uploads">Завршено</string>
+    <string name="uploads_view_group_completed_uploads">Комплетирано</string>
     <string name="uploads_view_group_current_uploads">Моменталлни</string>
     <string name="uploads_view_group_failed_uploads">Неуспешни/на чекање рестарт</string>
     <string name="uploads_view_group_manually_cancelled_uploads">Откажано</string>
@@ -767,6 +778,7 @@
     <string name="uploads_view_upload_status_failed_permission_error">Грешка во дозволите</string>
     <string name="uploads_view_upload_status_failed_ssl_certificate_not_trusted">Сертификатот на серверот е недоверлив</string>
     <string name="uploads_view_upload_status_service_interrupted">Апликацијата е прекината</string>
+    <string name="uploads_view_upload_status_skip">Прескокнато</string>
     <string name="uploads_view_upload_status_succeeded">Завршено</string>
     <string name="uploads_view_upload_status_unknown_fail">Непозната грешка</string>
     <string name="uploads_view_upload_status_virus_detected">Детектиран е ВИРУС. Прикачувањето неможе да продолжи!</string>

@@ -187,6 +187,7 @@
     <string name="contacts_preferences_no_file_found">No se encontraron archivos</string>
     <string name="contacts_preferences_something_strange_happened">¡No fue posible encontrar tu último respaldo! </string>
     <string name="conversation_screen_title">Conversaciones</string>
+    <string name="copied">Copied</string>
     <string name="copy_file_error">Se presentó un error al intentar copiar este archivo o carpeta</string>
     <string name="copy_file_invalid_into_descendent">No es posible copiar una carpeta dentro de una de sus sub carpetas</string>
     <string name="copy_file_invalid_overwrite">El archivo ya existe en la carpeta destino</string>
@@ -198,13 +199,16 @@
     <string name="could_not_retrieve_url">No fue posible obtener la URL</string>
     <string name="create">Crear</string>
     <string name="create_dir_fail_msg">No fue posible crear la carpeta</string>
+    <string name="create_document">Documento</string>
     <string name="create_folder">Carpeta</string>
     <string name="create_link">Crear enlace</string>
     <string name="create_new">Nuevo</string>
     <string name="create_new_document">Nuevo documento</string>
     <string name="create_new_presentation">Nueva presentación</string>
     <string name="create_new_spreadsheet">Nueva hoja de cálculo</string>
+    <string name="create_presentation">Presentación</string>
     <string name="create_rich_workspace">Agregar una descripción a la carpeta</string>
+    <string name="create_spreadsheet">Hoja de cálculo</string>
     <string name="credentials_disabled">Credenciales desactivadas</string>
     <string name="daily_backup">Copia de seguridad diaria</string>
     <string name="data_to_back_up">Datos a respaldar</string>
@@ -246,7 +250,6 @@
     <string name="downloader_download_in_progress_ticker">Descargando…</string>
     <string name="downloader_download_succeeded_content">%1$s descargado</string>
     <string name="downloader_download_succeeded_ticker">Descargado</string>
-    <string name="downloader_file_download_cancelled">Algunos archivos fueron cancelados durante la descarga por el usuario</string>
     <string name="downloader_file_download_failed">Ocurrió un error al descargar los archivos</string>
     <string name="downloader_not_downloaded_yet">Aún no ha descargado</string>
     <string name="downloader_unexpected_error">Ocurrió un error inesperado mientras se descargaban los archivos</string>
@@ -281,7 +284,6 @@
     <string name="email_pick_failed">No se ha podido seleccionar la dirección de correo electrónico.</string>
     <string name="encrypted">Establecer como encriptado</string>
     <string name="end_to_end_encryption_certificate_unavailable">No fue posible recuperar el certificado del servidor</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Fallo al verificar la clave pública</string>
     <string name="end_to_end_encryption_confirm_button">Configurar la encripción</string>
     <string name="end_to_end_encryption_decrypting">Desencriptando…</string>
     <string name="end_to_end_encryption_dialog_close">Cerrar</string>
@@ -547,6 +549,7 @@
     <string name="set_as">Establecer Como</string>
     <string name="set_picture_as">Usar imagen como</string>
     <string name="share">Compartir</string>
+    <string name="share_custom_permission">Custom permissions</string>
     <string name="share_delete_permission">Borrar</string>
     <string name="share_dialog_title">Compartiendo</string>
     <string name="share_edit_permission">Editar</string>
@@ -595,6 +598,7 @@
     <string name="storage_description_default">Predeterminado</string>
     <string name="storage_downloads">Descargas</string>
     <string name="storage_external_storage">Almacenamiento externo</string>
+    <string name="storage_music">Música</string>
     <string name="subject_shared_with_you">\"%1$s\" ha sido compartido contigo</string>
     <string name="subject_user_shared_with_you">%1$s ha compartido \"%2$s\" contigo</string>
     <string name="sync">Sincronizar</string>
@@ -629,6 +633,7 @@
     <string name="unknown">Desconocido</string>
     <string name="unlock_file">Unlock file</string>
     <string name="unset_encrypted">Desestablecer encripción</string>
+    <string name="unset_favorite">Eliminar de favoritos</string>
     <string name="unshare_link_forbidden_permissions">para dejar de compartir este archivo</string>
     <string name="untrusted_domain">Accede a través de un dominio no de confianza. Por favor consulta la documentación para más información.</string>
     <string name="update_link_file_error">Ha ocurrido un error mientras se intentaba actualizar el enlace compartido</string>

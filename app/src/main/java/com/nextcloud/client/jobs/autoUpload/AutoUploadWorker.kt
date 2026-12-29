@@ -32,8 +32,8 @@ import com.nextcloud.utils.extensions.updateStatus
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.FileDataStorageManager
-import com.owncloud.android.datamodel.SyncedFolder
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolder
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
 import com.owncloud.android.db.UploadResult
@@ -45,7 +45,7 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCo
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.status.OCCapability
 import com.owncloud.android.operations.UploadFileOperation
-import com.owncloud.android.ui.activity.SettingsActivity
+import com.owncloud.android.ui.activity.settings.categories.AutoUploadSettingsCategory
 import com.owncloud.android.utils.theme.CapabilityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +57,6 @@ import java.io.File
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.time.Duration.Companion.milliseconds
 
-@Suppress("LongParameterList", "TooManyFunctions", "TooGenericExceptionCaught")
 class AutoUploadWorker(
     private val context: Context,
     params: WorkerParameters,
@@ -65,7 +64,7 @@ class AutoUploadWorker(
     private val uploadsStorageManager: UploadsStorageManager,
     private val connectivityService: ConnectivityService,
     private val powerManagementService: PowerManagementService,
-    private val syncedFolderProvider: SyncedFolderProvider,
+    private val syncedFolderProvider: AutoUploadFolderProvider,
     private val repository: FileSystemRepository,
     val viewThemeUtils: ViewThemeUtils,
     localBroadcastManager: LocalBroadcastManager,
@@ -82,7 +81,7 @@ class AutoUploadWorker(
 
     private val syncFolderHelper = SyncFolderHelper(context)
     private val fileUploadEventBroadcaster = FileUploadEventBroadcaster(localBroadcastManager)
-    private lateinit var syncedFolder: SyncedFolder
+    private lateinit var syncedFolder: AutoUploadFolder
     private val notificationManager = AutoUploadNotificationManager(context, viewThemeUtils, NOTIFICATION_ID)
     private val fileUploadHelper = FileUploadHelper.instance()
     private val retryPolicy = UploadDelayPolicy()
@@ -90,11 +89,8 @@ class AutoUploadWorker(
     private val overridePowerSaving: Boolean
         get() = inputData.getBoolean(OVERRIDE_POWER_SAVING, false)
 
-    @Suppress("ReturnCount")
     override suspend fun doWork(): Result {
         return try {
-            trySetForeground()
-
             val syncFolderId = inputData.getLong(SYNCED_FOLDER_ID, -1)
             syncedFolder = syncedFolderProvider.getSyncedFolderByID(syncFolderId)
                 ?.takeIf { it.isEnabled } ?: return Result.failure()
@@ -141,28 +137,13 @@ class AutoUploadWorker(
         return notificationManager.getForegroundInfo(notification)
     }
 
-    private suspend fun updateNotification() {
-        getStartNotificationTitle()?.let { (localFolderName, remoteFolderName) ->
-            try {
-                val startNotification = createNotification(
-                    context.getString(
-                        R.string.auto_upload_worker_start_text,
-                        localFolderName,
-                        remoteFolderName
-                    )
-                )
-
-                setForeground(notificationManager.getForegroundInfo(startNotification))
-            } catch (e: Exception) {
-                Log_OC.w(TAG, "⚠️ Could not update notification: ${e.message}")
-            }
-        }
-    }
-
     private suspend fun trySetForeground() {
+        val title = getStartNotificationTitle()?.let { (localFolderName, remoteFolderName) ->
+            context.getString(R.string.auto_upload_worker_start_text, localFolderName, remoteFolderName)
+        } ?: context.getString(R.string.upload_files)
+
         try {
-            val notification = createNotification(context.getString(R.string.upload_files))
-            setForeground(notificationManager.getForegroundInfo(notification))
+            setForeground(notificationManager.getForegroundInfo(createNotification(title)))
         } catch (e: Exception) {
             Log_OC.w(TAG, "⚠️ Could not set foreground service: ${e.message}")
         }
@@ -178,11 +159,10 @@ class AutoUploadWorker(
         .setSilent(true)
         .build()
 
-    @Suppress("TooGenericExceptionCaught")
     private fun getStartNotificationTitle(): Pair<String, String>? = try {
         val localPath = syncedFolder.localPath
         val remotePath = syncedFolder.remotePath
-        if (localPath.isBlank() || remotePath.isBlank()) {
+        if (localPath.isNullOrBlank() || remotePath.isNullOrBlank()) {
             null
         } else {
             try {
@@ -195,9 +175,8 @@ class AutoUploadWorker(
         null
     }
 
-    @Suppress("ReturnCount")
     private fun isBlocked(syncedFolderID: Long): Boolean {
-        if (powerManagementService.blocksAutoUpload && !overridePowerSaving) {
+        if (powerManagementService.isAppRestrictedByPowerSaving && !overridePowerSaving) {
             Log_OC.w(TAG, "⚡ Skipping: device is in power saving mode")
             return true
         }
@@ -212,8 +191,16 @@ class AutoUploadWorker(
             return true
         }
 
+        if (isWaitingForCharging()) {
+            Log_OC.w(TAG, "🔌 Skipping: charging only folder but battery is not charging")
+            return true
+        }
+
         return false
     }
+
+    private fun isWaitingForCharging(): Boolean =
+        syncedFolder.isChargingOnly && !powerManagementService.battery.isCharging
 
     private suspend fun hasNothingToDo(): Boolean {
         if (repository.hasPendingFiles(syncedFolder)) {
@@ -236,7 +223,7 @@ class AutoUploadWorker(
         return waitingForScanInterval
     }
 
-    private fun getUserOrReturn(syncedFolder: SyncedFolder): User? {
+    private fun getUserOrReturn(syncedFolder: AutoUploadFolder): User? {
         val optionalUser = userAccountManager.getUser(syncedFolder.account)
         if (!optionalUser.isPresent) {
             Log_OC.w(TAG, "user not present")
@@ -246,9 +233,8 @@ class AutoUploadWorker(
     }
 
     @Suppress("DEPRECATION")
-    private fun getUploadSettings(syncedFolder: SyncedFolder): Triple<Boolean, Boolean, Int> {
+    private fun getUploadSettings(syncedFolder: AutoUploadFolder, accountName: String): Triple<Boolean, Boolean, Int> {
         val lightVersion = context.resources.getBoolean(R.bool.syncedFolder_light)
-        val accountName = syncedFolder.account
 
         return if (lightVersion) {
             Log_OC.d(TAG, "light version is used")
@@ -256,7 +242,7 @@ class AutoUploadWorker(
             val needsCharging = context.resources.getBoolean(R.bool.syncedFolder_light_on_charging)
             val needsWifi = arbitraryDataProvider.getBooleanValue(
                 accountName,
-                SettingsActivity.SYNCED_FOLDER_LIGHT_UPLOAD_ON_WIFI
+                AutoUploadSettingsCategory.SYNCED_FOLDER_LIGHT_UPLOAD_ON_WIFI
             )
             val uploadActionString = context.resources.getString(R.string.syncedFolder_light_upload_behaviour)
             val uploadAction = FileUploadWorker.getUploadAction(uploadActionString)
@@ -268,15 +254,15 @@ class AutoUploadWorker(
         }
     }
 
-    @Suppress("LongMethod", "DEPRECATION", "TooGenericExceptionCaught")
-    private suspend fun uploadFiles(syncedFolder: SyncedFolder) = withContext(Dispatchers.IO) {
+    @Suppress("LongMethod", "DEPRECATION", "CyclomaticComplexMethod")
+    private suspend fun uploadFiles(syncedFolder: AutoUploadFolder) = withContext(Dispatchers.IO) {
         val user = getUserOrReturn(syncedFolder) ?: return@withContext
         val ocAccount = OwnCloudAccount(user.toPlatformAccount(), context)
         val client = OwnCloudClientManagerFactory.getDefaultSingleton()
             .getClientFor(ocAccount, context)
         val capability = CapabilityUtils.getCapability(user, context)
 
-        updateNotification()
+        trySetForeground()
 
         var lastId = 0
 
@@ -369,6 +355,12 @@ class AutoUploadWorker(
                                 return@withContext
                             }
 
+                            if (result.code == ResultCode.QUOTA_EXCEEDED) {
+                                Log_OC.w(TAG, "quota exceeded, stopping auto upload")
+                                sendUploadFinishEvent(operation, result)
+                                return@withContext
+                            }
+
                             // Mark CONFLICT files as handled to prevent retries
                             if (result.code.isConflict()) {
                                 repository.markFileAsHandled(localPath, syncedFolder)
@@ -425,14 +417,13 @@ class AutoUploadWorker(
         return lastUploadResult in conflictResults && syncedFolder.nameCollisionPolicy != NameCollisionPolicy.ASK_USER
     }
 
-    @Suppress("ReturnCount")
     private fun getEntityResult(
         user: User,
         localPath: String,
         remotePath: String,
         capability: OCCapability
     ): AutoUploadEntityResult {
-        val (needsCharging, needsWifi, uploadAction) = getUploadSettings(syncedFolder)
+        val (needsCharging, needsWifi, uploadAction) = getUploadSettings(syncedFolder, user.accountName)
         Log_OC.d(TAG, "creating oc upload for ${user.accountName}")
 
         // Get existing upload or create new one
@@ -498,7 +489,7 @@ class AutoUploadWorker(
         true,
         FileDataStorageManager(user, context.contentResolver)
     ).apply {
-        if (overridePowerSaving || !powerManagementService.blocksAutoUpload) {
+        if (overridePowerSaving || !powerManagementService.isAppRestrictedByPowerSaving) {
             isIgnoringPowerSaveMode = true
         }
     }

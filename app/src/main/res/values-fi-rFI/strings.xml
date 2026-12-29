@@ -30,6 +30,7 @@
     <string name="activity_icon">Aktiviteetti</string>
     <string name="add_new_public_share">Lisää uusi julkinen jakolinkki</string>
     <string name="add_to_album">Lisää albumiin</string>
+    <string name="album_create_new_link">Luo uusi linkki</string>
     <string name="album_delete">Poista albumi</string>
     <string name="album_rename_conflict">Tämä nimi on jo käytössä.</string>
     <string name="album_share">Jaa albumi</string>
@@ -43,6 +44,7 @@
     <string name="assistant_screen_delete_task_alert_dialog_description">Haluatko varmasti poistaa tämän tehtävän?</string>
     <string name="assistant_screen_delete_task_alert_dialog_title">Poista tehtävä</string>
     <string name="assistant_screen_empty_content_title">Hei! Miten voin auttaa sinua tänään?</string>
+    <string name="assistant_screen_send_message">Lähetä viesti</string>
     <string name="assistant_screen_task_create_fail_message">Tehtävän luonti epäonnistui</string>
     <string name="assistant_screen_task_create_success_message">Tehtävä luotu</string>
     <string name="assistant_screen_task_delete_fail_message">Tehtävän poisto epäonnistui</string>
@@ -297,7 +299,6 @@
     <string name="email_pick_failed">Sähköpostiosoitteen valinta epäonnistui.</string>
     <string name="encrypted">Salaa</string>
     <string name="end_to_end_encryption_certificate_unavailable">Palvelimen varmennetta ei voitu noutaa</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Julkisen avaimen vahvistaminen epäonnistui</string>
     <string name="end_to_end_encryption_confirm_button">Aseta salaus</string>
     <string name="end_to_end_encryption_decrypting">Puretaan salausta…</string>
     <string name="end_to_end_encryption_dialog_close">Sulje</string>
@@ -521,6 +522,8 @@
     <string name="logs_menu_refresh">Päivitä</string>
     <string name="logs_menu_search">Etsi lokitiedoista</string>
     <string name="logs_menu_send">Lähetä lokit sähköpostilla</string>
+    <string name="logs_menu_share">Jaa</string>
+    <string name="logs_open_in_files">Avaa tiedostosovelluksessa</string>
     <string name="logs_status_filtered">Lokit: %1$d kt, kyselyä vastasi %2$d / %3$d ajassa %4$d ms</string>
     <string name="logs_status_loading">Ladataan…</string>
     <string name="logs_status_not_filtered">Lokit: %1$d kt, ei filtteriä</string>

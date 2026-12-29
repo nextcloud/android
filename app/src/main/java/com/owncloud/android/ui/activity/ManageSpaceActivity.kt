@@ -17,10 +17,12 @@ import com.nextcloud.android.common.ui.util.extensions.applyEdgeToEdgeWithSystem
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.jobs.BackgroundJobManager
+import com.nextcloud.client.preferences.AppLock
 import com.nextcloud.client.preferences.AppPreferences
+import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
 import com.owncloud.android.databinding.ActivityManageSpaceBinding
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.FilesSyncHelper
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -45,7 +47,7 @@ class ManageSpaceActivity :
     lateinit var viewThemeUtils: ViewThemeUtils
 
     @Inject
-    lateinit var syncedFolderProvider: SyncedFolderProvider
+    lateinit var syncedFolderProvider: AutoUploadFolderProvider
 
     @Inject
     lateinit var backgroundJobManager: BackgroundJobManager
@@ -88,7 +90,7 @@ class ManageSpaceActivity :
             WorkManager.getInstance(this@ManageSpaceActivity).cancelAllWork()
 
             val lockPref = preferences.lockPreference
-            val passCodeEnable = SettingsActivity.LOCK_PASSCODE == lockPref
+            val passCodeEnable = lockPref == AppLock.PASSCODE
             var passCodeDigits = arrayOfNulls<String>(4)
             if (passCodeEnable) {
                 passCodeDigits = preferences.passCode
@@ -117,11 +119,7 @@ class ManageSpaceActivity :
                     finishAndRemoveTask()
                     exitProcess(0)
                 } else {
-                    Snackbar.make(
-                        findViewById(android.R.id.content),
-                        R.string.manage_space_clear_data,
-                        Snackbar.LENGTH_LONG
-                    ).show()
+                    SnackbarUtil.show(this@ManageSpaceActivity, R.string.manage_space_clear_data)
                 }
             }
         }
@@ -150,7 +148,6 @@ class ManageSpaceActivity :
         return clearResult
     }
 
-    @Suppress("ReturnCount")
     private fun deleteDir(dir: File?): Boolean {
         if (dir != null && dir.isDirectory) {
             dir.list()?.forEach { child ->
@@ -168,9 +165,9 @@ class ManageSpaceActivity :
 
     private fun clearAutoUploadData() {
         FilesSyncHelper.startLocalDeletionForEnabledSyncedFolders(syncedFolderProvider, backgroundJobManager)
-        Snackbar
-            .make(binding.root, R.string.autoupload_delete_uploaded_notif_started_title, Snackbar.LENGTH_SHORT)
-            .show()
+        SnackbarUtil
+            .create(binding.root, R.string.autoupload_delete_uploaded_notif_started_title, Snackbar.LENGTH_SHORT)
+            ?.show()
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {

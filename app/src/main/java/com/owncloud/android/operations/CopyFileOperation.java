@@ -16,6 +16,7 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode;
 import com.owncloud.android.lib.resources.files.CopyFileRemoteOperation;
 import com.owncloud.android.operations.common.SyncOperation;
+import com.owncloud.android.operations.upload.UploadFileChecker;
 
 /**
  * Operation copying an {@link OCFile} to a different folder.
@@ -70,7 +71,10 @@ public class CopyFileOperation extends SyncOperation {
             if (file.isFolder()) {
                 targetPath = targetParentPath + file.getFileName();
             }
-            targetPath = UploadFileOperation.getNewAvailableRemotePath(client, targetPath, null, false);
+            targetPath = UploadFileChecker.findAvailableRemotePath(client, targetPath, null, false);
+            if (targetPath == null) {
+                return new RemoteOperationResult(ResultCode.UNKNOWN_ERROR);
+            }
 
             if (file.isFolder()) {
                 targetPath += OCFile.PATH_SEPARATOR;

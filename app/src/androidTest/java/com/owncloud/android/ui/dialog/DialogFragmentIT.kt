@@ -38,15 +38,15 @@ import com.nextcloud.client.account.RegisteredUser
 import com.nextcloud.client.account.Server
 import com.nextcloud.client.device.DeviceInfo
 import com.nextcloud.client.documentscan.AppScanOptionalFeature
-import com.nextcloud.ui.ChooseAccountDialogFragment
-import com.nextcloud.ui.ChooseAccountDialogFragment.Companion.newInstance
-import com.nextcloud.ui.SetOnlineStatusBottomSheet
+import com.nextcloud.ui.dialog.account.ChooseAccountDialogFragment
+import com.nextcloud.ui.dialog.account.ChooseAccountDialogFragment.Companion.newInstance
+import com.nextcloud.ui.dialog.account.onlineStatus.SetOnlineStatusBottomSheet
 import com.nextcloud.ui.fileactions.FileActionsBottomSheet.Companion.newInstance
 import com.nextcloud.utils.EditorUtils
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
-import com.owncloud.android.authentication.EnforcedServer
+import com.owncloud.android.authentication.server.EnforcedServer
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -66,7 +66,7 @@ import com.owncloud.android.ui.activity.FileDisplayActivity
 import com.owncloud.android.ui.fragment.OCFileListBottomSheetActions
 import com.owncloud.android.ui.fragment.OCFileListBottomSheetDialog
 import com.owncloud.android.ui.fragment.ProfileBottomSheetDialog
-import com.owncloud.android.utils.MimeTypeUtil
+import com.owncloud.android.utils.MimeType
 import com.owncloud.android.utils.ScreenshotTest
 import com.owncloud.android.utils.theme.CapabilityUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
@@ -78,7 +78,6 @@ import org.junit.Test
 import java.net.URI
 import java.util.function.Supplier
 
-@Suppress("TooManyFunctions")
 class DialogFragmentIT : AbstractIT() {
     private val testClassName = "com.owncloud.android.ui.dialog.DialogFragmentIT"
     private val serverUrl = "https://nextcloud.localhost"
@@ -476,7 +475,7 @@ class DialogFragmentIT : AbstractIT() {
                 editors["text"] = Editor(
                     "1",
                     "Text",
-                    ArrayList(mutableListOf(MimeTypeUtil.MIMETYPE_TEXT_MARKDOWN)),
+                    ArrayList(mutableListOf(MimeType.TEXT_MARKDOWN)),
                     ArrayList(),
                     false
                 )
@@ -513,7 +512,8 @@ class DialogFragmentIT : AbstractIT() {
                     ColorUtil(targetContext)
                 )
 
-                val editorUtils = EditorUtils(ArbitraryDataProviderImpl(targetContext))
+                val arbitraryDataProvider = ArbitraryDataProviderImpl(targetContext)
+                val editorUtils = EditorUtils(arbitraryDataProvider)
 
                 sut = OCFileListBottomSheetDialog(
                     fda,
@@ -521,10 +521,10 @@ class DialogFragmentIT : AbstractIT() {
                     info,
                     user,
                     ocFile,
-                    fda.themeUtils,
                     viewThemeUtils,
                     editorUtils,
-                    appScanOptionalFeature
+                    appScanOptionalFeature,
+                    arbitraryDataProvider
                 )
 
                 sut.show()

@@ -16,7 +16,6 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.nextcloud.android.lib.resources.groupfolders.Groupfolder
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.logger.Logger
-import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.ui.EmptyRecyclerView
 import com.owncloud.android.ui.activity.FileDisplayActivity
@@ -33,14 +32,14 @@ class GroupfolderListFragment :
     Injectable,
     GroupfolderListInterface {
 
-    lateinit var adapter: GroupFolderListAdapter
+    private lateinit var groupFolderAdapter: GroupFolderListAdapter
 
     @Inject
     lateinit var logger: Logger
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        searchFragment = true
+        isSearchFragment = true
     }
 
     @Deprecated("Deprecated in Java")
@@ -55,8 +54,9 @@ class GroupfolderListFragment :
     }
 
     public override fun setAdapter(args: Bundle?) {
-        adapter = GroupFolderListAdapter(requireContext(), viewThemeUtils, this, preferences.isDarkModeEnabled)
-        setRecyclerViewAdapter(adapter)
+        groupFolderAdapter =
+            GroupFolderListAdapter(requireContext(), viewThemeUtils, this, preferences.isDarkModeEnabled)
+        setRecyclerViewAdapter(groupFolderAdapter)
 
         val layoutManager = LinearLayoutManager(context)
         recyclerView?.layoutManager = layoutManager
@@ -67,7 +67,7 @@ class GroupfolderListFragment :
         GroupfoldersSearchTask(
             this,
             accountManager.user,
-            containerActivity.storageManager
+            requireContainerActivity().storageManager
         ).execute()
     }
 
@@ -76,7 +76,7 @@ class GroupfolderListFragment :
         Handler().post {
             if (activity is FileDisplayActivity) {
                 val fileDisplayActivity = activity as FileDisplayActivity
-                fileDisplayActivity.updateActionBarTitleAndHomeButtonByString(
+                fileDisplayActivity.setActionBarTitle(
                     getString(R.string.drawer_item_groupfolders)
                 )
                 fileDisplayActivity.setMainFabVisible(false)
@@ -92,12 +92,11 @@ class GroupfolderListFragment :
 
     @SuppressLint("NotifyDataSetChanged")
     fun setData(result: Map<String, Groupfolder>) {
-        adapter.setData(result)
-        adapter.notifyDataSetChanged()
+        groupFolderAdapter.setData(result)
+        groupFolderAdapter.notifyDataSetChanged()
     }
 
     override fun onFolderClick(path: String) {
-        MainApp.showOnlyFilesOnDevice(false)
         Intent(
             context,
             FileDisplayActivity::class.java

@@ -13,7 +13,7 @@ import android.content.Context
 import android.content.Intent
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
-import com.nextcloud.client.database.entity.SyncedFolderEntity
+import com.nextcloud.client.database.entity.AutoUploadFolderEntity
 import com.nextcloud.client.database.entity.UploadEntity
 import com.nextcloud.client.database.entity.toOCUpload
 import com.nextcloud.client.database.entity.toUploadEntity
@@ -28,7 +28,6 @@ import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.model.OCUploadLocalPathData
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.checkWCFRestrictions
-import com.nextcloud.utils.extensions.createOwncloudClient
 import com.nextcloud.utils.extensions.getUploadIds
 import com.nextcloud.utils.extensions.isLastResultConflictError
 import com.nextcloud.utils.extensions.isSame
@@ -61,7 +60,6 @@ import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.inject.Inject
 
-@Suppress("TooManyFunctions")
 class FileUploadHelper {
 
     @Inject
@@ -134,10 +132,10 @@ class FileUploadHelper {
             return
         }
 
-        val capability = fileStorageManager.getCapability(accountManager.user)
-
         appScope.launch {
             try {
+                val capability = fileStorageManager.getCapability(accountManager.user)
+
                 /**
                  * Rows are marked `UPLOAD_IN_PROGRESS` before upload starts.
                  * Only `updateDatabaseUploadResult()` writes status.
@@ -266,7 +264,6 @@ class FileUploadHelper {
         )
     }
 
-    @Suppress("LongParameterList")
     fun uploadAndCopyNewFilesForAlbum(data: OCUploadLocalPathData, albumName: String) {
         val uploads = getUploadsFromLocalPaths(data)
         backgroundJobManager.startAlbumFilesUploadJob(
@@ -292,22 +289,29 @@ class FileUploadHelper {
                 remotePath = remotePath
             )
             if (entity != null) {
-                reusePendingUpload(entity, data.user) ?: createOCUpload()
+                reusePendingUpload(entity, data.user, data.localBehavior, data.collisionPolicy) ?: createOCUpload()
             } else {
                 createOCUpload()
             }
         }
 
-    private fun reusePendingUpload(entity: UploadEntity, user: User): OCUpload? {
+    private fun reusePendingUpload(
+        entity: UploadEntity,
+        user: User,
+        localBehaviour: Int,
+        nameCollisionPolicy: NameCollisionPolicy
+    ): OCUpload? {
         val capability = fileStorageManager.getCapability(user)
         val upload = entity.toOCUpload(capability) ?: return null
 
         upload.uploadStatus = UploadStatus.UPLOAD_IN_PROGRESS
-        uploadsStorageManager.updateUpload(upload)
+        upload.localAction = localBehaviour
+        upload.nameCollisionPolicy = nameCollisionPolicy
+        uploadsStorageManager.uploadDao.insertOrReplace(upload.toUploadEntity())
+
         return upload
     }
 
-    @Suppress("ReturnCount")
     fun getUploadByPaths(accountName: String, localPath: String, remotePath: String): UploadEntity? {
         val entity = uploadsStorageManager.uploadDao.getUploadByAccountAndPaths(
             accountName,
@@ -413,7 +417,6 @@ class FileUploadHelper {
         }
     }
 
-    @Suppress("ReturnCount")
     fun isUploading(remotePath: String?, accountName: String?): Boolean {
         accountName ?: return false
         if (!backgroundJobManager.isStartFileUploadJobScheduled(accountName)) {
@@ -460,19 +463,18 @@ class FileUploadHelper {
         }
 
         // check if charging conditions are met; delay upload otherwise
-        if (upload.isWhileChargingOnly && !battery.isCharging && !battery.isFull) {
+        if (upload.isWhileChargingOnly && !battery.isCharging) {
             conditions = UploadResult.DELAYED_FOR_CHARGING
         }
 
-        // check that device is not in power save mode; delay upload otherwise
-        if (powerManagementService.isPowerSavingEnabled) {
+        // check that power save mode is not restricting the app; delay upload otherwise
+        if (powerManagementService.isAppRestrictedByPowerSaving) {
             conditions = UploadResult.DELAYED_IN_POWER_SAVE_MODE
         }
 
         return conditions
     }
 
-    @Suppress("ReturnCount")
     fun isUploadingNow(upload: OCUpload?): Boolean {
         upload ?: return false
 
@@ -526,7 +528,7 @@ class FileUploadHelper {
                         )
                     }
                 if (entity != null) {
-                    reusePendingUpload(entity, user) ?: createOCUpload()
+                    reusePendingUpload(entity, user, behaviour, nameCollisionPolicy) ?: createOCUpload()
                 } else {
                     createOCUpload()
                 }
@@ -599,7 +601,7 @@ class FileUploadHelper {
         }
     }
 
-    @Suppress("MagicNumber", "ReturnCount", "ComplexCondition")
+    @Suppress("MagicNumber", "ComplexCondition")
     fun isSameFileOnRemote(user: User?, localPath: String?, remotePath: String?, context: Context?): Boolean {
         if (user == null || localPath == null || remotePath == null || context == null) {
             Log_OC.e(TAG, "cannot compare remote and local file")
@@ -676,8 +678,8 @@ class FileUploadHelper {
     suspend fun splitFilesByAutoUpload(
         files: List<OCFile>,
         accountName: String
-    ): Pair<List<SyncedFolderEntity>, List<OCFile>> {
-        val autoUploadFolders = mutableListOf<SyncedFolderEntity>()
+    ): Pair<List<AutoUploadFolderEntity>, List<OCFile>> {
+        val autoUploadFolders = mutableListOf<AutoUploadFolderEntity>()
         val nonAutoUploadFiles = mutableListOf<OCFile>()
 
         for (file in files) {
@@ -692,7 +694,7 @@ class FileUploadHelper {
         return autoUploadFolders to nonAutoUploadFiles
     }
 
-    suspend fun getAutoUploadFolderEntity(file: ServerFileInterface, accountName: String): SyncedFolderEntity? {
+    suspend fun getAutoUploadFolderEntity(file: ServerFileInterface, accountName: String): AutoUploadFolderEntity? {
         val dao = uploadsStorageManager.syncedFolderDao
         val normalizedRemotePath = file.remotePath.trimEnd()
         if (normalizedRemotePath.isEmpty()) return null

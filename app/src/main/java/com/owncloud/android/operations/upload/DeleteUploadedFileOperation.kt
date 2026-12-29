@@ -11,35 +11,34 @@ import android.content.Context
 import com.nextcloud.client.jobs.autoUpload.SyncFolderHelper
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.SyncedFolder
+import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.RefreshFolderOperation
-import com.owncloud.android.utils.SyncedFolderUtils
+import com.owncloud.android.utils.AutoUploadFolderUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import com.nextcloud.utils.AppConstants.MILLIS_PER_SECOND
 
 class DeleteUploadedFileOperation(
-    private val syncedFolder: SyncedFolder,
+    private val syncedFolder: AutoUploadFolder,
     private val context: Context,
     private val storageManager: FileDataStorageManager
 ) {
 
     companion object {
         const val TAG = "DeleteUploadedFileOperation"
-
-        const val MS_IN_SECOND = 1000
     }
     private val syncFolderHelper = SyncFolderHelper(context)
 
-    @Suppress("NestedBlockDepth", "ReturnCount")
+    @Suppress("NestedBlockDepth")
     suspend fun run(): RemoteOperationResult<Stats> {
         Log_OC.d(TAG, "Analyzing folder ${syncedFolder.remotePath} from user ${syncedFolder.account}")
 
         // Obtain synced folder data
         val folder = storageManager.getFileByRemotePath(syncedFolder.remotePath)
-            ?: storageManager.getFileByLocalPath(syncedFolder.localPath)
+            ?: syncedFolder.localPath?.let { storageManager.getFileByLocalPath(it) }
         if (folder == null) {
             Log_OC.e(TAG, "Unable to obtain remote folder to refresh metadata")
             return RemoteOperationResult<Stats>(RemoteOperationResult.ResultCode.METADATA_NOT_FOUND)
@@ -53,7 +52,7 @@ class DeleteUploadedFileOperation(
         }
 
         val localFolder = File(syncedFolder.localPath)
-        val files = SyncedFolderUtils.getFileList(localFolder)
+        val files = AutoUploadFolderUtils.getFileList(localFolder)
 
         var filesPreserved = 0L
         var filesRemoved = 0L
@@ -93,7 +92,6 @@ class DeleteUploadedFileOperation(
         return result
     }
 
-    @Suppress("ReturnCount")
     private suspend fun fileCanBeDeleted(localFile: File, folder: OCFile): Boolean {
         val remotePath = syncFolderHelper.getAutoUploadRemotePath(syncedFolder, localFile)
         val ocFile =
@@ -131,7 +129,7 @@ class DeleteUploadedFileOperation(
 
         // Check the file has same mod date. Note that the remote mod date is rounded to the second.
         val remoteLastMod = ocFile.modificationTimestamp
-        if (remoteLastMod / MS_IN_SECOND != localLastMod / MS_IN_SECOND) {
+        if (remoteLastMod / MILLIS_PER_SECOND != localLastMod / MILLIS_PER_SECOND) {
             Log_OC.i(
                 TAG,
                 "Local and remote mod date differs for file ${localFile.name}: " +

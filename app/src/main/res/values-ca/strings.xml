@@ -10,6 +10,7 @@
     <string name="action_edit">Edita</string>
     <string name="action_empty_notifications">Neteja totes les notificacions</string>
     <string name="action_empty_trashbin">Buida la paperera</string>
+    <string name="action_send_share">Envia/comparteix</string>
     <string name="action_switch_grid_view">Vista de graella</string>
     <string name="action_switch_list_view">Vista de llista</string>
     <string name="actionbar_calendar_contacts_restore">Restaura els contactes i el calendari</string>
@@ -27,6 +28,7 @@
     <string name="activity_chooser_send_file_title">Envia</string>
     <string name="activity_chooser_title">Envia l\'enllaç a…</string>
     <string name="activity_icon">Activitat</string>
+    <string name="add_media">Afegeix elements multimèdia</string>
     <string name="add_new_public_share">Afegeix nou enllaç d\'accés públic</string>
     <string name="add_to_album">Afegeix a un àlbum</string>
     <string name="album_delete">Suprimeix l\'àlbum</string>
@@ -41,7 +43,7 @@
     <string name="app_config_disable_sharing_title">Inhabilitació de la compartició</string>
     <string name="app_config_enforce_protection_title">Aplicació de la protecció</string>
     <string name="app_config_proxy_host_title">Nom del servidor intermediari</string>
-    <string name="app_config_proxy_port_title">Port del proxy</string>
+    <string name="app_config_proxy_port_title">Port del servidor intermediari</string>
     <string name="app_widget_description">Mostra un giny del tauler</string>
     <string name="appbar_search_in">Cerca a %s</string>
     <string name="appear_offline">Apareixeu fora de línia</string>
@@ -77,7 +79,7 @@
     <string name="auth_not_configured_title">La configuració del servidor està malformada</string>
     <string name="auth_oauth_error">Autorització sense èxit</string>
     <string name="auth_oauth_error_access_denied">El servidor d\'autorització us ha denegat l\'accés</string>
-    <string name="auth_redirect_non_secure_connection_title">Una connexió segura està essent redirigida a través d\'una ruta insegura</string>
+    <string name="auth_redirect_non_secure_connection_title">S\'ha redirigit una connexió segura per una ruta insegura.</string>
     <string name="auth_secure_connection">S\'ha establert la connexió segura</string>
     <string name="auth_ssl_general_error_title">La inicialització SSL ha fallat</string>
     <string name="auth_ssl_unverified_server_title">No s\'ha pogut verificar la identitat del servidor SSL</string>
@@ -143,7 +145,7 @@
     <string name="common_error">Error</string>
     <string name="common_error_out_memory">Memòria insuficient</string>
     <string name="common_error_unknown">Error desconegut</string>
-    <string name="common_leave_this_share">Abandona aquest compartició</string>
+    <string name="common_leave_this_share">Abandona aquesta compartició</string>
     <string name="common_loading">S\'està carregant…</string>
     <string name="common_next">Següent</string>
     <string name="common_no">No</string>
@@ -160,7 +162,7 @@
     <string name="common_switch_to_account">Canvia el compte</string>
     <string name="common_yes">Sí</string>
     <string name="community_beta_headline">Prova la versió de dev</string>
-    <string name="community_beta_text">Això inclou totes les característiques que vindràn i molt experimentals. Es poden produir errors i, quan es produeixin, informeu-ne de les troballes.</string>
+    <string name="community_beta_text">Inclou totes les funcionalitats que vindran i és una versió molt experimental. Si hi detecteu cap error, informeu-ne.</string>
     <string name="community_contribute_forum_forum">forum</string>
     <string name="community_contribute_forum_text">Ajudar a d\'altres en</string>
     <string name="community_contribute_github_text">Reviseu, corregiu i escriviu codi, veieu %1$s per més detalls</string>
@@ -187,7 +189,7 @@
     <string name="conflict_dialog_error">No es pot crear el quadre de diàleg del solucionador de conflictes</string>
     <string name="conflict_folder_headline">Conflicte de carpetes</string>
     <string name="conflict_local_file">Fitxer local</string>
-    <string name="conflict_message_description">Si seleccioneu ambdues versions, s\'afegirà un numero al nom del fitxer local.</string>
+    <string name="conflict_message_description">Si seleccioneu totes dues versions, s\'afegirà un número al final del nom del fitxer local.</string>
     <string name="conflict_message_description_for_folder">Si seleccioneu ambdues versions, la carpeta local tindrà un número afegit al nom.</string>
     <string name="conflict_server_file">Fitxer del servidor</string>
     <string name="contact_backup_title">Còpia de seguretat dels contactes</string>
@@ -210,7 +212,7 @@
     <string name="copy_file_invalid_overwrite">El fitxer ja existeix a la carpeta de destinació</string>
     <string name="copy_file_not_found">No s\'ha pogut copiar. Assegureu-vos que el fitxer existeix.</string>
     <string name="copy_link">Copia l\'enllaç</string>
-    <string name="copy_move_to_encrypted_folder_not_supported">No hi ha suport actualment per copiar o moure a una carpeta xifrada.</string>
+    <string name="copy_move_to_encrypted_folder_not_supported">No hi ha suport actualment per a copiar o moure a una carpeta xifrada.</string>
     <string name="could_not_download_image">No s\'ha pogut baixar la imatge completa</string>
     <string name="could_not_retrieve_shares">No s\'ha pogut recuperar la compartició</string>
     <string name="could_not_retrieve_url">No s\'ha pogut recuperar la URL</string>
@@ -218,6 +220,8 @@
     <string name="create_album_dialog_title">Àlbum nou</string>
     <string name="create_dir_fail_msg">No s\'ha pogut crear la carpeta</string>
     <string name="create_document">Document</string>
+    <string name="create_end_to_end_encrypted_share">Compartició per enllaç</string>
+    <string name="create_end_to_end_encrypted_share_title">Comparticions per enllaç xifrades d\'extrem a extrem</string>
     <string name="create_folder">Carpeta</string>
     <string name="create_link">Crea un enllaç</string>
     <string name="create_new">Crea</string>
@@ -268,7 +272,6 @@
     <string name="downloader_download_in_progress_ticker">S\'està descarregant…</string>
     <string name="downloader_download_succeeded_content">%1$s descarregat</string>
     <string name="downloader_download_succeeded_ticker">Descarregat</string>
-    <string name="downloader_file_download_cancelled">Alguns fitxers s\'han cancel·lat durant la baixada que ha fet l\'usuari</string>
     <string name="downloader_file_download_failed">S\'ha produït un error en baixar els fitxers</string>
     <string name="downloader_not_downloaded_yet">Encara no s\'ha descarregat</string>
     <string name="downloader_unexpected_error">S\'ha produït un error inesperat en baixar els fitxers</string>
@@ -281,6 +284,7 @@
     <string name="drawer_item_assistant">Assistent</string>
     <string name="drawer_item_favorites">Preferits</string>
     <string name="drawer_item_gallery">Multimèdia</string>
+    <string name="drawer_item_groupfolders">Carpetes d\'equip</string>
     <string name="drawer_item_home">Inici</string>
     <string name="drawer_item_notifications">Notificacions</string>
     <string name="drawer_item_on_device">Al dispositiu</string>
@@ -304,13 +308,12 @@
     <string name="email_pick_failed">No s\'ha pogut triar l\'adreça electrònica.</string>
     <string name="encrypted">Activa el xifrat</string>
     <string name="end_to_end_encryption_certificate_unavailable">No s\'ha pogut obtenir el certificat del servidor</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">No s\'ha pogut verificar la clau pública</string>
     <string name="end_to_end_encryption_confirm_button">Arranjament de xifrat</string>
     <string name="end_to_end_encryption_decrypting">S\'està desxifrant…</string>
     <string name="end_to_end_encryption_dialog_close">Tanca</string>
     <string name="end_to_end_encryption_folder_not_empty">Aquesta carpeta no és buida.</string>
     <string name="end_to_end_encryption_generating_keys">S\'estan generant claus noves…</string>
-    <string name="end_to_end_encryption_keywords_description">Les 12 paraules juntes fan una contrasenya molt dificil, fent que només vos ho pugueu veure i fer servir els fitxers xifrats. Anoteu-la i deseu-la en un lloc segur.</string>
+    <string name="end_to_end_encryption_keywords_description">Les 12 paraules juntes formen una contrasenya molt segura. Així, només vós podreu veure i utilitzar els vostres fitxers xifrats. Anoteu la contrasenya i deseu-la en un lloc segur.</string>
     <string name="end_to_end_encryption_not_enabled">El xifrat d\'extrem a extrem està desactivat al servidor.</string>
     <string name="end_to_end_encryption_passphrase_title">Anoteu la vostra contrasenya de xifrat 12 paraules</string>
     <string name="end_to_end_encryption_password">Contrasenya…</string>
@@ -333,12 +336,13 @@
     <string name="error_report_issue_text">Informa d\'un problema al seguidor? (requereix un compte de GitHub)</string>
     <string name="error_retrieving_file">S\'ha produït un error mentre es recuperava el fitxer</string>
     <string name="error_retrieving_templates">S\'ha produït un error recuperant les plantilles</string>
+    <string name="error_setting_status_message">S\'ha produït un error en definir el missatge d\'estat!</string>
     <string name="error_showing_encryption_dialog">S\'ha produït un error en mostrar el quadre de diàleg de configuració del xifratge</string>
     <string name="error_starting_direct_camera_upload">S\'ha produït un error iniciant la càmera</string>
     <string name="error_starting_doc_scan">S\'ha produït un error en iniciar l\'escaneig del document</string>
     <string name="error_uploading_direct_camera_upload">No s\'ha pogut pujar el contingut multimèdia</string>
     <string name="etm_accounts">Comptes</string>
-    <string name="etm_background_execution_count">El temps expira en 48h</string>
+    <string name="etm_background_execution_count">El temps expira en 48 h</string>
     <string name="etm_background_job_created">S\'ha creat</string>
     <string name="etm_background_job_name">Nom de la tasca</string>
     <string name="etm_background_job_progress">Progrés</string>
@@ -397,7 +401,7 @@
     <string name="file_list_folder">carpeta</string>
     <string name="file_list_live">DIRECTE</string>
     <string name="file_list_loading">S\'està carregant…</string>
-    <string name="file_list_no_app_for_file_type">No hi ha cap aplicació configurada per gestionar aquest tipus de fitxer.</string>
+    <string name="file_list_no_app_for_file_type">No hi ha cap aplicació configurada per a gestionar aquest tipus de fitxer.</string>
     <string name="file_list_seconds_ago">fa uns segons</string>
     <string name="file_management_permission_optional">Permisos d\'emmagatzematge</string>
     <string name="file_management_permission_optional_text">%1$streballa millor amb permisos d\'accés a l\'emmagatzematge. Podeu triar entre accés complet als fitxers o accés de només lectura a fotografies i vídeos.</string>
@@ -413,7 +417,7 @@
     <string name="file_migration_failed_while_coping">La migració ha fallat</string>
     <string name="file_migration_failed_while_updating_index">L\'actualització de l\'índex ha fallat</string>
     <string name="file_migration_free_space">%1$s\n(%2$s / %3$s)</string>
-    <string name="file_migration_migrating">S\'està movent dades…</string>
+    <string name="file_migration_migrating">S\'estan movent dades…</string>
     <string name="file_migration_ok_finished">Acabat</string>
     <string name="file_migration_override_data_folder">Reemplaça</string>
     <string name="file_migration_preparing">S\'està preparant la migració…</string>
@@ -463,7 +467,7 @@
     <string name="forbidden_permissions_delete">per suprimir aquest fitxer</string>
     <string name="forbidden_permissions_move">per moure aquest fitxer</string>
     <string name="forbidden_permissions_rename">per canviar el nom d\'aquest fitxer</string>
-    <string name="foreground_service_upload">S\'està carregant fitxers…</string>
+    <string name="foreground_service_upload">S\'estan carregant fitxers…</string>
     <string name="foreign_files_fail">No s\'han pogut moure alguns fitxers</string>
     <string name="foreign_files_local_text">Local: %1$s</string>
     <string name="foreign_files_move">Mou-los tots</string>
@@ -471,14 +475,14 @@
     <string name="forward">Endavant</string>
     <string name="fourHours">4 hores</string>
     <string name="governance_file_retention_label">Retenció de fitxers</string>
-    <string name="governance_no_label">Només una vegada</string>
+    <string name="governance_no_label">Cap</string>
     <string name="gplay_restriction">Google ha restringit la baixada de fitxers APK/AAB!</string>
     <string name="grid_file_features_live_photo_content_description">Aquesta icona indica la disponibilitat de la foto en viu</string>
     <string name="hidden_file_name_warning">El nom donarà com a resultat un fitxer ocult</string>
     <string name="hint_name">Nom</string>
     <string name="hint_note">Nota</string>
     <string name="hint_password">Contrasenya</string>
-    <string name="host_not_available">Els servidor no està disponible</string>
+    <string name="host_not_available">El servidor no està disponible</string>
     <string name="host_your_own_server">Allotgeu el vostre propi servidor</string>
     <string name="icon_for_empty_list">Icona per a la llista buida</string>
     <string name="icon_of_dashboard_widget">Icona del giny del tauler</string>
@@ -499,6 +503,7 @@
     <string name="instant_upload_existing">També pujar fitxers existents</string>
     <string name="instant_upload_on_charging">Pujada només durant la càrrega de bateria</string>
     <string name="instant_upload_path">/CàrregaInstantània</string>
+    <string name="internal_share_headline_end_to_end_encrypted">Comparticions xifrades d\'extrem a extrem</string>
     <string name="internal_shares">Comparticions internes</string>
     <string name="internal_two_way_sync">Sincronització interna bidireccional</string>
     <string name="internal_two_way_sync_not_yet">Encara no, aviat se sincronitzarà</string>
@@ -522,13 +527,15 @@
     <string name="locked_by">Blocat per %1$s</string>
     <string name="locked_by_app">Blocat per l\'aplicació %1$s</string>
     <string name="log_send_mail_subject">%1$s registres de la aplicació d\'Android.</string>
-    <string name="log_send_no_mail_app">No s\'ha trobat cap aplicació per enviar els registres. Instal·leu un client de correu electrònic.</string>
+    <string name="log_send_no_mail_app">No s\'ha trobat cap aplicació per a enviar els registres. Instal·leu un client de correu electrònic.</string>
     <string name="login">Inicia la sessió</string>
     <string name="login_url_helper_text">Enllaç a la interfície web del %1$s quan l\'obriu en el navegador.</string>
     <string name="logs_menu_delete">Suprimeix els registres</string>
     <string name="logs_menu_refresh">Actualitza</string>
     <string name="logs_menu_search">Cerca als registres</string>
     <string name="logs_menu_send">Envia els registres per correu electrònic</string>
+    <string name="logs_menu_share">Comparteix</string>
+    <string name="logs_open_in_files">Obre a Fitxers</string>
     <string name="logs_status_filtered">Registres: %1$d kB, la consulta ha trobat %2$d/%3$d en %4$d ms</string>
     <string name="logs_status_loading">S\'està carregant…</string>
     <string name="logs_status_not_filtered">Registres: %1$d kB, sense filtre</string>
@@ -545,6 +552,7 @@
     <string name="menu_item_sort_by_size_biggest_first">Més gran primer</string>
     <string name="menu_item_sort_by_size_smallest_first">Més petit primer</string>
     <string name="more">Més</string>
+    <string name="more_documents">Més documents</string>
     <string name="move_file_error">Hi ha hagut un error mentre es movia aquest fitxer o carpeta</string>
     <string name="move_file_invalid_into_descendent">No és possible moure una carpeta en una de les seves pròpies carpetes</string>
     <string name="move_file_invalid_overwrite">Aquest fitxer ja existeix a la carpeta de destinació</string>
@@ -561,14 +569,14 @@
     <string name="new_notification">Nova notificació</string>
     <string name="new_version_was_created">S\'ha creat una nova versió</string>
     <string name="no_actions">No hi ha cap acció per a aquest usuari</string>
-    <string name="no_browser_available">No hi ha cap aplicació disponible per manegar els enllaços</string>
+    <string name="no_browser_available">No hi ha cap aplicació disponible per a gestionar els enllaços</string>
     <string name="no_calendar_exists">No existeix el calendari</string>
-    <string name="no_email_app_available">No hi ha cap aplicació disponible per gestionar l\'adreça de correu</string>
+    <string name="no_email_app_available">No hi ha cap aplicació disponible per a gestionar l\'adreça de correu</string>
     <string name="no_items">No hi ha cap element</string>
-    <string name="no_map_app_availble">No hi ha cap aplicació disponible per gestionar mapes</string>
+    <string name="no_map_app_availble">No hi ha cap aplicació disponible per a gestionar mapes</string>
     <string name="no_mutliple_accounts_allowed">Només es permet un compte.</string>
-    <string name="no_pdf_app_available">No hi ha cap aplicació disponible per manegar els PDF</string>
-    <string name="no_send_app">No hi ha cap aplicació disponible per enviar els fitxers seleccionats</string>
+    <string name="no_pdf_app_available">No hi ha cap aplicació disponible per a gestionar els PDF</string>
+    <string name="no_send_app">No hi ha cap aplicació disponible per a enviar els fitxers seleccionats</string>
     <string name="no_share_permission_selected">Seleccioneu almenys un permís per compartir.</string>
     <string name="note_could_not_sent">No s\'ha pogut enviar la nota</string>
     <string name="note_icon_hint">Icona de nota</string>
@@ -582,8 +590,8 @@
     <string name="notification_channel_general_name">Notificacions generals</string>
     <string name="notification_channel_media_description">Progrés del reproductor de música</string>
     <string name="notification_channel_media_name">Reproductor multimèdia</string>
-    <string name="notification_channel_push_description">Mostra les notificacions forçades enviades pel servidor: mencions als comentaris, recepció de noves comparticions remotes, anuncis enviats per un administrador, etc.</string>
-    <string name="notification_channel_push_name">Notificacions forçades</string>
+    <string name="notification_channel_push_description">Mostra les notificacions automàtiques enviades pel servidor: mencions als comentaris, recepció de nous elements compartits remots, anuncis enviats per un administrador, etc.</string>
+    <string name="notification_channel_push_name">Notificacions automàtiques</string>
     <string name="notification_channel_upload_description">Mostra el progrés de pujada</string>
     <string name="notification_channel_upload_name_short">Pujades</string>
     <string name="notification_icon">Icona de notificació</string>
@@ -613,7 +621,7 @@
     <string name="permission_allow">Permet</string>
     <string name="permission_deny">Denega</string>
     <string name="pick_contact_to_share_with">Trieu el contacte amb què compartir</string>
-    <string name="picture_set_as_no_app">No s\'ha trobat cap aplicació per establir-hi la foto</string>
+    <string name="picture_set_as_no_app">No s\'ha trobat cap aplicació per a establir-hi la foto</string>
     <string name="pin_home">Fixa-ho a la pantalla d\'inici</string>
     <string name="pin_shortcut_label">Obre %1$s</string>
     <string name="player_media_controls_close_action_title">Tanca</string>
@@ -692,9 +700,9 @@
     <string name="preview_media_unhandled_http_code_message">Un altre usuari o procés ha bloquejat el fitxer i per tant no es pot eliminar. Torneu-ho a provar més tard.</string>
     <string name="preview_sorry">Ho sento</string>
     <string name="privacy">Privadesa</string>
-    <string name="push_notifications_not_implemented">Les notificacions \"push\" s\'han inhabilitat a causa de dependències de serveis propietaris de Google Play.</string>
-    <string name="push_notifications_old_login">No hi ha notificacions \"push\" a causa d\'un inici de sessió no actualitzat. Si us plau valoreu tornar a afegir el vostre compte.</string>
-    <string name="push_notifications_temp_error">Les notificacions \"push\" no estan disponibles actualment.</string>
+    <string name="push_notifications_not_implemented">Les notificacions automàtiques s\'han inhabilitat a causa de dependències de serveis privatius de Google Play.</string>
+    <string name="push_notifications_old_login">No hi ha notificacions automàtiques perquè l\'inici de sessió està desactualitzat. Torneu a afegir el compte.</string>
+    <string name="push_notifications_temp_error">Les notificacions automàtiques no estan disponibles actualment.</string>
     <string name="qr_could_not_be_read">No s\'ha pogut llegir el codi QR!</string>
     <string name="recommend_subject">Proveu %1$s al vostre dispositiu!</string>
     <string name="recommend_text">Us vull convidar a fer servir %1$s al vostre dispositiu.\nDescarregueu-lo d\'aquí: %2$s</string>
@@ -713,20 +721,21 @@
     <string name="remove_success_msg">Suprimit</string>
     <string name="rename_dialog_button">Canviar el nom</string>
     <string name="rename_dialog_title">Introduiu un nom nou</string>
-    <string name="rename_local_fail_msg">No s\'ha pogut canviar el nom de la còpia local, intenteu-ho amb amb un altre nom</string>
+    <string name="rename_local_fail_msg">No s\'ha pogut canviar el nom de la còpia local. Proveu-ho amb un altre nom</string>
     <string name="rename_server_fail_msg">El canvi de nom no és possible, el nom ja es troba en ús</string>
     <string name="request_account_deletion">Sol·licitud de supressió de compte</string>
+    <string name="resharing_is_not_allowed">La política o els permisos impedeixen tornar a compartir</string>
     <string name="restore">Restaura el fitxer</string>
-    <string name="restore_backup">Restaurar còpia de seguretat</string>
+    <string name="restore_backup">Restaura la còpia de seguretat</string>
     <string name="restore_button_description">Restaura el fitxer suprimit</string>
     <string name="restore_item">Restablir</string>
-    <string name="restore_selected">Restaurar la sel·lecció</string>
+    <string name="restore_selected">Restaura la selecció</string>
     <string name="retrieving_file">S\'està recuperant el fitxer…</string>
     <string name="retry">Torna-ho a provar</string>
     <string name="richdocuments_failed_to_load_document">Ha fallat la càrrega del document!</string>
     <string name="scanQR_description">Inici de sessió amb un codi QR</string>
     <string name="screenshot_01_gridView_heading">Protegint les vostres dades </string>
-    <string name="screenshot_01_gridView_subline">productivitat auto-hostatjada </string>
+    <string name="screenshot_01_gridView_subline">productivitat autohostatjada</string>
     <string name="screenshot_02_listView_heading">Explorar i compartir</string>
     <string name="screenshot_02_listView_subline">totes les accions als vostres dits</string>
     <string name="screenshot_03_drawer_heading">Activitat, comparticions, …</string>
@@ -742,8 +751,11 @@
     <string name="select_one_template">Seleccioneu una plantilla</string>
     <string name="select_template">Selecciona una plantilla</string>
     <string name="send">Envia</string>
+    <string name="send_copy_to">Envia una còpia a</string>
     <string name="set_as">Configura com</string>
+    <string name="set_message">Defineix el missatge</string>
     <string name="set_online_status">Estat en línia</string>
+    <string name="set_online_status_bottom_sheet_error_message">No s\'ha pogut definir l\'estat!</string>
     <string name="set_picture_as">Fes servir la foto com</string>
     <string name="setup_e2e">Durant la configuració del xifratge d\'extrem a extrem, rebreu un mnemotècnic de 12 paraules a l\'atzar, que necessitareu per obrir els vostres fitxers en altres dispositius. Només s\'emmagatzemarà en aquest dispositiu i es podrà tornar a mostrar en aquesta pantalla. Anoteu-vos-el en un lloc segur!</string>
     <string name="share">Comparteix</string>
@@ -774,10 +786,12 @@
     <string name="share_permission_can_edit">Pot editar</string>
     <string name="share_permission_file_request">Sol·licitud de fitxer</string>
     <string name="share_permission_view_only">Només visualització</string>
+    <string name="share_permissions">Permisos de la compartició</string>
     <string name="share_re_share_permission">Comparteix</string>
     <string name="share_read_permission">Lectura</string>
     <string name="share_remote_clarification">%1$s (remot)</string>
     <string name="share_room_clarification">%1$s(conversa)</string>
+    <string name="share_search">Nom, ID del núvol federat o adreça electrònica…</string>
     <string name="share_send_new_email">Envia un correu nou</string>
     <string name="share_send_note">Nota al destinatari</string>
     <string name="share_settings">Paràmetres</string>
@@ -810,10 +824,10 @@
     <string name="ssl_validator_label_OU">Unitat organitzativa:</string>
     <string name="ssl_validator_label_ST">Estat:</string>
     <string name="ssl_validator_label_certificate_fingerprint">Empremta digital:</string>
-    <string name="ssl_validator_label_issuer">Enviat per:</string>
+    <string name="ssl_validator_label_issuer">Emès per:</string>
     <string name="ssl_validator_label_signature">Signatura:</string>
     <string name="ssl_validator_label_signature_algorithm">Algorisme:</string>
-    <string name="ssl_validator_label_subject">Enviat a:</string>
+    <string name="ssl_validator_label_subject">Emès per a:</string>
     <string name="ssl_validator_label_validity">Validesa:</string>
     <string name="ssl_validator_label_validity_from">De:</string>
     <string name="ssl_validator_label_validity_to">A:</string>
@@ -833,13 +847,13 @@
     <string name="storage_downloads">Descàrregues</string>
     <string name="storage_external_storage">Emmagatzematge extern</string>
     <string name="storage_internal_storage">Emmagatzematge intern</string>
-    <string name="storage_movies">Peŀlícules</string>
+    <string name="storage_movies">Pel·lícules</string>
     <string name="storage_music">Música</string>
     <string name="storage_permission_media_read_only">Medis de només lectura</string>
     <string name="storage_pictures">Fotos</string>
-    <string name="store_full_dev_desc">La plataforma de productivitat privada (auto-allotjada) que us dóna el control sobre les vostres dades.\nAquesta és la versió oficial en desenvolupament, que permet provar qualsevol novetat diària, i que per tant pot causar inestabilitat i fins i tot la pèrdua de dades. Aquesta aplicació és pels usuaris que estan disposats a provar i informar d\'incidències. No feu servir aquesta versió de l\'aplicació en el vostre entorn de feina!\n\nAmbdues versions, la de desenvolupament i la normal, són disponibles a F-droid, i poden ser instal·lades al mateix temps.</string>
-    <string name="store_short_desc">La plataforma de productivitat privada (auto-allotjada) que us dóna el control sobre les vostres dades</string>
-    <string name="store_short_dev_desc">La plataforma de productivitat privada (auto-allotjada) que us dóna el control sobre les vostres dades (versió de desenvolupament).</string>
+    <string name="store_full_dev_desc">La plataforma de productivitat autoallotjada que us permet mantenir el control de les vostres dades.\nAquesta és la versió oficial de desenvolupament. Cada dia incorpora funcions noves encara sense provar que poden causar inestabilitat i pèrdua de dades. Està pensada per a les persones que vulguin provar-les i informar dels errors que hi trobin. No la feu servir per a la feina diària!\n\nTant la versió oficial de desenvolupament com l\'estable estan disponibles a F-Droid i es poden instal·lar alhora.</string>
+    <string name="store_short_desc">La plataforma de productivitat autoallotjada que us permet mantenir el control de les vostres dades</string>
+    <string name="store_short_dev_desc">La plataforma de productivitat autoallotjada que us permet mantenir el control de les vostres dades (versió de desenvolupament)</string>
     <string name="stream">Seqüència amb…</string>
     <string name="stream_not_possible_headline">La seqüenciació interna no és possible</string>
     <string name="sub_folder_rule_month">Any/Mes</string>
@@ -860,7 +874,7 @@
     <string name="sync_fail_ticker_unauthorized">La Sincronització ha fallat, torneu a iniciar la sessió</string>
     <string name="sync_file_nothing_to_do_msg">Contingut del fitxer ja sincronitzat</string>
     <string name="sync_folder_failed_content">La sincronització de la carpeta %1$s podria no ser completa</string>
-    <string name="sync_foreign_files_forgotten_explanation">A partir de la versió 1.3.16, els fitxers carregats des d\'un dispositiu es copien a la carpeta local %1$s per evitar la pèrdua de dades quan un únic fitxer es sincronitza entre múltiples comptes.\n\nA causa d\'aquest canvi, tots els fitxers carregats amb versions anteriors d\'aquesta aplicació s\'han copiat a la carpeta %2$s. Tot i així, un error ha impedit completar aquesta operació durant la sincronització de comptes. Podeu deixar el(s) fitxer(s) tal com està(n) i suprimir l\'enllaç a %3$s, o moure\'l(s) a la carpeta %1$s i conservar l\'enllaç cap a %4$s.\n\nA continuació es mostren el(s) fitxer(s) local(s) i el(s) remot(s) a %5$s, on hi estaven enllaçats.</string>
+    <string name="sync_foreign_files_forgotten_explanation">A partir de la versió 1.3.16, els fitxers carregats des d\'un dispositiu es copien a la carpeta local %1$s per a evitar la pèrdua de dades quan un únic fitxer es sincronitza entre múltiples comptes.\n\nA causa d\'aquest canvi, tots els fitxers carregats amb versions anteriors d\'aquesta aplicació s\'han copiat a la carpeta %2$s. Tot i així, un error ha impedit completar aquesta operació durant la sincronització de comptes. Podeu deixar el(s) fitxer(s) tal com està(n) i suprimir l\'enllaç a %3$s, o moure\'l(s) a la carpeta %1$s i conservar l\'enllaç cap a %4$s.\n\nA continuació es mostren el(s) fitxer(s) local(s) i el(s) remot(s) a %5$s, on hi estaven enllaçats.</string>
     <string name="sync_foreign_files_forgotten_ticker">S\'han oblidat alguns fitxers locals</string>
     <string name="sync_in_progress">S\'està obtenint la versió més recent del fitxer.</string>
     <string name="sync_not_enough_space_dialog_action_choose">Escollir què sincronitzar</string>
@@ -903,12 +917,12 @@
     <string name="unshare_link_file_no_exist">No es pot deixar de compartir. Assegureu-vos que el fitxer existeix.</string>
     <string name="unshare_link_forbidden_permissions">per deixar de compartir aquest fitxer</string>
     <string name="unsharing_failed">No s\'ha pogut deixar de compartir</string>
-    <string name="untrusted_domain">Accés a través d\'un domini no fiable. Si us plau, per més informació llegiu la documentació.</string>
+    <string name="untrusted_domain">Accés a través d\'un domini no fiable. Per a més informació, consulteu la documentació.</string>
     <string name="update_link_file_error">S\'ha produït un error mentre s\'intentava actualitzar la compartició.</string>
     <string name="update_link_file_no_exist">No s\'ha pogut actualitzar. Assegureu-vos que el fitxer existeix.</string>
     <string name="update_link_forbidden_permissions">per actualitzar aquesta compartició</string>
     <string name="updating_share_failed">Ha fallat l\'actualització de la compartició</string>
-    <string name="upload_action_cancelled_clear">Esborra les pujades canceŀlades</string>
+    <string name="upload_action_cancelled_clear">Esborra les pujades cancel·lades</string>
     <string name="upload_action_failed_clear">Esborra les pujades amb errors</string>
     <string name="upload_action_failed_retry">Reintenta les pujades fallides</string>
     <string name="upload_action_global_upload_pause">Pausa totes les pujades</string>
@@ -977,11 +991,12 @@
     <string name="uploads_view_upload_status_failed_connection_error">Hi ha un error de connexió</string>
     <string name="uploads_view_upload_status_failed_credentials_error">Hi ha un error de credencials</string>
     <string name="uploads_view_upload_status_failed_file_error">Hi ha un error al fitxer</string>
-    <string name="uploads_view_upload_status_failed_folder_error">Hi ha un error a le carpeta</string>
+    <string name="uploads_view_upload_status_failed_folder_error">Hi ha un error a la carpeta</string>
     <string name="uploads_view_upload_status_failed_localfile_error">No s\'ha trobat el fitxer local</string>
     <string name="uploads_view_upload_status_failed_permission_error">Error de permisos</string>
     <string name="uploads_view_upload_status_failed_ssl_certificate_not_trusted">Certificat de servidor no fiable</string>
     <string name="uploads_view_upload_status_service_interrupted">L\'aplicació s\'ha tancat</string>
+    <string name="uploads_view_upload_status_skip">Omesa</string>
     <string name="uploads_view_upload_status_succeeded">Completat</string>
     <string name="uploads_view_upload_status_unknown_fail">Error desconegut</string>
     <string name="uploads_view_upload_status_virus_detected">S\'ha detectat un virus. No es pot completar la pujada!</string>
@@ -993,10 +1008,11 @@
     <string name="user_info_email">Correu electrònic</string>
     <string name="user_info_groups">Grups</string>
     <string name="user_info_phone">Número de telèfon</string>
+    <string name="user_info_profile">Perfil</string>
     <string name="user_info_twitter">Twitter</string>
     <string name="user_info_website">Pàgina web</string>
     <string name="user_information_retrieval_error">Error recuperant la informació d\'usuari</string>
-    <string name="userinfo_no_info_headline">No hi ha arranjament d\'informació personal</string>
+    <string name="userinfo_no_info_headline">No s\'ha definit cap informació personal</string>
     <string name="userinfo_no_info_text">Afegeix el nom, foto i detalls de contacte a la vostra pàgina de perfil.</string>
     <string name="username">Nom d\'usuari</string>
     <string name="version_dev_download">Baixada</string>
@@ -1009,10 +1025,14 @@
     <string name="whats_new_title">Nou a %1$s</string>
     <string name="whats_your_status">Quin és el vostre estat?</string>
     <string name="widgets_not_available_title">No disponible</string>
-    <string name="worker_download">S\'està descarregant fitxers…</string>
+    <string name="worker_download">S\'estan descarregant fitxers…</string>
     <string name="write_email">Enviar correu</string>
     <string name="wrong_storage_path">La carpeta de dades no existeix!</string>
     <string name="wrong_storage_path_desc">Això podria ser degut a una còpia de seguretat restaurada per un altre dispositiu. Revertint a la configuració per defecte. Si us plau, comprova els paràmetres per seleccionar la carpeta de dades.</string>
+    <plurals name="album_elements_text">
+        <item quantity="one">%d element</item>
+        <item quantity="other">%d elements</item>
+    </plurals>
     <plurals name="sync_fail_in_favourites_content">
         <item quantity="one">No s\'ha pogut sincronitzar %1$d fitxer (conflictes: %2$d)</item>
         <item quantity="other">No s\'han pogut sincronitzar %1$d fitxers (conflictes: %2$d)</item>
@@ -1057,6 +1077,10 @@
         <item quantity="one">%1$d fitxer</item>
         <item quantity="other">%1$d fitxers</item>
     </plurals>
+    <plurals name="trashbin_list__footer__file">
+        <item quantity="one">%1$d element</item>
+        <item quantity="other">%1$d elements</item>
+    </plurals>
     <plurals name="synced_folders_show_hidden_folders">
         <item quantity="one">Mostra %1$d carpeta oculta</item>
         <item quantity="other">Mostra %1$d carpetes ocultes</item>
@@ -1064,5 +1088,9 @@
     <plurals name="items_selected_count">
         <item quantity="one">%d seleccionat</item>
         <item quantity="other">%d seleccionats</item>
+    </plurals>
+    <plurals name="share_download_limit_description">
+        <item quantity="one">Queda %1$d baixada</item>
+        <item quantity="other">Queden %1$d baixades</item>
     </plurals>
     </resources>

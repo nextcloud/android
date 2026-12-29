@@ -15,8 +15,8 @@ import android.content.Intent
 import androidx.core.app.NotificationCompat
 import com.nextcloud.client.jobs.notification.WorkerNotificationManager
 import com.nextcloud.client.jobs.upload.FileUploadHelper
-import com.nextcloud.client.jobs.upload.UploadBroadcastAction
 import com.nextcloud.client.notifications.AppWideNotificationManager
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.nextcloud.utils.extensions.isConflict
 import com.nextcloud.utils.extensions.isFileSpecificError
 import com.owncloud.android.R
@@ -25,6 +25,7 @@ import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.UploadFileOperation
+import com.owncloud.android.operations.upload.notificationAction
 import com.owncloud.android.ui.activity.ConflictsResolveActivity
 import com.owncloud.android.utils.ErrorMessageAdapter
 import kotlinx.coroutines.Dispatchers
@@ -46,7 +47,6 @@ object UploadErrorNotificationManager {
      *
      * @param onSameFileConflict Triggered only if result code is CONFLICT or SYNC_CONFLICT and files are identical.
      */
-    @Suppress("ReturnCount")
     suspend fun handleResult(
         context: Context,
         notificationManager: WorkerNotificationManager,
@@ -74,6 +74,11 @@ object UploadErrorNotificationManager {
 
         if (result.code in silentCodes) {
             Log_OC.d(TAG, "silent error code, notification skipped")
+            return
+        }
+
+        if (result.code == ResultCode.QUOTA_EXCEEDED) {
+            AppWideNotificationManager.showQuotaExceededNotification(context)
             return
         }
 
@@ -141,11 +146,16 @@ object UploadErrorNotificationManager {
 
             setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText(context.getString(R.string.upload_notification_manager_content_intent_description))
+                    .bigText(
+                        context.getString(
+                            R.string.uploader_upload_failed_sync_conflict_error_content_expanded,
+                            operation.fileName
+                        )
+                    )
             )
 
             // actions for all error types
-            addAction(UploadBroadcastAction.PauseAndCancel(operation).cancelAction(context))
+            addAction(operation.notificationAction(context, NotificationAction.CANCEL_UPLOAD))
 
             if (result.code.isConflict()) {
                 addAction(

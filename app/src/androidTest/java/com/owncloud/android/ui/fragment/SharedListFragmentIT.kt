@@ -14,7 +14,6 @@ import androidx.test.espresso.IdlingRegistry
 import androidx.test.espresso.assertion.ViewAssertions.matches
 import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
 import androidx.test.espresso.matcher.ViewMatchers.isRoot
-import com.nextcloud.test.GrantStoragePermissionRule.Companion.grant
 import com.nextcloud.test.TestActivity
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.datamodel.OCFile
@@ -26,9 +25,7 @@ import com.owncloud.android.utils.ScreenshotTest
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TestRule
 
 internal class SharedListFragmentIT : AbstractIT() {
     private val testClassName = "com.owncloud.android.ui.fragment.SharedListFragmentIT"
@@ -43,9 +40,6 @@ internal class SharedListFragmentIT : AbstractIT() {
         IdlingRegistry.getInstance().unregister(EspressoIdlingResource.countingIdlingResource)
     }
 
-    @get:Rule
-    var storagePermissionRule: TestRule = grant()
-
     @Test
     @ScreenshotTest
     fun showSharedFiles() {
@@ -58,7 +52,7 @@ internal class SharedListFragmentIT : AbstractIT() {
 
                     val file = OCFile("/shared to admin.png").apply {
                         remoteId = "00000001"
-                        parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                        parentId = sut.storageManager.rootFolder.fileId
                         mimeType = "image/png"
                         fileLength = 1024000
                         modificationTimestamp = 1188206955
@@ -68,7 +62,7 @@ internal class SharedListFragmentIT : AbstractIT() {
 
                     val file1 = OCFile("/shared to group.png").apply {
                         remoteId = "00000001"
-                        parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                        parentId = sut.storageManager.rootFolder.fileId
                         mimeType = "image/png"
                         fileLength = 1024000
                         modificationTimestamp = 1188206955
@@ -78,7 +72,7 @@ internal class SharedListFragmentIT : AbstractIT() {
 
                     val file2 = OCFile("/shared via public link.png").apply {
                         remoteId = "00000001"
-                        parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                        parentId = sut.storageManager.rootFolder.fileId
                         mimeType = "image/png"
                         fileLength = 1024000
                         modificationTimestamp = 1188206955
@@ -88,7 +82,7 @@ internal class SharedListFragmentIT : AbstractIT() {
 
                     val file3 = OCFile("/shared to personal circle.png").apply {
                         remoteId = "00000001"
-                        parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                        parentId = sut.storageManager.rootFolder.fileId
                         mimeType = "image/png"
                         fileLength = 1024000
                         modificationTimestamp = 1188206955
@@ -98,7 +92,7 @@ internal class SharedListFragmentIT : AbstractIT() {
 
                     val file4 = OCFile("/shared to talk.png").apply {
                         remoteId = "00000001"
-                        parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                        parentId = sut.storageManager.rootFolder.fileId
                         mimeType = "image/png"
                         fileLength = 1024000
                         modificationTimestamp = 1188206955
@@ -163,15 +157,15 @@ internal class SharedListFragmentIT : AbstractIT() {
 
                     sut.addFragment(fragment)
 
-                    fragment.isLoading = false
-                    fragment.mEmptyListContainer?.visibility = View.GONE
+                    fragment.setLoading(false)
+                    fragment.binding?.emptyList?.emptyListView?.visibility = View.GONE
 
                     val newList = runBlocking {
                         OCShareToOCFileConverter
-                            .parseAndSaveShares(listOf(), shares, storageManager, user.accountName)
+                            .parseAndSaveShares(listOf(), shares, storageManager, user)
                     }
-                    fragment.adapter.run {
-                        prepareForSearchData(storageManager, SearchType.SHARED_FILTER)
+                    requireNotNull(fragment.adapter).run {
+                        prepareForSearchData(SearchType.SHARED_FILTER)
                         updateAdapter(newList, null)
                     }
                     EspressoIdlingResource.decrement()

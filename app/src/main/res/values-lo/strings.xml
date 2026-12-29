@@ -286,7 +286,6 @@
     <string name="downloader_download_in_progress_ticker">ກຳລັງດາວໂຫຼດ</string>
     <string name="downloader_download_succeeded_content">%1$sດາວໂຫຼດສຳເລັດ</string>
     <string name="downloader_download_succeeded_ticker">ດາວໂຫຼດສຳເລັດ</string>
-    <string name="downloader_file_download_cancelled">Certain files were canceled during the download by user</string>
     <string name="downloader_file_download_failed">Error occurred while downloading files</string>
     <string name="downloader_not_downloaded_yet">ຍັງບໍ່ທັນດາວໂຫຼດເທື່ອ</string>
     <string name="downloader_unexpected_error">Unexpected error occurred while downloading files</string>
@@ -323,7 +322,6 @@
     <string name="email_pick_failed">Failed to pick email address.</string>
     <string name="encrypted">ຕັ້ງເປັນການເຂົ້າລະຫັດ</string>
     <string name="end_to_end_encryption_certificate_unavailable">Unable to retrieve server certificate</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Failed to verify public key</string>
     <string name="end_to_end_encryption_confirm_button">ຕັ້ງການເຂົ້າລະຫັດ</string>
     <string name="end_to_end_encryption_decrypting">ຖອດລະຫັດລັບ</string>
     <string name="end_to_end_encryption_dialog_close">ປິດ</string>
@@ -570,6 +568,8 @@
     <string name="logs_menu_refresh">Refresh</string>
     <string name="logs_menu_search">ຊອກຫາການບັນທຶກ</string>
     <string name="logs_menu_send">Send logs by email</string>
+    <string name="logs_menu_share">ແບ່ງປັນ</string>
+    <string name="logs_open_in_files">Open in files</string>
     <string name="logs_status_filtered">ບັນທຶກ:%1$dkB, ແບບສອບຖາມກົງກັນ%2$d/%3$d ໃນ%4$dວິນາທີ</string>
     <string name="logs_status_loading">ກຳລັງໂຫຼດ</string>
     <string name="logs_status_not_filtered">ບັນທຶກ:%1$d kB, ບໍ່ມີຕົວກອງ</string>

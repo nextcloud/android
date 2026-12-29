@@ -13,7 +13,7 @@
               android:layout_height="match_parent"
               android:gravity="clip_horizontal"
               android:orientation="vertical"
-              android:padding="@dimen/standard_padding">
+              android:padding="@dimen/dialog_padding">
 
     <TextView
         android:id="@+id/label_file_name"
@@ -53,6 +53,7 @@
     <Spinner
         android:id="@+id/file_type"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"/>
+        android:layout_height="wrap_content"
+        android:popupBackground="@color/bg_default"/>
 
 </LinearLayout>

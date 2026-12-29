@@ -23,7 +23,6 @@ import androidx.test.espresso.matcher.ViewMatchers.isRoot
 import androidx.test.espresso.matcher.ViewMatchers.withId
 import androidx.test.espresso.matcher.ViewMatchers.withText
 import com.nextcloud.test.Flaky
-import com.nextcloud.test.GrantStoragePermissionRule.Companion.grant
 import com.nextcloud.test.TestActivity
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.R
@@ -40,15 +39,10 @@ import org.hamcrest.Matchers.not
 import org.junit.After
 import org.junit.Assert
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
-import org.junit.rules.TestRule
 
 class OCFileListFragmentStaticServerIT : AbstractIT() {
     private val testClassName = "com.owncloud.android.ui.fragment.OCFileListFragmentStaticServerIT"
-
-    @get:Rule
-    var storagePermissionRule: TestRule = grant()
 
     @Before
     fun initIntentRecording() {
@@ -73,7 +67,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     mimeType = "image/png"
                     fileLength = 1024000
                     modificationTimestamp = 1188206955000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     sut.storageManager.saveFile(this)
                 }
 
@@ -83,7 +77,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     isPreviewAvailable = false
                     fileLength = 3072000
                     modificationTimestamp = 746443755000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     tags = listOf(Tag("", "Top secret", null))
                     sut.storageManager.saveFile(this)
                 }
@@ -94,7 +88,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     isPreviewAvailable = false
                     fileLength = 3072000
                     modificationTimestamp = 746443755000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     setLivePhoto("/video.mov")
                     sut.storageManager.saveFile(this)
                 }
@@ -105,7 +99,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     isPreviewAvailable = false
                     fileLength = 12092000
                     modificationTimestamp = 746143952000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     tags = listOf(Tag("", "Confidential", null), Tag("", "+5", null))
                     sut.storageManager.saveFile(this)
                 }
@@ -113,8 +107,8 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                 sut.addFragment(OCFileListFragment())
                 sut.supportFragmentManager.executePendingTransactions()
                 val fragment = (sut.fragment as OCFileListFragment)
-                val root = sut.storageManager.getFileByEncryptedRemotePath("/")
-                fragment.listDirectory(root, false)
+                val root = sut.storageManager.rootFolder
+                fragment.listDirectory(root)
             }
 
             val screenShotName = createName(testClassName + "_" + "showFiles", "")
@@ -137,37 +131,38 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
 
                 OCFile("/sharedToUser.jpg").apply {
                     remoteId = "00000001"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("Admin", "Server Admin", ShareType.USER))
+                    setSharees(listOf(ShareeUser("Admin", "Server Admin", ShareType.USER)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
 
                 OCFile("/sharedToGroup.jpg").apply {
                     remoteId = "00000002"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("group", "Group", ShareType.GROUP))
+                    setSharees(listOf(ShareeUser("group", "Group", ShareType.GROUP)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
 
                 OCFile("/sharedToEmail.jpg").apply {
                     remoteId = "00000003"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees =
+                    setSharees(
                         listOf(
                             ShareeUser("admin@nextcloud.localhost", "admin@nextcloud.localhost", ShareType.EMAIL)
                         )
+                    )
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
 
                 OCFile("/publicLink.jpg").apply {
                     remoteId = "00000004"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     isSharedViaLink = true
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
@@ -175,13 +170,15 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
 
                 OCFile("/sharedToFederatedUser.jpg").apply {
                     remoteId = "00000005"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(
-                        ShareeUser(
-                            "admin@remote.nextcloud.com",
-                            "admin@remote.nextcloud.com (remote)",
-                            ShareType.FEDERATED
+                    setSharees(
+                        listOf(
+                            ShareeUser(
+                                "admin@remote.nextcloud.com",
+                                "admin@remote.nextcloud.com (remote)",
+                                ShareType.FEDERATED
+                            )
                         )
                     )
                     modificationTimestamp = 1000
@@ -190,39 +187,41 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
 
                 OCFile("/sharedToPersonalCircle.jpg").apply {
                     remoteId = "00000006"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("circle", "Circle (Personal circle)", ShareType.CIRCLE))
+                    setSharees(listOf(ShareeUser("circle", "Circle (Personal circle)", ShareType.CIRCLE)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
 
                 OCFile("/sharedToUserRoom.jpg").apply {
                     remoteId = "00000007"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("Conversation", "Admin", ShareType.ROOM))
+                    setSharees(listOf(ShareeUser("Conversation", "Admin", ShareType.ROOM)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
 
                 OCFile("/sharedToGroupRoom.jpg").apply {
                     remoteId = "00000008"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(ShareeUser("Conversation", "Meeting", ShareType.ROOM))
+                    setSharees(listOf(ShareeUser("Conversation", "Meeting", ShareType.ROOM)))
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
 
                 OCFile("/sharedToUsers.jpg").apply {
                     remoteId = "00000009"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     isSharedWithSharee = true
-                    sharees = listOf(
-                        ShareeUser("Admin", "Server Admin", ShareType.USER),
-                        ShareeUser("User", "User", ShareType.USER),
-                        ShareeUser("Christine", "Christine Scott", ShareType.USER)
+                    setSharees(
+                        listOf(
+                            ShareeUser("Admin", "Server Admin", ShareType.USER),
+                            ShareeUser("User", "User", ShareType.USER),
+                            ShareeUser("Christine", "Christine Scott", ShareType.USER)
+                        )
                     )
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
@@ -230,23 +229,23 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
 
                 OCFile("/notShared.jpg").apply {
                     remoteId = "000000010"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
 
                 OCFile("/Foo%e2%80%aedm.exe").apply {
                     remoteId = "000000011"
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     modificationTimestamp = 1000
                     sut.storageManager.saveFile(this)
                 }
 
                 sut.addFragment(fragment)
                 sut.supportFragmentManager.executePendingTransactions()
-                val root = sut.storageManager.getFileByEncryptedRemotePath("/")
-                fragment.listDirectory(root, false)
-                fragment.adapter.setShowShareAvatar(true)
+                val root = sut.storageManager.rootFolder
+                fragment.listDirectory(root)
+                requireNotNull(fragment.adapter).setShowShareAvatar(true)
             }
 
             val screenShotName = createName(testClassName + "_" + "showSharedFiles", "")
@@ -271,7 +270,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000001"
                     mimeType = MimeType.DIRECTORY
                     modificationTimestamp = 1624003571000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     sut.storageManager.saveFile(this)
                 }
 
@@ -280,7 +279,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     mimeType = MimeType.DIRECTORY
                     isSharedViaLink = true
                     modificationTimestamp = 1619003571000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     sut.storageManager.saveFile(this)
                 }
 
@@ -289,7 +288,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     mimeType = MimeType.DIRECTORY
                     isSharedWithSharee = true
                     modificationTimestamp = 1619303571000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     sut.storageManager.saveFile(this)
                 }
 
@@ -297,7 +296,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     remoteId = "00000004"
                     mimeType = MimeType.DIRECTORY
                     modificationTimestamp = 1615003571000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     permissions += "M"
                     sut.storageManager.saveFile(this)
                 }
@@ -308,7 +307,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     isEncrypted = true
                     decryptedRemotePath = "/encrypted/"
                     modificationTimestamp = 1614003571000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     sut.storageManager.saveFile(this)
                 }
 
@@ -318,7 +317,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     isLocked = true
                     decryptedRemotePath = "/locked/"
                     modificationTimestamp = 1613003571000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     sut.storageManager.saveFile(this)
                 }
 
@@ -326,15 +325,15 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     mimeType = MimeType.DIRECTORY
                     decryptedRemotePath = "/offlineOperation/"
                     modificationTimestamp = System.currentTimeMillis()
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/").fileId
+                    parentId = sut.storageManager.rootFolder.fileId
                     sut.storageManager.saveFile(this)
                 }
 
                 sut.addFragment(fragment)
                 sut.supportFragmentManager.executePendingTransactions()
-                val root = sut.storageManager.getFileByEncryptedRemotePath("/")
-                fragment.listDirectory(root, false)
-                fragment.adapter.setShowShareAvatar(true)
+                val root = sut.storageManager.rootFolder
+                fragment.listDirectory(root)
+                requireNotNull(fragment.adapter).setShowShareAvatar(true)
             }
 
             val screenShotName = createName(testClassName + "_" + "showFolderTypes", "")
@@ -362,7 +361,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                     mimeType = "image/png"
                     fileLength = 1024000
                     modificationTimestamp = 1188206955000
-                    parentId = sut.storageManager.getFileByEncryptedRemotePath("/test/").fileId
+                    parentId = requireNotNull(sut.storageManager.getFileByEncryptedRemotePath("/test/")).fileId
                     storagePath = getFile("java.md").absolutePath
                 }
 
@@ -370,9 +369,9 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
 
                 sut.addFragment(fragment)
                 sut.supportFragmentManager.executePendingTransactions()
-                val testFolder: OCFile = sut.storageManager.getFileByEncryptedRemotePath("/test/")
+                val testFolder = requireNotNull(sut.storageManager.getFileByEncryptedRemotePath("/test/"))
                 testFolder.richWorkspace = getFile("java.md").readText()
-                fragment.listDirectory(testFolder, false)
+                fragment.listDirectory(testFolder)
             }
 
             val screenShotName = createName(testClassName + "_" + "showRichWorkspace", "")
@@ -398,28 +397,30 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                 activity.supportFragmentManager.executePendingTransactions()
             }
 
-            val testFolder: OCFile = activity!!.storageManager.getFileByEncryptedRemotePath("/test/")
+            val testActivity = requireNotNull(activity)
+            val testFolder = requireNotNull(testActivity.storageManager.getFileByEncryptedRemotePath("/test/"))
+            val adapter = requireNotNull(sut.adapter)
 
             // richWorkspace is not set
-            Assert.assertFalse(sut.adapter.shouldShowHeader())
+            Assert.assertFalse(adapter.shouldShowHeader())
 
             testFolder.richWorkspace = " "
             activity.storageManager.saveFile(testFolder)
-            sut.adapter.swapDirectory(user, testFolder, activity.storageManager, false, "")
+            adapter.swapDirectory(user, testFolder, activity.storageManager, FileListScope.ALL, "")
 
-            Assert.assertFalse(sut.adapter.shouldShowHeader())
+            Assert.assertFalse(adapter.shouldShowHeader())
 
             testFolder.richWorkspace = null
             activity.storageManager.saveFile(testFolder)
-            sut.adapter.swapDirectory(user, testFolder, activity.storageManager, false, "")
-            Assert.assertFalse(sut.adapter.shouldShowHeader())
+            adapter.swapDirectory(user, testFolder, activity.storageManager, FileListScope.ALL, "")
+            Assert.assertFalse(adapter.shouldShowHeader())
 
             EspressoIdlingResource.increment()
             testFolder.richWorkspace = "1"
             activity.storageManager.saveFile(testFolder)
-            sut.adapter.setCurrentDirectory(testFolder)
+            adapter.setCurrentDirectory(testFolder)
 
-            Assert.assertTrue(sut.adapter.shouldShowHeader())
+            Assert.assertTrue(adapter.shouldShowHeader())
         }
     }
 
@@ -444,7 +445,7 @@ class OCFileListFragmentStaticServerIT : AbstractIT() {
                 activity.addFragment(fragment)
                 activity.supportFragmentManager.executePendingTransactions()
 
-                fragment.listDirectory(testFolder, false)
+                fragment.listDirectory(testFolder)
                 fragment.onFileActionChosen(R.id.action_move_or_copy, setOf(testFile))
             }
             // Check that the FolderPickerActivity was opened

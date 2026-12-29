@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">conservé dans le dossier d’origine (puisqu’il est en lecture seule)</string>
     <string name="auto_upload_low_battery_warning_info">Batterie faible, le téléversement peut prendre plus de temps</string>
     <string name="auto_upload_on_wifi">Téléverser uniquement via un réseau Wi-Fi non limité</string>
+    <string name="auto_upload_overview_empty_folder">Le dossier est vide</string>
     <string name="auto_upload_path">/TéléversementAuto</string>
     <string name="auto_upload_sub_folder_warning">Ce dossier fait partie de la synchronisation du dossier parent, ce qui peut créer des doublons.</string>
     <string name="auto_upload_sync_now_action">Synchroniser maintenant</string>
@@ -168,8 +169,10 @@
     <string name="backup_list_adapter_local_contacts">Contacts locaux</string>
     <string name="backup_settings">Paramètres de sauvegarde</string>
     <string name="backup_title">Sauvegarde des contacts et de l\'agenda</string>
+    <string name="battery_optimization_banner_message">L\'usage de la batterie par Nextcloud est restreint. Par conséquent, Android peut retarder le téléversement automatique. Avec un usage non restreint de la batterie, le téléversement automatique continue de fonctionner même en mode d\'économie d\'énergie.</string>
     <string name="battery_optimization_close">Fermer</string>
     <string name="battery_optimization_disable">Désactiver</string>
+    <string name="battery_optimization_exempt_action">Autoriser l\'usage non restreint de la batterie</string>
     <string name="battery_optimization_message">L\'optimisation de la batterie est peut-être active sur votre appareil. Le téléversement automatique ne fonctionne correctement que si vous excluez cette application de l\'optimisation.</string>
     <string name="battery_optimization_title">Optimisation de la batterie</string>
     <string name="bottom_navigation_menu_assistant_label">Assistant</string>
@@ -225,9 +228,11 @@
     <string name="community_beta_headline">Tester la version de développement</string>
     <string name="community_beta_text">Cette version inclut toutes les fonctionnalités à venir et se situe à la pointe du développement. Des bugs ou erreurs peuvent survenir ; si c’est le cas, veuillez nous les signaler.</string>
     <string name="community_contribute_forum_forum">forum</string>
+    <string name="community_contribute_forum_help">Aidez les autres sur le %1$s</string>
     <string name="community_contribute_forum_text">Aidez les autres sur</string>
     <string name="community_contribute_github_text">Vérifiez, complétez ou créez du code, consultez %1$s pour plus de détails.</string>
     <string name="community_contribute_headline">Participez activement</string>
+    <string name="community_contribute_translate_app">%1$s l\'application</string>
     <string name="community_contribute_translate_text">l\'application</string>
     <string name="community_contribute_translate_translate">Traduire</string>
     <string name="community_dev_direct_download">Télécharger directement la version de développement</string>
@@ -343,6 +348,7 @@
     <string name="download_download_invalid_local_file_name">Nom de fichier local invalide</string>
     <string name="download_latest_dev_version">Télécharger la dernière version de développement</string>
     <string name="download_limit">Limite de téléchargements</string>
+    <string name="downloader_download_canceled">Téléchargement annulé</string>
     <string name="downloader_download_failed_content">Impossible de télécharger %1$s</string>
     <string name="downloader_download_failed_credentials_error">Échec du téléchargement, reconnectez-vous</string>
     <string name="downloader_download_failed_ticker">Le téléchargement a échoué</string>
@@ -351,7 +357,6 @@
     <string name="downloader_download_in_progress_ticker">Téléchargement…</string>
     <string name="downloader_download_succeeded_content">%1$s téléchargé</string>
     <string name="downloader_download_succeeded_ticker">Téléchargé</string>
-    <string name="downloader_file_download_cancelled">Certains fichiers ont été annulés par l’utilisateur pendant le téléchargement</string>
     <string name="downloader_file_download_failed">Une erreur est survenue lors du téléchargement des fichiers</string>
     <string name="downloader_not_downloaded_yet">Pas encore téléchargé</string>
     <string name="downloader_unexpected_error">Erreur inattendue survenue lors du téléchargement des fichiers</string>
@@ -397,11 +402,9 @@
     <string name="encryption_encrypt_unavailable">Impossible de chiffrer ce dossier. Le chiffrement de bout en bout n’est pas configuré sur ce serveur.</string>
     <string name="encryption_key_checking_keys">Vérification des clés…</string>
     <string name="encryption_key_handle_folder_read_only_description">Les clés de chiffrement de ce compte ont été supprimées ou remplacées ; le contenu de ce dossier ne peut donc plus être déchiffré.\n\nLe dossier est désormais en lecture seule. Pour utiliser à nouveau des dossiers chiffrés, sauvegardez ce dossier et configurez votre nouvelle clé de chiffrement dans les paramètres.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_description">La clé de chiffrement stockée sur cet appareil n’est plus valide. Les clés ont été révoquées sur le serveur.\n\nSupprimez le chiffrement local dans les paramètres pour créer un nouveau dossier chiffré.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_outdated_description">La clé de chiffrement stockée sur cet appareil n’est plus valide. Les clés ont été révoquées sur le serveur.\n\nSauvegardez le dossier chiffré créé précédemment.\n\nSupprimez ensuite le chiffrement local dans les paramètres pour créer un nouveau dossier chiffré.</string>
     <string name="encryption_key_handle_key_removed_title">Clés de chiffrement modifiées</string>
+    <string name="encryption_key_handle_keys_changed_on_server_description">Les clés de chiffrement ayant été supprimées ou remplacées sur le serveur, les dossiers chiffrés ne sont maintenant accessibles qu\'en lecture seule sur cet appareil.\n\nPour continuer à utiliser le chiffrement de bout en bout, faites une sauvegarde de vos fichiers chiffrés, supprimez le chiffrement en local à partir des paramètres puis reconfigurez-le.</string>
     <string name="encryption_key_handle_no_keys_description">Ce dossier ne peut pas être ouvert car ses clés de chiffrement n\'existent plus sur cet appareil ni sur le serveur.</string>
-    <string name="encryption_key_handle_setup_new_key_before_encrypting_description">Les clés de chiffrement de ce compte ont été supprimées ou remplacées.\n\nConfigurez une nouvelle clé de chiffrement dans les paramètres pour pouvoir chiffrer un dossier.</string>
     <string name="encryption_new_folder_check_failed">Impossible de vérifier vos clés de chiffrement. Essayez de créer le dossier à nouveau.</string>
     <string name="encryption_new_folder_no_network">Impossible de joindre le serveur. Essayez de créer à nouveau le dossier plus tard.</string>
     <string name="encryption_new_folder_unavailable">Impossible de créer des dossiers chiffrés. Le chiffrement de bout en bout n’est pas configuré sur ce serveur.</string>
@@ -410,8 +413,8 @@
     <string name="encryption_open_no_network">Impossible de joindre le serveur. Essayez d\'ouvrir à nouveau le dossier plus tard.</string>
     <string name="encryption_open_unavailable">Impossible d\'ouvrir ce dossier. Le chiffrement de bout en bout n’est pas configuré sur ce serveur.</string>
     <string name="end_to_end_encryption_certificate_unavailable">Impossible de récupérer le certificat du serveur</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Échec de la vérification de la clé publique</string>
     <string name="end_to_end_encryption_confirm_button">Configurer le chiffrement</string>
+    <string name="end_to_end_encryption_could_not_verify_certificate">Impossible de vérifier le certificat de chiffrement</string>
     <string name="end_to_end_encryption_decrypting">Déchiffrement…</string>
     <string name="end_to_end_encryption_dialog_close">Fermer</string>
     <string name="end_to_end_encryption_enter_passphrase_to_access_files">Entrez votre phrase de passe pour accéder à vos fichiers</string>
@@ -436,14 +439,18 @@
     <string name="error_choosing_date">Erreur lors du choix de la date</string>
     <string name="error_comment_file">Erreur lors de l’ajout d’un commentaire au fichier</string>
     <string name="error_crash_title">%1$s a planté</string>
+    <string name="error_creating_file">Erreur lors de la création du fichier</string>
     <string name="error_creating_file_from_template">Erreur lors de la création du fichier à partir du modèle</string>
     <string name="error_fetching_sharees">Impossible de récupérer les destinataires du partage.</string>
     <string name="error_file_actions">Erreur d\'affichage des actions sur le fichier</string>
     <string name="error_file_lock">Erreur lors de la modification de l\'état de verrouillage du fichier</string>
+    <string name="error_reading_file">Erreur lors de la lecture du fichier</string>
     <string name="error_report_issue_action">Signaler</string>
     <string name="error_report_issue_text">Signaler le problème dans l’outil de suivi ? (nécessite un compte GitHub)</string>
     <string name="error_retrieving_file">Erreur lors de la récupération du fichier</string>
+    <string name="error_retrieving_mnemonic">Erreur lors de l\'obtention de la phrase de récupération !</string>
     <string name="error_retrieving_templates">Erreur lors de la récupération des modèles</string>
+    <string name="error_saving_local_file">Erreur lors de l\'enregistrement du fichier local</string>
     <string name="error_setting_status_message">Erreur lors de la définition du message de statut !</string>
     <string name="error_showing_encryption_dialog">Erreur lors de l’affichage de la boîte de dialogue de configuration du chiffrement !</string>
     <string name="error_starting_direct_camera_upload">Erreur au démarrage de l\'appareil photo</string>
@@ -575,6 +582,7 @@
     <string name="filename_forbidden_characters">Caractères interdits : / \\ &lt; &gt; : \" | ? *</string>
     <string name="filename_forbidden_charaters_from_server">Le nom du fichier contient au moins un caractère invalide</string>
     <string name="filename_hint">Nom du fichier</string>
+    <string name="filename_too_long">Le nom du fichier ne peut pas faire plus de 250 caractères</string>
     <string name="first_run_1_text">Sécurisez et contrôlez vos données</string>
     <string name="first_run_2_text">Collaboration et échange de fichiers en toute sécurité</string>
     <string name="first_run_3_text">Webmail, agenda et contacts faciles à utiliser</string>
@@ -606,6 +614,7 @@
     <string name="foreign_files_remote_text">Distant : %1$s</string>
     <string name="forward">Suivant</string>
     <string name="fourHours">4 heures</string>
+    <string name="gallery_unsupported_file">Type de fichier non pris en charge</string>
     <string name="governance_file_retention_label">Suppression programmée de fichiers</string>
     <string name="governance_legal_hold_label">Conservation légale</string>
     <string name="governance_no_label">Aucun</string>
@@ -667,14 +676,19 @@
     <string name="log_send_no_mail_app">Aucune application permettant d’envoyer les logs n’a été trouvée. Veuillez installer un client e-mail.</string>
     <string name="login">Se connecter</string>
     <string name="login_url_helper_text">Lien vers votre interface web %1$s telle qu’elle s’ouvre dans le navigateur.</string>
+    <string name="logs_exported">Journaux exportés</string>
     <string name="logs_menu_delete">Supprimer les logs</string>
     <string name="logs_menu_export">Exporter les logs</string>
     <string name="logs_menu_refresh">Actualiser</string>
     <string name="logs_menu_search">Rechercher dans les logs</string>
     <string name="logs_menu_send">Envoyer les logs par e-mail</string>
+    <string name="logs_menu_share">Partager</string>
+    <string name="logs_no_files_app">Aucune application trouvée pour ouvrir le dossier Téléchargements</string>
+    <string name="logs_open_in_files">Ouvrir dans Fichiers</string>
     <string name="logs_status_filtered">Logs : %1$d Ko, correspondances : %2$d/%3$d en %4$d ms</string>
     <string name="logs_status_loading">Chargement…</string>
     <string name="logs_status_not_filtered">Logs : %1$d Ko, aucun filtre</string>
+    <string name="logs_summary">Partagez ces informations pour obtenir de l\'assistance sur l\'application</string>
     <string name="logs_title">Logs</string>
     <string name="maintenance_mode">Le serveur est en mode maintenance</string>
     <string name="manage_space_auto_upload_clear_data">Supprimer localement les fichiers téléversés automatiquement</string>
@@ -781,6 +795,7 @@
     <string name="pin_shortcut_label">Ouvrir %1$s</string>
     <string name="player_audio_title_with_artist">%1$s • %2$s</string>
     <string name="player_control_view_next_button_content_description">Bouton suivant</string>
+    <string name="player_control_view_play_mode_button_content_description">Bouton du mode de lecture</string>
     <string name="player_control_view_play_pause_button_content_description">Bouton de lecture/pause</string>
     <string name="player_control_view_previous_button_content_description">Bouton précédent</string>
     <string name="player_control_view_random_button_content_description">Bouton de lecture aléatoire</string>
@@ -790,6 +805,9 @@
     <string name="player_media_controls_close_action_title">Fermer</string>
     <string name="please_select_a_server">Veuillez sélectionner un serveur…</string>
     <string name="power_save_check_dialog_message">Désactiver la vérification de l’économie d’énergie peut entraîner le téléversement de fichiers lorsque la batterie est faible !</string>
+    <string name="power_saving_banner_ignored_by_app_message">Le mode d\'économie d\'énergie est actif mais Nextcloud dispose d\'un usage non restreint de la batterie. Par conséquent, le téléversement automatique continue de fonctionner.</string>
+    <string name="power_saving_banner_restricting_app_message">Le mode d\'économie d\'énergie est actif. Par conséquent, le téléversement automatique est suspendu jusqu\'à ce que vous désactiviez ce mode.</string>
+    <string name="power_saving_settings_action">Ouvrir les paramètres d\'économie d\'énergie</string>
     <string name="pref_behaviour_entries_delete_file">supprimé</string>
     <string name="pref_behaviour_entries_keep_file">conservé dans le dossier d’origine</string>
     <string name="pref_behaviour_entries_move">déplacé vers le dossier de l\'application</string>
@@ -834,6 +852,7 @@
     <string name="prefs_instant_upload_path_use_subfolders_title">Utiliser des sous-dossiers</string>
     <string name="prefs_instant_upload_subfolder_rule_title">Options du sous-dossier</string>
     <string name="prefs_keys_exist">Ajouter le chiffrement de bout en bout à ce client</string>
+    <string name="prefs_keys_exist_summary">Le chiffrement de bout en bout a déjà été configuré sur un autre client. Veuillez entrer votre phrase de récupération pour permettre à ce client de synchroniser et déchiffrer les fichiers.</string>
     <string name="prefs_license">Licence</string>
     <string name="prefs_lock">Code de sécurité de l’application</string>
     <string name="prefs_lock_device_credentials_enabled">Identifiants de l’appareil activés</string>
@@ -918,6 +937,7 @@
     <string name="retrieving_file">Téléchargement en cours…</string>
     <string name="retry">Réessayer</string>
     <string name="richdocuments_failed_to_load_document">Impossible de charger le document !</string>
+    <string name="run_two_way_sync">Lancer la synchronisation maintenant</string>
     <string name="scanQR_description">Connexion par QR code</string>
     <string name="scan_page">Scanner la page</string>
     <string name="screenshot_01_gridView_heading">Protection de vos données</string>
@@ -977,6 +997,7 @@
     <string name="share_link_file_no_exist">Impossible de partager. Veuillez vérifier si le fichier existe.</string>
     <string name="share_link_forbidden_permissions">de partager ce fichier</string>
     <string name="share_link_optional_password_title">Saisissez un mot de passe facultatif</string>
+    <string name="share_link_password_rejected">Le mot de passe ne répond pas aux exigences des mots de passe. Essayez un mot de passe plus long ou plus complexe.</string>
     <string name="share_link_password_title">Saisissez un mot de passe</string>
     <string name="share_link_with_label">Partager le lien (%1$s)</string>
     <string name="share_no_expiration_date_label">Définir une date d\'expiration</string>
@@ -1135,6 +1156,7 @@
     <string name="two_way_sync_activity_empty_list_desc">Pour configurer un dossier de synchronisation bidirectionnelle, veuillez l\'activer dans l\'onglet détails du dossier en question.</string>
     <string name="two_way_sync_activity_empty_list_title">La synchronisation bidirectionnelle n\'est pas configurée</string>
     <string name="two_way_sync_activity_title">Synchronisation interne bidirectionnelle</string>
+    <string name="two_way_sync_file_details_enable">Activer la synchronisation interne bidirectionnelle</string>
     <string name="unexpected_error_occurred">Une erreur est survenue</string>
     <string name="unified_search_fragment_calendar_event_not_found">Événement introuvable. Vous pouvez synchroniser pour mettre à jour les données. Redirection vers la version web…</string>
     <string name="unified_search_fragment_contact_not_found">Contact introuvable. Vous pouvez synchroniser pour mettre à jour les données. Redirection vers la version web…</string>
@@ -1166,6 +1188,7 @@
     <string name="upload_cannot_create_file">Impossible de créer le fichier local</string>
     <string name="upload_chooser_title">Téléverser depuis…</string>
     <string name="upload_content_from_other_apps">Téléverser du contenu à partir d\'autres applications</string>
+    <string name="upload_direct_camera_not_found">Aucune caméra trouvée</string>
     <string name="upload_direct_camera_photo">Photo</string>
     <string name="upload_direct_camera_promt">Voulez-vous prendre une photo ou une vidéo ?</string>
     <string name="upload_direct_camera_upload">Téléverser depuis l\'appareil photo</string>
@@ -1199,6 +1222,7 @@
     <string name="upload_old_android">Le chiffrement n’est disponible qu’à partir d’Android 5.0</string>
     <string name="upload_query_move_foreign_files">Il n’y a pas assez d’espace pour copier les fichiers sélectionnés dans le dossier %1$s. Souhaitez-vous plutôt les déplacer ?</string>
     <string name="upload_quota_exceeded">Quota de stockage dépassé</string>
+    <string name="upload_quota_exceeded_notification_description">Votre quota de stockage est plein, les téléversements ont donc été arrêtés. Libérez de l\'espace ou demandez à votre administrateur d\'augmenter votre quota puis réessayez les téléversements en échec depuis Téléversements.</string>
     <string name="upload_scan_doc_upload">Scanner un document depuis l\'appareil photo</string>
     <string name="upload_sync_conflict_check">Un conflit a peut-être eu lieu lors de votre dernier téléversement. Appuyez pour vérifier.</string>
     <string name="upload_sync_conflict_check_error">Impossible de vérifier les conflits de téléversement. Veuillez réessayer.</string>
@@ -1222,6 +1246,7 @@
     <string name="uploader_upload_failed_credentials_error">Le téléversement a échoué, reconnectez-vous</string>
     <string name="uploader_upload_failed_sync_conflict_error">Conflit de téléversement de fichiers</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Sélectionnez la version de %1$s à conserver</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Sélectionnez la version de %1$s à conserver. Vous pouvez la supprimer ou la reprendre depuis Téléversements</string>
     <string name="uploader_upload_failed_ticker">Échec du téléversement</string>
     <string name="uploader_upload_files_behaviour">Option de téléversement :</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Déplacer le fichier dans le dossier %1$s</string>

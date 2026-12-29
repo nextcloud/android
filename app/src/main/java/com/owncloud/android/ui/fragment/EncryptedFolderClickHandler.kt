@@ -11,6 +11,7 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.e2ee.model.E2EEAction
+import com.nextcloud.utils.e2ee.model.E2EEDialog
 import com.nextcloud.utils.e2ee.model.E2EEKeyCheck
 import com.nextcloud.utils.extensions.showEncryptionDialog
 import com.owncloud.android.R
@@ -46,8 +47,8 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
                     state.getMessageId(E2EEAction.NEW_FOLDER)?.let { SnackbarUtil.show(fragment, it) }
                 }
 
-                E2EEKeyCheck.ONLY_ON_SERVER, E2EEKeyCheck.MISSING_EVERYWHERE -> {
-                    Log_OC.d(TAG, "keys found on server but missing locally, redirecting to encryption setup")
+                E2EEKeyCheck.ONLY_ON_SERVER, E2EEKeyCheck.MISSING_EVERYWHERE, E2EEKeyCheck.UNTRUSTED_CERTIFICATE -> {
+                    Log_OC.d(TAG, "$state, redirecting to encryption setup")
                     fragment.showEncryptionDialog(OCFile.ROOT_PATH, E2EEAction.NEW_FOLDER)
                 }
 
@@ -57,13 +58,13 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
                 }
 
                 E2EEKeyCheck.ONLY_ON_DEVICE, E2EEKeyCheck.DIFFERS_FROM_SERVER -> {
-                    state.getDialog(E2EEAction.NEW_FOLDER)?.let { fragment.e2eeDialogPresenter.show(it) }
+                    fragment.e2eeDialogPresenter.show(E2EEDialog.KeysChangedOnServer)
                 }
             }
         }
     }
 
-    fun onEncryptedFolderClick(file: OCFile, position: Int) {
+    fun onEncryptedFolderClick(file: OCFile) {
         val fileActivity = fragment.activity as? FileActivity ?: run {
             Log_OC.e(TAG, "activity is not file activity, cannot handle encrypted folder")
             return
@@ -76,6 +77,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
 
         fragment.run {
             lifecycleScope.launch {
+                folderEncryption.awaitPendingToggle(file)
                 val state = e2eeActionResolver.checkKeys()
 
                 dismissCheckingSnackbar()
@@ -85,7 +87,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
                         state.getMessageId(E2EEAction.OPEN)?.let { SnackbarUtil.show(fragment, it) }
                     }
 
-                    E2EEKeyCheck.ONLY_ON_SERVER -> {
+                    E2EEKeyCheck.ONLY_ON_SERVER, E2EEKeyCheck.UNTRUSTED_CERTIFICATE -> {
                         fragment.showEncryptionDialog(file.remotePath, E2EEAction.OPEN)
                     }
 
@@ -95,13 +97,16 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
                     }
 
                     E2EEKeyCheck.ONLY_ON_DEVICE, E2EEKeyCheck.DIFFERS_FROM_SERVER -> {
-                        e2eeActionResolver.markFolderReadOnly(file)
-                        state.getDialog(E2EEAction.OPEN)?.let { e2eeDialogPresenter.show(it) }
+                        if (e2eeActionResolver.setReadOnlyAndCanDecrypt(file)) {
+                            onFolderKeyVerified(file, fileActivity)
+                        } else {
+                            e2eeDialogPresenter.show(E2EEDialog.KeysUnusableWhenOpeningFolder)
+                        }
                     }
 
                     E2EEKeyCheck.SAME_AS_SERVER -> {
                         if (e2eeActionResolver.checkFolderMetadataKey(file)) {
-                            onFolderKeyVerified(file, position, fileActivity)
+                            onFolderKeyVerified(file, fileActivity)
                         } else {
                             SnackbarUtil.show(
                                 fragment,
@@ -117,7 +122,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
     fun openAfterKeySetup(file: OCFile) {
         fragment.lifecycleScope.launch {
             if (fragment.e2eeActionResolver.checkFolderMetadataKey(file)) {
-                onEncryptionSetupComplete(file, fragment.adapter.getItemPosition(file))
+                onEncryptionSetupComplete(file)
             } else {
                 SnackbarUtil.show(fragment, R.string.encryption_open_key_mismatch)
             }
@@ -129,9 +134,9 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
         checkingKeysSnackbar = null
     }
 
-    private fun onFolderKeyVerified(file: OCFile, position: Int, fileActivity: FileActivity) {
+    private fun onFolderKeyVerified(file: OCFile, fileActivity: FileActivity) {
         val user = fileActivity.user.orElseThrow { RuntimeException() }
-        val capability = fragment.containerActivity.getStorageManager().getCapability(user.accountName)
+        val capability = fragment.requireContainerActivity().storageManager.getCapability(user.accountName)
 
         if (capability.endToEndEncryption.isFalse || capability.endToEndEncryption.isUnknown) {
             SnackbarUtil.show(fragment, R.string.end_to_end_encryption_not_enabled)
@@ -139,21 +144,21 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
         }
 
         if (FileOperationsHelper.isEndToEndEncryptionSetup(fragment.context, user)) {
-            onEncryptionSetupComplete(file, position)
+            onEncryptionSetupComplete(file)
         } else {
             fragment.showEncryptionDialog(file.remotePath, E2EEAction.OPEN)
         }
     }
 
-    private fun onEncryptionSetupComplete(file: OCFile?, position: Int) {
-        fragment.searchFragment = false
-        fragment.mHideFab = false
+    private fun onEncryptionSetupComplete(file: OCFile?) {
+        fragment.isSearchFragment = false
+        fragment.hideFab = false
 
         val folderPickerActivity = fragment.containerActivity as? FolderPickerActivity
         if (folderPickerActivity?.isDoNotEnterEncryptedFolder == true) {
             SnackbarUtil.show(fragment, R.string.copy_move_to_encrypted_folder_not_supported)
         } else {
-            fragment.browseToFolder(file, position)
+            fragment.browseToFolder(file)
         }
     }
 }

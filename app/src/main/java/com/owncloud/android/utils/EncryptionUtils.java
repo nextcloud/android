@@ -64,6 +64,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
+import java.io.RandomAccessFile;
 import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidAlgorithmParameterException;
@@ -71,7 +72,6 @@ import java.security.InvalidKeyException;
 import java.security.Key;
 import java.security.KeyFactory;
 import java.security.KeyPair;
-import java.security.KeyPairGenerator;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.security.PrivateKey;
@@ -83,7 +83,6 @@ import java.security.cert.X509Certificate;
 import java.security.interfaces.RSAPrivateCrtKey;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.InvalidKeySpecException;
-import java.security.spec.InvalidParameterSpecException;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -114,12 +113,12 @@ public final class EncryptionUtils {
     private static final String TAG = EncryptionUtils.class.getSimpleName();
 
     // PUBLIC_KEY actually represents certificate this confusion caused by
-    // backend APIs: GetPublicKeyRemoteOperation() -> returns certificate not public key
-    // later PUBLIC_KEY must rename to CERTIFICATE
-    public static final String PUBLIC_KEY = "PUBLIC_KEY";
+    public static final String CERTIFICATE = "PUBLIC_KEY";
 
     public static final String PRIVATE_KEY = "PRIVATE_KEY";
     public static final String MNEMONIC = "MNEMONIC";
+    public static final String SERVER_PUBLIC_KEY = "SERVER_PUBLIC_KEY";
+    private static final int GCM_AUTHENTICATION_TAG_LENGTH = 16;
     public static final int ivLength = 16;
     public static final int saltLength = 40;
     public static final String ivDelimiter = "|"; // not base64 encoded
@@ -192,7 +191,7 @@ public final class EncryptionUtils {
      */
     public static EncryptedFolderMetadataFileV1 encryptFolderMetadata(
         DecryptedFolderMetadataFileV1 decryptedFolderMetadata,
-        String publicKey,
+        String certificate,
         long parentId,
         User user,
         ArbitraryDataProvider arbitraryDataProvider
@@ -212,7 +211,7 @@ public final class EncryptionUtils {
         byte[] metadataKeyBytes = EncryptionUtils.generateKey();
         String encryptedMetadataKey = EncryptionUtils.encryptStringAsymmetric(
             EncryptionUtils.encodeBytesToBase64String(metadataKeyBytes),
-            publicKey);
+            certificate);
         encryptedFolderMetadata.getMetadata().setMetadataKey(encryptedMetadataKey);
 
         // store that this folder has  been migrated
@@ -405,7 +404,6 @@ public final class EncryptionUtils {
      *
      * @return decrypted v2 metadata or null
      */
-    @SuppressFBWarnings("URV")
     public static @Nullable
     Object
     downloadFolderMetadata(OCFile folder,
@@ -421,12 +419,24 @@ public final class EncryptionUtils {
             return null;
         }
 
-        String serializedEncryptedMetadata = getMetadataOperationResult.getResultData().getMetadata();
+        return decryptFolderMetadataResponse(getMetadataOperationResult.getResultData(), folder, client, context, user);
+    }
+
+    @SuppressFBWarnings("URV")
+    public static @Nullable
+    Object
+    decryptFolderMetadataResponse(MetadataResponse metadataResponse,
+                                  OCFile folder,
+                                  OwnCloudClient client,
+                                  Context context,
+                                  User user
+                                 ) {
+        String serializedEncryptedMetadata = metadataResponse.getMetadata();
         E2EVersion version = E2EVersionHelper.INSTANCE.fromMetadata(serializedEncryptedMetadata);
 
         if (E2EVersionHelper.INSTANCE.isV2Plus(version)) {
             try {
-                return new EncryptionUtilsV2().parseAnyMetadata(getMetadataOperationResult.getResultData(),
+                return new EncryptionUtilsV2().parseAnyMetadata(metadataResponse,
                                                                 user,
                                                                 client,
                                                                 context,
@@ -438,7 +448,7 @@ public final class EncryptionUtils {
         } else if (E2EVersionHelper.INSTANCE.isV1(version)) {
             ArbitraryDataProvider arbitraryDataProvider = new ArbitraryDataProviderImpl(context);
             String privateKey = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.PRIVATE_KEY);
-            String publicKey = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.PUBLIC_KEY);
+            String certificate = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.CERTIFICATE);
             EncryptedFolderMetadataFileV1 encryptedFolderMetadata = EncryptionUtils.deserializeJSON(
                 serializedEncryptedMetadata, new TypeToken<>() {
                 });
@@ -455,7 +465,7 @@ public final class EncryptionUtils {
                     new EncryptionUtilsV2().migrateV1ToV2andUpload(
                         v1,
                         client.getUserId(),
-                        publicKey,
+                        certificate,
                         folder,
                         new FileDataStorageManager(user, context.getContentResolver()),
                         client,
@@ -516,16 +526,26 @@ public final class EncryptionUtils {
         return Base64.decode(string, Base64.NO_WRAP);
     }
 
-    public static EncryptedFile encryptFile(String accountName, File file, Cipher cipher) throws InvalidParameterSpecException, IOException {
+    public static EncryptedFile encryptFile(String accountName, File file, Cipher cipher) throws IOException {
         File tempEncryptedFolder = FileDataStorageManager.createTempEncryptedFolder(accountName);
         File tempEncryptedFile = File.createTempFile(file.getName(), null, tempEncryptedFolder);
         encryptFileWithGivenCipher(file, tempEncryptedFile, cipher);
-        String authenticationTagString = getAuthenticationTag(cipher);
+        String authenticationTagString = getAuthenticationTag(tempEncryptedFile);
         return new EncryptedFile(tempEncryptedFile, authenticationTagString);
     }
 
-    public static String getAuthenticationTag(Cipher cipher) throws InvalidParameterSpecException {
-        byte[] authenticationTag = cipher.getParameters().getParameterSpec(GCMParameterSpec.class).getIV();
+    public static String getAuthenticationTag(File encryptedFile) throws IOException {
+        long fileLength = encryptedFile.length();
+        if (fileLength < GCM_AUTHENTICATION_TAG_LENGTH) {
+            throw new IOException("Encrypted file is too small to contain a GCM authentication tag");
+        }
+
+        byte[] authenticationTag = new byte[GCM_AUTHENTICATION_TAG_LENGTH];
+        try (RandomAccessFile randomAccessFile = new RandomAccessFile(encryptedFile, "r")) {
+            randomAccessFile.seek(fileLength - GCM_AUTHENTICATION_TAG_LENGTH);
+            randomAccessFile.readFully(authenticationTag);
+        }
+
         return encodeBytesToBase64String(authenticationTag);
     }
 
@@ -581,13 +601,13 @@ public final class EncryptionUtils {
             inputStream.close();
             outputStream.close();
 
-            if (!getAuthenticationTag(cipher).equals(authenticationTag)) {
+            if (!getAuthenticationTag(encryptedFile).equals(authenticationTag)) {
                 reportE2eError(arbitraryDataProvider, user);
                 throw new SecurityException("Tag not correct");
             }
 
             Log_OC.d(TAG, encryptedFile.getName() + "decrypted successfully");
-        } catch (IOException | BadPaddingException | IllegalBlockSizeException | InvalidParameterSpecException |
+        } catch (IOException | BadPaddingException | IllegalBlockSizeException |
                  SecurityException exception) {
             Log_OC.d(TAG, "Error caught at decryptFile(): " + exception.getLocalizedMessage());
         }
@@ -1074,17 +1094,6 @@ public final class EncryptionUtils {
     }
 
     /**
-     * Generates private/public key pair, used for asymmetric encryption
-     *
-     * @return KeyPair
-     */
-    public static KeyPair generateKeyPair() throws NoSuchAlgorithmException {
-        KeyPairGenerator keyGen = KeyPairGenerator.getInstance(RSA);
-        keyGen.initialize(2048, new SecureRandom());
-        return keyGen.generateKeyPair();
-    }
-
-    /**
      * Generates key for symmetric encryption
      *
      * @return byte[] byteArray of key
@@ -1195,7 +1204,7 @@ public final class EncryptionUtils {
     public static Pair<Boolean, DecryptedFolderMetadataFileV1> retrieveMetadataV1(ServerFileInterface parentFile,
                                                                                   OwnCloudClient client,
                                                                                   String privateKey,
-                                                                                  String publicKey,
+                                                                                  String certificate,
                                                                                   ArbitraryDataProvider arbitraryDataProvider,
                                                                                   User user,
                                                                                   String e2eeVersion)
@@ -1232,7 +1241,7 @@ public final class EncryptionUtils {
             metadata.getMetadata().setVersion(Double.parseDouble(e2eeVersion));
             metadata.getMetadata().setMetadataKeys(new HashMap<>());
             String metadataKey = EncryptionUtils.encodeBytesToBase64String(EncryptionUtils.generateKey());
-            String encryptedMetadataKey = EncryptionUtils.encryptStringAsymmetric(metadataKey, publicKey);
+            String encryptedMetadataKey = EncryptionUtils.encryptStringAsymmetric(metadataKey, certificate);
             metadata.getMetadata().setMetadataKey(encryptedMetadataKey);
 
             return new Pair<>(Boolean.FALSE, metadata);
@@ -1249,7 +1258,7 @@ public final class EncryptionUtils {
     public static Pair<Boolean, DecryptedFolderMetadataFile> retrieveMetadata(OCFile parentFile,
                                                                               OwnCloudClient client,
                                                                               String privateKey,
-                                                                              String publicKey,
+                                                                              String certificate,
                                                                               FileDataStorageManager storageManager,
                                                                               User user,
                                                                               Context context,
@@ -1295,7 +1304,7 @@ public final class EncryptionUtils {
                                                        new ArrayList<>(),
                                                        new HashMap<>(),
                                                        e2eeVersion);
-            metadata.getUsers().add(new DecryptedUser(client.getUserId(), publicKey, null));
+            metadata.getUsers().add(new DecryptedUser(client.getUserId(), certificate, null));
             byte[] metadataKey = EncryptionUtils.generateKey();
 
             if (metadataKey == null) {
@@ -1397,14 +1406,15 @@ public final class EncryptionUtils {
     public static void removeE2E(ArbitraryDataProvider arbitraryDataProvider, User user) {
         // delete stored E2E keys and mnemonic
         arbitraryDataProvider.deleteKeyForAccount(user.getAccountName(), EncryptionUtils.PRIVATE_KEY);
-        arbitraryDataProvider.deleteKeyForAccount(user.getAccountName(), EncryptionUtils.PUBLIC_KEY);
+        arbitraryDataProvider.deleteKeyForAccount(user.getAccountName(), EncryptionUtils.CERTIFICATE);
         arbitraryDataProvider.deleteKeyForAccount(user.getAccountName(), EncryptionUtils.MNEMONIC);
+        arbitraryDataProvider.deleteKeyForAccount(user.getAccountName(), EncryptionUtils.SERVER_PUBLIC_KEY);
     }
 
-    public static boolean isMatchingKeys(KeyPair keyPair, String publicKeyString) throws CertificateException {
+    public static boolean isMatchingKeys(KeyPair keyPair, String certificate) throws CertificateException {
         // check key
         RSAPrivateCrtKey privateKey = (RSAPrivateCrtKey) keyPair.getPrivate();
-        RSAPublicKey publicKey = EncryptionUtils.convertPublicKeyFromString(publicKeyString);
+        RSAPublicKey publicKey = EncryptionUtils.convertPublicKeyFromString(certificate);
 
         BigInteger modulusPublic = publicKey.getModulus();
         BigInteger modulusPrivate = privateKey.getModulus();
@@ -1534,26 +1544,26 @@ public final class EncryptionUtils {
         return UUID.randomUUID().toString().replaceAll("-", "");
     }
 
-    public static String retrievePublicKeyForUser(User user, Context context) {
-        return new ArbitraryDataProviderImpl(context).getValue(user, PUBLIC_KEY);
+    public static String retrieveCertificateForUser(User user, Context context) {
+        return new ArbitraryDataProviderImpl(context).getValue(user, CERTIFICATE);
     }
 
     public static byte[] generateIV() {
         return EncryptionUtils.randomBytes(EncryptionUtils.ivLength);
     }
 
-    public static void savePublicKey(User currentUser,
-                                     String key,
-                                     String user,
-                                     ArbitraryDataProvider arbitraryDataProvider) {
+    public static void saveShareeCertificate(User currentUser,
+                                             String certificate,
+                                             String user,
+                                             ArbitraryDataProvider arbitraryDataProvider) {
         arbitraryDataProvider.storeOrUpdateKeyValue(currentUser,
-                                                    ArbitraryDataProvider.PUBLIC_KEY + user,
-                                                    key);
+                                                    ArbitraryDataProvider.SHAREE_CERTIFICATE_PREFIX + user,
+                                                    certificate);
     }
 
-    public static String getPublicKey(User currentUser,
-                                      String user,
-                                      ArbitraryDataProvider arbitraryDataProvider) {
-        return arbitraryDataProvider.getValue(currentUser, ArbitraryDataProvider.PUBLIC_KEY + user);
+    public static String getShareeCertificate(User currentUser,
+                                              String user,
+                                              ArbitraryDataProvider arbitraryDataProvider) {
+        return arbitraryDataProvider.getValue(currentUser, ArbitraryDataProvider.SHAREE_CERTIFICATE_PREFIX + user);
     }
 }

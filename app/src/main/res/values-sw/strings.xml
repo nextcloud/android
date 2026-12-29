@@ -302,7 +302,6 @@
     <string name="downloader_download_in_progress_ticker">Inapakua...</string>
     <string name="downloader_download_succeeded_content">%1$s imepakuliwa</string>
     <string name="downloader_download_succeeded_ticker">Imepakuliwa</string>
-    <string name="downloader_file_download_cancelled">Baadhi ya faili zilighairiwa wakati wa upakuaji na mtumiaji</string>
     <string name="downloader_file_download_failed">Hitilafu ilitokea wakati wa kupakua faili</string>
     <string name="downloader_not_downloaded_yet">Bado haijapakuliwa</string>
     <string name="downloader_unexpected_error">Hitilafu isiyotarajiwa imetokea wakati wa kupakua faili</string>
@@ -341,7 +340,6 @@
     <string name="email_pick_failed">Imeshindwa kuchagua anwani ya barua pepe.</string>
     <string name="encrypted">Weka kama iliyosimbwa</string>
     <string name="end_to_end_encryption_certificate_unavailable">Haiwezi kuepua cheti cha seva</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Imeshindwa kuthibitisha ufunguo wa umma</string>
     <string name="end_to_end_encryption_confirm_button">Sanidi usimbaji fiche</string>
     <string name="end_to_end_encryption_decrypting">Inasimbua...</string>
     <string name="end_to_end_encryption_dialog_close">Funga</string>
@@ -592,6 +590,8 @@
     <string name="logs_menu_refresh">Onyesha upya</string>
     <string name="logs_menu_search">Tafuta kumbukumbu</string>
     <string name="logs_menu_send">Tuma kumbukumbu kwa barua pepe</string>
+    <string name="logs_menu_share">Shiriki</string>
+    <string name="logs_open_in_files">Fungua ndani ya faili</string>
     <string name="logs_status_filtered">Kumbukumbu: %1$d kB, hoja inalingana %2$d / %3$d katika %4$d ms</string>
     <string name="logs_status_loading">Inapakia</string>
     <string name="logs_status_not_filtered">Kumbukumbu: %1$d kB, hakuna kichujio</string>

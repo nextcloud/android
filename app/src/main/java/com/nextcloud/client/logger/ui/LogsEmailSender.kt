@@ -13,9 +13,9 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+import android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
 import android.net.Uri
 import android.os.Build
-import android.widget.Toast
 import androidx.core.app.NotificationCompat
 import androidx.core.content.FileProvider
 import com.nextcloud.client.core.AsyncRunner
@@ -60,22 +60,23 @@ class LogsEmailSender(private val context: Context, private val clock: Clock, pr
 
     private var task: Cancellable? = null
 
-    fun send(logs: List<LogEntry>) {
+    fun send(logs: List<LogEntry>, onNoMailApp: () -> Unit) {
         if (task == null) {
             val outFile = File(context.cacheDir, "attachments/logs.txt")
             task = runner.postQuickTask(Task(context, logs, outFile, clock.tz), onResult = {
                 task = null
-                send(it)
+                send(it, onNoMailApp)
             })
         }
     }
 
-    fun export(logs: List<LogEntry>) {
+    fun export(logs: List<LogEntry>, onExported: () -> Unit) {
         if (task == null) {
             val outFile = File(context.cacheDir, "attachments/logs.txt")
             task = runner.postQuickTask(Task(context, logs, outFile, clock.tz), onResult = {
                 task = null
                 export(outFile)
+                onExported()
             })
         }
     }
@@ -142,7 +143,7 @@ class LogsEmailSender(private val context: Context, private val clock: Clock, pr
         notificationManager.notify(notificationId, notificationBuilder.build())
     }
 
-    private fun send(uri: Uri?) {
+    private fun send(uri: Uri?, onNoMailApp: () -> Unit) {
         task = null
         val intent = Intent(Intent.ACTION_SEND_MULTIPLE)
         intent.putExtra(Intent.EXTRA_EMAIL, context.getString(R.string.mail_logger))
@@ -152,13 +153,13 @@ class LogsEmailSender(private val context: Context, private val clock: Clock, pr
 
         intent.putExtra(Intent.EXTRA_TEXT, getPhoneInfo())
 
-        intent.flags = FLAG_ACTIVITY_NEW_TASK
+        intent.flags = FLAG_ACTIVITY_NEW_TASK or FLAG_GRANT_READ_URI_PERMISSION
         intent.type = LOGS_MIME_TYPE
         intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(uri))
         try {
             context.startActivity(intent)
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(context, R.string.log_send_no_mail_app, Toast.LENGTH_SHORT).show()
+            onNoMailApp()
         }
     }
 

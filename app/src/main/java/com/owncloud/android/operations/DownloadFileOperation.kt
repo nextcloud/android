@@ -7,11 +7,9 @@
 package com.owncloud.android.operations
 
 import android.content.Context
-import android.os.Handler
-import android.os.Looper
 import android.webkit.MimeTypeMap
 import com.nextcloud.client.account.User
-import com.nextcloud.utils.extensions.showToast
+import com.nextcloud.utils.ToastUtil
 import com.nextcloud.utils.extensions.toNextcloudClient
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
@@ -38,7 +36,6 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
 import javax.crypto.Cipher
 
-@Suppress("LongParameterList", "ReturnCount")
 class DownloadFileOperation(
     val user: User,
     val file: OCFile,
@@ -56,7 +53,9 @@ class DownloadFileOperation(
     private val dataTransferListeners = ConcurrentHashMap.newKeySet<OnDatatransferProgressListener>()
     private var timestampForModification: Long = 0
     private val cancellationRequested = AtomicBoolean(false)
-    private val mainThreadHandler = Handler(Looper.getMainLooper())
+
+    @Volatile
+    private var downloadOperation: DownloadFileRemoteOperation? = null
 
     constructor(user: User, file: OCFile, context: Context?) : this(
         user,
@@ -126,7 +125,7 @@ class DownloadFileOperation(
         }
 
         if (!FileStorageUtils.isValidExtFilename(file.fileName)) {
-            mainThreadHandler.post { context.get()?.showToast(R.string.download_download_invalid_local_file_name) }
+            ToastUtil.show(context.get(), R.string.download_download_invalid_local_file_name)
             return RemoteOperationResult(RemoteOperationResult.ResultCode.INVALID_CHARACTER_IN_NAME)
         }
 
@@ -166,6 +165,8 @@ class DownloadFileOperation(
             if (downloadType == DownloadType.DOWNLOAD) {
                 dataTransferListeners.forEach { op.addProgressListener(it) }
             }
+            downloadOperation = op
+            if (cancellationRequested.get()) op.cancel()
         }
         val result = operation.execute(client.toNextcloudClient(operationContext)) as RemoteOperationResult<Unit>
         return DownloadResult(operation, result)
@@ -255,13 +256,16 @@ class DownloadFileOperation(
         tmpFile: File,
         currentResult: RemoteOperationResult<Unit>
     ): RemoteOperationResult<Unit> {
-        FileExportUtils().exportFile(file.fileName, file.mimeType, operationContext.contentResolver, null, tmpFile)
+        file.mimeType?.let {
+            FileExportUtils().exportFile(file.fileName, it, operationContext.contentResolver, null, tmpFile)
+        }
         if (!tmpFile.delete()) Log_OC.e(TAG, "Deletion of ${tmpFile.absolutePath} failed!")
         return currentResult
     }
 
     fun cancel() {
         cancellationRequested.set(true)
+        downloadOperation?.cancel()
     }
 
     fun addProgressListener(listener: OnDatatransferProgressListener) {

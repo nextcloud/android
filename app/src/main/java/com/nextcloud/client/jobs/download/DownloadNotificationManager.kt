@@ -10,7 +10,9 @@ package com.nextcloud.client.jobs.download
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import androidx.core.os.bundleOf
 import com.nextcloud.client.jobs.notification.WorkerNotificationManager
+import com.nextcloud.client.notifications.action.NotificationAction
 import com.nextcloud.utils.numberFormatter.NumberFormatter
 import com.owncloud.android.R
 import com.owncloud.android.operations.DownloadFileOperation
@@ -18,7 +20,7 @@ import com.owncloud.android.ui.notifications.NotificationUtils
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import java.security.SecureRandom
 
-@Suppress("TooManyFunctions", "MagicNumber")
+@Suppress("MagicNumber")
 class DownloadNotificationManager(id: Int, private val context: Context, viewThemeUtils: ViewThemeUtils) :
     WorkerNotificationManager(
         id,
@@ -30,11 +32,17 @@ class DownloadNotificationManager(id: Int, private val context: Context, viewThe
 
     fun prepareForStart(operation: DownloadFileOperation) {
         currentOperationTitle = operation.file.fileName
+        val cancelExtras = bundleOf(
+            NotificationAction.EXTRA_ACCOUNT_NAME to operation.user.accountName,
+            NotificationAction.EXTRA_FILE_ID to operation.file.fileId
+        )
 
         notificationBuilder.run {
             setContentTitle(currentOperationTitle)
             setOngoing(false)
             setProgress(100, 0, operation.size < 0)
+            clearActions()
+            addAction(NotificationAction.CANCEL_FILE_DOWNLOAD.toAction(context, getId(), cancelExtras))
         }
 
         showNotification()
@@ -42,6 +50,7 @@ class DownloadNotificationManager(id: Int, private val context: Context, viewThe
 
     fun prepareForResult() {
         notificationBuilder
+            .clearActions()
             .setAutoCancel(true)
             .setOngoing(false)
             .setProgress(0, 0, false)
@@ -61,6 +70,7 @@ class DownloadNotificationManager(id: Int, private val context: Context, viewThe
         val notifyId = SecureRandom().nextInt()
 
         notificationBuilder.run {
+            clearActions()
             setProgress(0, 0, false)
             setContentTitle(text)
             setOngoing(false)

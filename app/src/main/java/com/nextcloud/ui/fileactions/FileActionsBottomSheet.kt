@@ -23,7 +23,6 @@ import androidx.core.os.bundleOf
 import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import androidx.fragment.app.FragmentManager
-import androidx.fragment.app.setFragmentResult
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModelProvider
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -37,21 +36,16 @@ import com.nextcloud.client.di.ViewModelFactory
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.avatar.AvatarGenerationListener
 import com.nextcloud.utils.avatar.AvatarGenerator
-import com.nextcloud.utils.extensions.setVisibleIf
 import com.nextcloud.utils.text.DisplayTextFormatter
 import com.nextcloud.utils.text.SpanFormatter
-import com.nextcloud.utils.thumbnail.ThumbnailArguments
-import com.nextcloud.utils.view.LocaleDirection
-import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FileActionsBottomSheetBinding
 import com.owncloud.android.databinding.FileActionsBottomSheetItemBinding
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.lib.resources.files.model.FileLockType
 import com.owncloud.android.ui.activity.ComponentsGetter
-import com.owncloud.android.utils.FileStorageUtils
 import com.nextcloud.utils.thumbnail.ThumbnailGenerator
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import javax.inject.Inject
@@ -73,7 +67,7 @@ class FileActionsBottomSheet :
     lateinit var storageManager: FileDataStorageManager
 
     @Inject
-    lateinit var syncedFolderProvider: SyncedFolderProvider
+    lateinit var syncedFolderProvider: AutoUploadFolderProvider
 
     @Inject
     lateinit var thumbnailGenerator: ThumbnailGenerator
@@ -129,10 +123,7 @@ class FileActionsBottomSheet :
         when (state) {
             is FileActionsViewModel.UiState.LoadedForSingleFile -> {
                 loadFileThumbnail(state.titleFile)
-                if (state.lockInfo != null) {
-                    displayLockInfo(state.lockInfo)
-                }
-                displayActions(state.titleFile, state.actions)
+                displayActions(state.titleFile, state.actions, state.lockInfo)
                 displayTitle(state.titleFile)
             }
 
@@ -155,11 +146,7 @@ class FileActionsBottomSheet :
 
     private fun loadFileThumbnail(titleFile: OCFile?) {
         titleFile?.let {
-            thumbnailGenerator.setThumbnail(
-                it,
-                binding.thumbnailLayout.thumbnail,
-                ThumbnailArguments.withShimmer(binding.thumbnailLayout.thumbnailShimmer)
-            )
+            thumbnailGenerator.setThumbnail(it, binding.thumbnailLayout.thumbnail)
         }
     }
 
@@ -208,10 +195,16 @@ class FileActionsBottomSheet :
         }
     }
 
-    private fun displayActions(file: OCFile?, actions: List<FileAction>) {
+    private fun displayActions(
+        file: OCFile?,
+        actions: List<FileAction>,
+        lockInfo: FileActionsViewModel.LockInfo? = null
+    ) {
         if (binding.fileActionsList.isNotEmpty()) {
             return
         }
+
+        lockInfo?.let(::displayLockInfo)
 
         actions.forEach { action ->
             val view = inflateActionView(action)
@@ -239,25 +232,12 @@ class FileActionsBottomSheet :
 
     private fun displayTitle(titleFile: OCFile?) {
         val decryptedFileName = titleFile?.decryptedFileName
-        if (decryptedFileName != null) {
-            val isFolder = titleFile.isFolder
-            val isRTL = LocaleDirection.isRtl
-            val (base, ext) = FileStorageUtils.getFilenameAndExtension(decryptedFileName, isFolder, isRTL)
-            val titleMaxWidth = ScreenMetrics.dpToPx(
-                requireContext().resources.configuration.screenWidthDp.times(FILENAME_MAX_WIDTH_PERCENTAGE).toFloat(),
-                requireContext()
-            )
-
-            binding.title.maxWidth = titleMaxWidth
-            binding.title.text = base
-            binding.extension.setVisibleIf(!isFolder)
-            if (!isFolder) {
-                binding.extension.text = ext
-            }
-        } else {
+        if (decryptedFileName == null) {
             binding.title.isVisible = false
-            binding.extension.isVisible = false
+            return
         }
+
+        binding.title.setFilename(decryptedFileName, titleFile.isFolder)
     }
 
     private fun displayLockInfo(lockInfo: FileActionsViewModel.LockInfo) {
@@ -320,33 +300,38 @@ class FileActionsBottomSheet :
         val itemBinding = FileActionsBottomSheetItemBinding.inflate(layoutInflater, binding.fileActionsList, false)
             .apply {
                 root.setOnClickListener {
+                    action.toggledFavorite()?.let { showAction(it, viewThemeUtils) }
                     viewModel.onClick(action)
                 }
-                text.setText(action.title)
-                if (action.icon != null) {
-                    val drawable =
-                        viewThemeUtils.platform.tintDrawable(
-                            requireContext(),
-                            AppCompatResources.getDrawable(requireContext(), action.icon)!!
-                        )
-                    icon.setImageDrawable(drawable)
-                }
+                showAction(action, viewThemeUtils)
             }
         return itemBinding.root
     }
 
     private fun dispatchActionClick(id: Int?) {
-        if (id != null) {
-            setFragmentResult(REQUEST_KEY, bundleOf(RESULT_KEY_ACTION_ID to id))
-            parentFragmentManager.clearFragmentResultListener(REQUEST_KEY)
+        if (id == null) {
+            return
+        }
+
+        // get the manager and dismiss before sending, as the result can replace the fragment hosting this sheet
+        val fragmentManager = parentFragmentManager
+        val isFavoriteToggle = id == R.id.action_favorite || id == R.id.action_unset_favorite
+        if (!isFavoriteToggle) {
             dismiss()
+        }
+
+        fragmentManager.setFragmentResult(REQUEST_KEY, bundleOf(RESULT_KEY_ACTION_ID to id))
+        fragmentManager.clearFragmentResultListener(REQUEST_KEY)
+
+        if (isFavoriteToggle) {
+            val delay = resources.getInteger(android.R.integer.config_mediumAnimTime).toLong()
+            binding.root.postDelayed({ dismissAllowingStateLoss() }, delay)
         }
     }
 
     companion object {
         private const val REQUEST_KEY = "REQUEST_KEY_ACTION"
         private const val RESULT_KEY_ACTION_ID = "RESULT_KEY_ACTION_ID"
-        private const val FILENAME_MAX_WIDTH_PERCENTAGE = 0.6
 
         @JvmStatic
         @JvmOverloads
@@ -380,5 +365,17 @@ class FileActionsBottomSheet :
             }
             arguments = argsBundle
         }
+    }
+}
+
+private fun FileActionsBottomSheetItemBinding.showAction(action: FileAction, viewThemeUtils: ViewThemeUtils) {
+    text.setText(action.title)
+    if (action.icon != null) {
+        val context = root.context
+        val drawable = viewThemeUtils.platform.tintDrawable(
+            context,
+            AppCompatResources.getDrawable(context, action.icon)!!
+        )
+        icon.setImageDrawable(drawable)
     }
 }

@@ -9,7 +9,6 @@ package com.owncloud.android.ui.fragment
 
 import android.os.Bundle
 import android.os.Handler
-import android.view.View
 import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
@@ -17,7 +16,6 @@ import com.nextcloud.client.logger.Logger
 import com.nextcloud.common.SessionTimeOut
 import com.nextcloud.utils.SnackbarUtil
 import com.owncloud.android.R
-import com.nextcloud.utils.share.UnifiedShareSharees
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation
@@ -35,7 +33,6 @@ import javax.inject.Inject
 /**
  * A Fragment that lists folders shared by the user
  */
-@Suppress("TooManyFunctions")
 class SharedListFragment :
     OCFileListFragment(),
     Injectable {
@@ -45,12 +42,12 @@ class SharedListFragment :
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        searchFragment = true
+        isSearchFragment = true
     }
 
     override fun onActivityCreated(savedInstanceState: Bundle?) {
         super.onActivityCreated(savedInstanceState)
-        adapter.setShowMetadata(false)
+        adapter?.setShowMetadata(false)
         currentSearchType = SearchType.SHARED_FILTER
         searchEvent = SearchEvent("", SearchRemoteOperation.SearchType.SHARED_FILTER)
         menuItemAddRemoveValue = MenuItemAddRemove.REMOVE_GRID_AND_SORT
@@ -67,7 +64,7 @@ class SharedListFragment :
         }
     }
 
-    override fun getSearchRemoteOperation(currentUser: User?, event: SearchEvent?): RemoteOperation<*> =
+    override fun getSearchRemoteOperation(currentUser: User, event: SearchEvent): RemoteOperation<*> =
         GetSharesRemoteOperation(false, SessionTimeOut(TASK_TIMEOUT, TASK_TIMEOUT))
 
     @Suppress("DEPRECATION")
@@ -76,7 +73,7 @@ class SharedListFragment :
         val fetchResult = ReadFileRemoteOperation(partialFile.remotePath).execute(user, context)
         if (fetchResult.isSuccess) {
             val remoteFile = (fetchResult.data[0] as RemoteFile).apply {
-                val existingFile = containerActivity.storageManager.getFileByDecryptedRemotePath(remotePath)
+                val existingFile = requireContainerActivity().storageManager.getFileByDecryptedRemotePath(remotePath)
 
                 // Use previous eTag if exists to prevent break checkForChanges logic in RefreshFolderOperation.
                 // Otherwise RefreshFolderOperation will show empty list
@@ -87,10 +84,11 @@ class SharedListFragment :
             val file = FileStorageUtils.fillOCFile(remoteFile).apply {
                 fileId = partialFile.fileId
                 parentId = partialFile.parentId
+                internalFolderSyncTimestamp = partialFile.internalFolderSyncTimestamp
+                internalFolderSyncResult = partialFile.internalFolderSyncResult
             }
             FileStorageUtils.searchForLocalFileInDefaultPath(file, user.accountName)
-            UnifiedShareSharees.fill(user, listOf(file))
-            val savedFile = containerActivity.storageManager.saveFileWithParent(file, context)
+            val savedFile = requireContainerActivity().storageManager.saveFileWithParent(file, requireContext())
             savedFile
         } else {
             logger.e(SHARED_TAG, "Error fetching file")
@@ -114,18 +112,16 @@ class SharedListFragment :
         }
     }
 
-    private fun fetchAllAndRun(partialFiles: MutableSet<OCFile>?, callback: (MutableSet<OCFile>?) -> Unit) {
+    private fun fetchAllAndRun(partialFiles: Set<OCFile>, callback: (Set<OCFile>) -> Unit) {
         lifecycleScope.launch {
-            if (partialFiles != null) {
-                val files = partialFiles.toMutableSet().mapNotNull { partialFile ->
-                    fetchFileData(partialFile).also { fetched ->
-                        if (fetched == null) {
-                            SnackbarUtil.show(requireActivity(), R.string.error_retrieving_file)
-                        }
+            val files = partialFiles.toMutableSet().mapNotNull { partialFile ->
+                fetchFileData(partialFile).also { fetched ->
+                    if (fetched == null) {
+                        SnackbarUtil.show(requireActivity(), R.string.error_retrieving_file)
                     }
                 }
-                callback(files.toHashSet())
             }
+            callback(files.toHashSet())
         }
     }
 
@@ -147,15 +143,15 @@ class SharedListFragment :
         }
     }
 
-    override fun onOverflowIconClicked(file: OCFile, view: View?) {
+    override fun onOverflowIconClicked(file: OCFile) {
         fetchFileAndRun(file) { fetched ->
-            super.onOverflowIconClicked(fetched, view)
+            super.onOverflowIconClicked(fetched)
         }
     }
 
     override fun onItemClicked(file: OCFile) {
         // if in multi select keep mock file
-        if (adapter.isMultiSelect()) {
+        if (adapter?.isMultiSelect() == true) {
             super.onItemClicked(file)
         } else {
             fetchFileAndRun(file) { fetched ->
@@ -164,7 +160,7 @@ class SharedListFragment :
         }
     }
 
-    override fun onFileActionChosen(itemId: Int, checkedFiles: MutableSet<OCFile>?): Boolean {
+    override fun onFileActionChosen(itemId: Int, checkedFiles: Set<OCFile>): Boolean {
         // fetch all files and run selected action
         if (itemId != R.id.action_select_all_action_menu && itemId != R.id.action_deselect_all_action_menu) {
             fetchAllAndRun(checkedFiles) { files ->

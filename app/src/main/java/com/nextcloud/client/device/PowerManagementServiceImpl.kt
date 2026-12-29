@@ -27,7 +27,7 @@ internal class PowerManagementServiceImpl(
         }
     }
 
-    override val isIgnoringOptimization: Boolean
+    override val isExemptFromBatteryOptimization: Boolean
         get() {
             val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
             return powerManager.isIgnoringBatteryOptimizations(context.packageName)
@@ -38,8 +38,8 @@ internal class PowerManagementServiceImpl(
             return platformPowerManager.isPowerSaveMode
         }
 
-    override val blocksAutoUpload: Boolean
-        get() = isPowerSavingEnabled && !isIgnoringOptimization
+    override val isAppRestrictedByPowerSaving: Boolean
+        get() = isPowerSavingEnabled && !isExemptFromBatteryOptimization
 
     @Suppress("MagicNumber") // 100% is 100, we're not doing Cobol
     override val battery: BatteryStatus
@@ -50,10 +50,9 @@ internal class PowerManagementServiceImpl(
                 ReceiverFlag.NotExported
             )
             val isCharging = intent?.let {
-                when (it.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0)) {
-                    BatteryManager.BATTERY_PLUGGED_USB -> true
-                    BatteryManager.BATTERY_PLUGGED_AC -> true
-                    BatteryManager.BATTERY_PLUGGED_WIRELESS -> true
+                when (it.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)) {
+                    BatteryManager.BATTERY_STATUS_CHARGING -> true
+                    BatteryManager.BATTERY_STATUS_FULL -> true
                     else -> false
                 }
             } ?: false

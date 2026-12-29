@@ -141,6 +141,7 @@
     <string name="contacts_preferences_import_scheduled">Import meýilnama edilen we gysga wagtda başlar</string>
     <string name="contacts_preferences_no_file_found">Hiç hili faýl tapylmady</string>
     <string name="contacts_preferences_something_strange_happened">Soňky ätiýaçlyk nusgasyny tapyp bilmedim!</string>
+    <string name="copied">Copied</string>
     <string name="copy_file_error">Bu faýly ýa-da bukjany göçürjek bolanyňyzda ýalňyşlyk ýüze çykdy</string>
     <string name="copy_file_invalid_into_descendent">Bir bukjany onuň öz esasy bukjalarynyň birine göçürmek mümkin däl</string>
     <string name="copy_file_invalid_overwrite">Faýl niýetlenen bukjada eýýäm bar</string>
@@ -346,6 +347,7 @@
     <string name="logs_menu_delete">Žurnallary pozuň</string>
     <string name="logs_menu_refresh">Täzelemek</string>
     <string name="logs_menu_search">Log-faylar gözlemek</string>
+    <string name="logs_menu_share">Paýlaş</string>
     <string name="logs_status_filtered">Žurnallar:%1$d kB, talap gabat geldi%2$d / %3$diçinde %4$dms</string>
     <string name="logs_status_loading">Ýüklenýär…</string>
     <string name="logs_status_not_filtered">Žurnallar:%1$d kB, filtrsiz</string>
@@ -484,6 +486,7 @@
     <string name="restore">Faýly dikelt</string>
     <string name="restore_button_description">Pozulan faýly yzyna dikelt</string>
     <string name="retrieving_file">Faýl alýas ...</string>
+    <string name="retry">Retry</string>
     <string name="richdocuments_failed_to_load_document">Resminama ýüklemedi!</string>
     <string name="scanQR_description">QR kody arkaly giriň</string>
     <string name="screenshot_01_gridView_heading">Maglumatlaryňyzy goramak</string>
@@ -504,6 +507,7 @@
     <string name="set_picture_as">Suraty ulanmak hökmünde</string>
     <string name="share">Paýlaş</string>
     <string name="share_create_permission">Dörediň</string>
+    <string name="share_custom_permission">Custom permissions</string>
     <string name="share_delete_permission">Pozmak</string>
     <string name="share_dialog_title">Paýlaşmak</string>
     <string name="share_edit_permission">Redaktirläň</string>

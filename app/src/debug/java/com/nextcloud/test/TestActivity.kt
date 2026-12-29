@@ -12,7 +12,6 @@ import android.view.View
 import androidx.fragment.app.Fragment
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import com.nextcloud.client.database.NextcloudDatabase
-import com.nextcloud.client.jobs.download.FileDownloadWorker
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.network.ConnectivityManagerFactory
 import com.nextcloud.utils.EditorUtils
@@ -23,7 +22,7 @@ import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.resources.status.OCCapability
 import com.owncloud.android.lib.resources.status.OwnCloudVersion
-import com.owncloud.android.services.OperationsService
+import com.owncloud.android.services.OperationsServiceBinder
 import com.owncloud.android.ui.activity.FileActivity
 import com.owncloud.android.ui.activity.OnEnforceableRefreshListener
 import com.owncloud.android.ui.fragment.FileFragment
@@ -84,7 +83,7 @@ class TestActivity :
         TODO("Not yet implemented")
     }
 
-    override fun getOperationsServiceBinder(): OperationsService.OperationsServiceBinder? = null
+    override fun getOperationsServiceBinder(): OperationsServiceBinder? = null
 
     override fun showSortListGroup(show: Boolean) {
         // not needed
@@ -99,8 +98,6 @@ class TestActivity :
     }
 
     override fun getFileUploaderHelper(): FileUploadHelper = FileUploadHelper.instance()
-
-    override fun getFileDownloadProgressListener(): FileDownloadWorker.FileDownloadProgressListener? = null
 
     override fun getStorageManager(): FileDataStorageManager {
         if (!this::storage.isInitialized) {

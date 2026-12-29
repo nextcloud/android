@@ -15,16 +15,15 @@ import android.view.View
 import android.view.WindowManager
 import androidx.annotation.VisibleForTesting
 import com.nextcloud.client.core.Clock
+import com.nextcloud.client.preferences.AppLock
 import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.MainApp
 import com.owncloud.android.authentication.PassCodeManager.Companion.PASS_CODE_TIMEOUT
 import com.owncloud.android.ui.activity.PassCodeActivity
 import com.owncloud.android.ui.activity.RequestCredentialsActivity
-import com.owncloud.android.ui.activity.SettingsActivity
 import com.owncloud.android.utils.DeviceCredentialUtils
 import kotlin.math.abs
 
-@Suppress("TooManyFunctions")
 class PassCodeManager(private val preferences: AppPreferences, private val clock: Clock) {
     companion object {
         private val exemptOfPasscodeActivities = setOf(
@@ -42,10 +41,8 @@ class PassCodeManager(private val preferences: AppPreferences, private val clock
         fun setSecureFlag(activity: Activity, isSet: Boolean) {
             activity.window?.let { window ->
                 if (isSet) {
-                    println("flag added")
                     window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 } else {
-                    println("flag cleared")
                     window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 }
             }
@@ -62,6 +59,7 @@ class PassCodeManager(private val preferences: AppPreferences, private val clock
         val timestamp = preferences.lockTimestamp
 
         if (!isExemptActivity(activity)) {
+            setSecureFlag(activity, isPassCodeEnabled() || deviceCredentialsAreEnabled(activity))
             val passcodeRequested = passCodeShouldBeRequested(timestamp)
             val credentialsRequested = deviceCredentialsShouldBeRequested(timestamp, activity)
             val shouldHideView = passcodeRequested || credentialsRequested
@@ -135,13 +133,13 @@ class PassCodeManager(private val preferences: AppPreferences, private val clock
     @VisibleForTesting
     fun passCodeShouldBeRequested(timestamp: Long): Boolean = shouldBeLocked(timestamp) && isPassCodeEnabled()
 
-    fun isPassCodeEnabled(): Boolean = SettingsActivity.LOCK_PASSCODE == preferences.lockPreference
+    fun isPassCodeEnabled(): Boolean = preferences.lockPreference == AppLock.PASSCODE
 
     private fun deviceCredentialsShouldBeRequested(timestamp: Long, activity: Activity): Boolean =
         shouldBeLocked(timestamp) && deviceCredentialsAreEnabled(activity)
 
     private fun deviceCredentialsAreEnabled(activity: Activity): Boolean =
-        (preferences.lockPreference == SettingsActivity.LOCK_DEVICE_CREDENTIALS) &&
+        (preferences.lockPreference == AppLock.DEVICE_CREDENTIALS) &&
             DeviceCredentialUtils.areCredentialsAvailable(activity)
 
     private fun getActivityRootView(activity: Activity): View? = activity.window?.findViewById(android.R.id.content)

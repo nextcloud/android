@@ -10,9 +10,7 @@ package com.nextcloud.utils.thumbnail
 import android.widget.ImageView
 import com.owncloud.android.datamodel.OCFile
 import javax.inject.Inject
-import javax.inject.Singleton
 
-@Singleton
 class ThumbnailGenerator @Inject constructor(
     val fileThumbnailGenerator: FileThumbnailGenerator,
     val folderThumbnailGenerator: FolderThumbnailGenerator
@@ -24,7 +22,7 @@ class ThumbnailGenerator @Inject constructor(
 
         when {
             ocFile.isOfflineOperation -> fileThumbnailGenerator.setOfflineOperationThumbnail(ocFile, view)
-            ocFile.isFolder -> folderThumbnailGenerator.setFolderThumbnail(ocFile, view, arguments.shimmer)
+            ocFile.isFolder -> folderThumbnailGenerator.setFolderThumbnail(ocFile, view)
             else -> fileThumbnailGenerator.setThumbnail(ocFile, view, arguments)
         }
     }

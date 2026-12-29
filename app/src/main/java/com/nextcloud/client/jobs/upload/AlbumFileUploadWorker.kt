@@ -29,7 +29,8 @@ import com.nextcloud.utils.extensions.updateStatus
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.ForegroundServiceType
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
+import com.nextcloud.utils.thumbnail.job.LocalFileThumbnailCreator
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
 import com.owncloud.android.lib.common.OwnCloudAccount
@@ -54,7 +55,6 @@ import kotlin.random.Random
  * this worker is a replica of FileUploadWorker
  * this worker will take care of upload and then copying the uploaded files to selected Album
  */
-@Suppress("LongParameterList", "TooGenericExceptionCaught")
 class AlbumFileUploadWorker(
     val uploadsStorageManager: UploadsStorageManager,
     val connectivityService: ConnectivityService,
@@ -142,8 +142,6 @@ class AlbumFileUploadWorker(
         activeOperations.clear()
         Result.failure()
     } finally {
-        // Ensure all database operations are complete before signaling completion
-        uploadsStorageManager.notifyObserversNow()
         notificationManager.dismissNotification()
     }
 
@@ -192,7 +190,7 @@ class AlbumFileUploadWorker(
             .setSilent(true)
             .build()
 
-    @Suppress("ReturnCount", "LongMethod", "DEPRECATION")
+    @Suppress("LongMethod", "DEPRECATION")
     private suspend fun uploadFiles(): Result = withContext(Dispatchers.IO) {
         val accountName = inputData.getString(ACCOUNT)
         if (accountName == null) {
@@ -273,8 +271,9 @@ class AlbumFileUploadWorker(
 
             if (result.code == ResultCode.QUOTA_EXCEEDED) {
                 Log_OC.w(TAG, "Quota exceeded, stopping uploads")
-                notificationManager.showQuotaExceedNotification(operation)
-                break
+                uploadsStorageManager.markInProgressUploadsAsQuotaExceeded(accountName)
+                fileUploadEventBroadcaster.sendUploadCompleted(operation, result, context)
+                return@withContext Result.failure()
             }
 
             sendUploadFinishEvent(totalUploadSize, currentUploadIndex, operation, result)
@@ -336,7 +335,7 @@ class AlbumFileUploadWorker(
         addDataTransferProgressListener(this@AlbumFileUploadWorker)
     }
 
-    @Suppress("TooGenericExceptionCaught", "DEPRECATION")
+    @Suppress("DEPRECATION")
     private suspend fun upload(
         upload: OCUpload,
         operation: UploadFileOperation,
@@ -349,10 +348,9 @@ class AlbumFileUploadWorker(
         try {
             val storageManager = operation.storageManager
             result = operation.execute(client)
-            val task = ThumbnailsCacheManager.ThumbnailGenerationTask(storageManager, user)
             val file = File(operation.originalStoragePath)
             val remoteId: String? = operation.file.remoteId
-            task.execute(ThumbnailsCacheManager.ThumbnailGenerationTaskObject(file, remoteId))
+            ThumbnailGenerationJob(context, LocalFileThumbnailCreator(remoteId)).execute(file)
             val copyAlbumFileOperation =
                 CopyFileToAlbumOperation(operation.remotePath, albumName, storageManager)
             val copyResult = copyAlbumFileOperation.execute(client)

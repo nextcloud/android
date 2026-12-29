@@ -80,6 +80,7 @@
     <string name="checkbox">Štikliranje</string>
     <string name="choose_local_folder">Odaberite lokalnu fasciklu…</string>
     <string name="choose_remote_folder">Odaberite udaljenu fasciklu…</string>
+    <string name="clear">Očisti</string>
     <string name="clear_notifications_failed">Greška pri čišćenju obaveštenja.</string>
     <string name="clear_status_after">Obriši status nakon</string>
     <string name="clipboard_label">Tekst prekopiran sa %1$s</string>
@@ -96,6 +97,7 @@
     <string name="common_error_out_memory">Nema dovoljno memorije</string>
     <string name="common_error_unknown">Nepoznata greška</string>
     <string name="common_loading">Učitavam…</string>
+    <string name="common_next">Sledeće</string>
     <string name="common_no">Ne</string>
     <string name="common_ok">U redu</string>
     <string name="common_pending">Na čekanju</string>
@@ -122,6 +124,7 @@
     <string name="community_testing_bug_text">Našli ste grešku? Nešto čudno?</string>
     <string name="community_testing_headline">Pomozi testirajući</string>
     <string name="community_testing_report_text">Prijavite problem na GitHub-u</string>
+    <string name="compose_activity_label">Nextcloud asistent</string>
     <string name="configure_new_media_folder_detection_notifications">Podesi</string>
     <string name="confirmation_remove_file_alert">Da li stvarno želite da obrišete %1$s?</string>
     <string name="confirmation_remove_files_alert">Da li stvarno želite da obrišete označene stavke?</string>
@@ -143,8 +146,11 @@
     <string name="could_not_download_image">Nije moguće preuzeti celu sliku</string>
     <string name="create">Napravi</string>
     <string name="create_dir_fail_msg">Ne mogu da napravim fasciklu</string>
+    <string name="create_document">Dokument</string>
     <string name="create_new">Nov</string>
     <string name="create_new_document">Novi dokument</string>
+    <string name="create_presentation">Prezentacija</string>
+    <string name="create_spreadsheet">Tabela</string>
     <string name="credentials_disabled">Akreditivi isključeni</string>
     <string name="default_credentials_wrong">Neispravni akreditivi</string>
     <string name="delete_account">Ukloni nalog</string>
@@ -267,6 +273,7 @@
     <string name="file_version_restored_error">Greška prilikom vraćanja verzije fajla!</string>
     <string name="filedetails_details">Detalji</string>
     <string name="filedetails_download">Preuzmi</string>
+    <string name="filedetails_export">Izvezi</string>
     <string name="filedetails_renamed_in_upload_msg">Fajl preimenovan u %1$sza vreme otpremanja</string>
     <string name="filedetails_sync_file">Sinhronizuj</string>
     <string name="filedisplay_no_file_selected">Nije izabran nijedan fajl</string>
@@ -314,6 +321,7 @@
     <string name="logs_menu_delete">Obriši zapisnike</string>
     <string name="logs_menu_refresh">Osveži</string>
     <string name="logs_menu_search">Pretraži zapisnike</string>
+    <string name="logs_menu_share">Deli</string>
     <string name="logs_status_filtered">Zapisnici: %1$d kB, upit je pronašao %2$d/%3$d za %4$dms</string>
     <string name="logs_status_loading">Učitavam…</string>
     <string name="logs_status_not_filtered">Zapisnici: %1$d kB, bez filtriranja</string>
@@ -430,6 +438,7 @@
     <string name="recommend_urls">%1$s ili %2$s</string>
     <string name="reload">Ponovo učitaj</string>
     <string name="remote_file_fetch_failed">Nije moguće pronaći fajl!</string>
+    <string name="remove">Ukloni</string>
     <string name="remove_fail_msg">Brisanje nije uspelo</string>
     <string name="remove_notification_failed">Greška pri uklanjanju obaveštenja.</string>
     <string name="remove_push_notification">Ukloni</string>
@@ -440,6 +449,7 @@
     <string name="rename_server_fail_msg">Preimenovanje nije moguće, ime je već zauzeto</string>
     <string name="restore">Povrati fajl</string>
     <string name="restore_button_description">Povrati obrisani fajl</string>
+    <string name="restore_item">Vrati</string>
     <string name="retrieving_file">Dobavljam fajl…</string>
     <string name="richdocuments_failed_to_load_document">Greška prilikom učitavanja dokumenta!</string>
     <string name="scanQR_description">Prijava preko QR koda</string>
@@ -489,6 +499,7 @@
     <string name="shared_icon_shared_via_link">deljeno putem veze</string>
     <string name="shared_with_you_by">Deli sa vama %1$s</string>
     <string name="sharee_add_failed">Dodavanje osobe za deljenje nije uspelo</string>
+    <string name="show_all">Prikaži sve</string>
     <string name="signup_with_provider">Prijavite se preko provajdera</string>
     <string name="single_sign_on_request_token" formatted="true">Dozvoli da %1$s pristupa Vašem Nekstklaud nalogu %2$s?</string>
     <string name="sort_by">Razvrstaj</string>
@@ -575,6 +586,7 @@
     <string name="unlock_file">Otključaj fajl</string>
     <string name="unread_comments">Postoje nepročitani komentari</string>
     <string name="unset_encrypted">Isključi šifrovanje</string>
+    <string name="unset_favorite">Izbaci iz omiljenih</string>
     <string name="unshare_link_forbidden_permissions">da ukinete deljenje ovog fajla</string>
     <string name="unsharing_failed">Uklanjanje deljenja nije uspelo</string>
     <string name="untrusted_domain">Pristup kroz domen koji nije od poverenja. Pogledajte dokumentaciju za još informacija.</string>

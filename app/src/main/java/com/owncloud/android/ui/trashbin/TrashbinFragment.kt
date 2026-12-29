@@ -32,21 +32,22 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.button.MaterialButton
-import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.preferences.AppPreferences
-import com.nextcloud.client.utils.Throttler
+import com.nextcloud.client.systembars.SystemBarBackgroundCallbacks
+import com.nextcloud.client.utils.Throttle
 import com.nextcloud.ui.sort.SortOrderUi
 import com.nextcloud.ui.trashbinFileActions.TrashbinFileActionsBottomSheet
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getTypedActivity
+import com.nextcloud.utils.extensions.setVisibleIf
 import com.owncloud.android.R
 import com.owncloud.android.databinding.FragmentTrashbinBinding
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
 import com.owncloud.android.ui.adapter.TrashbinListAdapter
 import com.owncloud.android.ui.dialog.SortingOrderDialogFragment.OnSortingOrderListener
@@ -69,7 +70,7 @@ class TrashbinFragment :
     lateinit var preferences: AppPreferences
 
     @Inject
-    lateinit var syncedFolderProvider: SyncedFolderProvider
+    lateinit var syncedFolderProvider: AutoUploadFolderProvider
 
     @Inject
     lateinit var accountProvider: CurrentAccountProvider
@@ -80,8 +81,7 @@ class TrashbinFragment :
     @Inject
     lateinit var clientFactory: ClientFactory
 
-    @Inject
-    lateinit var throttler: Throttler
+    private val actionsMenuThrottle = Throttle()
 
     @Inject
     lateinit var viewThemeUtils: ViewThemeUtils
@@ -93,8 +93,6 @@ class TrashbinFragment :
 
     @VisibleForTesting
     var trashbinPresenter: TrashbinPresenter? = null
-
-    private var active = false
 
     private var binding: FragmentTrashbinBinding? = null
 
@@ -127,7 +125,6 @@ class TrashbinFragment :
 
         val trashRepository = RemoteTrashbinRepository(accountProvider.user, clientFactory)
         trashbinPresenter = TrashbinPresenter(trashRepository, this)
-        active = true
         setupContent()
         addMenuProvider()
     }
@@ -135,7 +132,7 @@ class TrashbinFragment :
     private fun setupContent() {
         val binding = binding ?: return
 
-        val navigatorActivity = getTypedActivity(NavigatorActivity::class.java)
+        val navigatorActivity = getTypedActivity(NavigatorActivity::class.java) ?: return
 
         val recyclerView = binding.list
         recyclerView.setEmptyView(binding.emptyList.emptyListView)
@@ -149,11 +146,11 @@ class TrashbinFragment :
 
         trashbinListAdapter = TrashbinListAdapter(
             this,
-            navigatorActivity?.storageManager,
+            navigatorActivity.getStorageManager(),
             preferences,
             syncedFolderProvider,
             requireContext(),
-            navigatorActivity?.user?.orElse(accountProvider.user),
+            navigatorActivity.user.orElse(accountProvider.user),
             viewThemeUtils
         )
 
@@ -174,13 +171,7 @@ class TrashbinFragment :
         activity?.findViewById<MaterialButton>(R.id.sort_button)?.run {
             setOnClickListener {
                 val fragmentManager = activity?.supportFragmentManager ?: return@setOnClickListener
-                SortOrderUi.showDialog(
-                    fragmentManager,
-                    preferences.getSortOrderByType(
-                        FileSortOrder.Type.trashBinView,
-                        FileSortOrder.SORT_NEW_TO_OLD
-                    )
-                )
+                SortOrderUi.showDialog(fragmentManager)
             }
 
             setText(SortOrderUi.labelRes(sortOrder))
@@ -301,8 +292,18 @@ class TrashbinFragment :
 
     override fun onPause() {
         super.onPause()
-        active = false
         trashbinListAdapter?.cancelAllPendingTasks()
+    }
+
+    override fun onDestroyView() {
+        multiChoiceModeListener?.let {
+            activity?.findViewById<DrawerLayout>(R.id.drawer_layout)?.removeDrawerListener(it)
+        }
+        multiChoiceModeListener = null
+        trashbinListAdapter = null
+        binding = null
+
+        super.onDestroyView()
     }
 
     override fun close() {
@@ -323,20 +324,20 @@ class TrashbinFragment :
     }
 
     override fun showTrashbinFolder(trashbinFiles: List<TrashbinFile?>?) {
-        if (active) {
-            val binding = binding ?: return
-            trashbinListAdapter?.setTrashbinFiles(trashbinFiles, true)
-            binding.swipeContainingList.isRefreshing = false
-            binding.loadingContent.visibility = View.GONE
-            binding.emptyList.emptyListIcon.setImageResource(R.drawable.ic_delete)
-            binding.emptyList.emptyListViewHeadline.text = getString(R.string.trashbin_empty_headline)
-            binding.emptyList.emptyListViewText.text = getString(R.string.trashbin_empty_message)
-            binding.list.visibility = View.VISIBLE
-        }
+        val binding = binding ?: return
+        val files = trashbinFiles.orEmpty().filterNotNull()
+        trashbinListAdapter?.setTrashbinFiles(files, true)
+        binding.emptyList.emptyListView.setVisibleIf(files.isEmpty())
+        binding.swipeContainingList.isRefreshing = false
+        binding.loadingContent.visibility = View.GONE
+        binding.emptyList.emptyListIcon.setImageResource(R.drawable.ic_delete)
+        binding.emptyList.emptyListViewHeadline.text = getString(R.string.trashbin_empty_headline)
+        binding.emptyList.emptyListViewText.text = getString(R.string.trashbin_empty_message)
+        binding.list.visibility = View.VISIBLE
     }
 
     override fun removeFile(file: TrashbinFile?) {
-        if (active) {
+        if (file != null) {
             trashbinListAdapter?.removeFile(file)
         }
     }
@@ -346,12 +347,9 @@ class TrashbinFragment :
     }
 
     override fun showSnackbarError(message: Int, file: TrashbinFile?) {
-        if (active) {
-            val binding = binding ?: return
-            binding.swipeContainingList.isRefreshing = false
-            Snackbar.make(binding.list, String.format(getString(message), file?.fileName), Snackbar.LENGTH_LONG)
-                .show()
-        }
+        val binding = binding ?: return
+        binding.swipeContainingList.isRefreshing = false
+        SnackbarUtil.show(binding.list, message, file?.fileName)
     }
 
     @VisibleForTesting
@@ -375,32 +373,31 @@ class TrashbinFragment :
     }
 
     override fun showError(message: Int) {
-        if (active) {
-            val binding = binding ?: return
-            connectivityService.isNetworkAndServerAvailable { result: Boolean? ->
-                if (result == true) {
-                    trashbinListAdapter?.removeAllFiles()
-                    binding.loadingContent.visibility = View.GONE
-                    binding.list.visibility = View.VISIBLE
-                    binding.swipeContainingList.isRefreshing = false
-                    binding.emptyList.emptyListViewHeadline.setText(R.string.common_error)
-                    binding.emptyList.emptyListIcon.setImageDrawable(
-                        ResourcesCompat.getDrawable(
-                            resources,
-                            R.drawable.ic_list_empty_error,
-                            null
-                        )
+        connectivityService.isNetworkAndServerAvailable { result: Boolean? ->
+            val binding = binding ?: return@isNetworkAndServerAvailable
+            trashbinListAdapter?.removeAllFiles()
+
+            if (result == true) {
+                binding.loadingContent.visibility = View.GONE
+                binding.list.visibility = View.VISIBLE
+                binding.swipeContainingList.isRefreshing = false
+                binding.emptyList.emptyListViewHeadline.setText(R.string.common_error)
+                binding.emptyList.emptyListIcon.setImageDrawable(
+                    ResourcesCompat.getDrawable(
+                        resources,
+                        R.drawable.ic_list_empty_error,
+                        null
                     )
-                    binding.emptyList.emptyListViewText.setText(message)
-                    binding.emptyList.emptyListViewText.visibility = View.VISIBLE
-                    binding.emptyList.emptyListIcon.visibility = View.VISIBLE
-                    binding.emptyList.emptyListView.visibility = View.VISIBLE
-                } else {
-                    showEmptyContent(
-                        getString(R.string.server_not_reachable),
-                        getString(R.string.server_not_reachable_content)
-                    )
-                }
+                )
+                binding.emptyList.emptyListViewText.setText(message)
+                binding.emptyList.emptyListViewText.visibility = View.VISIBLE
+                binding.emptyList.emptyListIcon.visibility = View.VISIBLE
+                binding.emptyList.emptyListView.visibility = View.VISIBLE
+            } else {
+                showEmptyContent(
+                    getString(R.string.server_not_reachable),
+                    getString(R.string.server_not_reachable_content)
+                )
             }
         }
     }
@@ -409,6 +406,7 @@ class TrashbinFragment :
         val binding = binding ?: return
         binding.emptyList.emptyListViewHeadline.text = headline
         binding.emptyList.emptyListViewText.text = message
+        binding.swipeContainingList.isRefreshing = false
         binding.loadingContent.visibility = View.GONE
         binding.emptyList.emptyListIcon.visibility = View.VISIBLE
         binding.emptyList.emptyListViewHeadline.visibility = View.VISIBLE
@@ -418,7 +416,7 @@ class TrashbinFragment :
     }
 
     private fun openActionsMenu(filesCount: Int, checkedFiles: Set<TrashbinFile>) {
-        throttler.run("overflowClick") {
+        actionsMenuThrottle.run {
             val navigatorActivity = getTypedActivity(NavigatorActivity::class.java)
             val supportFragmentManager = navigatorActivity?.supportFragmentManager ?: return@run
 
@@ -436,7 +434,6 @@ class TrashbinFragment :
         }
     }
 
-    @Suppress("ReturnCount")
     private fun onFileActionChosen(@IdRes itemId: Int, checkedFiles: Set<TrashbinFile>): Boolean {
         if (checkedFiles.isEmpty()) {
             return false
@@ -560,10 +557,9 @@ class TrashbinFragment :
             mode.invalidate()
 
             if (activity != null) {
-                viewThemeUtils.platform.colorStatusBar(
-                    activity,
-                    ContextCompat.getColor(activity, R.color.action_mode_background)
-                )
+                val statusBarColor = ContextCompat.getColor(activity, R.color.action_mode_background)
+                viewThemeUtils.platform.colorStatusBar(activity, statusBarColor)
+                SystemBarBackgroundCallbacks.colorStatusBar(activity, statusBarColor)
             }
 
             adapter?.setMultiSelect(true)
@@ -619,6 +615,7 @@ class TrashbinFragment :
 
             if (activity != null) {
                 viewThemeUtils.platform.resetStatusBar(activity)
+                SystemBarBackgroundCallbacks.apply(activity, viewThemeUtils)
             }
 
             adapter?.setMultiSelect(false)

@@ -117,7 +117,7 @@
     <string name="auth_testing_connection">Prófa tengingu</string>
     <string name="auth_timeout_title">Þjónninn var of lengi að svara</string>
     <string name="auth_unauthorized">Rangt notandanafn eða lykilorð.</string>
-    <string name="auth_unknown_error_exception_title">Óþekkt villa: %s</string>
+    <string name="auth_unknown_error_exception_title">Óþekkt villa: %1$s</string>
     <string name="auth_unknown_error_http_title">Óþekkt HTTP-villa kom upp!</string>
     <string name="auth_unknown_error_title">Óþekkt villa kom upp.</string>
     <string name="auth_unknown_host_title">Gat ekki fundið hýsilvél</string>
@@ -243,7 +243,7 @@
     <string name="compose_activity_label">Nextcloud Assistant meðhjálpari</string>
     <string name="configure_new_media_folder_detection_notifications">Stilla</string>
     <string name="confirm_removal">Fjarlægja staðværa dulritun</string>
-    <string name="confirmation_remove_file_alert">Viltu virkilega eyða \'%s\'?</string>
+    <string name="confirmation_remove_file_alert">Viltu virkilega eyða \'%1$s\'?</string>
     <string name="confirmation_remove_file_from_album_message">Viltu í alvörunni fjarlægja %1$s skrána úr albúminu?</string>
     <string name="confirmation_remove_files_alert">Ertu viss um að þú viljir eyða völdum atriðum?</string>
     <string name="confirmation_remove_files_from_album_message">Viltu í alvörunni fjarlægja valdar skrár úr albúminu?</string>
@@ -352,7 +352,6 @@
     <string name="downloader_download_in_progress_ticker">Sæki…</string>
     <string name="downloader_download_succeeded_content">%1$s niðurhalað</string>
     <string name="downloader_download_succeeded_ticker">Sótt</string>
-    <string name="downloader_file_download_cancelled">Hætt var við tilteknar skrár af notanda á meðan þær voru sóttar</string>
     <string name="downloader_file_download_failed">Villa kom upp við að sækja skrár</string>
     <string name="downloader_not_downloaded_yet">Ekki ennþá búið að sækja</string>
     <string name="downloader_unexpected_error">Óvænt villa kom upp við að sækja skrár</string>
@@ -377,7 +376,7 @@
     <string name="drawer_logout">Skrá út</string>
     <string name="drawer_open">Opna hliðarspjald</string>
     <string name="drawer_quota">%1$s af %2$s notað</string>
-    <string name="drawer_quota_unlimited">%s notað</string>
+    <string name="drawer_quota_unlimited">%1$s notað</string>
     <string name="drawer_synced_folders">Sjálfvirk innsending</string>
     <string name="e2e_counter_too_old">Teljari er of gamall</string>
     <string name="e2e_hash_not_found">Tætigildi fannst ekki</string>
@@ -398,11 +397,8 @@
     <string name="encryption_encrypt_unavailable">Tókst ekki að dulrita þessa möppu. Enda-í-enda dulritun er ekki sett upp á þessum netþjóni.</string>
     <string name="encryption_key_checking_keys">Athuga dulritunarlykla…</string>
     <string name="encryption_key_handle_folder_read_only_description">Dulritunarlyklar þessa aðgangs hafa verið fjarlægðir eða þeim skipt út, þannig að ekki er lengur hægt að afkóða innihald þessarar möppu. \n\nMappan er héðan í frá einungis lesanleg. Til að nota dulritaðar möppur aftur, þá skaltu taka öryggisafrit af þessari möppu og setja upp nýja dulritunarlykilinn þinn í stillingunum.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_description">Dulritunarlykillinn sem geymdur er á tækinu er ekki lengur gildur. Lyklar hafa verið afturkallaðir af netþjóninum. \n\nFjarlægðu dulritun staðvært í stillingunum til að búa til nýja dulritaða möppu.</string>
-    <string name="encryption_key_handle_key_keys_only_on_device_outdated_description">Dulritunarlykillinn sem geymdur er á tækinu er ekki lengur gildur. Lyklar hafa verið afturkallaðir af netþjóninum. \n\nTaktu öryggisafrit af áður útbúinni dulritaðri möppu. \n\nFjarlægðu síðan dulritun staðvært í stillingunum til að búa til nýja dulritaða möppu.</string>
     <string name="encryption_key_handle_key_removed_title">Dulritunarlyklar breyttust</string>
     <string name="encryption_key_handle_no_keys_description">Tókst ekki að opna þessa möppu því dulritunarlyklar hennar eru ekki lengur til staðar á þessu tæki eða á netþjóninum.</string>
-    <string name="encryption_key_handle_setup_new_key_before_encrypting_description">Dulritunarlyklar þessa notandaaðgangs voru fjarlægðir eða þeim skipt út.\n\nSettu upp nýja dulritunarlykilinn þinn í stillingunum áður en þú dulritar möppu.</string>
     <string name="encryption_new_folder_check_failed">Gat ekki athugað dulritunarlyklana þína. Prófaðu aftur að búa til möppuna.</string>
     <string name="encryption_new_folder_no_network">Tókst ekki að ná sambandi við netþjóninn. Prófaðu aftur síðar að búa til möppuna.</string>
     <string name="encryption_new_folder_unavailable">Tókst ekki að búa til dulritaðar möppur. Enda-í-enda dulritun er ekki sett upp á þessum netþjóni.</string>
@@ -411,7 +407,6 @@
     <string name="encryption_open_no_network">Tókst ekki að ná sambandi við netþjóninn. Prófaðu aftur síðar að opna möppuna.</string>
     <string name="encryption_open_unavailable">Tókst ekki að opna þessa möppu. Enda-í-enda dulritun er ekki sett upp á þessum netþjóni.</string>
     <string name="end_to_end_encryption_certificate_unavailable">Tókst ekki að ná í skilríki þjónsins</string>
-    <string name="end_to_end_encryption_certificate_verification_failed">Mistókst að sannreyna dreifilykil</string>
     <string name="end_to_end_encryption_confirm_button">Setja upp dulritun</string>
     <string name="end_to_end_encryption_decrypting">Afkóðun</string>
     <string name="end_to_end_encryption_dialog_close">Loka</string>
@@ -673,6 +668,8 @@
     <string name="logs_menu_refresh">Endurnýja</string>
     <string name="logs_menu_search">Leita í atvikaskrám</string>
     <string name="logs_menu_send">Senda atvikaskrár með tölvupósti</string>
+    <string name="logs_menu_share">Deila</string>
+    <string name="logs_open_in_files">Opna í skráaforritinu</string>
     <string name="logs_status_filtered">Atvikaskráning: %1$d kB, fyrirspurn samsvaraði %2$d / %3$d á %4$d ms</string>
     <string name="logs_status_loading">Hleð inn…</string>
     <string name="logs_status_not_filtered">Atvikaskráning: %1$d kB, engin sía</string>
@@ -959,7 +956,7 @@
     <string name="share_edit_permission">Breyta</string>
     <string name="share_expiration_date_format">%1$s</string>
     <string name="share_file">Deila %1$s</string>
-    <string name="share_group_clarification">%s hópurinn</string>
+    <string name="share_group_clarification">%1$s hópurinn</string>
     <string name="share_internal_link">Deila innri tengli</string>
     <string name="share_internal_link_to_file_text">Innri deilingartengill virkar bara fyrir notendur sem eiga aðgang að þessari skrá</string>
     <string name="share_internal_link_to_folder_text">Innri deilingartengill virkar bara fyrir notendur sem eiga aðgang að þessari möppu</string>
@@ -997,7 +994,7 @@
     <string name="shared_icon_share">Deila</string>
     <string name="shared_icon_shared">deilt</string>
     <string name="shared_icon_shared_via_link">deilt með tengli</string>
-    <string name="shared_with_you_by">Deilt með þér af %s</string>
+    <string name="shared_with_you_by">Deilt með þér af %1$s</string>
     <string name="sharee_add_failed">Mistókst að bæta við deilanda</string>
     <string name="sharee_already_added_to_file">Mistókst að bæta við sameign. Þessari skrá eða möppu hefur þegar verið deilt með þessum notanda eða hópi.</string>
     <string name="show_all">Birta allt</string>

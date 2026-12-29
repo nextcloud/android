@@ -116,7 +116,6 @@ class AlbumSharingBottomSheet(
     private fun showPlaceholder() = with(binding.albumImageLayout) {
         thumbnail.setImageResource(R.drawable.file_image)
         thumbnail.visibility = View.VISIBLE
-        thumbnailShimmer.visibility = View.GONE
     }
 
     private fun getOrCreateFile(album: PhotoAlbumEntry): OCFile = storageManager.getFileByLocalId(album.lastPhoto)
@@ -129,7 +128,7 @@ class AlbumSharingBottomSheet(
         thumbnailGenerator.setThumbnail(
             file,
             target.thumbnail,
-            ThumbnailArguments(isGrid = false, hideVideoOverlay = true, target.thumbnailShimmer)
+            ThumbnailArguments(isGrid = false, hideVideoOverlay = true)
         )
     }
 

@@ -6,7 +6,6 @@
  */
 package com.owncloud.android.ui.dialog.setupEncryption
 
-import android.accounts.AccountManager
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
@@ -30,15 +29,10 @@ import com.owncloud.android.R
 import com.owncloud.android.databinding.SetupEncryptionDialogBinding
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
-import com.owncloud.android.lib.common.accounts.AccountUtils
 import com.owncloud.android.lib.common.utils.Log_OC
-import com.owncloud.android.lib.resources.e2ee.CsrHelper
-import com.owncloud.android.lib.resources.users.DeletePublicKeyRemoteOperation
 import com.owncloud.android.lib.resources.users.GetPrivateKeyRemoteOperation
-import com.owncloud.android.lib.resources.users.GetPublicKeyRemoteOperation
+import com.owncloud.android.lib.resources.users.GetCertificateRemoteOperation
 import com.owncloud.android.lib.resources.users.GetServerPublicKeyRemoteOperation
-import com.owncloud.android.lib.resources.users.SendCSRRemoteOperation
-import com.owncloud.android.lib.resources.users.StorePrivateKeyRemoteOperation
 import com.owncloud.android.ui.dialog.extensions.themeButtons
 import com.owncloud.android.ui.dialog.setupEncryption.model.DownloadKeyResult
 import com.owncloud.android.utils.ClipboardUtil
@@ -147,7 +141,7 @@ class SetupEncryptionDialogFragment :
         }
     }
 
-    @Suppress("TooGenericExceptionCaught", "TooGenericExceptionThrown", "ReturnCount", "LongMethod")
+    @Suppress("LongMethod")
     private fun decryptPrivateKey(dialog: DialogInterface) {
         Log_OC.d(TAG, "Decrypt private key")
         binding.encryptionStatus.setText(R.string.end_to_end_encryption_decrypting)
@@ -155,47 +149,28 @@ class SetupEncryptionDialogFragment :
 
         lifecycleScope.launch(Dispatchers.IO) {
             try {
-                if (downloadKeyResult !is DownloadKeyResult.Success) {
+                val downloadedKeys = downloadKeyResult as? DownloadKeyResult.Success
+                if (downloadedKeys == null) {
                     Log_OC.d(TAG, "DownloadKeyResult is not success")
                     return@launch
                 }
 
-                val privateKey = (downloadKeyResult as DownloadKeyResult.Success).privateKey
                 val mnemonicUnchanged = binding.encryptionPasswordInput.text.toString().trim()
                 val mnemonic =
                     binding.encryptionPasswordInput.text.toString().replace("\\s".toRegex(), "")
                         .lowercase()
                 val decryptedPrivateKey = CryptoHelper.decryptPrivateKey(
-                    privateKey,
+                    downloadedKeys.privateKey,
                     mnemonic
                 )
                 val accountName = user?.accountName ?: return@launch
 
-                arbitraryDataProvider?.storeOrUpdateKeyValue(
-                    accountName,
-                    EncryptionUtils.PRIVATE_KEY,
-                    decryptedPrivateKey
-                )
-
-                Log_OC.d(TAG, "Private key successfully decrypted and stored")
-
-                arbitraryDataProvider?.storeOrUpdateKeyValue(
-                    accountName,
-                    EncryptionUtils.MNEMONIC,
-                    mnemonicUnchanged
-                )
-
-                // check if private key and public key match
-                val publicKey = arbitraryDataProvider?.getValue(
-                    accountName,
-                    EncryptionUtils.PUBLIC_KEY
-                )
-
+                // check if private key matches the certificate
                 val firstKey = EncryptionUtils.generateKey()
                 val base64encodedKey = EncryptionUtils.encodeBytesToBase64String(firstKey)
                 val encryptedString = EncryptionUtils.encryptStringAsymmetric(
                     base64encodedKey,
-                    publicKey
+                    downloadedKeys.certificate
                 )
                 val decryptedString = EncryptionUtils.decryptStringAsymmetric(
                     encryptedString,
@@ -207,6 +182,18 @@ class SetupEncryptionDialogFragment :
                     EncryptionUtils.reportE2eError(arbitraryDataProvider, user)
                     throw Exception("Keys do not match")
                 }
+
+                arbitraryDataProvider?.run {
+                    storeOrUpdateKeyValue(accountName, EncryptionUtils.PRIVATE_KEY, decryptedPrivateKey)
+                    storeOrUpdateKeyValue(accountName, EncryptionUtils.MNEMONIC, mnemonicUnchanged)
+                    storeOrUpdateKeyValue(accountName, EncryptionUtils.CERTIFICATE, downloadedKeys.certificate)
+                    storeOrUpdateKeyValue(
+                        accountName,
+                        EncryptionUtils.SERVER_PUBLIC_KEY,
+                        downloadedKeys.serverPublicKey
+                    )
+                }
+                Log_OC.d(TAG, "Private key successfully decrypted and stored")
 
                 withContext(Dispatchers.Main) {
                     dialog.dismiss()
@@ -271,10 +258,8 @@ class SetupEncryptionDialogFragment :
         downloadKeyResult = withContext(Dispatchers.IO) {
             val weakContext = WeakReference(context).get() ?: return@withContext DownloadKeyResult.UnexpectedError()
             val user = user ?: return@withContext DownloadKeyResult.UnexpectedError()
-            val dataProvider = arbitraryDataProvider ?: return@withContext DownloadKeyResult.UnexpectedError()
 
-            // GetPublicKeyRemoteOperation is wrong naming it actually fetches certificate
-            val certificateOperation = GetPublicKeyRemoteOperation()
+            val certificateOperation = GetCertificateRemoteOperation()
             val certificateResult = certificateOperation.executeNextcloudClient(user, weakContext)
             if (!certificateResult.isSuccess) {
                 // The certificate might not be available on the server yet.
@@ -292,19 +277,16 @@ class SetupEncryptionDialogFragment :
                 return@withContext DownloadKeyResult.ServerPublicKeyUnavailable()
             }
 
-            val serverKey = serverPublicKeyResult.resultData
+            val serverPublicKey = serverPublicKeyResult.resultData
             val certificateAsString = certificateResult.resultData
-            val isCertificateValid = certificateValidator?.validate(serverKey, certificateAsString)
+            val isCertificateValid = certificateValidator?.validate(
+                serverPublicKeyString = serverPublicKey,
+                certificate = certificateAsString
+            )
 
             if (isCertificateValid == false) {
-                return@withContext DownloadKeyResult.CertificateVerificationFailed()
+                return@withContext DownloadKeyResult.CertificateNotSignedByCurrentServerKey()
             }
-
-            dataProvider.storeOrUpdateKeyValue(
-                user.accountName,
-                EncryptionUtils.PUBLIC_KEY,
-                certificateAsString
-            )
 
             val privateKeyOperation = GetPrivateKeyRemoteOperation()
             val privateKeyResult = privateKeyOperation.executeNextcloudClient(user, weakContext)
@@ -313,12 +295,12 @@ class SetupEncryptionDialogFragment :
                 keyResult = KEY_EXISTING_USED
                 val privateKey = privateKeyResult.resultData?.getKey()
                 if (privateKey == null) {
-                    DownloadKeyResult.ServerPrivateKeyUnavailable()
+                    DownloadKeyResult.PrivateKeyUnavailable()
                 } else {
-                    DownloadKeyResult.Success(privateKey)
+                    DownloadKeyResult.Success(privateKey, certificateAsString, serverPublicKey)
                 }
             } else {
-                DownloadKeyResult.ServerPrivateKeyUnavailable()
+                DownloadKeyResult.PrivateKeyUnavailable()
             }
         }
 
@@ -359,107 +341,27 @@ class SetupEncryptionDialogFragment :
         }
     }
 
-    @Suppress("LongMethod", "TooGenericExceptionCaught", "TooGenericExceptionThrown")
     private suspend fun generateNewKeys() {
         binding.encryptionStatus.setText(R.string.end_to_end_encryption_generating_keys)
         val context = context ?: return
-        val privateKey: String = withContext(Dispatchers.IO) {
-            //  - create CSR, push to server, store returned public key in database
-            //  - encrypt private key, push key to server, store unencrypted private key in database
-            try {
-                val certificate: String
 
-                // Create public/private key pair
-                val keyPair = EncryptionUtils.generateKeyPair()
-
-                // create CSR
-                val accountManager = AccountManager.get(context)
-                val user = user ?: return@withContext ""
-
-                val userId = accountManager.getUserData(user.toPlatformAccount(), AccountUtils.Constants.KEY_USER_ID)
-                val urlEncoded = CsrHelper().generateCsrPemEncodedString(keyPair, userId)
-                val operation = SendCSRRemoteOperation(urlEncoded)
-                val result = operation.executeNextcloudClient(user, context)
-
-                if (result.isSuccess) {
-                    certificate = result.resultData
-                    if (!EncryptionUtils.isMatchingKeys(keyPair, certificate)) {
-                        EncryptionUtils.reportE2eError(arbitraryDataProvider, user)
-                        throw RuntimeException("Wrong CSR returned")
-                    }
-                    Log_OC.d(TAG, "public key success")
-                } else {
-                    keyResult = KEY_FAILED
-                    return@withContext ""
+        val privateKeyResult = EncryptionKeyGenerator(context, user ?: return).generatePrivateKey(keyWords ?: return)
+        when (privateKeyResult) {
+            is EncryptionKeyGenerator.PrivateKeyResult.Success -> {
+                keyResult = KEY_GENERATE
+                if (dialog == null) {
+                    Log_OC.e(TAG, "Dialog is null cannot proceed further.")
+                    return
                 }
-
-                val privateKey = keyPair.private
-                val privateKeyString = EncryptionUtils.encodeBytesToBase64String(privateKey.encoded)
-                val privatePemKeyString = EncryptionUtils.privateKeyToPEM(privateKey)
-                val encryptedPrivateKey = CryptoHelper.encryptPrivateKey(
-                    privatePemKeyString,
-                    generateMnemonicString(false)
-                )
-
-                // upload encryptedPrivateKey
-                val storePrivateKeyOperation = StorePrivateKeyRemoteOperation(encryptedPrivateKey)
-                val storePrivateKeyResult = storePrivateKeyOperation.executeNextcloudClient(user, context)
-                if (storePrivateKeyResult.isSuccess) {
-                    Log_OC.d(TAG, "private key success")
-                    arbitraryDataProvider?.storeOrUpdateKeyValue(
-                        user.accountName,
-                        EncryptionUtils.PRIVATE_KEY,
-                        privateKeyString
-                    )
-                    arbitraryDataProvider?.storeOrUpdateKeyValue(
-                        user.accountName,
-                        EncryptionUtils.PUBLIC_KEY,
-                        certificate
-                    )
-                    arbitraryDataProvider?.storeOrUpdateKeyValue(
-                        user.accountName,
-                        EncryptionUtils.MNEMONIC,
-                        generateMnemonicString(true)
-                    )
-                    keyResult = KEY_CREATED
-
-                    return@withContext storePrivateKeyResult.resultData
-                } else {
-                    val deletePublicKeyOperation = DeletePublicKeyRemoteOperation()
-                    deletePublicKeyOperation.executeNextcloudClient(user, context)
-                }
-            } catch (e: Exception) {
-                Log_OC.e(TAG, e.message)
+                requireDialog().dismiss()
+                notifyResult()
             }
-            keyResult = KEY_FAILED
-            return@withContext ""
-        }
 
-        if (privateKey.isEmpty()) {
-            errorSavingKeys()
-        } else {
-            if (dialog == null) {
-                Log_OC.e(TAG, "Dialog is null cannot proceed further.")
-                return
-            }
-            requireDialog().dismiss()
-            notifyResult()
-        }
-    }
-
-    private fun generateMnemonicString(withWhitespace: Boolean): String {
-        val stringBuilder = StringBuilder()
-
-        keyWords?.let {
-            for (string in it) {
-                stringBuilder.append(string)
-                if (withWhitespace) {
-                    stringBuilder.append(' ')
-                }
+            EncryptionKeyGenerator.PrivateKeyResult.Failed -> {
+                keyResult = KEY_FAILED
+                errorSavingKeys()
             }
         }
-
-        return stringBuilder.toString()
     }
 
     @VisibleForTesting
@@ -471,7 +373,7 @@ class SetupEncryptionDialogFragment :
         requireDialog().setTitle(R.string.end_to_end_encryption_passphrase_title)
         binding.encryptionStatus.setText(R.string.end_to_end_encryption_keywords_description)
         viewThemeUtils.material.colorTextInputLayout(binding.encryptionPasswordInputContainer)
-        binding.encryptionPassphrase.text = generateMnemonicString(true)
+        binding.encryptionPassphrase.text = EncryptionKeyGenerator.generateMnemonicString(keyWords ?: return, true)
         binding.encryptionPassphrase.visibility = View.VISIBLE
 
         setupCopyPassphraseButton()

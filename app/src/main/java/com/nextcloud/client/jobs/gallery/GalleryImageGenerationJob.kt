@@ -8,21 +8,23 @@
 package com.nextcloud.client.jobs.gallery
 
 import android.graphics.Bitmap
-import android.graphics.Point
 import android.media.ThumbnailUtils
 import android.os.Build
 import android.provider.MediaStore
 import android.util.Size
-import android.view.WindowManager
+import android.view.Gravity
 import android.widget.ImageView
+import androidx.core.content.ContextCompat
+import com.nextcloud.android.common.ui.image.blurhash.BlurHash
 import com.nextcloud.client.account.User
-import com.nextcloud.utils.extensions.getBigThumbnail
 import com.nextcloud.utils.extensions.getBigThumbnailKey
 import com.nextcloud.utils.extensions.getSmallThumbnail
 import com.nextcloud.utils.extensions.isPNG
-import com.nextcloud.utils.extensions.setMediaThumbnail
 import com.nextcloud.utils.extensions.toFile
+import com.nextcloud.utils.thumbnail.ResizedImageGenerator
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.MainApp
+import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
@@ -38,7 +40,7 @@ import kotlinx.coroutines.withContext
 import java.util.Collections
 import java.util.WeakHashMap
 
-@Suppress("DEPRECATION", "TooGenericExceptionCaught", "ReturnCount")
+@Suppress("DEPRECATION")
 class GalleryImageGenerationJob(private val user: User, private val storageManager: FileDataStorageManager) {
 
     companion object {
@@ -97,24 +99,26 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
                 return
             }
 
-            val bitmap: Bitmap? = getBitmap(file)
+            val bitmap: Bitmap? = getBitmap(file, imageView)
 
             if (bitmap == null) {
                 withContext(Dispatchers.Main) { listener.onError() }
                 return
             }
 
-            setThumbnail(bitmap, file, imageView, listener)
+            setThumbnail(bitmap, file, imageView)
         } catch (_: Exception) {
             withContext(Dispatchers.Main) { listener.onError() }
         }
     }
 
-    private suspend fun getBitmap(file: OCFile): Bitmap? = withContext(Dispatchers.IO) {
-        val cached = file.getBigThumbnail()
+    private suspend fun getBitmap(file: OCFile, imageView: ImageView): Bitmap? = withContext(Dispatchers.IO) {
+        val cached = ThumbnailsCacheManager.getBitmapFromDiskCacheWithoutLock(file.getBigThumbnailKey())
         if (cached != null && !file.isUpdateThumbnailNeeded) {
             return@withContext cached
         }
+
+        showBlurHash(file, imageView)
 
         if (file.isDown) {
             val local = decodeLocalThumbnail(file)
@@ -136,16 +140,31 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         null
     }
 
-    private fun decodeLocalThumbnail(file: OCFile): Bitmap? = if (MimeTypeUtil.isVideo(file)) {
-        createVideoThumbnail(file.storagePath)
+    private suspend fun showBlurHash(file: OCFile, imageView: ImageView) {
+        val blurHash = file.blurHash?.let { BlurHash.decodeBitmap(it) } ?: return
+
+        withContext(Dispatchers.Main) {
+            if (imageView.tag.toString() == file.fileId.toString()) {
+                setBlurHashPlaceholder(imageView, blurHash)
+            }
+        }
+    }
+
+    private fun setBlurHashPlaceholder(imageView: ImageView, blurHash: Bitmap) {
+        imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+        imageView.setPadding(0, 0, 0, 0)
+        imageView.background = null
+        imageView.setImageBitmap(blurHash)
+    }
+
+    private fun decodeLocalThumbnail(file: OCFile): Bitmap? = if (MimeTypeUtil.isVideo(file.mimeType)) {
+        file.storagePath?.let(::createVideoThumbnail)
     } else {
         createImageThumbnail(file)
     }
 
     private fun createImageThumbnail(file: OCFile): Bitmap? {
-        val wm = MainApp.getAppContext().getSystemService(android.content.Context.WINDOW_SERVICE) as WindowManager
-        val p = Point()
-        wm.defaultDisplay.getSize(p)
+        val p = ScreenMetrics.size()
 
         val pxW = p.x
         val pxH = p.y
@@ -155,7 +174,7 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         var bitmap = BitmapUtils.decodeSampledBitmapFromFile(file.storagePath, pxW, pxH) ?: return null
 
         if (file.isPNG()) {
-            bitmap = ThumbnailsCacheManager.handlePNG(bitmap, pxW, pxH)
+            bitmap = BitmapUtils.centerCropOnPngBackground(bitmap, pxW, pxH)
         }
 
         val thumbnail = ThumbnailsCacheManager.addThumbnailToCache(cacheKey, bitmap, file.storagePath, pxW, pxH)
@@ -186,24 +205,45 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
                 .getClientFor(user.toOwnCloudAccount(), MainApp.getAppContext())
         }
         ThumbnailsCacheManager.setClient(client)
-        ThumbnailsCacheManager.doResizedImageInBackground(file, storageManager)
+        ResizedImageGenerator.getOrCreate(file, client, storageManager)
     } catch (t: Throwable) {
         Log_OC.e(TAG, "Server fetch failed for $file", t)
         null
     }
 
-    private suspend fun setThumbnail(
-        bitmap: Bitmap,
-        file: OCFile,
-        imageView: ImageView,
-        listener: GalleryImageGenerationListener
-    ) = withContext(Dispatchers.Main) {
-        val tagId = file.fileId.toString()
+    private suspend fun setThumbnail(bitmap: Bitmap, file: OCFile, imageView: ImageView) =
+        withContext(Dispatchers.Main) {
+            val tagId = file.fileId.toString()
 
-        if (imageView.tag.toString() == tagId && imageView.isAttachedToWindow) {
-            imageView.setMediaThumbnail(file, bitmap)
+            if (imageView.tag.toString() == tagId) {
+                setMediaThumbnail(imageView, file, bitmap)
+            }
         }
 
-        listener.onSuccess()
+    private fun setMediaThumbnail(imageView: ImageView, file: OCFile, bitmap: Bitmap) {
+        imageView.scaleType = ImageView.ScaleType.CENTER_CROP
+        imageView.setPadding(0, 0, 0, 0)
+
+        if (file.isPNG()) {
+            imageView.setBackgroundResource(R.color.bg_default)
+        } else {
+            imageView.background = null
+        }
+
+        applyVideoOverlay(imageView, file)
+
+        imageView.setImageBitmap(bitmap)
+        imageView.setTag(R.id.media_thumbnail_file_id, file.fileId)
+    }
+
+    private fun applyVideoOverlay(imageView: ImageView, file: OCFile) {
+        if (!MimeTypeUtil.isVideo(file.mimeType)) {
+            imageView.foreground = null
+            return
+        }
+
+        // without a gravity the foreground is stretched over the whole cell, which distorts the icon
+        imageView.foregroundGravity = Gravity.CENTER
+        imageView.foreground = ContextCompat.getDrawable(imageView.context, R.drawable.video_white)
     }
 }

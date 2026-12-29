@@ -32,19 +32,14 @@ sealed interface PlaybackFilesComparator : Comparator<PlaybackFile> {
         override fun compare(a: PlaybackFile, b: PlaybackFile): Int = compareValuesBy(b, a) { it.lastModified }
     }
 
-    data class Folder(val sortType: FileSortOrder.SortType, val isAscending: Boolean) : PlaybackFilesComparator {
-        private val sortTypeComparator: Comparator<PlaybackFile> = when (sortType) {
-            FileSortOrder.SortType.ALPHABET -> Comparator { a, b -> AlphanumericComparator.compare(a.name, b.name) }
-            FileSortOrder.SortType.SIZE -> compareBy { it.contentLength }
-            FileSortOrder.SortType.DATE -> compareBy { it.lastModified }
-        }
+    data class Folder(val sortOrder: FileSortOrder) : PlaybackFilesComparator {
+        private val byName = Comparator<PlaybackFile> { a, b -> AlphanumericComparator.compare(a.name, b.name) }
 
         private val delegate = compareByDescending(PlaybackFile::isFavorite)
-            .thenComparing(if (isAscending) sortTypeComparator else sortTypeComparator.reversed())
+            .then(sortOrder.comparator(byName, { it.contentLength }, { it.lastModified }))
 
         override fun compare(a: PlaybackFile, b: PlaybackFile): Int = delegate.compare(a, b)
     }
 }
 
-fun FileSortOrder.toPlaybackFilesComparator(): PlaybackFilesComparator =
-    PlaybackFilesComparator.Folder(getType(), isAscending)
+fun FileSortOrder.toPlaybackFilesComparator(): PlaybackFilesComparator = PlaybackFilesComparator.Folder(this)

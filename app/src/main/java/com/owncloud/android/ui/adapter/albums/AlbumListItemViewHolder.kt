@@ -10,7 +10,6 @@ package com.owncloud.android.ui.adapter.albums
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
-import com.elyeproj.loaderviewlibrary.LoaderImageView
 import com.owncloud.android.databinding.AlbumsListItemBinding
 
 internal class AlbumListItemViewHolder(private var binding: AlbumsListItemBinding) :

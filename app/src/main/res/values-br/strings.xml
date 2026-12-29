@@ -175,6 +175,7 @@
     <string name="contacts_preferences_something_strange_happened">N\'eus ket bet gallet kavout ho savete diwezhañ !</string>
     <string name="conversation_screen_delete_button_title">Dilemel an diviz</string>
     <string name="conversation_screen_title">Diviz</string>
+    <string name="copied">Copied</string>
     <string name="copy_file_error">C\'hoarvezet ez eys ur fazi en ur glask eilañ ar restr pe ar renkell</string>
     <string name="copy_file_invalid_into_descendent">Ne c\'haller ket eilañ ur renkell en unan eus hec\'h isrenkelloù</string>
     <string name="copy_file_invalid_overwrite">Er renkell bal emañ ar restr c\'hoazh</string>
@@ -233,7 +234,6 @@
     <string name="downloader_download_in_progress_ticker">O pellgargañ...</string>
     <string name="downloader_download_succeeded_content">%1$s pellgarget</string>
     <string name="downloader_download_succeeded_ticker">Pellgarget</string>
-    <string name="downloader_file_download_cancelled">Nullet e oa bet restroù zo e-pad ar pellgargañ gant an implijer</string>
     <string name="downloader_file_download_failed">C\'hoarvezet ez eus ur fazi en ur bellgargañ ar restroù</string>
     <string name="downloader_not_downloaded_yet">N\'eo ket bet pellgarget c\'hoazh</string>
     <string name="downloader_unexpected_error">C\'hoarvezet ez eus ur fazi dic\'hortoz en ur bellgargañ ar restroù</string>
@@ -429,6 +429,7 @@
     <string name="logs_menu_delete">Lemel ar gazetennoù</string>
     <string name="logs_menu_refresh">Freskaat</string>
     <string name="logs_menu_search">Klast kazetennoù</string>
+    <string name="logs_menu_share">Rannañ</string>
     <string name="logs_status_filtered">Kazetenn : %1$d kB, goulenn a glot %2$d / %3$d e %4$d ms</string>
     <string name="logs_status_loading">O Kargañ</string>
     <string name="logs_status_not_filtered">kazetennoù : %1$d kB, filtr ebet</string>
@@ -582,6 +583,7 @@
     <string name="set_as">Lakaat evel</string>
     <string name="set_picture_as">Implij skeudenn evel</string>
     <string name="share">Rannan</string>
+    <string name="share_custom_permission">Custom permissions</string>
     <string name="share_delete_permission">Dilemel</string>
     <string name="share_dialog_title">Rannan</string>
     <string name="share_edit_permission">Embann</string>

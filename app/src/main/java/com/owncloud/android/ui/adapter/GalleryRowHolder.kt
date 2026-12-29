@@ -8,45 +8,42 @@
  */
 package com.owncloud.android.ui.adapter
 
-import android.view.Gravity
+import android.view.LayoutInflater
 import android.view.View
-import android.widget.FrameLayout
+import android.view.ViewOutlineProvider
 import android.widget.ImageView
 import androidx.core.content.ContextCompat
-import androidx.core.view.get
+import androidx.core.view.updateLayoutParams
 import com.afollestad.sectionedrecyclerview.SectionedViewHolder
-import com.elyeproj.loaderviewlibrary.LoaderImageView
 import com.nextcloud.android.common.ui.theme.utils.ColorRole
-import com.nextcloud.utils.extensions.makeRounded
+import com.nextcloud.utils.extensions.createRoundedOutline
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.owncloud.android.R
+import com.owncloud.android.databinding.GalleryCellBinding
 import com.owncloud.android.databinding.GalleryRowBinding
 import com.owncloud.android.datamodel.GalleryCellSize
 import com.owncloud.android.datamodel.GalleryRow
 import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.ui.adapter.filelist.item.FileListDelegate
 import com.owncloud.android.utils.theme.ViewThemeUtils
 
-private const val CHECKED_SCALE = 0.8f
 private const val PLACEHOLDER_ICON_INSET_RATIO = 0.32f
-private const val UNCHECKED_SCALE = 1.0f
-
-private const val SHIMMER_INDEX = 0
-private const val THUMBNAIL_INDEX = 1
-private const val CHECKBOX_INDEX = 2
 
 class GalleryRowHolder(
     val binding: GalleryRowBinding,
-    private val ocFileListDelegate: OCFileListDelegate,
+    private val fileListDelegate: FileListDelegate,
     galleryAdapter: GalleryAdapter,
     private val viewThemeUtils: ViewThemeUtils
 ) : SectionedViewHolder(binding.root) {
     val context = galleryAdapter.context
 
-    private val zero by lazy { context.resources.getInteger(R.integer.zero) }
-    private val smallMargin by lazy { context.resources.getInteger(R.integer.small_margin) }
-    private val iconRadius by lazy { context.resources.getDimension(R.dimen.activity_icon_radius) }
-    private val standardMargin by lazy { context.resources.getDimension(R.dimen.standard_margin) }
-    private val checkBoxMargin by lazy { context.resources.getDimension(R.dimen.standard_quarter_padding) }
+    private val cells = mutableListOf<GalleryCellBinding>()
+
+    private val selectedOutline by lazy {
+        val resources = context.resources
+        val radiusDp = resources.getDimension(R.dimen.activity_icon_radius) / resources.displayMetrics.density
+        createRoundedOutline(context, radiusDp)
+    }
 
     private val checkedDrawable by lazy {
         ContextCompat.getDrawable(context, R.drawable.ic_checkbox_marked)?.also {
@@ -55,7 +52,7 @@ class GalleryRowHolder(
     }
 
     private val uncheckedDrawable by lazy {
-        ContextCompat.getDrawable(context, R.drawable.ic_checkbox_blank_outline)
+        ContextCompat.getDrawable(context, R.drawable.gallery_selection_unchecked)
     }
 
     fun bind(row: GalleryRow) {
@@ -63,121 +60,90 @@ class GalleryRowHolder(
 
         row.files.forEachIndexed { index, file ->
             val size = row.cellSizes.getOrNull(index) ?: return@forEachIndexed
-            bindCell(index, file, size, isLast = index == row.files.lastIndex)
+            bindCell(cells[index], file, size)
         }
     }
 
     fun recycle() {
-        for (index in 0 until binding.rowLayout.childCount) {
-            ocFileListDelegate.cancelGalleryRow(thumbnailAt(index))
-        }
+        cells.forEach { fileListDelegate.cancelGalleryRow(it.thumbnail) }
     }
 
     private fun ensureCellCount(count: Int) {
-        if (binding.rowLayout.childCount == count) {
+        if (cells.size == count) {
             return
         }
 
         binding.rowLayout.removeAllViews()
-        repeat(count) { binding.rowLayout.addView(createCell()) }
-    }
-
-    private fun createCell(): FrameLayout {
-        val shimmer = LoaderImageView(context).apply {
-            setImageResource(R.drawable.background)
-            resetLoader()
-            layoutParams = FrameLayout.LayoutParams(0, 0)
-        }
-
-        val thumbnail = ImageView(context).apply {
-            scaleType = ImageView.ScaleType.CENTER_CROP
-            layoutParams = FrameLayout.LayoutParams(0, 0)
-        }
-
-        val checkbox = ImageView(context).apply {
-            visibility = View.GONE
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                gravity = Gravity.TOP or Gravity.START
-                marginStart = checkBoxMargin.toInt()
-                topMargin = checkBoxMargin.toInt()
-            }
-        }
-
-        return FrameLayout(context).apply {
-            addView(shimmer)
-            addView(thumbnail)
-            addView(checkbox)
+        cells.clear()
+        repeat(count) {
+            val cell = createCell()
+            cells.add(cell)
+            binding.rowLayout.addView(cell.root)
         }
     }
 
-    private fun bindCell(index: Int, file: OCFile, size: GalleryCellSize, isLast: Boolean) {
-        val frameLayout = binding.rowLayout[index] as FrameLayout
-        val shimmer = frameLayout[SHIMMER_INDEX] as LoaderImageView
-        val thumbnail = frameLayout[THUMBNAIL_INDEX] as ImageView
-        val checkbox = frameLayout[CHECKBOX_INDEX] as ImageView
+    private fun createCell(): GalleryCellBinding =
+        GalleryCellBinding.inflate(LayoutInflater.from(context), binding.rowLayout, false).apply {
+            viewThemeUtils.platform.colorViewBackground(selectionBackground, ColorRole.SURFACE_CONTAINER_HIGHEST)
+        }
 
-        applyCellSize(shimmer, size, endMargin = zero, bottomMargin = zero)
-        applyCellSize(thumbnail, size, endMargin = if (isLast) zero else smallMargin, bottomMargin = smallMargin)
+    private fun bindCell(cell: GalleryCellBinding, file: OCFile, size: GalleryCellSize) = with(cell) {
+        root.applySize(size)
 
-        val isChecked = ocFileListDelegate.isCheckedFile(file)
-        applySelection(thumbnail, isChecked)
+        val isChecked = fileListDelegate.isCheckedFile(file)
+        val isSameFileRebound = thumbnail.tag == file.fileId
+        applySelection(cell, isChecked, isSameFileRebound)
         applyCheckBox(checkbox, isChecked)
 
-        ocFileListDelegate.bindGalleryRow(shimmer, thumbnail, file, this, placeholderInset(size))
+        fileListDelegate.bindGalleryRow(
+            thumbnail,
+            unsupported,
+            file,
+            this@GalleryRowHolder,
+            placeholderInset(size)
+        )
     }
 
     private fun placeholderInset(size: GalleryCellSize): Int =
         (minOf(size.width, size.height) * PLACEHOLDER_ICON_INSET_RATIO).toInt()
 
-    private fun applyCellSize(view: View, size: GalleryCellSize, endMargin: Int, bottomMargin: Int) {
-        val params = view.layoutParams as FrameLayout.LayoutParams
-
-        val unchanged = params.width == size.width &&
-            params.height == size.height &&
-            params.rightMargin == endMargin &&
-            params.bottomMargin == bottomMargin
-
-        if (unchanged) {
+    private fun View.applySize(size: GalleryCellSize) {
+        if (layoutParams.width == size.width && layoutParams.height == size.height) {
             return
         }
 
-        params.width = size.width
-        params.height = size.height
-        params.setMargins(0, 0, endMargin, bottomMargin)
-        view.layoutParams = params
+        updateLayoutParams {
+            width = size.width
+            height = size.height
+        }
     }
 
-    private fun applySelection(imageView: ImageView, isChecked: Boolean) {
-        val scale = if (isChecked) CHECKED_SCALE else UNCHECKED_SCALE
-        if (imageView.scaleX == scale) {
-            return
-        }
+    private fun applySelection(cell: GalleryCellBinding, isChecked: Boolean, isSameFileRebound: Boolean) {
+        cell.selectionBackground.setVisibleIf(isChecked)
+        cell.thumbnail.applySelectedOutline(isChecked)
+        cell.unsupported.root.applySelectedOutline(isChecked)
 
-        imageView.scaleX = scale
-        imageView.scaleY = scale
-        imageView.makeRounded(context, if (isChecked) iconRadius else 0f)
+        cell.root.isSelected = isChecked
+        if (!isSameFileRebound) {
+            cell.root.jumpDrawablesToCurrentState()
+        }
+    }
+
+    private fun View.applySelectedOutline(isChecked: Boolean) {
+        outlineProvider = if (isChecked) selectedOutline else ViewOutlineProvider.BACKGROUND
+        clipToOutline = isChecked
     }
 
     private fun applyCheckBox(imageView: ImageView, isChecked: Boolean) {
-        if (ocFileListDelegate.isMultiSelect) {
-            val checkboxDrawable = if (isChecked) checkedDrawable else uncheckedDrawable
-
-            checkboxDrawable?.apply {
-                val margin = standardMargin.toInt()
-                setBounds(margin, margin, margin, margin)
-            }
-
-            if (imageView.drawable !== checkboxDrawable) {
-                imageView.setImageDrawable(checkboxDrawable)
-            }
+        val isMultiSelect = fileListDelegate.isMultiSelect
+        imageView.setVisibleIf(isMultiSelect)
+        if (!isMultiSelect) {
+            return
         }
 
-        imageView.setVisibleIf(ocFileListDelegate.isMultiSelect)
+        val checkboxDrawable = if (isChecked) checkedDrawable else uncheckedDrawable
+        if (imageView.drawable !== checkboxDrawable) {
+            imageView.setImageDrawable(checkboxDrawable)
+        }
     }
-
-    private fun thumbnailAt(index: Int): ImageView =
-        (binding.rowLayout[index] as FrameLayout)[THUMBNAIL_INDEX] as ImageView
 }

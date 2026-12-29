@@ -24,7 +24,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.snackbar.Snackbar
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
@@ -32,6 +31,7 @@ import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.network.ClientFactory.CreationException
 import com.nextcloud.common.NextcloudClient
 import com.nextcloud.utils.ResultParser.list
+import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.avatar.AvatarGenerationListener
 import com.nextcloud.utils.avatar.AvatarGenerator
 import com.nextcloud.utils.extensions.getParcelableArgument
@@ -63,7 +63,6 @@ import org.apache.commons.httpclient.HttpStatus
 import org.greenrobot.eventbus.EventBus
 import javax.inject.Inject
 
-@Suppress("TooManyFunctions", "ReturnCount")
 class FileDetailActivitiesFragment :
     Fragment(),
     ActivityListInterface,
@@ -157,10 +156,11 @@ class FileDetailActivitiesFragment :
     // region Setup
     private fun setupView() {
         val binding = binding ?: return
+        val user = user ?: return
         val storageManager = FileDataStorageManager(user, contentResolver)
         operationsHelper = (requireActivity() as ComponentsGetter).fileOperationsHelper
 
-        val capability = storageManager.getCapability(user?.accountName)
+        val capability = storageManager.getCapability(user.accountName)
         restoreFileVersionSupported = capability.filesVersioning.isTrue
 
         binding.emptyList.emptyListIcon.setImageDrawable(
@@ -222,7 +222,7 @@ class FileDetailActivitiesFragment :
         override fun onError(error: Int) {
             val view = view ?: return
             if (isAdded) {
-                Snackbar.make(view, error, Snackbar.LENGTH_LONG).show()
+                SnackbarUtil.show(view, error)
             }
         }
     }
@@ -382,7 +382,7 @@ class FileDetailActivitiesFragment :
         lifecycleScope.launch(Dispatchers.IO) {
             val result = MarkCommentsAsReadRemoteOperation(file.localId).execute(client)
             if (result.isSuccess) {
-                EventBus.getDefault().post(CommentsEvent(file.remoteId))
+                file.remoteId?.let { EventBus.getDefault().post(CommentsEvent(it)) }
             }
         }
     }

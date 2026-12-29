@@ -24,7 +24,7 @@ import java.util.List;
  */
 public class ProviderMeta {
     public static final String DB_NAME = "filelist";
-    public static final int DB_VERSION = 106;
+    public static final int DB_VERSION = 107;
 
     private ProviderMeta() {
         // No instance
@@ -69,8 +69,6 @@ public class ProviderMeta {
                                                                 + MainApp.getAuthority() + "/dir");
         public static final Uri CONTENT_URI_SHARE = Uri.parse(CONTENT_PREFIX
                                                                   + MainApp.getAuthority() + "/shares");
-        public static final Uri CONTENT_URI_CAPABILITIES = Uri.parse(CONTENT_PREFIX
-                                                                         + MainApp.getAuthority() + "/capabilities");
         public static final Uri CONTENT_URI_UPLOADS = Uri.parse(CONTENT_PREFIX
                                                                     + MainApp.getAuthority() + "/uploads");
         public static final Uri CONTENT_URI_SYNCED_FOLDERS = Uri.parse(CONTENT_PREFIX
@@ -127,6 +125,7 @@ public class ProviderMeta {
         public static final String FILE_METADATA_SIZE = "metadata_size";
         public static final String FILE_METADATA_GPS = "metadata_gps";
         public static final String FILE_METADATA_LIVE_PHOTO = "metadata_live_photo";
+        public static final String FILE_METADATA_BLURHASH = "metadata_blurhash";
         public static final String FILE_LOCKED = "locked";
         public static final String FILE_LOCK_TYPE = "lock_type";
         public static final String FILE_LOCK_OWNER = "lock_owner";
@@ -189,6 +188,7 @@ public class ProviderMeta {
                                                                     FILE_LOCK_TOKEN,
                                                                     FILE_METADATA_SIZE,
                                                                     FILE_METADATA_LIVE_PHOTO,
+                                                                    FILE_METADATA_BLURHASH,
                                                                     FILE_E2E_COUNTER,
                                                                     FILE_TAGS,
                                                                     FILE_METADATA_GPS,
@@ -274,8 +274,6 @@ public class ProviderMeta {
         public static final String CAPABILITIES_RICHDOCUMENT_DIRECT_EDITING = "richdocument_direct_editing";
         public static final String CAPABILITIES_RICHDOCUMENT_TEMPLATES = "richdocument_direct_templates";
         public static final String CAPABILITIES_RICHDOCUMENT_PRODUCT_NAME = "richdocument_product_name";
-        public static final String CAPABILITIES_DEFAULT_SORT_ORDER = CAPABILITIES_ACCOUNT_NAME
-            + " collate nocase asc";
         public static final String CAPABILITIES_DIRECT_EDITING_ETAG = "direct_editing_etag";
         public static final String CAPABILITIES_ETAG = "etag";
         public static final String CAPABILITIES_USER_STATUS = "user_status";

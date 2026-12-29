@@ -12,6 +12,7 @@ package com.owncloud.android.operations;
 import android.content.Context;
 
 import com.nextcloud.client.account.User;
+import com.nextcloud.utils.extensions.OCFileExtensionsKt;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.datamodel.OCFile;
 import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFolderMetadataFileV1;
@@ -134,10 +135,11 @@ public class UnshareOperation extends SyncOperation {
                     // Check if it is the last share
                     List<OCShare> sharesWith = getStorageManager().
                         getSharesWithForAFile(remotePath,
-                                              getStorageManager().getUser().getAccountName());
+                                              getStorageManager().user.getAccountName());
                     if (sharesWith.size() == SINGLY_SHARED) {
                         file.setSharedWithSharee(false);
                     }
+                    OCFileExtensionsKt.removeShare(file, share);
                 }
 
                 getStorageManager().saveFile(file);
