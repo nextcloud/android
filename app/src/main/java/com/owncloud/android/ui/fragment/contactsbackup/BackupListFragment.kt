@@ -222,7 +222,7 @@ class BackupListFragment :
         val checkedCalendarIds = savedInstanceState?.getLongArray(CHECKED_CALENDAR_IDS_ARRAY_KEY) ?: longArrayOf()
         val checkedCalendarItems = checkedCalendarPaths
             .zip(checkedCalendarIds.asIterable())
-            .toMap(HashMap<String, Long>())
+            .toMap(HashMap())
         val checkedContactsItems = savedInstanceState
             ?.getIntArray(CHECKED_CONTACTS_ITEMS_ARRAY_KEY)
             ?.toHashSet()
@@ -307,10 +307,7 @@ class BackupListFragment :
     private fun onDownloadUpdate(download: Transfer) {
         if (download.state != TransferState.COMPLETED || activity == null) return
 
-        val file = download.file
-        if (file.matchesMimeType(MimeTypeUtil::isVCard)) {
-            loadContacts(file)
-        }
+        loadDownloadedFile(download.file)
     }
 
     private fun setupRestoreButton() {

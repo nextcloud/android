@@ -12,6 +12,7 @@ import android.content.Context
 import android.text.TextUtils
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.preferences.AppPreferences
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -54,13 +55,10 @@ class CalendarBackupWork(
             }
 
             Log_OC.d(TAG, "Saving ${calendars.size} calendars")
-            calendars.forEach { calendar ->
-                SaveCalendar(
-                    applicationContext,
-                    calendar,
-                    preferences,
-                    optionalUser.get()
-                ).start()
+            val failedCalendars = calendars.filterNot { saveCalendar(it, optionalUser.get()) }
+            if (failedCalendars.isNotEmpty()) {
+                Log_OC.e(TAG, "Failed to save ${failedCalendars.size} of ${calendars.size} calendars")
+                return Result.failure()
             }
 
             // store execution date
@@ -70,5 +68,13 @@ class CalendarBackupWork(
         }
 
         return Result.success()
+    }
+
+    private fun saveCalendar(calendar: AndroidCalendar, user: User): Boolean = try {
+        SaveCalendar(applicationContext, calendar, preferences, user).start()
+        true
+    } catch (e: Exception) {
+        Log_OC.e(TAG, "Failed to save calendar ${calendar.mIdStr}", e)
+        false
     }
 }

@@ -43,9 +43,9 @@ class CalendarSource @Throws(MalformedURLException::class) constructor(
         }
 
     @get:Throws(IOException::class)
-    val stream: InputStream?
+    val stream: InputStream
         get() = if (sourceUri != null) {
-            context.contentResolver.openInputStream(sourceUri)
+            checkNotNull(context.contentResolver.openInputStream(sourceUri))
         } else {
             connection.getInputStream()
         }

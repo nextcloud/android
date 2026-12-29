@@ -119,9 +119,10 @@ class BackupListAdapter(
 
     override fun onBindFooterViewHolder(holder: SectionedViewHolder?, section: Int) = Unit
 
+    @SuppressLint("NotifyDataSetChanged")
     fun addCalendar(file: OCFile) {
         calendarFiles.add(file)
-        notifyItemInserted(calendarFiles.lastIndex)
+        notifyDataSetChanged()
     }
 
     @SuppressLint("NotifyDataSetChanged")

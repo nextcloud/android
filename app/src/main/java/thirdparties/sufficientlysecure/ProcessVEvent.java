@@ -152,7 +152,6 @@ public class ProcessVEvent {
 
         for (Object ve : events) {
             VEvent e = (VEvent) ve;
-            Log_OC.d(TAG, "source event: " + e.toString());
 
             if (e.getRecurrenceId() != null) {
                 // FIXME: Support these edited instances
@@ -279,7 +278,7 @@ public class ProcessVEvent {
         reminders.clear();
 
         boolean allDay = false;
-        Temporal startTemporal = e.<Temporal>getStartDate().map(DtStart::getDate).orElse(null);
+        Temporal startTemporal = e.getStartDate().map(DtStart::getDate).orElse(null);
         boolean startIsDate = startTemporal instanceof LocalDate;
         boolean isRecurring = hasProperty(e, Property.RRULE) || hasProperty(e, Property.RDATE);
 
@@ -303,7 +302,7 @@ public class ProcessVEvent {
             // Recurring event. Android insists on a duration.
             if (!hasProperty(e, Property.DURATION)) {
                 // Calculate duration from start to end date
-                Temporal endTemporal = e.<Temporal>getEndDate().map(DtEnd::getDate).orElse(null);
+                Temporal endTemporal = e.getEndDate().map(DtEnd::getDate).orElse(null);
                 Duration d = new Duration(startTemporal, endTemporal);
                 e.add(d);
             }
@@ -360,9 +359,9 @@ public class ProcessVEvent {
             c.put(Events.ALL_DAY, 1);
         }
 
-        e.<Temporal>getStartDate().ifPresent(dtStart -> copyDateProperty(c, Events.DTSTART, Events.EVENT_TIMEZONE, dtStart));
+        e.getStartDate().ifPresent(dtStart -> copyDateProperty(c, Events.DTSTART, Events.EVENT_TIMEZONE, dtStart));
         if (hasProperty(e, Property.DTEND)) {
-            e.<Temporal>getEndDate().ifPresent(dtEnd -> copyDateProperty(c, Events.DTEND, Events.EVENT_END_TIMEZONE, dtEnd));
+            e.getEndDate().ifPresent(dtEnd -> copyDateProperty(c, Events.DTEND, Events.EVENT_END_TIMEZONE, dtEnd));
         }
 
         Optional<Property> classProperty = e.getProperty(Property.CLASS);
@@ -432,7 +431,7 @@ public class ProcessVEvent {
             else if (t.getDuration() != null) {
                 Optional<Related> rel = t.getParameter(Parameter.RELATED);
                 if (rel.isPresent() && rel.get().equals(Related.END)) {
-                    Temporal endTemporal = e.<Temporal>getEndDate().map(DtEnd::getDate).orElse(null);
+                    Temporal endTemporal = e.getEndDate().map(DtEnd::getDate).orElse(null);
                     alarmStartMs = TemporalExtensionsKt.toEpochMilli(endTemporal);
                 }
                 alarmMs = alarmStartMs + durationToMs(t.getDuration());

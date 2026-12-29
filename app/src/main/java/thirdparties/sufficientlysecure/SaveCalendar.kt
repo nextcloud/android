@@ -32,7 +32,6 @@ import com.owncloud.android.files.services.NameCollisionPolicy
 import com.owncloud.android.lib.common.utils.Log_OC
 import net.fortuna.ical4j.data.CalendarOutputter
 import net.fortuna.ical4j.model.Calendar
-import net.fortuna.ical4j.model.Parameter
 import net.fortuna.ical4j.model.ParameterList
 import net.fortuna.ical4j.model.PeriodList
 import net.fortuna.ical4j.model.Property
@@ -70,13 +69,16 @@ import net.fortuna.ical4j.model.property.immutable.ImmutableVersion
 import net.fortuna.ical4j.util.CompatibilityHints
 import org.threeten.extra.Interval
 import java.io.File
-import java.time.DateTimeException
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
 import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.temporal.Temporal
 import java.time.temporal.TemporalAmount
+import java.util.Locale
 import java.util.UUID
 import net.fortuna.ical4j.model.property.Duration as DurationProperty
 
@@ -185,8 +187,8 @@ class SaveCalendar(
                     val event = convertFromDb(cursor, calendar, timestamp) ?: continue
                     add(event)
                     Log_OC.d(TAG, "Adding event: $event")
-                } catch (e: DateTimeException) {
-                    Log_OC.e(TAG, "Skipping event ${cursor.getLong(Events._ID)} with an invalid date or duration", e)
+                } catch (e: RuntimeException) {
+                    Log_OC.e(TAG, "Skipping invalid event ${cursor.getLong(Events._ID)}", e)
                 }
             }
         }
@@ -216,9 +218,9 @@ class SaveCalendar(
         }
 
         copyProperty(properties, RRule<Temporal>(), cursor, Events.RRULE)
-        copyProperty(properties, RDate<Temporal>(), cursor, Events.RDATE)
+        copyDates(properties, RDate<Temporal>(), cursor, Events.RDATE)
         copyProperty(properties, ExRule<Temporal>(), cursor, Events.EXRULE)
-        copyProperty(properties, ExDate<Temporal>(), cursor, Events.EXDATE)
+        copyDates(properties, ExDate<Temporal>(), cursor, Events.EXDATE)
         if (cursor.getString(Events.CUSTOM_APP_PACKAGE).isNullOrEmpty()) {
             copyProperty(properties, Url(), cursor, Events.CUSTOM_APP_URI)
         }
@@ -249,8 +251,8 @@ class SaveCalendar(
         val start = toDate(startMillis)
         val end = getMillis(cursor, Events.DTEND)?.let(::toDate) ?: start.plusDays(1)
 
-        properties.add(DtStart<Temporal>(start))
-        properties.add(DtEnd<Temporal>(end))
+        properties.add(DtStart(start))
+        properties.add(DtEnd(end))
         copyEnumProperty(properties, Clazz(), cursor, Events.ACCESS_LEVEL, CLASS_VALUES)
         addOpaqueIfNotFree(properties, cursor)
     }
@@ -261,7 +263,7 @@ class SaveCalendar(
         startMillis: Long,
         calendar: Calendar
     ) {
-        properties.add(DtStart<Temporal>(toDateTime(cursor, startMillis, Events.EVENT_TIMEZONE, calendar)))
+        properties.add(DtStart(toDateTime(cursor, startMillis, Events.EVENT_TIMEZONE, calendar)))
 
         val durationText = cursor.getString(Events.DURATION)
         val end = if (durationText.isNullOrEmpty()) {
@@ -293,7 +295,7 @@ class SaveCalendar(
         val end = toDateTime(cursor, endMillis, Events.EVENT_END_TIMEZONE, calendar)
         if (endMillis == startMillis) return null
 
-        properties.add(DtEnd<Temporal>(end))
+        properties.add(DtEnd(end))
 
         return Instant.ofEpochMilli(endMillis)
     }
@@ -313,7 +315,7 @@ class SaveCalendar(
     }
 
     private fun createFreeBusyProperty(type: String, interval: Interval): Property {
-        val parameters = ParameterList(listOf<Parameter>(FbType(type)))
+        val parameters = ParameterList(listOf(FbType(type)))
 
         return XProperty(Property.FREEBUSY, parameters, PeriodList<Instant>(arrayOf(interval)).toString())
     }
@@ -401,6 +403,33 @@ class SaveCalendar(
         null
     }
 
+    private fun copyDates(properties: MutableList<Property>, property: Property, cursor: Cursor, column: String) {
+        val value = cursor.getString(column) ?: return
+
+        try {
+            property.setValue(toUtcDates(value))
+            properties.add(property)
+        } catch (e: RuntimeException) {
+            Log_OC.e(TAG, "Skipping invalid $column of event ${cursor.getLong(Events._ID)}", e)
+        }
+    }
+
+    /** The calendar provider stores dates with a timezone as `Europe/Berlin;20251229T180000,20251117T180000`. */
+    private fun toUtcDates(value: String): String {
+        if (TIME_ZONE_SEPARATOR !in value) return value
+        val zone = ZoneId.of(value.substringBefore(TIME_ZONE_SEPARATOR))
+        val dates = value.substringAfter(TIME_ZONE_SEPARATOR).split(DATE_SEPARATOR)
+
+        return dates.joinToString(DATE_SEPARATOR) { toUtcDate(it, zone) }
+    }
+
+    private fun toUtcDate(date: String, zone: ZoneId): String {
+        if (date.endsWith(UTC_SUFFIX) || TIME_PREFIX !in date) return date
+        val utcDate = LocalDateTime.parse(date, DATE_TIME_FORMAT).atZone(zone).withZoneSameInstant(ZoneOffset.UTC)
+
+        return DATE_TIME_FORMAT.format(utcDate) + UTC_SUFFIX
+    }
+
     private fun copyEnumProperty(
         properties: MutableList<Property>,
         property: Property,
@@ -473,8 +502,13 @@ class SaveCalendar(
         private const val EVENTS_SELECTION = "${Events.CALENDAR_ID}=?"
         private const val EVENTS_WITHOUT_UID_SELECTION = "${Events.CALENDAR_ID} = ? AND ${Events.UID_2445} IS NULL"
         private const val EVENTS_SORT_ORDER = "${Events.CALENDAR_ID} ASC"
+        private const val TIME_ZONE_SEPARATOR = ";"
+        private const val DATE_SEPARATOR = ","
+        private const val TIME_PREFIX = "T"
+        private const val UTC_SUFFIX = "Z"
         private const val DEFAULT_REMINDER_MINUTES = 60
 
+        private val DATE_TIME_FORMAT = DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss", Locale.ROOT)
         private val STATUS_VALUES = listOf("TENTATIVE", "CONFIRMED", "CANCELLED")
         private val CLASS_VALUES = listOf(null, "CONFIDENTIAL", "PRIVATE", "PUBLIC")
         private val FREE_BUSY_TYPES = mapOf(
