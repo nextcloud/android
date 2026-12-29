@@ -91,7 +91,7 @@ class SaveCalendar(
     private val timeZoneRegistry: TimeZoneRegistry by lazy { TimeZoneRegistryFactory.getInstance().createRegistry() }
     private val insertedTimeZones = mutableSetOf<TimeZone>()
     private val failedOrganizers = mutableSetOf<String>()
-    private val uidTail: String by lazy { "${getOrCreateUidPid()}@nextcloud.com" }
+    private val uidTail: String by lazy { getOrCreateUidPid() + UID_DOMAIN }
     private var uidMillis = 0L
 
     @Throws(Exception::class)
@@ -118,35 +118,35 @@ class SaveCalendar(
     }
 
     private fun createFileName(): String {
-        val name = selectedCal.mDisplayName.replace('/', '-')
+        val name = selectedCal.mDisplayName.replace(OCFile.PATH_SEPARATOR, PATH_SEPARATOR_REPLACEMENT)
         val date = DateFormat.format(FILE_DATE_PATTERN, System.currentTimeMillis())
 
-        return "${name}_$date.ics"
+        return "${name}_$date$FILE_EXTENSION"
     }
 
     private fun createCalendar(): Calendar {
-        val prodId = "-//${selectedCal.mOwner}//iCal Import/Export ${getAppVersion()}//EN"
+        val prodId = "-//${selectedCal.mOwner}//$PRODUCT_NAME ${getAppVersion()}//$PRODUCT_LANGUAGE"
 
         return Calendar().apply {
             add<Calendar>(ProdId(prodId))
             add<Calendar>(ImmutableVersion.VERSION_2_0)
             add<Calendar>(ImmutableMethod.PUBLISH)
             add<Calendar>(ImmutableCalScale.GREGORIAN)
-            selectedCal.mTimezone?.let { add<Calendar>(XProperty("X-WR-TIMEZONE", it)) }
+            selectedCal.mTimezone?.let { add<Calendar>(XProperty(CALENDAR_TIME_ZONE_PROPERTY, it)) }
         }
     }
 
     private fun getAppVersion(): String? = try {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName
     } catch (_: NameNotFoundException) {
-        "Unknown Build"
+        UNKNOWN_VERSION
     }
 
     private fun ensureUids() {
         val cursor = resolver.query(
             Events.CONTENT_URI,
             arrayOf(Events._ID),
-            "${Events.CALENDAR_ID} = ? AND ${Events.UID_2445} IS NULL",
+            EVENTS_WITHOUT_UID_SELECTION,
             arrayOf(selectedCal.mIdStr),
             null
         )
@@ -166,15 +166,13 @@ class SaveCalendar(
     }
 
     private fun queryEvents(): Cursor? {
-        val where = "${Events.CALENDAR_ID}=?"
         val args = arrayOf(selectedCal.mIdStr)
-        val sortBy = "${Events.CALENDAR_ID} ASC"
 
         return try {
-            resolver.query(Events.CONTENT_URI, EVENT_COLUMNS, where, args, sortBy)
+            resolver.query(Events.CONTENT_URI, EVENT_COLUMNS, EVENTS_SELECTION, args, EVENTS_SORT_ORDER)
         } catch (_: Exception) {
             Log_OC.w(TAG, "Calendar provider is missing columns, continuing anyway")
-            resolver.query(Events.CONTENT_URI, null, where, args, sortBy)
+            resolver.query(Events.CONTENT_URI, null, EVENTS_SELECTION, args, EVENTS_SORT_ORDER)
         }
     }
 
@@ -211,7 +209,7 @@ class SaveCalendar(
         copyProperty(properties, Location(), cursor, Events.EVENT_LOCATION)
         copyEnumProperty(properties, Status(), cursor, Events.STATUS, STATUS_VALUES)
 
-        if (cursor.getString(Events.ALL_DAY) == "1") {
+        if (cursor.getString(Events.ALL_DAY) == ALL_DAY_ENABLED) {
             copyAllDayPeriod(properties, cursor, startMillis)
         } else {
             copyTimedPeriod(properties, cursor, startMillis, calendar)
@@ -321,7 +319,7 @@ class SaveCalendar(
     }
 
     private fun createDurationProperty(name: String, duration: Duration): Property {
-        val sign = if (duration.isNegative) "-" else ""
+        val sign = if (duration.isNegative) NEGATIVE_DURATION_SIGN else ""
 
         return XProperty(name, "$sign${duration.abs()}")
     }
@@ -383,7 +381,7 @@ class SaveCalendar(
     private fun isUtcTimeZone(timeZoneId: String): Boolean {
         val id = timeZoneId.uppercase()
 
-        return id in UTC_TIME_ZONES || id.endsWith("/UTC")
+        return id in UTC_TIME_ZONES || id.endsWith(UTC_TIME_ZONE_SUFFIX)
     }
 
     private fun toJavaDuration(amount: TemporalAmount): Duration =
@@ -461,7 +459,20 @@ class SaveCalendar(
     companion object {
         private const val TAG = "ICS_SaveCalendar"
         private const val FILE_DATE_PATTERN = "yyyy-MM-dd_HH-mm-ss"
+        private const val FILE_EXTENSION = ".ics"
+        private const val PATH_SEPARATOR_REPLACEMENT = "-"
+        private const val PRODUCT_NAME = "iCal Import/Export"
+        private const val PRODUCT_LANGUAGE = "EN"
+        private const val UNKNOWN_VERSION = "Unknown Build"
+        private const val CALENDAR_TIME_ZONE_PROPERTY = "X-WR-TIMEZONE"
+        private const val UID_DOMAIN = "@nextcloud.com"
         private const val MAIL_TO = "mailto:"
+        private const val ALL_DAY_ENABLED = "1"
+        private const val NEGATIVE_DURATION_SIGN = "-"
+        private const val UTC_TIME_ZONE_SUFFIX = "/UTC"
+        private const val EVENTS_SELECTION = "${Events.CALENDAR_ID}=?"
+        private const val EVENTS_WITHOUT_UID_SELECTION = "${Events.CALENDAR_ID} = ? AND ${Events.UID_2445} IS NULL"
+        private const val EVENTS_SORT_ORDER = "${Events.CALENDAR_ID} ASC"
         private const val DEFAULT_REMINDER_MINUTES = 60
 
         private val STATUS_VALUES = listOf("TENTATIVE", "CONFIRMED", "CANCELLED")

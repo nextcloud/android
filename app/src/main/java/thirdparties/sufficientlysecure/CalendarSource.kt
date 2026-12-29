@@ -36,8 +36,8 @@ class CalendarSource @Throws(MalformedURLException::class) constructor(
             val credentials = "$username:$password"
 
             return when (url.protocol.lowercase()) {
-                "ftp", "ftps" -> openFtpConnection(url, credentials)
-                "http", "https" -> openHttpConnection(url, credentials)
+                in FTP_PROTOCOLS -> openFtpConnection(url, credentials)
+                in HTTP_PROTOCOLS -> openHttpConnection(url, credentials)
                 else -> url.openConnection()
             }
         }
@@ -63,11 +63,16 @@ class CalendarSource @Throws(MalformedURLException::class) constructor(
         val encodedCredentials = String(Base64().encode(credentials.toByteArray()))
 
         return url.openConnection().apply {
-            setRequestProperty("Authorization", "Basic $encodedCredentials")
+            setRequestProperty(AUTHORIZATION_HEADER, BASIC_AUTH_PREFIX + encodedCredentials)
         }
     }
 
     companion object {
         private const val PROTOCOL_SEPARATOR = "://"
+        private const val AUTHORIZATION_HEADER = "Authorization"
+        private const val BASIC_AUTH_PREFIX = "Basic "
+
+        private val FTP_PROTOCOLS = setOf("ftp", "ftps")
+        private val HTTP_PROTOCOLS = setOf("http", "https")
     }
 }
