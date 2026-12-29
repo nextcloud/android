@@ -23,7 +23,7 @@ import com.nextcloud.utils.extensions.getExifOrientation
 import com.nextcloud.utils.extensions.getThumbnailKeys
 import com.nextcloud.utils.rotateBitmapViaExif
 import com.nextcloud.utils.scaleUntil
-import com.nextcloud.utils.view.ScreenMetrics
+import com.nextcloud.utils.thumbnail.ThumbnailKeyPrefix
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.OwnCloudClient
@@ -39,15 +39,6 @@ import kotlin.concurrent.withLock
 @Suppress("TooGenericExceptionCaught")
 object ThumbnailsCacheManager {
     // region Constants
-    /** Cache key prefix `<prefix><remoteId>`; sized from [ScreenMetrics.size]. */
-    const val PREFIX_RESIZED_IMAGE = "r"
-
-    /** Cache key prefix `<prefix><remoteId>`; square, sized from [ScreenMetrics.getThumbnailDimension]. */
-    const val PREFIX_THUMBNAIL = "t"
-
-    /** Memory-only cache key prefix `<prefix><thumbnailKey>` for thumbnails with the video play overlay. */
-    const val PREFIX_VIDEO_OVERLAY = "o"
-
     const val AVATAR = "avatar"
     const val THUMBNAIL_SIZE_IN_KB = 512
 
@@ -164,7 +155,8 @@ object ThumbnailsCacheManager {
     }
 
     private fun scaleToCacheLimit(key: String, bitmap: Bitmap): Bitmap {
-        val maxSizeInKB = if (key.startsWith(PREFIX_RESIZED_IMAGE)) RESIZED_IMAGE_SIZE_IN_KB else THUMBNAIL_SIZE_IN_KB
+        val isResizedImage = key.startsWith(ThumbnailKeyPrefix.RESIZED_IMAGE.value)
+        val maxSizeInKB = if (isResizedImage) RESIZED_IMAGE_SIZE_IN_KB else THUMBNAIL_SIZE_IN_KB
         if (bitmap.allocationKilobyte() <= maxSizeInKB) return bitmap
 
         Log_OC.d(TAG, "Scaling bitmap before caching: $key")

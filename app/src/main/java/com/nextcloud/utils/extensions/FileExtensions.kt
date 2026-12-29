@@ -11,6 +11,7 @@ import android.graphics.Bitmap
 import android.util.Log
 import androidx.exifinterface.media.ExifInterface
 import com.nextcloud.utils.HumanReadableFormatter
+import com.nextcloud.utils.thumbnail.ThumbnailKeyPrefix
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
@@ -40,18 +41,18 @@ fun ServerFileInterface.getThumbnailKeys(): List<String> = listOf(
 
 fun ServerFileInterface.getBigThumbnail(): Bitmap? = ThumbnailsCacheManager.get(getBigThumbnailKey())
 
-fun ServerFileInterface.getBigThumbnailKey(): String = ThumbnailsCacheManager.PREFIX_RESIZED_IMAGE + remoteId
+fun ServerFileInterface.getBigThumbnailKey(): String = ThumbnailKeyPrefix.RESIZED_IMAGE.value + remoteId
 
 fun ServerFileInterface.getSmallThumbnail(): Bitmap? =
     ThumbnailsCacheManager.get(getSmallThumbnailKey())
 
-fun ServerFileInterface.getSmallThumbnailKey(): String = ThumbnailsCacheManager.PREFIX_THUMBNAIL + remoteId
+fun ServerFileInterface.getSmallThumbnailKey(): String = ThumbnailKeyPrefix.THUMBNAIL.value + remoteId
 
-fun videoOverlayKey(thumbnailKey: String): String = ThumbnailsCacheManager.PREFIX_VIDEO_OVERLAY + thumbnailKey
+fun videoOverlayKey(thumbnailKey: String): String = ThumbnailKeyPrefix.VIDEO_OVERLAY.value + thumbnailKey
 
 fun File?.getSmallThumbnail(): Bitmap? = ThumbnailsCacheManager.get(getSmallThumbnailKey())
 
-fun File?.getSmallThumbnailKey(): String = ThumbnailsCacheManager.PREFIX_THUMBNAIL + hashCode()
+fun File?.getSmallThumbnailKey(): String = ThumbnailKeyPrefix.THUMBNAIL.value + hashCode()
 
 fun File?.logFileSize(tag: String) {
     val size = HumanReadableFormatter.formatBytes(this?.length() ?: -1)
