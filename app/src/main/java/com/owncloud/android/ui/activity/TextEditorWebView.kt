@@ -80,11 +80,10 @@ class TextEditorWebView : EditorWebView() {
     }
 
     override fun loadUrl(url: String?) {
-        if (url.isNullOrEmpty()) {
-            user.ifPresent {
-                TextEditorLoadUrlTask(this, it, file, editorUtils).execute()
-            }
-        }
+        if (!url.isNullOrEmpty()) return
+        val file = file ?: return
+
+        user.ifPresent { TextEditorLoadUrlTask(this, it, file, editorUtils).execute() }
     }
 
     private fun generateOfficeUserAgent(): String {
