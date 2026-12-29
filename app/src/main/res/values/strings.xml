@@ -388,14 +388,6 @@
         <item quantity="one">Created %1$d fresh UID</item>
         <item quantity="other">Created %1$d fresh UIDs</item>
     </plurals>
-    <plurals name="processed_n_entries">
-        <item quantity="one">Processed %d entry.</item>
-        <item quantity="other">Processed %d entries.</item>
-    </plurals>
-    <plurals name="found_n_duplicates">
-        <item quantity="one">Found %d duplicate entry.</item>
-        <item quantity="other">Found %d duplicate entries.</item>
-    </plurals>
     <plurals name="export_successful">
         <item quantity="one">Exported %d file</item>
         <item quantity="other">Exported %d files</item>
@@ -1380,7 +1372,6 @@
     <string name="destination_filename">Destination filename</string>
     <string name="suggest">Suggest</string>
     <string name="enter_destination_filename">Enter destination filename</string>
-    <string name="did_not_check_for_dupes">Did not check for duplicates.</string>
     <string name="last_backup">Last backup: %1$s</string>
     <string name="error_choosing_date">Error choosing date</string>
     <string name="restore_selected">Restore selected</string>

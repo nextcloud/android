@@ -26,9 +26,6 @@ class AndroidCalendar(
     @JvmField val mOwner: String?,
     @JvmField val mTimezone: String?
 ) {
-    @JvmField
-    var mNumEntries: Int = 0
-
     override fun toString(): String = "$mDisplayName ($mIdStr)"
 
     companion object {
