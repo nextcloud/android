@@ -13,6 +13,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
+import android.database.MatrixCursor
 import android.net.Uri
 import android.provider.CalendarContract
 import android.provider.CalendarContract.Calendars
@@ -30,6 +31,8 @@ import com.nextcloud.client.account.MockUser
 import com.nextcloud.client.account.UserAccountManager
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.verify
+import net.fortuna.ical4j.data.CalendarBuilder
 import net.fortuna.ical4j.model.TimeZoneRegistry
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -38,9 +41,12 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import thirdparties.sufficientlysecure.AndroidCalendar
+import thirdparties.sufficientlysecure.ProcessVEvent
 import java.io.File
 import java.time.Instant
 import java.util.Optional
+import java.util.TimeZone
 
 class CalendarBackupIT {
     @get:Rule
@@ -203,6 +209,159 @@ class CalendarBackupIT {
         assertEquals(1, events(second).size)
     }
 
+    @Test
+    fun allCancelledDatesOfOtherAppsAreRestored() {
+        val target = insertCalendar(TARGET)
+
+        restore(
+            calendarFile(
+                "UID:cancelled@example.com",
+                "SUMMARY:cancelled",
+                "DTSTART;TZID=Europe/Berlin:20260301T110000",
+                "DTEND;TZID=Europe/Berlin:20260301T120000",
+                "RRULE:FREQ=WEEKLY;COUNT=6",
+                "EXDATE;TZID=Europe/Berlin:20260308T110000",
+                "EXDATE;TZID=Europe/Berlin:20260315T110000,20260405T110000",
+                "RDATE;TZID=Europe/Berlin:20260310T110000"
+            ) to target
+        )
+
+        val expected = setOf(
+            "2026-03-01T10:00:00Z",
+            "2026-03-10T10:00:00Z",
+            "2026-03-22T10:00:00Z",
+            "2026-03-29T09:00:00Z"
+        )
+        assertEquals(expected, occurrences(target).map { it[1] }.toSet())
+    }
+
+    @Test
+    fun eventWithoutUidIsRestoredOnlyOnce() {
+        val target = insertCalendar(TARGET)
+        val file = calendarFile("SUMMARY:no uid", "DTSTART:20260301T100000Z", "DTEND:20260301T110000Z")
+
+        restore(file to target)
+        restore(file to target)
+
+        assertEquals(1, eventIds(target).size)
+    }
+
+    @Test
+    fun restoringTheSameFileTwiceReplacesTheEvent() {
+        val target = insertCalendar(TARGET)
+        val file = externalFile()
+
+        restore(file to target)
+        restore(file to target)
+
+        assertEquals(1, eventIds(target).size)
+    }
+
+    @Test
+    fun invalidEventsDoNotStopTheOthers() {
+        val target = insertCalendar(TARGET)
+
+        restore(
+            calendarFile(
+                "UID:no-start@example.com",
+                "SUMMARY:no start",
+                "END:VEVENT",
+                "BEGIN:VEVENT",
+                "UID:invalid-duration@example.com",
+                "SUMMARY:invalid duration",
+                "DTSTART;VALUE=DATE:20260301",
+                "DURATION:PT24H",
+                "END:VEVENT",
+                "BEGIN:VEVENT",
+                "UID:valid@example.com",
+                "SUMMARY:valid",
+                "DTSTART:20260301T100000Z",
+                "DTEND:20260301T110000Z"
+            ) to target
+        )
+
+        assertEquals(listOf("valid"), events(target).map { it.first() })
+    }
+
+    @Test
+    fun allDayEventWithoutEndLastsOneDay() {
+        val target = insertCalendar(TARGET)
+
+        restore(calendarFile("UID:day@example.com", "SUMMARY:day", "DTSTART;VALUE=DATE:20260301") to target)
+
+        assertEquals(setOf(listOf("day", "2026-03-01T00:00:00Z", "2026-03-02T00:00:00Z", "1")), occurrences(target))
+    }
+
+    @Test
+    fun timeWithoutTimeZoneUsesTheDeviceTimeZone() {
+        val target = insertCalendar(TARGET)
+        val deviceTimeZone = TimeZone.getDefault()
+        TimeZone.setDefault(TimeZone.getTimeZone("Asia/Tokyo"))
+
+        try {
+            restore(
+                calendarFile(
+                    "UID:floating@example.com",
+                    "SUMMARY:floating",
+                    "DTSTART:20260301T100000",
+                    "DTEND:20260301T110000"
+                ) to target
+            )
+        } finally {
+            TimeZone.setDefault(deviceTimeZone)
+        }
+
+        val expected = setOf(listOf("floating", "2026-03-01T01:00:00Z", "2026-03-01T02:00:00Z", "0"))
+        assertEquals(expected, occurrences(target))
+    }
+
+    @Test
+    fun organizerWithUppercaseSchemeIsRestored() {
+        val target = insertCalendar(TARGET)
+
+        restore(
+            calendarFile(
+                "UID:organizer@example.com",
+                "SUMMARY:organizer",
+                "ORGANIZER:MAILTO:me@example.com",
+                "DTSTART:20260301T100000Z",
+                "DTEND:20260301T110000Z"
+            ) to target
+        )
+
+        val organizer = query(Events.CONTENT_URI, arrayOf(Events.ORGANIZER), "${Events.CALENDAR_ID} = $target")
+        assertEquals(setOf(listOf("me@example.com")), organizer)
+    }
+
+    @Test
+    fun eventWithoutRemindersStaysWithoutReminders() {
+        val source = insertCalendar(SOURCE)
+        val target = insertCalendar(TARGET)
+        insertEvent(source, "silent", Events.DTEND to END)
+
+        backup()
+        restore(backupFile(SOURCE) to target)
+
+        assertEquals(1, eventIds(target).size)
+        assertEquals(emptySet<String?>(), reminders(target))
+    }
+
+    @Test
+    fun existingEventIsKeptWhenItsReplacementCannotBeSaved() {
+        val failingResolver = mockk<ContentResolver>(relaxed = true) {
+            every { query(any(), any(), any(), any(), any()) } returns
+                MatrixCursor(arrayOf(Events._ID)).apply { addRow(arrayOf(1L)) }
+            every { insert(any(), any()) } returns null
+        }
+        val failingContext = mockk<Context> { every { contentResolver } returns failingResolver }
+        val calendar = externalFile().inputStream().use { CalendarBuilder().build(it) }
+
+        ProcessVEvent(failingContext, calendar, AndroidCalendar(1L, "1", TARGET, null, null), true).run()
+
+        verify { failingResolver.insert(any(), any()) }
+        verify(exactly = 0) { failingResolver.delete(any(), any(), any()) }
+    }
+
     private fun backup(contentResolver: ContentResolver = resolver): Result {
         val input = workDataOf(CalendarBackupWork.ACCOUNT to ACCOUNT, CalendarBackupWork.FORCE to true)
         val accountManager = mockk<UserAccountManager> {
@@ -235,6 +394,13 @@ class CalendarBackupIT {
 
     private fun externalFile(): File = folder.newFile("external.ics").apply {
         writeText(EXTERNAL_CALENDAR.trimIndent().replace("\n", "\r\n") + "\r\n")
+    }
+
+    private fun calendarFile(vararg eventLines: String): File {
+        val lines = listOf("BEGIN:VCALENDAR", "PRODID:-//Example//EN", "VERSION:2.0", "BEGIN:VEVENT") +
+            eventLines + listOf("END:VEVENT", "END:VCALENDAR")
+
+        return folder.newFile("event.ics").apply { writeText(lines.joinToString("\r\n", postfix = "\r\n")) }
     }
 
     private fun insertCalendar(displayName: String?, name: String? = displayName): Long = insert(
@@ -285,9 +451,11 @@ class CalendarBackupIT {
     private fun events(calendarId: Long): Set<List<String?>> =
         query(Events.CONTENT_URI, EVENT_COLUMNS, "${Events.CALENDAR_ID} = $calendarId")
 
+    private fun eventIds(calendarId: Long): List<String?> =
+        query(Events.CONTENT_URI, arrayOf(Events._ID), "${Events.CALENDAR_ID} = $calendarId").flatten()
+
     private fun reminders(calendarId: Long): Set<String?> =
-        query(Events.CONTENT_URI, arrayOf(Events._ID), "${Events.CALENDAR_ID} = $calendarId")
-            .flatten()
+        eventIds(calendarId)
             .flatMap { query(Reminders.CONTENT_URI, arrayOf(Reminders.MINUTES), "${Reminders.EVENT_ID} = $it") }
             .flatten()
             .toSet()
