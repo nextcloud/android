@@ -49,6 +49,8 @@ class OCUpload : Parcelable {
     var createdBy: Int = UploadFileOperation.CREATED_BY_USER
     var uploadEndTimestamp: Long = 0
     var isUseWifiOnly: Boolean = true
+
+    /** Connected to a power source, even if the battery is not charging. See `BatteryStatus.isPluggedIn`. */
     var isWhilePluggedInOnly: Boolean = false
     var folderUnlockToken: String = ""
 

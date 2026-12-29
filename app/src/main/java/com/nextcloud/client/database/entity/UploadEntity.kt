@@ -61,6 +61,7 @@ data class UploadEntity(
     val uploadEndTimestampLong: Long?,
     @ColumnInfo(name = ProviderTableMeta.UPLOADS_LAST_RESULT)
     val lastResult: Int?,
+    /** Means plugged in, not charging. The column keeps its old name for compatibility with existing databases. */
     @ColumnInfo(name = ProviderTableMeta.UPLOADS_IS_WHILE_CHARGING_ONLY)
     val isWhilePluggedInOnly: Int?,
     @ColumnInfo(name = ProviderTableMeta.UPLOADS_IS_WIFI_ONLY)

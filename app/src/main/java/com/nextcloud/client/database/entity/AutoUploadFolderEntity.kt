@@ -26,6 +26,7 @@ data class AutoUploadFolderEntity(
     val remotePath: String?,
     @ColumnInfo(name = ProviderTableMeta.SYNCED_FOLDER_WIFI_ONLY)
     val wifiOnly: Int?,
+    /** Means plugged in, not charging. The column keeps its old name for compatibility with existing databases. */
     @ColumnInfo(name = ProviderTableMeta.SYNCED_FOLDER_CHARGING_ONLY)
     val pluggedInOnly: Int?,
     @ColumnInfo(name = ProviderTableMeta.SYNCED_FOLDER_EXISTING)

@@ -23,6 +23,7 @@ class AutoUploadFolder(
     var localPath: String?,
     var remotePath: String?,
     var isWifiOnly: Boolean,
+    /** Connected to a power source, even if the battery is not charging. See `BatteryStatus.isPluggedIn`. */
     var isPluggedInOnly: Boolean,
     var alsoUploadExistingFiles: Boolean,
     var isSubfolderByDate: Boolean,

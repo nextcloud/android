@@ -10,7 +10,8 @@ package com.nextcloud.client.device
  * This class exposes battery status information
  * in platform-independent way.
  *
- * @param isPluggedIn true if the device is connected to a power source, even when the battery is held at a charge limit
+ * @param isPluggedIn true if the device is connected to a power source. This is not the same as charging: a plugged in
+ * device stops charging when the battery is held at a charge limit, e.g. 80%, or when it drains faster than it charges.
  * @param level Battery level, from 0 to 100%
  *
  * @see [android.os.BatteryManager]
