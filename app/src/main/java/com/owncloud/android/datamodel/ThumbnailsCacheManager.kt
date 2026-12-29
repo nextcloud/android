@@ -10,148 +10,141 @@
  * SPDX-FileCopyrightText: 2026 TSI-mc <surinder.kumar@t-systems.com>
  * SPDX-License-Identifier: GPL-2.0-only AND (AGPL-3.0-or-later OR GPL-2.0-only)
  */
-package com.owncloud.android.datamodel;
+package com.owncloud.android.datamodel
 
-import android.content.Context;
-import android.content.res.Resources;
-import android.graphics.Bitmap;
-import android.graphics.Bitmap.CompressFormat;
-import android.graphics.BitmapFactory;
-import android.graphics.Point;
-import android.graphics.drawable.Drawable;
-import android.media.ThumbnailUtils;
-import android.net.Uri;
-import android.widget.ImageView;
-
-import com.nextcloud.client.account.User;
-import com.nextcloud.utils.AppConstants;
-import com.nextcloud.utils.BitmapExtensionsKt;
-import com.nextcloud.utils.extensions.FileExtensionsKt;
-import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob;
-import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable;
-import com.nextcloud.utils.view.ScreenMetrics;
-import com.owncloud.android.MainApp;
-import com.owncloud.android.R;
-import com.owncloud.android.lib.common.OwnCloudAccount;
-import com.owncloud.android.lib.common.OwnCloudClient;
-import com.owncloud.android.lib.common.OwnCloudClientManagerFactory;
-import com.owncloud.android.lib.common.operations.RemoteOperation;
-import com.owncloud.android.lib.common.utils.Log_OC;
-import com.owncloud.android.ui.adapter.DiskLruImageCache;
-import com.owncloud.android.utils.BitmapUtils;
-import com.owncloud.android.utils.FileStorageUtils;
-
-import org.apache.commons.httpclient.HttpStatus;
-import org.apache.commons.httpclient.methods.GetMethod;
-
-import java.io.File;
-import java.io.FileNotFoundException;
-import java.io.InputStream;
-import java.util.List;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-
-import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
-
-import static com.nextcloud.utils.extensions.ThumbnailsCacheManagerExtensionsKt.getExifOrientation;
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.ThumbnailUtils
+import android.net.Uri
+import android.widget.ImageView
+import androidx.annotation.VisibleForTesting
+import com.nextcloud.client.account.User
+import com.nextcloud.utils.AppConstants
+import com.nextcloud.utils.allocationKilobyte
+import com.nextcloud.utils.extensions.getBigThumbnailKey
+import com.nextcloud.utils.extensions.getExifOrientation
+import com.nextcloud.utils.extensions.getSmallThumbnailKey
+import com.nextcloud.utils.extensions.getThumbnailKeys
+import com.nextcloud.utils.extensions.isPNG
+import com.nextcloud.utils.rotateBitmapViaExif
+import com.nextcloud.utils.scaleUntil
+import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
+import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable
+import com.nextcloud.utils.view.ScreenMetrics
+import com.owncloud.android.MainApp
+import com.owncloud.android.R
+import com.owncloud.android.lib.common.OwnCloudClient
+import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
+import com.owncloud.android.lib.common.operations.RemoteOperation
+import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.ui.adapter.DiskLruImageCache
+import com.owncloud.android.utils.BitmapUtils
+import com.owncloud.android.utils.FileStorageUtils
+import org.apache.commons.httpclient.HttpStatus
+import org.apache.commons.httpclient.methods.GetMethod
+import java.io.File
+import java.io.FileNotFoundException
+import java.util.concurrent.Executors
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+import kotlin.math.roundToInt
 
 /**
  * Manager for concurrent access to thumbnails cache.
  */
-public final class ThumbnailsCacheManager {
-    /** Cache key prefix {@code <prefix><remoteId>}; sized from {@link ScreenMetrics#size()}. */
-    public static final String PREFIX_RESIZED_IMAGE = "r";
+@Suppress("TooGenericExceptionCaught")
+object ThumbnailsCacheManager {
+    /** Cache key prefix `<prefix><remoteId>`; sized from [ScreenMetrics.size]. */
+    const val PREFIX_RESIZED_IMAGE = "r"
 
-    /** Cache key prefix {@code <prefix><remoteId>}; square, sized from {@link #getThumbnailDimension()}. */
-    public static final String PREFIX_THUMBNAIL = "t";
+    /** Cache key prefix `<prefix><remoteId>`; square, sized from [getThumbnailDimension]. */
+    const val PREFIX_THUMBNAIL = "t"
 
-    /** Memory-only cache key prefix {@code <prefix><thumbnailKey>} for thumbnails with the video play overlay. */
-    public static final String PREFIX_VIDEO_OVERLAY = "o";
+    /** Memory-only cache key prefix `<prefix><thumbnailKey>` for thumbnails with the video play overlay. */
+    const val PREFIX_VIDEO_OVERLAY = "o"
 
-    private static final String TAG = ThumbnailsCacheManager.class.getSimpleName();
-    private static final String PNG_MIMETYPE = "image/png";
-    private static final String CACHE_FOLDER = "thumbnailCache";
-    public static final String AVATAR = "avatar";
+    const val AVATAR = "avatar"
+    const val THUMBNAIL_SIZE_IN_KB = 512
 
-    private static final Object mThumbnailsDiskCacheLock = new Object();
-    private static volatile DiskLruImageCache mThumbnailCache;
-    private static volatile boolean mThumbnailCacheStarting = true;
+    private val TAG = ThumbnailsCacheManager::class.java.simpleName
+    private const val CACHE_FOLDER = "thumbnailCache"
+    private const val DISK_CACHE_SIZE = 200 * AppConstants.BYTES_PER_MB
+    private const val COMPRESS_QUALITY = 70
+    private const val RESIZED_IMAGE_SIZE_IN_KB = 10240
+    private const val THUMBNAIL_ENDPOINT = "/index.php/apps/files/api/v1/thumbnail"
+    private const val COOKIE_HEADER = "Cookie"
+    private const val SAME_SITE_COOKIES = "nc_sameSiteCookielax=true;nc_sameSiteCookiestrict=true"
 
-    private static final int DISK_CACHE_SIZE = 200 * AppConstants.BYTES_PER_MB;
-    private static final CompressFormat mCompressFormat = CompressFormat.JPEG;
-    private static final int mCompressQuality = 70;
-    private static OwnCloudClient mClient;
-    public static final int THUMBNAIL_SIZE_IN_KB = 512;
-    private static final int RESIZED_IMAGE_SIZE_IN_KB = 10240;
+    private val compressFormat = Bitmap.CompressFormat.JPEG
 
-    public static final Bitmap mDefaultImg = BitmapFactory.decodeResource(MainApp.getAppContext().getResources(),
-            R.drawable.file_image);
+    private val diskCacheLock = ReentrantLock()
+    private val diskCacheStarted = diskCacheLock.newCondition()
 
-    public static final Bitmap mDefaultVideo = BitmapFactory.decodeResource(MainApp.getAppContext().getResources(),
-            R.drawable.file_movie);
+    @Volatile
+    private var diskCache: DiskLruImageCache? = null
 
-    private ThumbnailsCacheManager() {
+    @Volatile
+    private var isDiskCacheStarting = true
+
+    private var ownCloudClient: OwnCloudClient? = null
+
+    @JvmField
+    val mDefaultImg: Bitmap? = decodeDrawable(R.drawable.file_image)
+
+    @JvmField
+    val mDefaultVideo: Bitmap? = decodeDrawable(R.drawable.file_movie)
+
+    private val executor = Executors.newSingleThreadExecutor()
+
+    fun initDiskCacheAsync() {
+        executor.execute {
+            diskCacheLock.withLock {
+                isDiskCacheStarting = true
+
+                if (diskCache == null) {
+                    diskCache = openDiskCache()
+                }
+
+                isDiskCacheStarting = false // Finished initialization
+                diskCacheStarted.signalAll() // Wake any waiting threads
+            }
+        }
     }
 
-    private static final ExecutorService executor = Executors.newSingleThreadExecutor();
+    private fun openDiskCache(): DiskLruImageCache? = try {
+        val context = MainApp.getAppContext()
+        val cacheDir = context.cacheDir ?: throw FileNotFoundException("Thumbnail cache could not be opened")
+        val diskCacheDir = File(cacheDir.path + File.separator + CACHE_FOLDER)
+        Log_OC.d(TAG, "thumbnail cache dir: ${diskCacheDir.path}")
 
-    public static void initDiskCacheAsync() {
-        executor.execute(() -> {
-            synchronized (mThumbnailsDiskCacheLock) {
-                mThumbnailCacheStarting = true;
+        migrateExternalCache(context.externalCacheDir, diskCacheDir)
 
-                if (mThumbnailCache == null) {
-                    try {
-                        File cacheDir = MainApp.getAppContext().getCacheDir();
+        DiskLruImageCache(diskCacheDir, DISK_CACHE_SIZE, compressFormat, COMPRESS_QUALITY)
+    } catch (e: Exception) {
+        Log_OC.d(TAG, "Disk cache init failed", e)
+        null
+    }
 
-                        if (cacheDir == null) {
-                            throw new FileNotFoundException("Thumbnail cache could not be opened");
-                        }
+    // migrate from external cache to internal cache
+    private fun migrateExternalCache(oldCacheDir: File?, diskCacheDir: File) {
+        if (oldCacheDir == null || !oldCacheDir.exists()) return
 
-                        String cachePath = cacheDir.getPath() + File.separator + CACHE_FOLDER;
-                        Log_OC.d(TAG, "thumbnail cache dir: " + cachePath);
-                        File diskCacheDir = new File(cachePath);
+        val diskOldCacheDir = File(oldCacheDir.path + File.separator + CACHE_FOLDER)
+        FileStorageUtils.copyDirs(diskOldCacheDir, diskCacheDir)
 
-                        // migrate from external cache to internal cache
-                        File oldCacheDir = MainApp.getAppContext().getExternalCacheDir();
-
-                        if (oldCacheDir != null && oldCacheDir.exists()) {
-                            String cacheOldPath = oldCacheDir.getPath() + File.separator + CACHE_FOLDER;
-                            File diskOldCacheDir = new File(cacheOldPath);
-
-                            FileStorageUtils.copyDirs(diskOldCacheDir, diskCacheDir);
-                            FileStorageUtils.deleteRecursive(diskOldCacheDir);
-                        }
-
-                        mThumbnailCache = new DiskLruImageCache(diskCacheDir, DISK_CACHE_SIZE, mCompressFormat,
-                                                                mCompressQuality);
-                    } catch (Exception e) {
-                        Log_OC.d(TAG, "Disk cache init failed", e);
-                        mThumbnailCache = null;
-                    }
-                }
-                mThumbnailCacheStarting = false; // Finished initialization
-                mThumbnailsDiskCacheLock.notifyAll(); // Wake any waiting threads
-            }
-        });
+        FileStorageUtils.deleteRecursive(diskOldCacheDir)
     }
 
     /**
      * Converts size of file icon from dp to pixel
      * @return int
      */
-    public static int getThumbnailDimension() {
+    fun getThumbnailDimension(): Int {
         // Converts dp to pixel
-        Resources r = MainApp.getAppContext().getResources();
-        return Math.round(r.getDimension(R.dimen.file_icon_size_grid));
+        return MainApp.getAppContext().resources.getDimension(R.dimen.file_icon_size_grid).roundToInt()
     }
 
-    /**
-     * Converts dimension of screen as point
-     *
-     * @return Point
-     */
     /**
      * Add thumbnail to cache
      *
@@ -162,235 +155,173 @@ public final class ThumbnailsCacheManager {
      * @param pxH:      thumbnail height in pixel
      * @return Bitmap
      */
-    public static Bitmap addThumbnailToCache(String imageKey, Bitmap bitmap, String path, int pxW, int pxH) {
-
-        Bitmap thumbnail = ThumbnailUtils.extractThumbnail(bitmap, pxW, pxH, ThumbnailUtils.OPTIONS_RECYCLE_INPUT);
+    fun addThumbnailToCache(imageKey: String, bitmap: Bitmap, path: String?, pxW: Int, pxH: Int): Bitmap? {
+        val extracted = ThumbnailUtils.extractThumbnail(bitmap, pxW, pxH, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
 
         // Rotate image, obeying exif tag
-        int orientation = getExifOrientation(path);
-        thumbnail = BitmapExtensionsKt.rotateBitmapViaExif(thumbnail, orientation);
+        val orientation = getExifOrientation(requireNotNull(path))
+        val thumbnail = extracted.rotateBitmapViaExif(orientation) ?: return null
 
         // Add thumbnail to cache
         // do not overwrite any pre-existing image
-        if (!mThumbnailCache.containsKey(imageKey)) {
-            addBitmapToCache(imageKey, thumbnail);
+        if (!containsBitmap(imageKey)) {
+            addBitmapToCache(imageKey, thumbnail)
         }
 
-        return thumbnail;
+        return thumbnail
     }
 
-    public static void removeFromCache(@Nullable OCFile file) {
-        if (file == null) {
-            return;
-        }
+    fun removeFromCache(file: OCFile?) {
+        if (file == null) return
 
-        List<String> keys = FileExtensionsKt.getThumbnailKeys(file);
+        val keys = file.getThumbnailKeys()
 
-        synchronized (mThumbnailsDiskCacheLock) {
-            if (mThumbnailCache == null) {
-                return;
-            }
+        diskCacheLock.withLock {
+            val cache = diskCache ?: return
 
-            for (String key : keys) {
-                mThumbnailCache.removeKey(key);
-            }
+            keys.forEach(cache::removeKey)
         }
     }
 
-    public static void addBitmapToCache(String key, Bitmap bitmap) {
-        synchronized (mThumbnailsDiskCacheLock) {
-            if (mThumbnailCache == null) {
-                return;
-            }
+    fun addBitmapToCache(key: String, bitmap: Bitmap) {
+        diskCacheLock.withLock {
+            val cache = diskCache ?: return
 
-            Integer cachedSizeInKB = mThumbnailCache.getDecodedSizeInKB(key);
+            val cachedSizeInKB = cache.getDecodedSizeInKB(key)
             if (cachedSizeInKB != null && cachedSizeInKB <= THUMBNAIL_SIZE_IN_KB) {
-                Log_OC.d(TAG, "Cached version is already within size limits, no need to scale: " + key);
-                return;
+                Log_OC.d(TAG, "Cached version is already within size limits, no need to scale: $key")
+                return
             }
 
-            // do not scale down resized images
-            int size;
-            if (key.startsWith("r")) {
-                size = RESIZED_IMAGE_SIZE_IN_KB;
-            } else {
-                size = THUMBNAIL_SIZE_IN_KB;
-            }
-
-            if (BitmapExtensionsKt.allocationKilobyte(bitmap) > size) {
-                Log_OC.d(TAG, "Scaling bitmap before caching: " + key);
-                bitmap = BitmapExtensionsKt.scaleUntil(bitmap, size);
-            }
-
-            mThumbnailCache.put(key, bitmap);
+            cache.put(key, scaleToCacheLimit(key, bitmap))
         }
     }
 
-    public static boolean containsBitmap(String key) {
-        return mThumbnailCache.containsKey(key);
+    private fun scaleToCacheLimit(key: String, bitmap: Bitmap): Bitmap {
+        // do not scale down resized images
+        val maxSizeInKB = if (key.startsWith(PREFIX_RESIZED_IMAGE)) RESIZED_IMAGE_SIZE_IN_KB else THUMBNAIL_SIZE_IN_KB
+        if (bitmap.allocationKilobyte() <= maxSizeInKB) return bitmap
+
+        Log_OC.d(TAG, "Scaling bitmap before caching: $key")
+
+        return bitmap.scaleUntil(maxSizeInKB)
     }
 
-    public static Bitmap getScaledBitmapFromDiskCache(String key, int width, int height) {
-        synchronized (mThumbnailsDiskCacheLock) {
+    fun containsBitmap(key: String): Boolean = checkNotNull(diskCache).containsKey(key)
+
+    fun getScaledBitmapFromDiskCache(key: String, width: Int, height: Int): Bitmap? =
+        readFromStartedDiskCache { it.getScaledBitmap(key, width, height) }
+
+    fun getBitmapFromDiskCacheWithoutLock(key: String): Bitmap? = diskCache?.getBitmap(key)
+
+    @JvmStatic
+    fun getBitmapFromDiskCache(key: String): Bitmap? = readFromStartedDiskCache { it.getBitmap(key) }
+
+    private inline fun readFromStartedDiskCache(read: (DiskLruImageCache) -> Bitmap?): Bitmap? =
+        diskCacheLock.withLock {
             // Wait while disk cache is started from background thread
-            while (mThumbnailCacheStarting) {
+            while (isDiskCacheStarting) {
                 try {
-                    mThumbnailsDiskCacheLock.wait();
-                } catch (InterruptedException e) {
-                    Log_OC.e(TAG, "Wait in mThumbnailsDiskCacheLock was interrupted", e);
+                    diskCacheStarted.await()
+                } catch (e: InterruptedException) {
+                    Log_OC.e(TAG, "Wait in diskCacheLock was interrupted", e)
                 }
             }
-            if (mThumbnailCache != null) {
-                return mThumbnailCache.getScaledBitmap(key, width, height);
-            }
+
+            diskCache?.let(read)
         }
-        return null;
+
+    fun cancelPotentialThumbnailWork(file: Any, imageView: ImageView): Boolean {
+        // No task associated with the ImageView
+        val bitmapWorkerTask = getBitmapWorkerTask(imageView) ?: return true
+
+        // The same work is already in progress
+        if (bitmapWorkerTask.file == file) return false
+
+        // If bitmapData is not yet set or it differs from the new data
+        // Cancel previous task
+        bitmapWorkerTask.cancel()
+        Log_OC.v(TAG, "Cancelled generation of thumbnail for a reused imageView")
+
+        // An existing task was cancelled
+        return true
     }
 
-    public static Bitmap getBitmapFromDiskCacheWithoutLock(String key) {
-        DiskLruImageCache cache = mThumbnailCache;
-        if (cache == null) {
-            return null;
-        }
+    fun getBitmapWorkerTask(imageView: ImageView): ThumbnailGenerationJob<*>? =
+        (imageView.drawable as? ThumbnailJobDrawable)?.job
 
-        return cache.getBitmap(key);
+    fun generateResizedImage(file: OCFile) {
+        val storagePath = file.storagePath ?: return
+        val screenSize = ScreenMetrics.size()
+        val pxW = screenSize.x
+        val pxH = screenSize.y
+
+        val decoded = BitmapUtils.decodeSampledBitmapFromFile(storagePath, pxW, pxH) ?: return
+        val bitmap = decoded.withPngBackground(file, pxW, pxH)
+
+        addThumbnailToCache(file.getBigThumbnailKey(), bitmap, storagePath, pxW, pxH)
     }
 
-    public static Bitmap getBitmapFromDiskCache(String key) {
-        synchronized (mThumbnailsDiskCacheLock) {
-            // Wait while disk cache is started from background thread
-            while (mThumbnailCacheStarting) {
-                try {
-                    mThumbnailsDiskCacheLock.wait();
-                } catch (InterruptedException e) {
-                    Log_OC.e(TAG, "Wait in mThumbnailsDiskCacheLock was interrupted", e);
-                }
-            }
-            if (mThumbnailCache != null) {
-                return mThumbnailCache.getBitmap(key);
-            }
-        }
-        return null;
-    }
-
-    public static boolean cancelPotentialThumbnailWork(Object file, ImageView imageView) {
-        final ThumbnailGenerationJob<?> bitmapWorkerTask = getBitmapWorkerTask(imageView);
-
-        if (bitmapWorkerTask != null) {
-            final Object bitmapData = bitmapWorkerTask.getFile();
-            // If bitmapData is not yet set or it differs from the new data
-            if (bitmapData == null || !bitmapData.equals(file)) {
-                // Cancel previous task
-                bitmapWorkerTask.cancel();
-                Log_OC.v(TAG, "Cancelled generation of thumbnail for a reused imageView");
-            } else {
-                // The same work is already in progress
-                return false;
-            }
-        }
-        // No task associated with the ImageView, or an existing task was cancelled
-        return true;
-    }
-
-    public static ThumbnailGenerationJob<?> getBitmapWorkerTask(ImageView imageView) {
-        if (imageView != null) {
-            final Drawable drawable = imageView.getDrawable();
-            if (drawable instanceof ThumbnailJobDrawable jobDrawable) {
-                return jobDrawable.getJob();
-            }
-        }
-        return null;
-    }
-
-    public static void generateResizedImage(OCFile file) {
-        String storagePath = file.getStoragePath();
-        if (storagePath == null) {
-            return;
-        }
-
-        Point p = ScreenMetrics.size();
-        int pxW = p.x;
-        int pxH = p.y;
-        String imageKey = FileExtensionsKt.getBigThumbnailKey(file);
-
-        Bitmap bitmap = BitmapUtils.decodeSampledBitmapFromFile(storagePath, pxW, pxH);
-
-        if (bitmap != null) {
-            // Handle PNG
-            if (PNG_MIMETYPE.equalsIgnoreCase(file.getMimeType())) {
-                bitmap = BitmapUtils.centerCropOnPngBackground(bitmap, pxW, pxH);
-            }
-
-            addThumbnailToCache(imageKey, bitmap, storagePath, pxW, pxH);
-        }
-    }
-
-    public static void generateThumbnailFromOCFile(OCFile file, User user, Context context) {
-        int pxW;
-        int pxH;
-        pxW = pxH = getThumbnailDimension();
-        String imageKey = FileExtensionsKt.getSmallThumbnailKey(file);
-
-        GetMethod getMethod = null;
+    fun generateThumbnailFromOCFile(file: OCFile, user: User, context: Context) {
+        val px = getThumbnailDimension()
+        var getMethod: GetMethod? = null
 
         try {
-            Bitmap thumbnail = null;
+            val client = ownCloudClient
+                ?: OwnCloudClientManagerFactory.getDefaultSingleton().getClientFor(user.toOwnCloudAccount(), context)
 
-            OwnCloudClient client = mClient;
-            if (client == null) {
-                OwnCloudAccount ocAccount = user.toOwnCloudAccount();
-                client = OwnCloudClientManagerFactory.getDefaultSingleton().getClientFor(ocAccount, context);
-            }
-
-            String uri = client.getBaseUri() + "/index.php/apps/files/api/v1/thumbnail/" +
-                pxW + "/" + pxH + Uri.encode(file.getRemotePath(), "/");
-
-            Log_OC.d(TAG, "generate thumbnail: " + file.getFileName() + " URI: " + uri);
-            getMethod = new GetMethod(uri);
-            getMethod.setRequestHeader("Cookie", "nc_sameSiteCookielax=true;nc_sameSiteCookiestrict=true");
-
-            getMethod.setRequestHeader(RemoteOperation.OCS_API_HEADER,
-                                       RemoteOperation.OCS_API_HEADER_VALUE);
-
-            int status = client.executeMethod(getMethod);
-            if (status == HttpStatus.SC_OK) {
-                InputStream inputStream = getMethod.getResponseBodyAsStream();
-                Bitmap bitmap = BitmapFactory.decodeStream(inputStream);
-                thumbnail = ThumbnailUtils.extractThumbnail(bitmap, pxW, pxH, ThumbnailUtils.OPTIONS_RECYCLE_INPUT);
-            } else {
-                client.exhaustResponse(getMethod.getResponseBodyAsStream());
-            }
+            getMethod = createThumbnailRequest(client, file, px)
+            val thumbnail = downloadThumbnail(client, getMethod, px) ?: return
+            val bitmap = thumbnail.withPngBackground(file, px, px)
 
             // Add thumbnail to cache
-            if (thumbnail != null) {
-                // Handle PNG
-                if (PNG_MIMETYPE.equalsIgnoreCase(file.getMimeType())) {
-                    thumbnail = BitmapUtils.centerCropOnPngBackground(thumbnail, pxW, pxH);
-                }
-
-                Log_OC.d(TAG, "add thumbnail to cache: " + file.getFileName());
-                addBitmapToCache(imageKey, thumbnail);
-            }
-        } catch (Exception e) {
-            Log_OC.d(TAG, e.getMessage(), e);
+            Log_OC.d(TAG, "add thumbnail to cache: ${file.fileName}")
+            addBitmapToCache(file.getSmallThumbnailKey(), bitmap)
+        } catch (e: Exception) {
+            Log_OC.d(TAG, e.message, e)
         } finally {
-            if (getMethod != null) {
-                getMethod.releaseConnection();
-            }
+            getMethod?.releaseConnection()
         }
     }
+
+    private fun createThumbnailRequest(client: OwnCloudClient, file: OCFile, px: Int): GetMethod {
+        val uri = "${client.baseUri}$THUMBNAIL_ENDPOINT/$px/$px${Uri.encode(file.remotePath, "/")}"
+        Log_OC.d(TAG, "generate thumbnail: ${file.fileName} URI: $uri")
+
+        return GetMethod(uri).apply {
+            setRequestHeader(COOKIE_HEADER, SAME_SITE_COOKIES)
+            setRequestHeader(RemoteOperation.OCS_API_HEADER, RemoteOperation.OCS_API_HEADER_VALUE)
+        }
+    }
+
+    private fun downloadThumbnail(client: OwnCloudClient, getMethod: GetMethod, px: Int): Bitmap? {
+        val status = client.executeMethod(getMethod)
+        if (status != HttpStatus.SC_OK) {
+            client.exhaustResponse(getMethod.responseBodyAsStream)
+            return null
+        }
+
+        val bitmap = BitmapFactory.decodeStream(getMethod.responseBodyAsStream)
+
+        return ThumbnailUtils.extractThumbnail(bitmap, px, px, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
+    }
+
+    // Handle PNG
+    private fun Bitmap.withPngBackground(file: OCFile, pxW: Int, pxH: Int): Bitmap =
+        if (file.isPNG()) BitmapUtils.centerCropOnPngBackground(this, pxW, pxH) else this
+
+    private fun decodeDrawable(drawableId: Int): Bitmap? =
+        BitmapFactory.decodeResource(MainApp.getAppContext().resources, drawableId)
 
     @VisibleForTesting
-    public static void clearCache() {
-        synchronized (mThumbnailsDiskCacheLock) {
-            if (mThumbnailCache != null) {
-                mThumbnailCache.clearCache();
-                mThumbnailCache = null;
-            }
+    fun clearCache() {
+        diskCacheLock.withLock {
+            diskCache?.clearCache()
+            diskCache = null
         }
     }
 
-    public static void setClient(OwnCloudClient client) {
-        mClient = client;
+    fun setClient(client: OwnCloudClient) {
+        ownCloudClient = client
     }
 }
