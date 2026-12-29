@@ -141,6 +141,7 @@ abstract class EditorWebView : ExternalSiteWebView() {
 
     override fun postOnCreate() {
         super.postOnCreate()
+        dismissLoadingDialog()
 
         viewThemeUtils.platform.colorCircularProgressBar(binding.progressBar2, ColorRole.PRIMARY)
         webView.webChromeClient = createFileChooserClient()
