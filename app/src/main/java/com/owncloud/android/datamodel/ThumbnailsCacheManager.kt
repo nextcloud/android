@@ -1,6 +1,7 @@
 /*
  * Nextcloud - Android Client
  *
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
  * SPDX-FileCopyrightText: 2022-2023 Álvaro Brey <alvaro@alvarobrey.com>
  * SPDX-FileCopyrightText: 2017-2020 Tobias Kaminsky <tobias@kaminsky.me>
  * SPDX-FileCopyrightText: 2016-2020 Andy Scherzinger <info@andy-scherzinger.de>
@@ -50,9 +51,6 @@ import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 import kotlin.math.roundToInt
 
-/**
- * Manager for concurrent access to thumbnails cache.
- */
 @Suppress("TooGenericExceptionCaught")
 object ThumbnailsCacheManager {
     /** Cache key prefix `<prefix><remoteId>`; sized from [ScreenMetrics.size]. */
@@ -106,8 +104,10 @@ object ThumbnailsCacheManager {
                     diskCache = openDiskCache()
                 }
 
-                isDiskCacheStarting = false // Finished initialization
-                diskCacheStarted.signalAll() // Wake any waiting threads
+                isDiskCacheStarting = false
+
+                // Wake any waiting threads
+                diskCacheStarted.signalAll()
             }
         }
     }
@@ -126,7 +126,6 @@ object ThumbnailsCacheManager {
         null
     }
 
-    // migrate from external cache to internal cache
     private fun migrateExternalCache(oldCacheDir: File?, diskCacheDir: File) {
         if (oldCacheDir == null || !oldCacheDir.exists()) return
 
@@ -136,25 +135,10 @@ object ThumbnailsCacheManager {
         FileStorageUtils.deleteRecursive(diskOldCacheDir)
     }
 
-    /**
-     * Converts size of file icon from dp to pixel
-     * @return int
-     */
     fun getThumbnailDimension(): Int {
-        // Converts dp to pixel
         return MainApp.getAppContext().resources.getDimension(R.dimen.file_icon_size_grid).roundToInt()
     }
 
-    /**
-     * Add thumbnail to cache
-     *
-     * @param imageKey: thumb key
-     * @param bitmap:   image for extracting thumbnail
-     * @param path:     image path
-     * @param pxW:      thumbnail width in pixel
-     * @param pxH:      thumbnail height in pixel
-     * @return Bitmap
-     */
     fun addThumbnailToCache(imageKey: String, bitmap: Bitmap, path: String?, pxW: Int, pxH: Int): Bitmap? {
         val extracted = ThumbnailUtils.extractThumbnail(bitmap, pxW, pxH, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
 
@@ -162,8 +146,6 @@ object ThumbnailsCacheManager {
         val orientation = getExifOrientation(requireNotNull(path))
         val thumbnail = extracted.rotateBitmapViaExif(orientation) ?: return null
 
-        // Add thumbnail to cache
-        // do not overwrite any pre-existing image
         if (!containsBitmap(imageKey)) {
             addBitmapToCache(imageKey, thumbnail)
         }
@@ -198,7 +180,6 @@ object ThumbnailsCacheManager {
     }
 
     private fun scaleToCacheLimit(key: String, bitmap: Bitmap): Bitmap {
-        // do not scale down resized images
         val maxSizeInKB = if (key.startsWith(PREFIX_RESIZED_IMAGE)) RESIZED_IMAGE_SIZE_IN_KB else THUMBNAIL_SIZE_IN_KB
         if (bitmap.allocationKilobyte() <= maxSizeInKB) return bitmap
 
@@ -219,7 +200,6 @@ object ThumbnailsCacheManager {
 
     private inline fun readFromStartedDiskCache(read: (DiskLruImageCache) -> Bitmap?): Bitmap? =
         diskCacheLock.withLock {
-            // Wait while disk cache is started from background thread
             while (isDiskCacheStarting) {
                 try {
                     diskCacheStarted.await()
@@ -232,18 +212,12 @@ object ThumbnailsCacheManager {
         }
 
     fun cancelPotentialThumbnailWork(file: Any, imageView: ImageView): Boolean {
-        // No task associated with the ImageView
         val bitmapWorkerTask = getBitmapWorkerTask(imageView) ?: return true
-
-        // The same work is already in progress
         if (bitmapWorkerTask.file == file) return false
 
-        // If bitmapData is not yet set or it differs from the new data
-        // Cancel previous task
         bitmapWorkerTask.cancel()
         Log_OC.v(TAG, "Cancelled generation of thumbnail for a reused imageView")
 
-        // An existing task was cancelled
         return true
     }
 
@@ -306,7 +280,6 @@ object ThumbnailsCacheManager {
         return ThumbnailUtils.extractThumbnail(bitmap, px, px, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
     }
 
-    // Handle PNG
     private fun Bitmap.withPngBackground(file: OCFile, pxW: Int, pxH: Int): Bitmap =
         if (file.isPNG()) BitmapUtils.centerCropOnPngBackground(this, pxW, pxH) else this
 
