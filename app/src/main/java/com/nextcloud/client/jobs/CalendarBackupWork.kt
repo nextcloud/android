@@ -48,6 +48,11 @@ class CalendarBackupWork(
         val force = inputData.getBoolean(FORCE, false)
         if (force || lastExecution + JOB_INTERVAL_MS < Calendar.getInstance().timeInMillis) {
             val calendars = AndroidCalendar.loadAll(contentResolver)
+            if (calendars.isEmpty()) {
+                Log_OC.w(TAG, "Calendar backup failed, no calendars could be loaded")
+                return Result.failure()
+            }
+
             Log_OC.d(TAG, "Saving ${calendars.size} calendars")
             calendars.forEach { calendar ->
                 SaveCalendar(

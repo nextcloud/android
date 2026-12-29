@@ -53,6 +53,7 @@ import org.apache.commons.io.FileUtils
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
+import thirdparties.sufficientlysecure.AndroidCalendar
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -85,7 +86,7 @@ class BackupListFragment :
     }
 
     private val calendarReadPermissionLauncher = registerPermissionLauncher { isGranted ->
-        if (isGranted) listAdapter.reloadCalendars()
+        if (isGranted) loadAndroidCalendars()
     }
 
     private val calendarWritePermissionLauncher = registerPermissionLauncher { isGranted ->
@@ -132,6 +133,10 @@ class BackupListFragment :
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putStringArray(CHECKED_CALENDAR_ITEMS_ARRAY_KEY, listAdapter.getCheckedCalendarStringArray())
+        outState.putLongArray(
+            CHECKED_CALENDAR_IDS_ARRAY_KEY,
+            listAdapter.getCheckedCalendarPathsArray().values.toLongArray()
+        )
         outState.putIntArray(CHECKED_CONTACTS_ITEMS_ARRAY_KEY, listAdapter.getCheckedContactsIntArray())
     }
 
@@ -171,10 +176,6 @@ class BackupListFragment :
         super.onStop()
     }
 
-    fun checkAndAskForCalendarReadPermission() {
-        hasOrRequestPermission(Manifest.permission.READ_CALENDAR, calendarReadPermissionLauncher)
-    }
-
     fun setSelectedAccount(account: ContactsAccount?) {
         selectedAccount = account
     }
@@ -201,13 +202,27 @@ class BackupListFragment :
         listAdapter = createListAdapter(savedInstanceState)
         binding.list.adapter = listAdapter
         binding.list.layoutManager = LinearLayoutManager(context)
+
+        if (checkAndAskForCalendarReadPermission()) {
+            loadAndroidCalendars()
+        }
+    }
+
+    private fun loadAndroidCalendars() {
+        val context = requireContext()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val calendars = withContext(Dispatchers.IO) { AndroidCalendar.loadAll(context) }
+            listAdapter.replaceAndroidCalendars(calendars)
+        }
     }
 
     private fun createListAdapter(savedInstanceState: Bundle?): BackupListAdapter {
-        val checkedCalendarItems = savedInstanceState
-            ?.getStringArray(CHECKED_CALENDAR_ITEMS_ARRAY_KEY)
-            ?.associateWithTo(HashMap()) { NO_CALENDAR_SELECTED }
-            ?: HashMap()
+        val checkedCalendarPaths = savedInstanceState?.getStringArray(CHECKED_CALENDAR_ITEMS_ARRAY_KEY).orEmpty()
+        val checkedCalendarIds = savedInstanceState?.getLongArray(CHECKED_CALENDAR_IDS_ARRAY_KEY) ?: longArrayOf()
+        val checkedCalendarItems = checkedCalendarPaths
+            .zip(checkedCalendarIds.asIterable())
+            .toMap(HashMap<String, Long>())
         val checkedContactsItems = savedInstanceState
             ?.getIntArray(CHECKED_CONTACTS_ITEMS_ARRAY_KEY)
             ?.toHashSet()
@@ -374,6 +389,9 @@ class BackupListFragment :
     private fun checkAndAskForContactsWritePermission(): Boolean =
         hasOrRequestPermission(Manifest.permission.WRITE_CONTACTS, contactsWritePermissionLauncher)
 
+    private fun checkAndAskForCalendarReadPermission(): Boolean =
+        hasOrRequestPermission(Manifest.permission.READ_CALENDAR, calendarReadPermissionLauncher)
+
     private fun checkAndAskForCalendarWritePermission(): Boolean =
         hasOrRequestPermission(Manifest.permission.WRITE_CALENDAR, calendarWritePermissionLauncher)
 
@@ -398,9 +416,9 @@ class BackupListFragment :
         const val FILE_NAME = "FILE_NAME"
         const val USER = "USER"
         const val CHECKED_CALENDAR_ITEMS_ARRAY_KEY = "CALENDAR_CHECKED_ITEMS"
+        const val CHECKED_CALENDAR_IDS_ARRAY_KEY = "CALENDAR_CHECKED_IDS"
         const val CHECKED_CONTACTS_ITEMS_ARRAY_KEY = "CONTACTS_CHECKED_ITEMS"
 
-        private const val NO_CALENDAR_SELECTED = -1
         private const val SELECTED_CONTACTS_FILE_PREFIX = "selectedContacts-"
         private const val SELECTED_CONTACTS_FILE_EXTENSION = ".txt"
 

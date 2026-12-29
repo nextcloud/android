@@ -8,7 +8,6 @@
  */
 package com.owncloud.android.ui.fragment.contactsbackup
 
-import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
@@ -20,6 +19,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ImageView
+import androidx.core.view.isVisible
 import com.afollestad.sectionedrecyclerview.SectionedRecyclerViewAdapter
 import com.afollestad.sectionedrecyclerview.SectionedViewHolder
 import com.bumptech.glide.request.target.CustomTarget
@@ -36,7 +36,6 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.TextDrawable
 import com.owncloud.android.ui.fragment.contactsbackup.BackupListFragment.Companion.getDisplayName
 import com.owncloud.android.utils.BitmapUtils
-import com.owncloud.android.utils.PermissionUtil
 import com.owncloud.android.utils.theme.ViewThemeUtils
 import ezvcard.VCard
 import ezvcard.property.Photo
@@ -45,7 +44,7 @@ import thirdparties.sufficientlysecure.AndroidCalendar
 class BackupListAdapter(
     val accountManager: UserAccountManager,
     private val checkedVCards: MutableSet<Int> = mutableSetOf(),
-    private val checkedCalendars: MutableMap<String, Int> = mutableMapOf(),
+    private val checkedCalendars: MutableMap<String, Long> = mutableMapOf(),
     val backupListFragment: BackupListFragment,
     val context: Context,
     private val viewThemeUtils: ViewThemeUtils
@@ -62,22 +61,12 @@ class BackupListAdapter(
         const val SECTION_CONTACTS = 1
         const val VIEW_TYPE_CALENDAR = 2
         const val VIEW_TYPE_CONTACTS = 3
+        private const val NO_CALENDAR_SELECTED = -1L
     }
 
     init {
         shouldShowHeadersForEmptySections(false)
         shouldShowFooters(false)
-        cachedAndroidCalendars = loadCalendarsIfPermitted()
-    }
-
-    private fun loadCalendarsIfPermitted(): List<AndroidCalendar> {
-        if (!PermissionUtil.checkSelfPermission(context, Manifest.permission.READ_CALENDAR)) {
-            Log_OC.d(BackupListFragment.TAG, "READ_CALENDAR permission is not granted, requesting it")
-            backupListFragment.checkAndAskForCalendarReadPermission()
-            return emptyList()
-        }
-
-        return AndroidCalendar.loadAll(context)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SectionedViewHolder = when (viewType) {
@@ -136,8 +125,9 @@ class BackupListAdapter(
     }
 
     @SuppressLint("NotifyDataSetChanged")
-    fun reloadCalendars() {
-        cachedAndroidCalendars = loadCalendarsIfPermitted()
+    fun replaceAndroidCalendars(calendars: List<AndroidCalendar>) {
+        cachedAndroidCalendars = calendars
+        showRestoreButton()
         notifyDataSetChanged()
     }
 
@@ -152,7 +142,7 @@ class BackupListAdapter(
 
     fun getCheckedContactsIntArray(): IntArray = checkedVCards.toIntArray()
 
-    fun getCheckedCalendarPathsArray(): Map<String, Int> = checkedCalendars
+    fun getCheckedCalendarPathsArray(): Map<String, Long> = checkedCalendars
 
     fun hasCalendarEntry(): Boolean = calendarFiles.isNotEmpty()
 
@@ -221,18 +211,34 @@ class BackupListAdapter(
 
         holder.binding.name.text = context.getString(R.string.calendar_name_linewrap, calendarName, date)
         viewThemeUtils.platform.themeCheckedTextView(holder.binding.name)
-        holder.setCalendars(cachedAndroidCalendars)
+        bindCalendarSpinner(holder, storagePath)
 
         holder.binding.spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, view: View?, calendarPosition: Int, id: Long) {
-                storagePath?.let { checkedCalendars[it] = calendarPosition }
+                selectCalendar(storagePath, calendarPosition)
             }
-            override fun onNothingSelected(parent: AdapterView<*>?) {
-                storagePath?.let { checkedCalendars[it] = -1 }
-            }
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
         }
 
         holder.setListener { toggleCalendar(holder, position) }
+    }
+
+    private fun bindCalendarSpinner(holder: CalendarItemViewHolder, storagePath: String?) {
+        val selectedId = checkedCalendars[storagePath]
+        val position = cachedAndroidCalendars.indexOfFirst { it.mId == selectedId }.coerceAtLeast(0)
+
+        holder.binding.spinner.setSelection(position)
+        holder.setCalendars(cachedAndroidCalendars)
+        holder.binding.spinner.isVisible = selectedId != null && cachedAndroidCalendars.isNotEmpty()
+
+        selectCalendar(storagePath, position)
+    }
+
+    private fun selectCalendar(storagePath: String?, position: Int) {
+        if (storagePath == null || storagePath !in checkedCalendars) return
+        val calendar = cachedAndroidCalendars.getOrNull(position) ?: return
+
+        checkedCalendars[storagePath] = calendar.mId
     }
 
     private fun loadContactPhoto(imageView: ImageView, firstPhoto: Photo) {
@@ -308,7 +314,8 @@ class BackupListAdapter(
         holder.showCalendars(isChecked)
 
         if (isChecked) {
-            checkedCalendars[storagePath] = 0
+            checkedCalendars[storagePath] = NO_CALENDAR_SELECTED
+            selectCalendar(storagePath, holder.binding.spinner.selectedItemPosition.coerceAtLeast(0))
         } else {
             checkedCalendars.remove(storagePath)
         }

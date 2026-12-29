@@ -41,10 +41,10 @@ class CalendarImportWork(
 
         val calendarBuilder = CalendarBuilder()
 
-        for ((path, selectedCalendarIndex) in calendars) {
+        for ((path, selectedCalendarId) in calendars) {
             try {
-                if (path !is String || selectedCalendarIndex !is Int) {
-                    logger.d(TAG, "Skipping wrong input data types: $path - $selectedCalendarIndex")
+                if (path !is String || selectedCalendarId !is Long) {
+                    logger.d(TAG, "Skipping wrong input data types: $path - $selectedCalendarId")
                     continue
                 }
 
@@ -59,13 +59,11 @@ class CalendarImportWork(
                     appContext
                 )
 
-                val calendarList = AndroidCalendar.loadAll(contentResolver)
-                if (selectedCalendarIndex >= calendarList.size) {
-                    logger.d(TAG, "Skipping selectedCalendarIndex out of bound")
+                val selectedCalendar = AndroidCalendar.loadAll(contentResolver).find { it.mId == selectedCalendarId }
+                if (selectedCalendar == null) {
+                    logger.d(TAG, "Skipping import, calendar $selectedCalendarId does not exist")
                     continue
                 }
-
-                val selectedCalendar = calendarList[selectedCalendarIndex]
 
                 ProcessVEvent(
                     appContext,
@@ -74,7 +72,7 @@ class CalendarImportWork(
                     true
                 ).run()
             } catch (e: Exception) {
-                Log_OC.e(TAG, "skipping calendarIndex: $selectedCalendarIndex due to: $e")
+                Log_OC.e(TAG, "skipping calendar: $selectedCalendarId due to: $e")
             }
         }
 

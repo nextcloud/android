@@ -141,7 +141,7 @@ public class SaveCalendar {
         mFailedOrganisers.clear();
         mAllCols = false;
 
-        String file = selectedCal.mDisplayName + "_" +
+        String file = selectedCal.mDisplayName.replace('/', '-') + "_" +
             DateFormat.format("yyyy-MM-dd_HH-mm-ss", java.util.Calendar.getInstance()).toString() +
             ".ics";
 
