@@ -513,7 +513,8 @@ internal class BackgroundJobManagerImpl(
 
         scheduledWorkInfos.value
             .filter { autoUploadClassTag in it.tags }
-            .filter { it.state == WorkInfo.State.ENQUEUED && it.periodicityInfo != null }
+            .filter { it.state == WorkInfo.State.ENQUEUED }
+            .filter { it.periodicityInfo != null || it.constraints.requiresCharging() }
             .forEach { workManager.cancelWorkById(it.id) }
     }
 
