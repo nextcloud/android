@@ -20,7 +20,7 @@ import com.nextcloud.client.jobs.autoUpload.FileSystemRepository
 import com.nextcloud.client.network.Connectivity
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.preferences.AppPreferences
-import com.owncloud.android.datamodel.SyncedFolderProvider
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.operations.UploadFileOperation
@@ -50,7 +50,7 @@ class FileUploadWorkerTest {
     private val backgroundJobManager: BackgroundJobManager = mockk(relaxed = true)
     private val preferences: AppPreferences = mockk(relaxed = true)
     private val filesystemRepository: FileSystemRepository = mockk(relaxed = true)
-    private val syncedFolderProvider: SyncedFolderProvider = mockk(relaxed = true)
+    private val syncedFolderProvider: AutoUploadFolderProvider = mockk(relaxed = true)
     private val context: Context = mockk(relaxed = true)
     private val uploadFileOperationFactory: UploadFileOperationFactory = mockk(relaxed = true)
     private val params: WorkerParameters = mockk(relaxed = true)
