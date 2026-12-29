@@ -19,10 +19,8 @@ import android.media.ThumbnailUtils
 import androidx.annotation.VisibleForTesting
 import com.nextcloud.utils.AppConstants
 import com.nextcloud.utils.allocationKilobyte
-import com.nextcloud.utils.extensions.getBigThumbnailKey
 import com.nextcloud.utils.extensions.getExifOrientation
 import com.nextcloud.utils.extensions.getThumbnailKeys
-import com.nextcloud.utils.extensions.isPNG
 import com.nextcloud.utils.rotateBitmapViaExif
 import com.nextcloud.utils.scaleUntil
 import com.nextcloud.utils.view.ScreenMetrics
@@ -31,7 +29,6 @@ import com.owncloud.android.R
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.adapter.DiskLruImageCache
-import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.FileStorageUtils
 import java.io.File
 import java.io.FileNotFoundException
@@ -197,18 +194,6 @@ object ThumbnailsCacheManager {
 
             diskCache?.let(read)
         }
-
-    fun generateResizedImage(file: OCFile) {
-        val storagePath = file.storagePath ?: return
-        val screenSize = ScreenMetrics.size()
-        val pxW = screenSize.x
-        val pxH = screenSize.y
-
-        val decoded = BitmapUtils.decodeSampledBitmapFromFile(storagePath, pxW, pxH) ?: return
-        val bitmap = if (file.isPNG()) BitmapUtils.centerCropOnPngBackground(decoded, pxW, pxH) else decoded
-
-        addThumbnailToCache(file.getBigThumbnailKey(), bitmap, storagePath, pxW, pxH)
-    }
 
     private fun decodeDrawable(drawableId: Int): Bitmap? =
         BitmapFactory.decodeResource(MainApp.getAppContext().resources, drawableId)

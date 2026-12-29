@@ -64,6 +64,18 @@ object ResizedImageGenerator {
         return resizedImage
     }
 
+    fun generateResizedImage(file: OCFile) {
+        val storagePath = file.storagePath ?: return
+        val screenSize = ScreenMetrics.size()
+        val pxW = screenSize.x
+        val pxH = screenSize.y
+
+        val decoded = BitmapUtils.decodeSampledBitmapFromFile(storagePath, pxW, pxH) ?: return
+        val bitmap = if (file.isPNG()) BitmapUtils.centerCropOnPngBackground(decoded, pxW, pxH) else decoded
+
+        ThumbnailsCacheManager.addThumbnailToCache(file.getBigThumbnailKey(), bitmap, storagePath, pxW, pxH)
+    }
+
     private fun resizeAndCacheLocalImage(
         file: OCFile,
         cacheKey: String,
