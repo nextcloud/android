@@ -269,10 +269,11 @@ abstract class EditorWebView : ExternalSiteWebView() {
     }
 
     private fun showSlideShow(url: Uri) {
-        val intent = Intent(this, ExternalSiteWebView::class.java)
-        intent.putExtra(EXTRA_URL, url.toString())
-        intent.putExtra(EXTRA_SHOW_SIDEBAR, false)
-        intent.putExtra(EXTRA_SHOW_TOOLBAR, false)
+        val intent = Intent(this, ExternalSiteWebView::class.java).apply {
+            putExtra(EXTRA_URL, url.toString())
+            putExtra(EXTRA_SHOW_SIDEBAR, false)
+            putExtra(EXTRA_SHOW_TOOLBAR, false)
+        }
         startActivity(intent)
     }
 
@@ -302,8 +303,8 @@ abstract class EditorWebView : ExternalSiteWebView() {
             val result = RichDocumentDownloadAsParser.parse(json) ?: return
             val url = result.url.toUri()
             when (result.format) {
-                PRINT -> printFile(url)
-                SLIDESHOW -> showSlideShow(url)
+                PRINT -> runOnUiThread { printFile(url) }
+                SLIDESHOW -> runOnUiThread { showSlideShow(url) }
                 else -> downloadFile(url, result.filename)
             }
         }
