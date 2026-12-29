@@ -429,25 +429,30 @@ class BackgroundJobManagerTest {
             assertTrue(tag.startsWith(BackgroundJobManagerImpl.JOB_FILES_UPLOAD + USER_ACCOUNT_NAME + "_"))
 
             val requests = requestsCaptor.firstValue
-            assertEquals(6, requests.size)
+            assertEquals(4, requests.size)
 
-            // Check first batch [1, 2]
+            // Check first batch [1, 2, 3]
             val data1 = requests[0].workSpec.input
             assertEquals(true, data1.getBoolean(FileUploadWorker.SHOW_SAME_FILE_ALREADY_EXISTS_NOTIFICATION, false))
             assertEquals(USER_ACCOUNT_NAME, data1.getString(FileUploadWorker.ACCOUNT))
-            assertEquals(2, data1.getInt(FileUploadWorker.TOTAL_UPLOAD_SIZE, 0))
-            assertTrue(longArrayOf(1, 2).contentEquals(data1.getLongArray(FileUploadWorker.UPLOAD_IDS)!!))
+            assertEquals(3, data1.getInt(FileUploadWorker.TOTAL_UPLOAD_SIZE, 0))
+            assertTrue(longArrayOf(1, 2, 3).contentEquals(data1.getLongArray(FileUploadWorker.UPLOAD_IDS)!!))
             assertEquals(0, data1.getInt(FileUploadWorker.CURRENT_BATCH_INDEX, -1))
 
-            // Check second batch [3, 4]
+            // Check second batch [4, 5, 6]
             val data2 = requests[1].workSpec.input
-            assertTrue(longArrayOf(3, 4).contentEquals(data2.getLongArray(FileUploadWorker.UPLOAD_IDS)!!))
+            assertTrue(longArrayOf(4, 5, 6).contentEquals(data2.getLongArray(FileUploadWorker.UPLOAD_IDS)!!))
             assertEquals(1, data2.getInt(FileUploadWorker.CURRENT_BATCH_INDEX, -1))
 
-            // Check third batch [5]
+            // Check third batch [7, 8, 9]
             val data3 = requests[2].workSpec.input
-            assertTrue(longArrayOf(5, 6).contentEquals(data3.getLongArray(FileUploadWorker.UPLOAD_IDS)!!))
+            assertTrue(longArrayOf(7, 8, 9).contentEquals(data3.getLongArray(FileUploadWorker.UPLOAD_IDS)!!))
             assertEquals(2, data3.getInt(FileUploadWorker.CURRENT_BATCH_INDEX, -1))
+
+            // Check last batch [10, 11]
+            val data4 = requests[3].workSpec.input
+            assertTrue(longArrayOf(10, 11).contentEquals(data4.getLongArray(FileUploadWorker.UPLOAD_IDS)!!))
+            assertEquals(3, data4.getInt(FileUploadWorker.CURRENT_BATCH_INDEX, -1))
         }
 
         @Test
