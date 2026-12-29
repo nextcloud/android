@@ -148,7 +148,7 @@ interface BackgroundJobManager {
     fun isStartFileUploadJobScheduled(accountName: String): Boolean
     fun isAutoUploadIgnoringPowerSavingScheduled(syncedFolderID: Long): Boolean
     fun schedulePeriodicAutoUpload()
-    fun cancelEnqueuedAutoUploads()
+    suspend fun cancelEnqueuedAutoUploads()
     fun cancelFilesDownloadJob(accountName: String, fileId: Long)
 
     fun startFileDownloadJob(
