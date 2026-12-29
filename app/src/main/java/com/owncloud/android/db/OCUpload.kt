@@ -49,7 +49,7 @@ class OCUpload : Parcelable {
     var createdBy: Int = UploadFileOperation.CREATED_BY_USER
     var uploadEndTimestamp: Long = 0
     var isUseWifiOnly: Boolean = true
-    var isWhileChargingOnly: Boolean = false
+    var isWhilePluggedInOnly: Boolean = false
     var folderUnlockToken: String = ""
 
     var fixedUploadStatus: UploadStatus? = null
@@ -97,7 +97,7 @@ class OCUpload : Parcelable {
         lastResult = source.readEnum(UploadResult.UNKNOWN)
         createdBy = source.readInt()
         isUseWifiOnly = source.readIntBoolean()
-        isWhileChargingOnly = source.readIntBoolean()
+        isWhilePluggedInOnly = source.readIntBoolean()
         folderUnlockToken = source.readString().orEmpty()
     }
 
@@ -134,7 +134,7 @@ class OCUpload : Parcelable {
         dest.writeString(lastResult.name)
         dest.writeInt(createdBy)
         dest.writeIntBoolean(isUseWifiOnly)
-        dest.writeIntBoolean(isWhileChargingOnly)
+        dest.writeIntBoolean(isWhilePluggedInOnly)
         dest.writeString(folderUnlockToken)
     }
 

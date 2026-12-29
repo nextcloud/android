@@ -67,7 +67,7 @@ class UploadFileCheckerTest {
 
     @Test
     fun `checkConditions returns null when every condition is met`() {
-        assertNull(checkConditions(wifiOnly = true, chargingOnly = true))
+        assertNull(checkConditions(wifiOnly = true, pluggedInOnly = true))
     }
 
     @Test
@@ -104,17 +104,17 @@ class UploadFileCheckerTest {
     }
 
     @Test
-    fun `checkConditions ignores power save mode for a charging only upload`() {
+    fun `checkConditions ignores power save mode for a plugged in only upload`() {
         whenever(powerManagementService.isAppRestrictedByPowerSaving).thenReturn(true)
 
-        assertNull(checkConditions(chargingOnly = true))
+        assertNull(checkConditions(pluggedInOnly = true))
     }
 
     @Test
-    fun `checkConditions delays a charging only upload while not charging`() {
+    fun `checkConditions delays a plugged in only upload while not plugged in`() {
         whenever(powerManagementService.battery).thenReturn(BatteryStatus(isPluggedIn = false))
 
-        assertEquals(ResultCode.DELAYED_FOR_CHARGING, checkConditions(chargingOnly = true)?.code)
+        assertEquals(ResultCode.DELAYED_FOR_CHARGING, checkConditions(pluggedInOnly = true)?.code)
     }
 
     @Test
@@ -257,9 +257,9 @@ class UploadFileCheckerTest {
     private fun checkConditions(
         file: File = existingFile,
         wifiOnly: Boolean = false,
-        chargingOnly: Boolean = false,
+        pluggedInOnly: Boolean = false,
         ignoringPowerSaveMode: Boolean = false
-    ) = checker.checkConditions(FILE_PATH, file, wifiOnly, chargingOnly, ignoringPowerSaveMode)
+    ) = checker.checkConditions(FILE_PATH, file, wifiOnly, pluggedInOnly, ignoringPowerSaveMode)
 
     private fun missingFile() = File(temporaryFolder.root, "missing.jpg")
 

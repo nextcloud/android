@@ -461,13 +461,13 @@ class FileUploadHelper {
             conditions = UploadResult.DELAYED_FOR_WIFI
         }
 
-        // check if charging conditions are met; delay upload otherwise
-        if (upload.isWhileChargingOnly && !battery.isPluggedIn) {
+        // check if the plugged in condition is met; delay upload otherwise
+        if (upload.isWhilePluggedInOnly && !battery.isPluggedIn) {
             conditions = UploadResult.DELAYED_FOR_CHARGING
         }
 
         // check that power save mode is not restricting the app; delay upload otherwise
-        if (!upload.isWhileChargingOnly && powerManagementService.isAppRestrictedByPowerSaving) {
+        if (!upload.isWhilePluggedInOnly && powerManagementService.isAppRestrictedByPowerSaving) {
             conditions = UploadResult.DELAYED_IN_POWER_SAVE_MODE
         }
 
@@ -508,7 +508,7 @@ class FileUploadHelper {
                         isCreateRemoteFolder = true
                         this.localAction = behaviour
                         isUseWifiOnly = false
-                        isWhileChargingOnly = false
+                        isWhilePluggedInOnly = false
                         uploadStatus = UploadStatus.UPLOAD_IN_PROGRESS
                     }
 

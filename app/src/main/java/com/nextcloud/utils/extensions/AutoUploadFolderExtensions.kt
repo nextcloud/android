@@ -145,7 +145,7 @@ fun AutoUploadFolder.getLog(): String {
         👀 Hidden config: $isHidden
         
         📶 Wi-Fi only: $isWifiOnly
-        🔌 Charging only: $isChargingOnly
+        🔌 Plugged in only: $isPluggedInOnly
         
         📤 Upload existing files: $alsoUploadExistingFiles
         ⚙️ Upload action: $uploadAction

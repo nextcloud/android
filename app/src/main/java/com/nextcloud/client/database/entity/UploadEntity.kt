@@ -62,7 +62,7 @@ data class UploadEntity(
     @ColumnInfo(name = ProviderTableMeta.UPLOADS_LAST_RESULT)
     val lastResult: Int?,
     @ColumnInfo(name = ProviderTableMeta.UPLOADS_IS_WHILE_CHARGING_ONLY)
-    val isWhileChargingOnly: Int?,
+    val isWhilePluggedInOnly: Int?,
     @ColumnInfo(name = ProviderTableMeta.UPLOADS_IS_WIFI_ONLY)
     val isWifiOnly: Int?,
     @ColumnInfo(name = ProviderTableMeta.UPLOADS_CREATED_BY)
@@ -95,7 +95,7 @@ fun UploadEntity.toOCUpload(capability: OCCapability? = null): OCUpload? {
     lastResult?.let { upload.lastResult = UploadResult.fromValue(it) }
     createdBy?.let { upload.createdBy = it }
     isWifiOnly?.let { upload.isUseWifiOnly = it == 1 }
-    isWhileChargingOnly?.let { upload.isWhileChargingOnly = it == 1 }
+    isWhilePluggedInOnly?.let { upload.isWhilePluggedInOnly = it == 1 }
     folderUnlockToken?.let { upload.folderUnlockToken = it }
 
     return upload
@@ -136,7 +136,7 @@ fun OCUpload.toUploadEntity(): UploadEntity {
         lastResult = lastResult.value,
         createdBy = createdBy,
         isWifiOnly = if (isUseWifiOnly) 1 else 0,
-        isWhileChargingOnly = if (isWhileChargingOnly) 1 else 0,
+        isWhilePluggedInOnly = if (isWhilePluggedInOnly) 1 else 0,
         folderUnlockToken = folderUnlockToken,
         uploadTime = null
     )

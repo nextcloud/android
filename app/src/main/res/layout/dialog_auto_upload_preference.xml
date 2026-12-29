@@ -165,7 +165,7 @@
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/setting_instant_upload_on_charging_container"
+                android:id="@+id/setting_instant_upload_on_plugged_in_container"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:baselineAligned="false">
@@ -177,7 +177,7 @@
                     android:padding="@dimen/standard_padding">
 
                     <TextView
-                        android:id="@+id/setting_instant_upload_on_charging_label"
+                        android:id="@+id/setting_instant_upload_on_plugged_in_label"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="marquee"
@@ -186,14 +186,14 @@
                 </RelativeLayout>
 
                 <LinearLayout
-                    android:id="@+id/setting_instant_upload_on_charging_frame"
+                    android:id="@+id/setting_instant_upload_on_plugged_in_frame"
                     android:layout_width="@dimen/synced_folders_control_width"
                     android:layout_height="match_parent"
                     android:gravity="center"
                     android:padding="@dimen/standard_padding">
 
                     <androidx.appcompat.widget.AppCompatCheckBox
-                        android:id="@+id/setting_instant_upload_on_charging_checkbox"
+                        android:id="@+id/setting_instant_upload_on_plugged_in_checkbox"
                         android:layout_width="32dp"
                         android:layout_height="wrap_content"
                         android:background="@null"

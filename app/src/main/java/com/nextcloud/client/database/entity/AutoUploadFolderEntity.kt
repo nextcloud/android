@@ -27,7 +27,7 @@ data class AutoUploadFolderEntity(
     @ColumnInfo(name = ProviderTableMeta.SYNCED_FOLDER_WIFI_ONLY)
     val wifiOnly: Int?,
     @ColumnInfo(name = ProviderTableMeta.SYNCED_FOLDER_CHARGING_ONLY)
-    val chargingOnly: Int?,
+    val pluggedInOnly: Int?,
     @ColumnInfo(name = ProviderTableMeta.SYNCED_FOLDER_EXISTING)
     val existing: Int?,
     @ColumnInfo(name = ProviderTableMeta.SYNCED_FOLDER_ENABLED)
@@ -63,8 +63,8 @@ fun AutoUploadFolderEntity.toAutoUploadFolder(): AutoUploadFolder = AutoUploadFo
     this.remotePath ?: "",
     // wifiOnly
     this.wifiOnly == 1,
-    // chargingOnly
-    this.chargingOnly == 1,
+    // pluggedInOnly
+    this.pluggedInOnly == 1,
     // existing
     this.existing == 1,
     // subfolderByDate

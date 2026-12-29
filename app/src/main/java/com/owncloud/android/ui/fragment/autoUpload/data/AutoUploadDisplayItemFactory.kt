@@ -93,7 +93,7 @@ class AutoUploadDisplayItemFactory(
             localPath = syncedFolder.localPath
             remotePath = syncedFolder.remotePath
             isWifiOnly = syncedFolder.isWifiOnly
-            isChargingOnly = syncedFolder.isChargingOnly
+            isPluggedInOnly = syncedFolder.isPluggedInOnly
             alsoUploadExistingFiles = syncedFolder.alsoUploadExistingFiles
             isSubfolderByDate = syncedFolder.isSubfolderByDate
             uploadAction = syncedFolder.uploadAction
@@ -115,7 +115,7 @@ class AutoUploadDisplayItemFactory(
         syncedFolder.localPath,
         syncedFolder.remotePath,
         syncedFolder.isWifiOnly,
-        syncedFolder.isChargingOnly,
+        syncedFolder.isPluggedInOnly,
         syncedFolder.alsoUploadExistingFiles,
         syncedFolder.isSubfolderByDate,
         syncedFolder.account,
