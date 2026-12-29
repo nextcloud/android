@@ -129,7 +129,7 @@ class ReceiveExternalFilesAdapter(
             thumbnailImageView.setImageBitmap(thumbnail)
         } else {
             // generate new Thumbnail
-            if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailImageView)) {
+            if (ThumbnailGenerationJob.cancelPotentialThumbnailWork(file, thumbnailImageView)) {
                 val creator = ServerFileThumbnailCreator(context, storageManager, user)
                 val job = ThumbnailGenerationJob(context, creator, thumbnailImageView)
                 if (thumbnail == null) {

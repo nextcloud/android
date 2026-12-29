@@ -16,7 +16,6 @@ package com.owncloud.android.datamodel
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.media.ThumbnailUtils
-import android.widget.ImageView
 import androidx.annotation.VisibleForTesting
 import com.nextcloud.utils.AppConstants
 import com.nextcloud.utils.allocationKilobyte
@@ -26,8 +25,6 @@ import com.nextcloud.utils.extensions.getThumbnailKeys
 import com.nextcloud.utils.extensions.isPNG
 import com.nextcloud.utils.rotateBitmapViaExif
 import com.nextcloud.utils.scaleUntil
-import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
-import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable
 import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
@@ -200,19 +197,6 @@ object ThumbnailsCacheManager {
 
             diskCache?.let(read)
         }
-
-    fun cancelPotentialThumbnailWork(file: Any, imageView: ImageView): Boolean {
-        val bitmapWorkerTask = getBitmapWorkerTask(imageView) ?: return true
-        if (bitmapWorkerTask.file == file) return false
-
-        bitmapWorkerTask.cancel()
-        Log_OC.v(TAG, "Cancelled generation of thumbnail for a reused imageView")
-
-        return true
-    }
-
-    fun getBitmapWorkerTask(imageView: ImageView): ThumbnailGenerationJob<*>? =
-        (imageView.drawable as? ThumbnailJobDrawable)?.job
 
     fun generateResizedImage(file: OCFile) {
         val storagePath = file.storagePath ?: return
