@@ -23,7 +23,6 @@ import org.apache.commons.httpclient.HttpClient
 import org.apache.commons.httpclient.HttpStatus
 import org.apache.commons.httpclient.methods.GetMethod
 import java.io.File
-import java.io.IOException
 import java.nio.file.Files
 
 class PrintJob(private val activity: FileActivity, private val url: String, private val targetFile: File) {
@@ -45,17 +44,17 @@ class PrintJob(private val activity: FileActivity, private val url: String, priv
         return try {
             getMethod = GetMethod(url)
             val status = HttpClient().executeMethod(getMethod)
-            if (status != HttpStatus.SC_OK) throw IOException("Unexpected HTTP status $status")
+            check(status == HttpStatus.SC_OK) { "Unexpected HTTP status $status" }
 
-            val body = getMethod.responseBodyAsStream ?: throw IOException("Response has no body")
+            val body = checkNotNull(getMethod.responseBodyAsStream) { "Response has no body" }
             val targetPath = targetFile.toPath()
             Files.createDirectories(targetPath.parent)
             Files.deleteIfExists(targetPath)
 
             val transferred = body.use { Files.copy(it, targetPath) }
             val expected = getMethod.responseContentLength
-            if (expected > 0 && transferred != expected) {
-                throw IOException("Transferred bytes ($transferred) != expected ($expected)")
+            check(expected <= 0 || transferred == expected) {
+                "Transferred bytes ($transferred) != expected ($expected)"
             }
 
             true
