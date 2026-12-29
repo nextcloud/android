@@ -7,595 +7,430 @@
  * SPDX-FileCopyrightText: 2010-2011 Lukas Aichbauer
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package thirdparties.sufficientlysecure;
+package thirdparties.sufficientlysecure
 
-import android.annotation.SuppressLint;
-import android.content.ContentResolver;
-import android.content.ContentUris;
-import android.content.ContentValues;
-import android.content.Context;
-import android.content.DialogInterface;
-import android.content.pm.PackageManager.NameNotFoundException;
-import android.content.res.Resources;
-import android.database.Cursor;
-import android.database.DatabaseUtils;
-import android.net.Uri;
-import android.provider.CalendarContract;
-import android.provider.CalendarContract.Events;
-import android.provider.CalendarContract.Reminders;
-import android.text.TextUtils;
-import android.text.format.DateFormat;
-import android.view.WindowManager;
-import android.widget.EditText;
-
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.nextcloud.client.account.User;
-import com.nextcloud.client.files.Request;
-import com.nextcloud.client.files.UploadRequest;
-import com.nextcloud.client.jobs.transfer.TransferManagerConnection;
-import com.nextcloud.client.jobs.upload.PostUploadAction;
-import com.nextcloud.client.jobs.upload.UploadTrigger;
-import com.nextcloud.client.preferences.AppPreferences;
-import com.nextcloud.utils.extensions.TemporalExtensionsKt;
-import com.owncloud.android.R;
-import com.owncloud.android.datamodel.OCFile;
-import com.owncloud.android.files.services.NameCollisionPolicy;
-import com.owncloud.android.lib.common.utils.Log_OC;
-
-import net.fortuna.ical4j.data.CalendarOutputter;
-import net.fortuna.ical4j.model.Calendar;
-import net.fortuna.ical4j.model.ParameterList;
-import net.fortuna.ical4j.model.Property;
-import net.fortuna.ical4j.model.PropertyFactoryImpl;
-import net.fortuna.ical4j.model.PropertyFactoryRegistry;
-import net.fortuna.ical4j.model.PropertyList;
-import net.fortuna.ical4j.model.TimeZone;
-import net.fortuna.ical4j.model.TimeZoneRegistry;
-import net.fortuna.ical4j.model.TimeZoneRegistryFactory;
-import net.fortuna.ical4j.model.component.VAlarm;
-import net.fortuna.ical4j.model.component.VEvent;
-import net.fortuna.ical4j.model.parameter.FbType;
-import net.fortuna.ical4j.model.property.Description;
-import net.fortuna.ical4j.model.property.DtEnd;
-import net.fortuna.ical4j.model.property.DtStamp;
-import net.fortuna.ical4j.model.property.DtStart;
-import net.fortuna.ical4j.model.property.Duration;
-import net.fortuna.ical4j.model.property.FreeBusy;
-import net.fortuna.ical4j.model.property.Organizer;
-import net.fortuna.ical4j.model.property.ProdId;
-import net.fortuna.ical4j.model.property.XProperty;
-import net.fortuna.ical4j.model.property.immutable.ImmutableAction;
-import net.fortuna.ical4j.model.property.immutable.ImmutableCalScale;
-import net.fortuna.ical4j.model.property.immutable.ImmutableMethod;
-import net.fortuna.ical4j.model.property.immutable.ImmutableTransp;
-import net.fortuna.ical4j.model.property.immutable.ImmutableVersion;
-import net.fortuna.ical4j.util.CompatibilityHints;
-
-import org.threeten.extra.Interval;
-
-import java.io.File;
-import java.io.FileOutputStream;
-import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
-import java.time.ZoneOffset;
-import java.time.temporal.Temporal;
-import java.time.temporal.TemporalAmount;
-import java.time.temporal.TemporalUnit;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.UUID;
-
-import androidx.appcompat.app.AlertDialog;
+import android.annotation.SuppressLint
+import android.content.ContentResolver
+import android.content.ContentUris
+import android.content.ContentValues
+import android.content.Context
+import android.content.pm.PackageManager.NameNotFoundException
+import android.database.Cursor
+import android.database.DatabaseUtils
+import android.provider.CalendarContract.Events
+import android.provider.CalendarContract.Reminders
+import android.text.format.DateFormat
+import com.nextcloud.client.account.User
+import com.nextcloud.client.files.UploadRequest
+import com.nextcloud.client.jobs.transfer.TransferManagerConnection
+import com.nextcloud.client.jobs.upload.PostUploadAction
+import com.nextcloud.client.jobs.upload.UploadTrigger
+import com.nextcloud.client.preferences.AppPreferences
+import com.owncloud.android.R
+import com.owncloud.android.datamodel.OCFile
+import com.owncloud.android.files.services.NameCollisionPolicy
+import com.owncloud.android.lib.common.utils.Log_OC
+import net.fortuna.ical4j.data.CalendarOutputter
+import net.fortuna.ical4j.model.Calendar
+import net.fortuna.ical4j.model.Parameter
+import net.fortuna.ical4j.model.ParameterList
+import net.fortuna.ical4j.model.PeriodList
+import net.fortuna.ical4j.model.Property
+import net.fortuna.ical4j.model.PropertyFactoryRegistry
+import net.fortuna.ical4j.model.PropertyList
+import net.fortuna.ical4j.model.TemporalAmountAdapter
+import net.fortuna.ical4j.model.TimeZone
+import net.fortuna.ical4j.model.TimeZoneRegistry
+import net.fortuna.ical4j.model.TimeZoneRegistryFactory
+import net.fortuna.ical4j.model.component.CalendarComponent
+import net.fortuna.ical4j.model.component.VAlarm
+import net.fortuna.ical4j.model.component.VEvent
+import net.fortuna.ical4j.model.parameter.FbType
+import net.fortuna.ical4j.model.property.Description
+import net.fortuna.ical4j.model.property.DtEnd
+import net.fortuna.ical4j.model.property.DtStamp
+import net.fortuna.ical4j.model.property.DtStart
+import net.fortuna.ical4j.model.property.Organizer
+import net.fortuna.ical4j.model.property.ProdId
+import net.fortuna.ical4j.model.property.XProperty
+import net.fortuna.ical4j.model.property.immutable.ImmutableAction
+import net.fortuna.ical4j.model.property.immutable.ImmutableCalScale
+import net.fortuna.ical4j.model.property.immutable.ImmutableMethod
+import net.fortuna.ical4j.model.property.immutable.ImmutableTransp
+import net.fortuna.ical4j.model.property.immutable.ImmutableVersion
+import net.fortuna.ical4j.util.CompatibilityHints
+import org.threeten.extra.Interval
+import java.io.File
+import java.time.DateTimeException
+import java.time.Duration
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.time.temporal.Temporal
+import java.time.temporal.TemporalAmount
+import java.util.UUID
+import net.fortuna.ical4j.model.property.Duration as DurationProperty
 
 @SuppressLint("NewApi")
-public class SaveCalendar {
-    private static final String TAG = "ICS_SaveCalendar";
+class SaveCalendar(
+    private val context: Context,
+    private val selectedCal: AndroidCalendar,
+    private val preferences: AppPreferences,
+    private val user: User
+) {
+    private val resolver: ContentResolver = context.contentResolver
+    private val propertyFactory = PropertyFactoryRegistry()
+    private val timeZoneRegistry: TimeZoneRegistry by lazy { TimeZoneRegistryFactory.getInstance().createRegistry() }
+    private val insertedTimeZones = mutableSetOf<TimeZone>()
+    private val failedOrganizers = mutableSetOf<String>()
+    private val uidTail: String by lazy { "${getOrCreateUidPid()}@nextcloud.com" }
+    private var uidMillis = 0L
 
-    private final PropertyFactoryImpl mPropertyFactory = new PropertyFactoryRegistry();
-    private TimeZoneRegistry mTzRegistry;
-    private final Set<TimeZone> mInsertedTimeZones = new HashSet<>();
-    private final Set<String> mFailedOrganisers = new HashSet<>();
-    boolean mAllCols;
-    private final Context activity;
-    private final AndroidCalendar selectedCal;
-    private final AppPreferences preferences;
-    private final User user;
+    @Throws(Exception::class)
+    fun start() {
+        insertedTimeZones.clear()
+        failedOrganizers.clear()
 
-    // UID generation
-    long mUidMs = 0;
-    String mUidTail = null;
+        val file = File(context.cacheDir, createFileName())
+        Log_OC.i(TAG, "Save id ${selectedCal.mIdStr} to file ${file.absolutePath}")
 
-    private static final List<String> STATUS_ENUM = Arrays.asList("TENTATIVE", "CONFIRMED", "CANCELLED");
-    private static final List<String> CLASS_ENUM = Arrays.asList(null, "CONFIDENTIAL", "PRIVATE", "PUBLIC");
-    private static final List<String> AVAIL_ENUM = Arrays.asList(null, "FREE", "BUSY-TENTATIVE");
+        val calendar = createCalendar()
+        ensureUids()
+        CompatibilityHints.setHintEnabled(CompatibilityHints.KEY_RELAXED_VALIDATION, true)
+        getEvents(calendar).forEach { calendar.add<Calendar>(it) }
 
-    private static final String[] EVENT_COLS = new String[]{
-        Events._ID, Events.ORIGINAL_ID, Events.UID_2445, Events.TITLE, Events.DESCRIPTION,
-        Events.ORGANIZER, Events.EVENT_LOCATION, Events.STATUS, Events.ALL_DAY, Events.RDATE,
-        Events.RRULE, Events.DTSTART, Events.EVENT_TIMEZONE, Events.DURATION, Events.DTEND,
-        Events.EVENT_END_TIMEZONE, Events.ACCESS_LEVEL, Events.AVAILABILITY, Events.EXDATE,
-        Events.EXRULE, Events.CUSTOM_APP_PACKAGE, Events.CUSTOM_APP_URI, Events.HAS_ALARM
-    };
+        if (calendar.getComponents<CalendarComponent>().isEmpty()) {
+            Log_OC.w(TAG, "Calendar '${selectedCal.mIdStr}' has no components")
+            return
+        }
 
-    private static final String[] REMINDER_COLS = new String[]{
-        Reminders.MINUTES, Reminders.METHOD
-    };
+        file.outputStream().use { CalendarOutputter(false).output(calendar, it) }
 
-    public SaveCalendar(Context activity, AndroidCalendar calendar, AppPreferences preferences, User user) {
-        this.activity = activity; // TODO rename
-        this.selectedCal = calendar;
-        this.preferences = preferences;
-        this.user = user;
+        upload(file)
     }
 
-    public void start() throws Exception {
-        mInsertedTimeZones.clear();
-        mFailedOrganisers.clear();
-        mAllCols = false;
+    private fun createFileName(): String {
+        val name = selectedCal.mDisplayName.replace('/', '-')
+        val date = DateFormat.format(FILE_DATE_PATTERN, System.currentTimeMillis())
 
-        String file = selectedCal.mDisplayName.replace('/', '-') + "_" +
-            DateFormat.format("yyyy-MM-dd_HH-mm-ss", java.util.Calendar.getInstance()).toString() +
-            ".ics";
+        return "${name}_$date.ics"
+    }
 
-        File fileName = new File(activity.getCacheDir(), file);
+    private fun createCalendar(): Calendar {
+        val prodId = "-//${selectedCal.mOwner}//iCal Import/Export ${getAppVersion()}//EN"
 
-        Log_OC.i(TAG, "Save id " + selectedCal.mIdStr + " to file " + fileName.getAbsolutePath());
-
-        String name = activity.getPackageName();
-        String ver;
-        try {
-            ver = activity.getPackageManager().getPackageInfo(name, 0).versionName;
-        } catch (NameNotFoundException e) {
-            ver = "Unknown Build";
+        return Calendar().apply {
+            add<Calendar>(ProdId(prodId))
+            add<Calendar>(ImmutableVersion.VERSION_2_0)
+            add<Calendar>(ImmutableMethod.PUBLISH)
+            add<Calendar>(ImmutableCalScale.GREGORIAN)
+            selectedCal.mTimezone?.let { add<Calendar>(XProperty("X-WR-TIMEZONE", it)) }
         }
+    }
 
-        String prodId = "-//" + selectedCal.mOwner + "//iCal Import/Export " + ver + "//EN";
-        Calendar cal = new Calendar();
-        cal.add(new ProdId(prodId));
-        cal.add(ImmutableVersion.VERSION_2_0);
-        cal.add(ImmutableMethod.PUBLISH);
-        cal.add(ImmutableCalScale.GREGORIAN);
+    private fun getAppVersion(): String? = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName
+    } catch (_: NameNotFoundException) {
+        "Unknown Build"
+    }
 
-        if (selectedCal.mTimezone != null) {
-            // We don't write any events with floating times, but export this
-            // anyway so the default timezone for new events is correct when
-            // the file is imported into a system that supports it.
-            cal.add(new XProperty("X-WR-TIMEZONE", selectedCal.mTimezone));
-        }
-
-        // query events
-        ContentResolver resolver = activity.getContentResolver();
-        int numberOfCreatedUids = 0;
-        if (Events.UID_2445 != null) {
-            numberOfCreatedUids = ensureUids(activity, resolver, selectedCal);
-        }
-        boolean relaxed = true; // settings.getIcal4jValidationRelaxed(); // TODO is this option needed? default true
-        CompatibilityHints.setHintEnabled(CompatibilityHints.KEY_RELAXED_VALIDATION, relaxed);
-        List<VEvent> events = getEvents(resolver, selectedCal, cal);
-
-        for (VEvent v : events) {
-            cal.add(v);
-        }
-
-        if (!cal.getComponents().isEmpty()) {
-            new CalendarOutputter().output(cal, new FileOutputStream(fileName));
-
-            Resources res = activity.getResources();
-            String msg = res.getQuantityString(R.plurals.wrote_n_events_to, events.size(), events.size(), file);
-            if (numberOfCreatedUids > 0) {
-                msg += "\n" + res.getQuantityString(R.plurals.created_n_uids_to, numberOfCreatedUids, numberOfCreatedUids);
+    private fun ensureUids() {
+        val cursor = resolver.query(
+            Events.CONTENT_URI,
+            arrayOf(Events._ID),
+            "${Events.CALENDAR_ID} = ? AND ${Events.UID_2445} IS NULL",
+            arrayOf(selectedCal.mIdStr),
+            null
+        )
+        val newUids = checkNotNull(cursor).use {
+            buildMap<Long, String> {
+                while (it.moveToNext()) {
+                    put(it.getLong(Events._ID), generateUid())
+                }
             }
+        }
 
-            // TODO replace SnackbarUtil.show(activity, msg);
+        newUids.forEach { (id, uid) ->
+            val values = ContentValues().apply { put(Events.UID_2445, uid) }
+            resolver.update(ContentUris.withAppendedId(Events.CONTENT_URI, id), values, null, null)
+            Log_OC.i(TAG, "Generated UID $uid for event $id")
+        }
+    }
 
-            upload(fileName);
+    private fun queryEvents(): Cursor? {
+        val where = "${Events.CALENDAR_ID}=?"
+        val args = arrayOf(selectedCal.mIdStr)
+        val sortBy = "${Events.CALENDAR_ID} ASC"
+
+        return try {
+            resolver.query(Events.CONTENT_URI, EVENT_COLUMNS, where, args, sortBy)
+        } catch (_: Exception) {
+            Log_OC.w(TAG, "Calendar provider is missing columns, continuing anyway")
+            resolver.query(Events.CONTENT_URI, null, where, args, sortBy)
+        }
+    }
+
+    private fun getEvents(calendar: Calendar): List<VEvent> = checkNotNull(queryEvents()).use { cursor ->
+        val timestamp = DtStamp()
+
+        buildList {
+            while (cursor.moveToNext()) {
+                try {
+                    val event = convertFromDb(cursor, calendar, timestamp) ?: continue
+                    add(event)
+                    Log_OC.d(TAG, "Adding event: $event")
+                } catch (e: DateTimeException) {
+                    Log_OC.e(TAG, "Skipping event ${cursor.getLong(Events._ID)} with an invalid date or duration", e)
+                }
+            }
+        }
+    }
+
+    private fun convertFromDb(cursor: Cursor, calendar: Calendar, timestamp: DtStamp): VEvent? {
+        Log_OC.d(TAG, "cursor: ${DatabaseUtils.dumpCurrentRowToString(cursor)}")
+
+        if (!cursor.getString(Events.ORIGINAL_ID).isNullOrEmpty()) {
+            Log_OC.w(TAG, "Ignoring edited instance of a recurring event")
+            return null
+        }
+
+        val startMillis = getMillis(cursor, Events.DTSTART) ?: return null
+        val properties = mutableListOf<Property>(timestamp)
+        copyProperty(properties, Property.UID, cursor, Events.UID_2445)
+        val summary = copyProperty(properties, Property.SUMMARY, cursor, Events.TITLE)
+        val description = copyProperty(properties, Property.DESCRIPTION, cursor, Events.DESCRIPTION)
+        copyOrganizer(properties, cursor)
+        copyProperty(properties, Property.LOCATION, cursor, Events.EVENT_LOCATION)
+        copyEnumProperty(properties, Property.STATUS, cursor, Events.STATUS, STATUS_VALUES)
+
+        if (cursor.getString(Events.ALL_DAY) == "1") {
+            copyAllDayPeriod(properties, cursor, startMillis)
         } else {
-            Log_OC.w(TAG, "Calendar '" + selectedCal.mIdStr + "' has no components");
+            copyTimedPeriod(properties, cursor, startMillis, calendar)
         }
+
+        copyProperty(properties, Property.RRULE, cursor, Events.RRULE)
+        copyProperty(properties, Property.RDATE, cursor, Events.RDATE)
+        copyProperty(properties, Property.EXRULE, cursor, Events.EXRULE)
+        copyProperty(properties, Property.EXDATE, cursor, Events.EXDATE)
+        if (cursor.getString(Events.CUSTOM_APP_PACKAGE).isNullOrEmpty()) {
+            copyProperty(properties, Property.URL, cursor, Events.CUSTOM_APP_URI)
+        }
+
+        val event = VEvent(PropertyList(properties))
+        if (cursor.getInt(Events.HAS_ALARM) == 1) {
+            addAlarms(event, cursor.getLong(Events._ID), Description(summary ?: description ?: ""))
+        }
+
+        return event
     }
 
-    private int ensureUids(Context activity, ContentResolver resolver, AndroidCalendar cal) {
-        String[] cols = new String[]{Events._ID};
-        String[] args = new String[]{cal.mIdStr};
-        Map<Long, String> newUids = new HashMap<>();
-        Cursor cur = resolver.query(Events.CONTENT_URI, cols,
-                                    Events.CALENDAR_ID + " = ? AND " + Events.UID_2445 + " IS NULL", args, null);
-        while (cur.moveToNext()) {
-            Long id = getLong(cur, Events._ID);
-            String uid = generateUid();
-            newUids.put(id, uid);
-        }
-        for (Long id : newUids.keySet()) {
-            String uid = newUids.get(id);
-            Uri updateUri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, id);
-            ContentValues c = new ContentValues();
-            c.put(Events.UID_2445, uid);
-            resolver.update(updateUri, c, null, null);
-            Log_OC.i(TAG, "Generated UID " + uid + " for event " + id);
-        }
-        return newUids.size();
-    }
+    private fun copyOrganizer(properties: MutableList<Property>, cursor: Cursor) {
+        val value = cursor.getString(Events.ORGANIZER)
+        if (value.isNullOrEmpty()) return
 
-    private List<VEvent> getEvents(ContentResolver resolver, AndroidCalendar cal_src, Calendar cal_dst) {
-        String where = Events.CALENDAR_ID + "=?";
-        String[] args = new String[]{cal_src.mIdStr};
-        String sortBy = Events.CALENDAR_ID + " ASC";
-        Cursor cur;
+        val organizer = if (value.startsWith(MAIL_TO)) value else MAIL_TO + value
         try {
-            cur = resolver.query(Events.CONTENT_URI, mAllCols ? null : EVENT_COLS,
-                                 where, args, sortBy);
-        } catch (Exception except) {
-            Log_OC.w(TAG, "Calendar provider is missing columns, continuing anyway");
-            for (int n = 0; n < EVENT_COLS.length; ++n) {
-                if (EVENT_COLS[n] == null) {
-                    Log_OC.e(TAG, "Invalid EVENT_COLS index " + Integer.toString(n));
-                }
-            }
-            cur = resolver.query(Events.CONTENT_URI, null, where, args, sortBy);
-        }
-
-        DtStamp timestamp = new DtStamp(); // Same timestamp for all events
-
-        // Collect up events and add them after any timezones
-        List<VEvent> events = new ArrayList<>();
-        while (cur.moveToNext()) {
-            VEvent e = convertFromDb(cur, cal_dst, timestamp);
-            if (e != null) {
-                events.add(e);
-                Log_OC.d(TAG, "Adding event: " + e.toString());
+            properties.add(Organizer(organizer))
+        } catch (_: IllegalArgumentException) {
+            if (failedOrganizers.add(organizer)) {
+                Log_OC.e(TAG, "Failed to create mailTo for organizer $organizer")
             }
         }
-        cur.close();
-        return events;
     }
 
-    private String calculateFileName(final String displayName) {
-        // Replace all non-alnum chars with '_'
-        String stripped = displayName.replaceAll("[^a-zA-Z0-9_-]", "_");
-        // Replace repeated '_' with a single '_'
-        return stripped.replaceAll("(_)\\1{1,}", "$1");
+    private fun copyAllDayPeriod(properties: MutableList<Property>, cursor: Cursor, startMillis: Long) {
+        val start = toDate(startMillis)
+        val end = getMillis(cursor, Events.DTEND)?.let(::toDate) ?: start.plusDays(1)
+
+        properties.add(DtStart<Temporal>(start))
+        properties.add(DtEnd<Temporal>(end))
+        copyEnumProperty(properties, Property.CLASS, cursor, Events.ACCESS_LEVEL, CLASS_VALUES)
+        addOpaqueIfNotFree(properties, cursor)
     }
 
-    private void getFileImpl(final String previousFile, final String suggestedFile,
-                             final String[] result) {
+    private fun copyTimedPeriod(
+        properties: MutableList<Property>,
+        cursor: Cursor,
+        startMillis: Long,
+        calendar: Calendar
+    ) {
+        properties.add(DtStart<Temporal>(toDateTime(cursor, startMillis, Events.EVENT_TIMEZONE, calendar)))
 
-        final EditText input = new EditText(activity);
-        input.setHint(R.string.destination_filename);
-        input.setText(previousFile);
-        input.selectAll();
-
-        final int ok = android.R.string.ok;
-        final int cancel = android.R.string.cancel;
-        final int suggest = R.string.suggest;
-        AlertDialog dlg = new MaterialAlertDialogBuilder(activity).setIcon(R.mipmap.ic_launcher)
-            .setTitle(R.string.enter_destination_filename)
-            .setView(input)
-            .setPositiveButton(ok, (iface, id) -> result[0] = input.getText().toString())
-            .setNeutralButton(suggest, (iface, id) -> {
-            })
-            .setNegativeButton(cancel, (iface, id) -> result[0] = "")
-            .setOnCancelListener(iface -> result[0] = "")
-            .create();
-        int state = WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE;
-        dlg.getWindow().setSoftInputMode(state);
-        dlg.show();
-        // Overriding 'Suggest' here prevents it from closing the dialog
-        dlg.getButton(DialogInterface.BUTTON_NEUTRAL)
-            .setOnClickListener(onClick -> {
-                input.setText(suggestedFile);
-                input.setSelection(input.getText().length());
-            });
-    }
-
-    private VEvent convertFromDb(Cursor cur, Calendar cal, DtStamp timestamp) {
-        Log_OC.d(TAG, "cursor: " + DatabaseUtils.dumpCurrentRowToString(cur));
-
-        if (hasStringValue(cur, Events.ORIGINAL_ID)) {
-            // FIXME: Support these edited instances
-            Log_OC.w(TAG, "Ignoring edited instance of a recurring event");
-            return null;
-        }
-
-        List<Property> l = new ArrayList<>();
-        l.add(timestamp);
-        copyProperty(l, Property.UID, cur, Events.UID_2445);
-
-        String summary = copyProperty(l, Property.SUMMARY, cur, Events.TITLE);
-        String description = copyProperty(l, Property.DESCRIPTION, cur, Events.DESCRIPTION);
-
-        String organizer = getString(cur, Events.ORGANIZER);
-        if (!TextUtils.isEmpty(organizer)) {
-            // The check for mailto: here handles early versions of this code which
-            // incorrectly left it in the organizer column.
-            if (!organizer.startsWith("mailto:")) {
-                organizer = "mailto:" + organizer;
-            }
-            try {
-                l.add(new Organizer(organizer));
-            } catch (IllegalArgumentException ignored) {
-                if (!mFailedOrganisers.contains(organizer)) {
-                    Log_OC.e(TAG, "Failed to create mailTo for organizer " + organizer);
-                    mFailedOrganisers.add(organizer);
-                }
-            }
-        }
-
-        copyProperty(l, Property.LOCATION, cur, Events.EVENT_LOCATION);
-        copyEnumProperty(l, Property.STATUS, cur, Events.STATUS, STATUS_ENUM);
-
-        boolean allDay = TextUtils.equals(getString(cur, Events.ALL_DAY), "1");
-        boolean isTransparent;
-        DtEnd<Temporal> dtEnd = null;
-        Temporal dtStartValue;
-        TemporalAmount durationValue = null;
-
-        if (allDay) {
-            // All day event
-            isTransparent = true;
-            LocalDate start = (LocalDate) getDateTime(cur, Events.DTSTART, null, null);
-            LocalDate end = (LocalDate) getDateTime(cur, Events.DTEND, null, null);
-            dtStartValue = start;
-            l.add(new DtStart<>(start));
-
-            if (end != null) {
-                dtEnd = new DtEnd<>(end);
-            } else {
-                dtEnd = new DtEnd<>(start.plusDays(1));
-            }
-
-            l.add(dtEnd);
+        val durationText = cursor.getString(Events.DURATION)
+        val end = if (durationText.isNullOrEmpty()) {
+            copyEnd(properties, cursor, startMillis, calendar)
         } else {
-            // Regular or zero-time event. Start date must be a date-time
-            Temporal startDate = getDateTime(cur, Events.DTSTART, Events.EVENT_TIMEZONE, cal);
-            dtStartValue = startDate;
-            l.add(new DtStart<>(startDate));
+            copyDuration(properties, startMillis, durationText)
+        }
 
-            // Use duration if we have one, otherwise end date
-            if (hasStringValue(cur, Events.DURATION)) {
-                String durationString = getString(cur, Events.DURATION);
-                isTransparent = "PT0S".equals(durationString);
-                if (!isTransparent) {
-                    Duration durationProperty = new Duration(durationString);
-                    durationValue = durationProperty.getDuration();
-                    l.add(durationProperty);
-                }
-            } else {
-                String endTz = Events.EVENT_END_TIMEZONE;
-                if (endTz == null) {
-                    endTz = Events.EVENT_TIMEZONE;
-                }
-                Temporal end = getDateTime(cur, Events.DTEND, endTz, cal);
-                dtEnd = new DtEnd<>(end);
-                final var startEpochMilli = TemporalExtensionsKt.toEpochMilli(startDate);
-                final var endEpochMilli = TemporalExtensionsKt.toEpochMilli(end);
-                isTransparent = startEpochMilli == endEpochMilli;
-                if (!isTransparent) {
-                    l.add(dtEnd);
-                }
+        copyEnumProperty(properties, Property.CLASS, cursor, Events.ACCESS_LEVEL, CLASS_VALUES)
+
+        if (end == null) {
+            addOpaqueIfNotFree(properties, cursor)
+            return
+        }
+
+        val freeBusyType = FREE_BUSY_TYPES[cursor.getInt(Events.AVAILABILITY)] ?: return
+        val interval = Interval.of(Instant.ofEpochMilli(startMillis), end)
+
+        properties.add(createFreeBusyProperty(freeBusyType, interval))
+    }
+
+    private fun copyEnd(
+        properties: MutableList<Property>,
+        cursor: Cursor,
+        startMillis: Long,
+        calendar: Calendar
+    ): Instant? {
+        val endMillis = getMillis(cursor, Events.DTEND) ?: return null
+        val end = toDateTime(cursor, endMillis, Events.EVENT_END_TIMEZONE, calendar)
+        if (endMillis == startMillis) return null
+
+        properties.add(DtEnd<Temporal>(end))
+
+        return Instant.ofEpochMilli(endMillis)
+    }
+
+    private fun copyDuration(properties: MutableList<Property>, startMillis: Long, durationText: String): Instant? {
+        val amount = TemporalAmountAdapter.parse(durationText, true).duration
+        if (amount == Duration.ZERO) return null
+
+        val property = if (amount is Duration) {
+            createDurationProperty(Property.DURATION, amount)
+        } else {
+            DurationProperty(amount)
+        }
+        properties.add(property)
+
+        return Instant.ofEpochMilli(startMillis).plus(toJavaDuration(amount))
+    }
+
+    private fun createFreeBusyProperty(type: String, interval: Interval): Property {
+        val parameters = ParameterList(listOf<Parameter>(FbType(type)))
+
+        return XProperty(Property.FREEBUSY, parameters, PeriodList<Instant>(arrayOf(interval)).toString())
+    }
+
+    private fun createDurationProperty(name: String, duration: Duration): Property {
+        val sign = if (duration.isNegative) "-" else ""
+
+        return XProperty(name, "$sign${duration.abs()}")
+    }
+
+    private fun addOpaqueIfNotFree(properties: MutableList<Property>, cursor: Cursor) {
+        val availability = cursor.getInt(Events.AVAILABILITY)
+        if (availability == Events.AVAILABILITY_BUSY || availability == Events.AVAILABILITY_TENTATIVE) {
+            properties.add(ImmutableTransp.OPAQUE)
+        }
+    }
+
+    private fun addAlarms(event: VEvent, eventId: Long, description: Description) {
+        Reminders.query(resolver, eventId, REMINDER_COLUMNS)?.use { cursor ->
+            while (cursor.moveToNext()) {
+                val method = cursor.getInt(Reminders.METHOD)
+                if (method != Reminders.METHOD_DEFAULT && method != Reminders.METHOD_ALERT) continue
+
+                val minutes = cursor.getInt(Reminders.MINUTES)
+                    .let { if (it == Reminders.MINUTES_DEFAULT) DEFAULT_REMINDER_MINUTES else it }
+                val alarm = VAlarm()
+                alarm.add<VAlarm>(createDurationProperty(Property.TRIGGER, Duration.ofMinutes(-minutes.toLong())))
+                alarm.add<VAlarm>(ImmutableAction.DISPLAY)
+                alarm.add<VAlarm>(description)
+                event.add<VEvent>(alarm)
             }
         }
-
-        copyEnumProperty(l, Property.CLASS, cur, Events.ACCESS_LEVEL, CLASS_ENUM);
-
-        int availability = getInt(cur, Events.AVAILABILITY);
-        if (availability > Events.AVAILABILITY_TENTATIVE) {
-            availability = -1;     // Unknown/Invalid
-        }
-
-        if (isTransparent) {
-            // This event is ordinarily transparent. If availability shows that its
-            // not free, then mark it opaque.
-            if (availability >= 0 && availability != Events.AVAILABILITY_FREE) {
-                l.add(ImmutableTransp.OPAQUE);
-            }
-
-        } else if (availability > Events.AVAILABILITY_BUSY) {
-            // This event is ordinarily busy but differs, so output a FREEBUSY
-            // period covering the time of the event
-
-            Instant startInstant = TemporalExtensionsKt.toInstant(dtStartValue);
-            Interval interval;
-            if (dtEnd != null) {
-                interval = Interval.of(startInstant, TemporalExtensionsKt.toInstant(dtEnd.getDate()));
-            } else {
-                interval = Interval.of(startInstant, toJavaDuration(durationValue));
-            }
-            FbType fbType = new FbType(AVAIL_ENUM.get(availability));
-            ParameterList fbParams = new ParameterList(Collections.singletonList(fbType));
-            FreeBusy fb = new FreeBusy(fbParams, Collections.singletonList(interval));
-            l.add(fb);
-        }
-
-        copyProperty(l, Property.RRULE, cur, Events.RRULE);
-        copyProperty(l, Property.RDATE, cur, Events.RDATE);
-        copyProperty(l, Property.EXRULE, cur, Events.EXRULE);
-        copyProperty(l, Property.EXDATE, cur, Events.EXDATE);
-        if (TextUtils.isEmpty(getString(cur, Events.CUSTOM_APP_PACKAGE))) {
-            // Only copy URL if there is no app i.e. we probably imported it.
-            copyProperty(l, Property.URL, cur, Events.CUSTOM_APP_URI);
-        }
-
-        VEvent e = new VEvent(new PropertyList(l));
-
-        if (getInt(cur, Events.HAS_ALARM) == 1) {
-            // Add alarms
-
-            String s = summary == null ? (description == null ? "" : description) : summary;
-            Description desc = new Description(s);
-
-            ContentResolver resolver = activity.getContentResolver();
-            long eventId = getLong(cur, Events._ID);
-            Cursor alarmCur;
-            alarmCur = Reminders.query(resolver, eventId, mAllCols ? null : REMINDER_COLS);
-            while (alarmCur.moveToNext()) {
-                int mins = getInt(alarmCur, Reminders.MINUTES);
-                if (mins == -1) {
-                    mins = 60;     // FIXME: Get the real default
-                }
-
-                // FIXME: We should support other types if possible
-                int method = getInt(alarmCur, Reminders.METHOD);
-                if (method == Reminders.METHOD_DEFAULT || method == Reminders.METHOD_ALERT) {
-                    VAlarm alarm = new VAlarm(java.time.Duration.ofMinutes(-mins));
-                    alarm.add(ImmutableAction.DISPLAY);
-                    alarm.add(desc);
-                    e.add(alarm);
-                }
-            }
-            alarmCur.close();
-        }
-
-        return e;
     }
 
-    private int getColumnIndex(Cursor cur, String dbName) {
-        return dbName == null ? -1 : cur.getColumnIndexOrThrow(dbName);
-    }
-
-    private String getString(Cursor cur, String dbName) {
-        int i = getColumnIndex(cur, dbName);
-        return i == -1 ? null : cur.getString(i);
-    }
-
-    private long getLong(Cursor cur, String dbName) {
-        int i = getColumnIndex(cur, dbName);
-        return i == -1 ? -1 : cur.getLong(i);
-    }
-
-    private int getInt(Cursor cur, String dbName) {
-        int i = getColumnIndex(cur, dbName);
-        return i == -1 ? -1 : cur.getInt(i);
-    }
-
-    private boolean hasStringValue(Cursor cur, String dbName) {
-        int i = getColumnIndex(cur, dbName);
-        return i != -1 && !TextUtils.isEmpty(cur.getString(i));
-    }
-
-    private boolean isUtcTimeZone(final String tz) {
-        if (TextUtils.isEmpty(tz)) {
-            return true;
-        }
-        final String utz = tz.toUpperCase(Locale.US);
-        return "UTC".equals(utz) || "UTC-0".equals(utz) || "UTC+0".equals(utz) || utz.endsWith("/UTC");
-    }
-
-    private Temporal getDateTime(Cursor cur, String dbName, String dbTzName, Calendar cal) {
-        int i = getColumnIndex(cur, dbName);
-        if (i == -1 || cur.isNull(i)) {
-            Log_OC.e(TAG, "No valid " + dbName + " column found, index: " + Integer.toString(i));
-            return null;
+    private fun getMillis(cursor: Cursor, column: String): Long? {
+        val index = cursor.getColumnIndexOrThrow(column)
+        if (cursor.isNull(index)) {
+            Log_OC.e(TAG, "No valid $column column found, index: $index")
+            return null
         }
 
-        final long millis = cur.getLong(i);
-
-        if (cal == null) {
-            // Ignore timezone for date-only dates. This date will be UTC provided the default false
-            // value of the iCal4j property "net.fortuna.ical4j.timezone.date.floating" has not been changed.
-            return Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate();
-        } else if (dbTzName == null) {
-            Log_OC.e(TAG, "No valid tz " + dbName + " column given");
-        }
-
-        String tz = getString(cur, dbTzName);
-        final boolean isUtc = isUtcTimeZone(tz);
-
-        if (isUtc) {
-            return Instant.ofEpochMilli(millis);
-        }
-
-        if (mTzRegistry == null) {
-            mTzRegistry = TimeZoneRegistryFactory.getInstance().createRegistry();
-            if (mTzRegistry == null) {
-                throw new RuntimeException("Failed to create TZ registry");
-            }
-        }
-        TimeZone t = mTzRegistry.getTimeZone(tz);
-        if (t == null) {
-            Log_OC.e(TAG, "Unknown TZ " + tz + ", assuming UTC");
-            return Instant.ofEpochMilli(millis);
-        }
-
-        ZoneId zoneId = t.toZoneId();
-        if (!mInsertedTimeZones.contains(t)) {
-            cal.add(t.getVTimeZone());
-            mInsertedTimeZones.add(t);
-        }
-        return Instant.ofEpochMilli(millis).atZone(zoneId);
+        return cursor.getLong(index)
     }
 
-    private static java.time.Duration toJavaDuration(TemporalAmount amount) {
-        long ms = 0;
-        for (TemporalUnit unit : amount.getUnits()) {
-            ms += amount.get(unit) * unit.getDuration().toMillis();
+    private fun toDate(millis: Long): LocalDate = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate()
+
+    private fun toDateTime(cursor: Cursor, millis: Long, timeZoneColumn: String, calendar: Calendar): Temporal {
+        val instant = Instant.ofEpochMilli(millis)
+        val timeZoneId = cursor.getString(timeZoneColumn)
+        if (timeZoneId.isNullOrEmpty() || isUtcTimeZone(timeZoneId)) return instant
+
+        val timeZone: TimeZone? = timeZoneRegistry.getTimeZone(timeZoneId)
+        if (timeZone == null) {
+            Log_OC.e(TAG, "Unknown TZ $timeZoneId, assuming UTC")
+            return instant
         }
-        return java.time.Duration.ofMillis(ms);
+
+        if (insertedTimeZones.add(timeZone)) {
+            calendar.add<Calendar>(timeZone.vTimeZone)
+        }
+
+        return instant.atZone(timeZone.toZoneId())
     }
 
-    private String copyProperty(List<Property> l, String evName, Cursor cur, String dbName) {
-        // None of the exceptions caught below should be able to be thrown AFAICS.
+    private fun isUtcTimeZone(timeZoneId: String): Boolean {
+        val id = timeZoneId.uppercase()
+
+        return id in UTC_TIME_ZONES || id.endsWith("/UTC")
+    }
+
+    private fun toJavaDuration(amount: TemporalAmount): Duration =
+        Duration.ofMillis(amount.units.sumOf { amount.get(it) * it.duration.toMillis() })
+
+    private fun createProperty(name: String, value: String): Property =
+        propertyFactory.createProperty(name).apply { setValue(value) }
+
+    private fun copyProperty(
+        properties: MutableList<Property>,
+        name: String,
+        cursor: Cursor,
+        column: String
+    ): String? = try {
+        cursor.getString(column)?.also { properties.add(createProperty(name, it)) }
+    } catch (_: RuntimeException) {
+        null
+    }
+
+    private fun copyEnumProperty(
+        properties: MutableList<Property>,
+        name: String,
+        cursor: Cursor,
+        column: String,
+        values: List<String?>
+    ) {
         try {
-            String value = getString(cur, dbName);
-            if (value != null) {
-                Property p = mPropertyFactory.createProperty(evName);
-                p.setValue(value);
-                l.add(p);
-                return value;
-            }
-        } catch (RuntimeException ignored) {
-        }
-        return null;
-    }
+            val index = cursor.getColumnIndexOrThrow(column)
+            if (cursor.isNull(index)) return
+            val value = values.getOrNull(cursor.getLong(index).toInt()) ?: return
 
-    private void copyEnumProperty(List<Property> l, String evName, Cursor cur, String dbName,
-                                  List<String> vals) {
-        // None of the exceptions caught below should be able to be thrown AFAICS.
-        try {
-            int i = getColumnIndex(cur, dbName);
-            if (i != -1 && !cur.isNull(i)) {
-                int value = (int) cur.getLong(i);
-                if (value >= 0 && value < vals.size() && vals.get(value) != null) {
-                    Property p = mPropertyFactory.createProperty(evName);
-                    p.setValue(vals.get(value));
-                    l.add(p);
-                }
-            }
-        } catch (RuntimeException ignored) {
+            properties.add(createProperty(name, value))
+        } catch (_: RuntimeException) {
         }
     }
 
-    // TODO move this to some common place
-    private String generateUid() {
-        // Generated UIDs take the form <ms>-<uuid>@nextcloud.com.
-        if (mUidTail == null) {
-            String uidPid = preferences.getUidPid();
-            if (uidPid.length() == 0) {
-                uidPid = UUID.randomUUID().toString().replace("-", "");
-                preferences.setUidPid(uidPid);
-            }
-            mUidTail = uidPid + "@nextcloud.com";
-        }
+    private fun generateUid(): String {
+        uidMillis = maxOf(uidMillis, System.currentTimeMillis())
 
-        mUidMs = Math.max(mUidMs, System.currentTimeMillis());
-        String uid = mUidMs + mUidTail;
-        mUidMs++;
-
-        return uid;
+        return "${uidMillis++}$uidTail"
     }
 
-    private void upload(File file) {
-        String backupFolder = activity.getResources().getString(R.string.calendar_backup_folder)
-            + OCFile.PATH_SEPARATOR;
+    private fun getOrCreateUidPid(): String {
+        val savedUidPid = preferences.uidPid
+        if (savedUidPid.isNotEmpty()) return savedUidPid
 
-        Request request = new UploadRequest.Builder(user, file.getAbsolutePath(), backupFolder + file.getName())
+        val uidPid = UUID.randomUUID().toString().replace("-", "")
+        preferences.uidPid = uidPid
+
+        return uidPid
+    }
+
+    private fun upload(file: File) {
+        val backupFolder = context.getString(R.string.calendar_backup_folder) + OCFile.PATH_SEPARATOR
+        val request = UploadRequest.Builder(user, file.absolutePath, backupFolder + file.name)
             .setFileSize(file.length())
             .setNameConflicPolicy(NameCollisionPolicy.RENAME)
             .setCreateRemoteFolder(true)
@@ -603,9 +438,57 @@ public class SaveCalendar {
             .setPostAction(PostUploadAction.MOVE_TO_APP)
             .setRequireWifi(false)
             .setRequirePluggedIn(false)
-            .build();
+            .build()
 
-        TransferManagerConnection connection = new TransferManagerConnection(activity, user);
-        connection.enqueue(request);
+        TransferManagerConnection(context, user).enqueue(request)
+    }
+
+    private fun Cursor.getString(column: String): String? = getString(getColumnIndexOrThrow(column))
+
+    private fun Cursor.getLong(column: String): Long = getLong(getColumnIndexOrThrow(column))
+
+    private fun Cursor.getInt(column: String): Int = getInt(getColumnIndexOrThrow(column))
+
+    companion object {
+        private const val TAG = "ICS_SaveCalendar"
+        private const val FILE_DATE_PATTERN = "yyyy-MM-dd_HH-mm-ss"
+        private const val MAIL_TO = "mailto:"
+        private const val DEFAULT_REMINDER_MINUTES = 60
+
+        private val STATUS_VALUES = listOf("TENTATIVE", "CONFIRMED", "CANCELLED")
+        private val CLASS_VALUES = listOf(null, "CONFIDENTIAL", "PRIVATE", "PUBLIC")
+        private val FREE_BUSY_TYPES = mapOf(
+            Events.AVAILABILITY_FREE to "FREE",
+            Events.AVAILABILITY_TENTATIVE to "BUSY-TENTATIVE"
+        )
+        private val UTC_TIME_ZONES = setOf("UTC", "UTC-0", "UTC+0")
+
+        private val EVENT_COLUMNS = arrayOf(
+            Events._ID,
+            Events.ORIGINAL_ID,
+            Events.UID_2445,
+            Events.TITLE,
+            Events.DESCRIPTION,
+            Events.ORGANIZER,
+            Events.EVENT_LOCATION,
+            Events.STATUS,
+            Events.ALL_DAY,
+            Events.RDATE,
+            Events.RRULE,
+            Events.DTSTART,
+            Events.EVENT_TIMEZONE,
+            Events.DURATION,
+            Events.DTEND,
+            Events.EVENT_END_TIMEZONE,
+            Events.ACCESS_LEVEL,
+            Events.AVAILABILITY,
+            Events.EXDATE,
+            Events.EXRULE,
+            Events.CUSTOM_APP_PACKAGE,
+            Events.CUSTOM_APP_URI,
+            Events.HAS_ALARM
+        )
+
+        private val REMINDER_COLUMNS = arrayOf(Reminders.MINUTES, Reminders.METHOD)
     }
 }
