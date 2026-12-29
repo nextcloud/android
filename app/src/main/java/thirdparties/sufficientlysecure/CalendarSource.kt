@@ -1,81 +1,73 @@
 /*
  * Nextcloud - Android Client
  *
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
  * SPDX-FileCopyrightText: 2021 Tobias Kaminsky <tobias@kaminsky.me>
  * SPDX-FileCopyrightText: 2021 Nextcloud GmbH
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
-package thirdparties.sufficientlysecure;
+package thirdparties.sufficientlysecure
 
-import android.content.Context;
-import android.net.Uri;
+import android.content.Context
+import android.net.Uri
+import org.apache.commons.codec.binary.Base64
+import java.io.IOException
+import java.io.InputStream
+import java.net.MalformedURLException
+import java.net.URL
+import java.net.URLConnection
 
-import org.apache.commons.codec.binary.Base64;
+class CalendarSource @Throws(MalformedURLException::class) constructor(
+    url: String?,
+    uri: Uri?,
+    private val username: String?,
+    private val password: String?,
+    private val context: Context
+) {
+    private val sourceUrl: URL? = url?.let { URL(it) }
+    private val sourceUri: Uri? = if (url == null) requireNotNull(uri) else null
 
-import java.io.IOException;
-import java.io.InputStream;
-import java.net.MalformedURLException;
-import java.net.URL;
-import java.net.URLConnection;
+    @get:Throws(IOException::class)
+    val connection: URLConnection
+        get() {
+            val url = checkNotNull(sourceUrl)
+            if (username == null) return url.openConnection()
 
-public class CalendarSource {
-    private static final String HTTP_SEP = "://";
+            val credentials = "$username:$password"
 
-    private URL mUrl = null;
-    private Uri mUri = null;
-    private final String mString;
-    private final String mUsername;
-    private final String mPassword;
-    private final Context context;
+            return when (url.protocol.lowercase()) {
+                "ftp", "ftps" -> openFtpConnection(url, credentials)
+                "http", "https" -> openHttpConnection(url, credentials)
+                else -> url.openConnection()
+            }
+        }
 
-    public CalendarSource(String url,
-                          Uri uri,
-                          String username,
-                          String password,
-                          Context context) throws MalformedURLException {
-        if (url != null) {
-            mUrl = new URL(url);
-            mString = mUrl.toString();
+    @get:Throws(IOException::class)
+    val stream: InputStream?
+        get() = if (sourceUri != null) {
+            context.contentResolver.openInputStream(sourceUri)
         } else {
-            mUri = uri;
-            mString = uri.toString();
+            connection.getInputStream()
         }
-        mUsername = username;
-        mPassword = password;
-        this.context = context;
+
+    override fun toString(): String = (sourceUrl ?: sourceUri).toString()
+
+    private fun openFtpConnection(url: URL, credentials: String): URLConnection {
+        val prefix = url.protocol + PROTOCOL_SEPARATOR
+        val address = url.toExternalForm().substring(prefix.length)
+
+        return URL("$prefix$credentials@$address").openConnection()
     }
 
-    public URLConnection getConnection() throws IOException {
-        if (mUsername != null) {
-            String protocol = mUrl.getProtocol();
-            String userPass = mUsername + ":" + mPassword;
+    private fun openHttpConnection(url: URL, credentials: String): URLConnection {
+        val encodedCredentials = String(Base64().encode(credentials.toByteArray()))
 
-            if ("ftp".equalsIgnoreCase(protocol) || "ftps".equalsIgnoreCase(protocol)) {
-                String external = mUrl.toExternalForm();
-                String end = external.substring(protocol.length() + HTTP_SEP.length());
-                return new URL(protocol + HTTP_SEP + userPass + "@" + end).openConnection();
-            }
-
-            if ("http".equalsIgnoreCase(protocol) || "https".equalsIgnoreCase(protocol)) {
-                String encoded = new String(new Base64().encode(userPass.getBytes("UTF-8")));
-                URLConnection connection = mUrl.openConnection();
-                connection.setRequestProperty("Authorization", "Basic " + encoded);
-                return connection;
-            }
+        return url.openConnection().apply {
+            setRequestProperty("Authorization", "Basic $encodedCredentials")
         }
-        return mUrl.openConnection();
     }
 
-    public InputStream getStream() throws IOException {
-        if (mUri != null) {
-            return context.getContentResolver().openInputStream(mUri);
-        }
-        URLConnection c = this.getConnection();
-        return c == null ? null : c.getInputStream();
-    }
-
-    @Override
-    public String toString() {
-        return mString;
+    companion object {
+        private const val PROTOCOL_SEPARATOR = "://"
     }
 }
