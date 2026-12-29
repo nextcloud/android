@@ -507,7 +507,7 @@ dependencies {
     // endregion
 
     // region iCal4j
-    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.ical4j) {
         exclude(group = "commons-logging")
     }
