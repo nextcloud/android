@@ -26,6 +26,7 @@ import com.nextcloud.client.jobs.utils.UploadErrorNotificationManager
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.extensions.getLog
+import com.nextcloud.utils.extensions.hasContentBeyond
 import com.nextcloud.utils.extensions.isConflict
 import com.nextcloud.utils.extensions.isNonRetryable
 import com.nextcloud.utils.extensions.updateStatus
@@ -77,6 +78,7 @@ class AutoUploadWorker(
         const val OVERRIDE_POWER_SAVING = "overridePowerSaving"
         const val SYNCED_FOLDER_ID = "syncedFolderId"
         const val NOTIFICATION_ID = 266
+        private const val SETTLE_TIME_MS = 5_000L
     }
 
     private val syncFolderHelper = SyncFolderHelper(context)
@@ -297,8 +299,8 @@ class AutoUploadWorker(
 
                 try {
                     // A camera app can register the file with MediaStore before it finished writing it.
-                    if (file.isFile && file.length() == 0L) {
-                        Log_OC.w(TAG, "skipping empty file, still being written: $localPath")
+                    if (file.isFile && isStillBeingWritten(file)) {
+                        Log_OC.w(TAG, "skipping file, still being written: $localPath")
                         return@forEachIndexed
                     }
 
@@ -407,6 +409,20 @@ class AutoUploadWorker(
                 }
             }
         }
+    }
+
+    // A camera app can register the file with MediaStore before it finished writing it.
+    private suspend fun isStillBeingWritten(file: File): Boolean {
+        val length = file.length()
+        if (length == 0L) {
+            return true
+        }
+
+        if (System.currentTimeMillis() - file.lastModified() < SETTLE_TIME_MS) {
+            delay(SETTLE_TIME_MS.milliseconds)
+        }
+
+        return file.hasContentBeyond(length)
     }
 
     private suspend fun deleteNonExistingFile(path: String, id: Int, upload: OCUpload) {

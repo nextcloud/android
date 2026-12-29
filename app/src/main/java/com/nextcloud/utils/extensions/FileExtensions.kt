@@ -18,6 +18,7 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.lib.resources.files.model.ServerFileInterface
 import java.io.File
 import java.io.IOException
+import java.io.RandomAccessFile
 import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.attribute.BasicFileAttributes
@@ -52,6 +53,15 @@ fun videoOverlayKey(thumbnailKey: String): String = ThumbnailsCacheManager.PREFI
 fun File?.getSmallThumbnail(): Bitmap? = ThumbnailsCacheManager.getBitmapFromDiskCache(getSmallThumbnailKey())
 
 fun File?.getSmallThumbnailKey(): String = ThumbnailsCacheManager.PREFIX_THUMBNAIL + hashCode()
+
+/**
+ * [File.length] and [File.lastModified] can be outdated while another app writes the file through MediaStore, reading
+ * the content is not.
+ */
+fun File.hasContentBeyond(length: Long): Boolean = RandomAccessFile(this, "r").use {
+    it.seek(length)
+    it.read() != -1
+}
 
 fun File?.logFileSize(tag: String) {
     val size = HumanReadableFormatter.formatBytes(this?.length() ?: -1)
