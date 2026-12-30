@@ -58,7 +58,7 @@ class FileUploadHelperTest {
         nameCollisionPolicy: Int = NameCollisionPolicy.DEFAULT.serialize(),
         fileSize: Long = 1024L,
         isWifiOnly: Int = 0,
-        isWhileChargingOnly: Int = 0,
+        isWhilePluggedInOnly: Int = 0,
         isCreateRemoteFolder: Int = 1,
         createdBy: Int = 0,
         folderUnlockToken: String? = null,
@@ -77,7 +77,7 @@ class FileUploadHelperTest {
         uploadEndTimestamp = 0,
         uploadEndTimestampLong = uploadEndTimestampLong,
         lastResult = lastResult,
-        isWhileChargingOnly = isWhileChargingOnly,
+        isWhilePluggedInOnly = isWhilePluggedInOnly,
         isWifiOnly = isWifiOnly,
         createdBy = createdBy,
         folderUnlockToken = folderUnlockToken
@@ -95,7 +95,7 @@ class FileUploadHelperTest {
         isCreateRemoteFolder = true
         localAction = 0
         isUseWifiOnly = false
-        isWhileChargingOnly = false
+        isWhilePluggedInOnly = false
         lastResult = UploadResult.UNKNOWN
         createdBy = 0
     }
@@ -325,7 +325,7 @@ class FileUploadHelperTest {
             lastResult = UploadResult.UPLOADED.value,
             nameCollisionPolicy = NameCollisionPolicy.RENAME.serialize(),
             isWifiOnly = 1,
-            isWhileChargingOnly = 1,
+            isWhilePluggedInOnly = 1,
             isCreateRemoteFolder = 1,
             createdBy = 2,
             folderUnlockToken = "token-abc",
@@ -344,7 +344,7 @@ class FileUploadHelperTest {
         assertEquals(UploadResult.UPLOADED, result.lastResult)
         assertEquals(NameCollisionPolicy.RENAME, result.nameCollisionPolicy)
         assertEquals(true, result.isUseWifiOnly)
-        assertEquals(true, result.isWhileChargingOnly)
+        assertEquals(true, result.isWhilePluggedInOnly)
         assertEquals(true, result.isCreateRemoteFolder)
         assertEquals(2, result.createdBy)
         assertEquals("token-abc", result.folderUnlockToken)
@@ -353,13 +353,13 @@ class FileUploadHelperTest {
 
     @Test
     fun toOCUploadMapsBooleanFalseFieldsCorrectly() {
-        val entity = buildEntity(isWifiOnly = 0, isWhileChargingOnly = 0, isCreateRemoteFolder = 0)
+        val entity = buildEntity(isWifiOnly = 0, isWhilePluggedInOnly = 0, isCreateRemoteFolder = 0)
 
         val result = entity.toOCUpload()
 
         assertNotNull(result)
         assertEquals(false, result!!.isUseWifiOnly)
-        assertEquals(false, result.isWhileChargingOnly)
+        assertEquals(false, result.isWhilePluggedInOnly)
         assertEquals(false, result.isCreateRemoteFolder)
     }
 
@@ -407,7 +407,7 @@ class FileUploadHelperTest {
             uploadEndTimestamp = null,
             uploadEndTimestampLong = null,
             lastResult = null,
-            isWhileChargingOnly = null,
+            isWhilePluggedInOnly = null,
             isWifiOnly = null,
             createdBy = null,
             folderUnlockToken = null
@@ -429,7 +429,7 @@ class FileUploadHelperTest {
             isCreateRemoteFolder = false
             localAction = 2
             isUseWifiOnly = true
-            isWhileChargingOnly = true
+            isWhilePluggedInOnly = true
             lastResult = UploadResult.FILE_NOT_FOUND
             createdBy = 3
             folderUnlockToken = "unlock-token"
@@ -448,7 +448,7 @@ class FileUploadHelperTest {
         assertEquals(0, entity.isCreateRemoteFolder)
         assertEquals(2, entity.localBehaviour)
         assertEquals(1, entity.isWifiOnly)
-        assertEquals(1, entity.isWhileChargingOnly)
+        assertEquals(1, entity.isWhilePluggedInOnly)
         assertEquals(UploadResult.FILE_NOT_FOUND.value, entity.lastResult)
         assertEquals(3, entity.createdBy)
         assertEquals("unlock-token", entity.folderUnlockToken)
@@ -485,12 +485,12 @@ class FileUploadHelperTest {
     }
 
     @Test
-    fun toUploadEntityMapsIsWhileChargingIsFalseShouldReturnZero() {
-        val upload = buildOCUpload().apply { isWhileChargingOnly = false }
+    fun toUploadEntityMapsIsWhilePluggedInOnlyIsFalseShouldReturnZero() {
+        val upload = buildOCUpload().apply { isWhilePluggedInOnly = false }
 
         val entity = upload.toUploadEntity()
 
-        assertEquals(0, entity.isWhileChargingOnly)
+        assertEquals(0, entity.isWhilePluggedInOnly)
     }
 
     @Test
@@ -512,7 +512,7 @@ class FileUploadHelperTest {
             isCreateRemoteFolder = true
             localAction = 1
             isUseWifiOnly = true
-            isWhileChargingOnly = false
+            isWhilePluggedInOnly = false
             lastResult = UploadResult.NETWORK_CONNECTION
             createdBy = 1
             folderUnlockToken = "rt-token"
@@ -533,7 +533,7 @@ class FileUploadHelperTest {
         assertEquals(original.isCreateRemoteFolder, restored.isCreateRemoteFolder)
         assertEquals(original.localAction, restored.localAction)
         assertEquals(original.isUseWifiOnly, restored.isUseWifiOnly)
-        assertEquals(original.isWhileChargingOnly, restored.isWhileChargingOnly)
+        assertEquals(original.isWhilePluggedInOnly, restored.isWhilePluggedInOnly)
         assertEquals(original.lastResult, restored.lastResult)
         assertEquals(original.createdBy, restored.createdBy)
         assertEquals(original.folderUnlockToken, restored.folderUnlockToken)

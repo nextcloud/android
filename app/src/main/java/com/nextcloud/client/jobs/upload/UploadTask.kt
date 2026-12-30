@@ -69,7 +69,7 @@ class UploadTask(
             upload.localAction,
             applicationContext,
             upload.isUseWifiOnly,
-            upload.isWhileChargingOnly,
+            upload.isWhilePluggedInOnly,
             false,
             fileDataStorageManager
         )

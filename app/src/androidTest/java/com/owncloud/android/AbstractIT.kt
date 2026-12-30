@@ -169,7 +169,7 @@ abstract class AbstractIT {
 
         val existingFile: OCFile? = null
         val onWifiOnly = false
-        val whileChargingOnly = false
+        val whilePluggedInOnly = false
 
         val operation = UploadFileOperation(
             uploadsStorageManager,
@@ -182,7 +182,7 @@ abstract class AbstractIT {
             localBehaviour,
             targetContext,
             onWifiOnly,
-            whileChargingOnly,
+            whilePluggedInOnly,
             storageManager
         ).apply {
             addRenameUploadListener { }
