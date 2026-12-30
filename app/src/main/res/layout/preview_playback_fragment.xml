@@ -38,4 +38,9 @@
         android:layout_gravity="bottom"
         android:background="@drawable/player_video_control_scrim" />
 
+    <com.nextcloud.ui.component.cast.CastOverlayView
+        android:id="@+id/castOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
 </FrameLayout>

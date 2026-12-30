@@ -2,6 +2,8 @@
  * Nextcloud - Android Client
  *
  * SPDX-FileCopyrightText: 2025 STRATO GmbH.
+ * SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+ * SPDX-FileCopyrightText: 2026 Daniele Verducci <daniele.verducci@nextcloud.com>
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
 
@@ -12,6 +14,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.cache.Cache
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor
 import androidx.media3.datasource.cache.SimpleCache
+import com.nextcloud.client.player.cast.MediaCastHelper
+import com.nextcloud.client.player.cast.MediaCastHelperImpl
 import com.nextcloud.client.player.media3.PlaybackService
 import com.nextcloud.client.player.ui.PlayerProgressIndicator
 import com.nextcloud.client.player.ui.audio.AudioFileFragment
@@ -38,6 +42,9 @@ class PlayerModule {
         File(context.cacheDir, PLAYER_CACHE_DIR_NAME),
         LeastRecentlyUsedCacheEvictor(PLAYER_CACHE_SIZE)
     )
+
+    @Provides
+    fun provideMediaCastHelper(helper: MediaCastHelperImpl): MediaCastHelper = helper
 
     @Module
     abstract class AndroidInjector {
