@@ -7,6 +7,8 @@
 
 package com.nextcloud.utils.e2ee
 
+import com.nextcloud.common.UserIdEncoder
+import com.nextcloud.utils.extensions.matchesStoredUserId
 import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedUser
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.dialog.setupEncryption.CertificateValidator
@@ -31,7 +33,7 @@ class MetadataSignerCertificateResolver(
             return emptyList()
         }
 
-        val ownUser = users.find { it.userId == ownUserId }
+        val ownUser = users.find { UserIdEncoder.matchesStoredUserId(it.userId, ownUserId) }
         if (ownUser == null || !certificateValidator.haveSamePublicKey(ownUser.certificate, ownCertificate)) {
             Log_OC.e(TAG, "own certificate in metadata does not match the stored certificate")
             return emptyList()

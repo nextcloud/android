@@ -464,7 +464,7 @@ public final class EncryptionUtils {
                 if (E2EVersionHelper.INSTANCE.isV2Plus(capability)) {
                     new EncryptionUtilsV2().migrateV1ToV2andUpload(
                         v1,
-                        client.getUserId(),
+                        client.getUserIdPlain(),
                         certificate,
                         folder,
                         new FileDataStorageManager(user, context.getContentResolver()),
@@ -1283,7 +1283,7 @@ public final class EncryptionUtils {
 
             return new Pair<>(Boolean.TRUE,
                               new EncryptionUtilsV2().decryptFolderMetadataFile(encryptedFolderMetadata,
-                                                                                client.getUserId(),
+                                                                                client.getUserIdPlain(),
                                                                                 privateKey,
                                                                                 parentFile,
                                                                                 storageManager,
@@ -1304,7 +1304,7 @@ public final class EncryptionUtils {
                                                        new ArrayList<>(),
                                                        new HashMap<>(),
                                                        e2eeVersion);
-            metadata.getUsers().add(new DecryptedUser(client.getUserId(), certificate, null));
+            metadata.getUsers().add(new DecryptedUser(client.getUserIdPlain(), certificate, null));
             byte[] metadataKey = EncryptionUtils.generateKey();
 
             if (metadataKey == null) {

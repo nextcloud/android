@@ -7,13 +7,14 @@
 
 package com.nextcloud.utils.extensions
 
+import com.nextcloud.common.UserIdEncoder
 import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedUser
 
 fun List<DecryptedUser?>.findMetadataKeyByUserId(userId: String): String? {
     var result: String? = null
 
     for (decryptedUser in this) {
-        if (decryptedUser != null && decryptedUser.userId == userId) {
+        if (decryptedUser != null && UserIdEncoder.matchesStoredUserId(decryptedUser.userId, userId)) {
             result = decryptedUser.decryptedMetadataKey
         }
     }
