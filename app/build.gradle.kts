@@ -178,8 +178,8 @@ android {
         register("versionDev") {
             applicationId = "com.nextcloud.android.beta"
             dimension = "default"
-            versionCode = 20261229
-            versionName = "20261229"
+            versionCode = 20261230
+            versionName = "20261230"
             optimization {
                 enable = enableR8
             }
