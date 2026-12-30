@@ -34,6 +34,7 @@ import org.apache.commons.httpclient.HttpMethodBase;
 import org.apache.commons.httpclient.HttpState;
 import org.apache.commons.httpclient.NameValuePair;
 import org.apache.commons.httpclient.methods.DeleteMethod;
+import org.apache.commons.httpclient.methods.EntityEnclosingMethod;
 import org.apache.commons.httpclient.methods.GetMethod;
 import org.apache.commons.httpclient.methods.HeadMethod;
 import org.apache.commons.httpclient.methods.InputStreamRequestEntity;
@@ -42,6 +43,7 @@ import org.apache.commons.httpclient.methods.PutMethod;
 import org.apache.commons.httpclient.methods.RequestEntity;
 import org.apache.commons.httpclient.methods.StringRequestEntity;
 import org.apache.jackrabbit.webdav.DavConstants;
+import org.apache.jackrabbit.webdav.client.methods.CopyMethod;
 import org.apache.jackrabbit.webdav.client.methods.MkColMethod;
 import org.apache.jackrabbit.webdav.client.methods.MoveMethod;
 import org.apache.jackrabbit.webdav.client.methods.PropFindMethod;
@@ -79,6 +81,7 @@ public class InputStreamBinder extends IInputStreamService.Stub {
     private final static String TAG = "InputStreamBinder";
     private static final String CONTENT_TYPE_APPLICATION_JSON = "application/json";
     private static final String CHARSET_UTF8 = "UTF-8";
+    private static final String CONTENT_TYPE_TEXT_XML = "text/xml; charset=UTF-8";
 
     private static final int HTTP_STATUS_CODE_OK = 200;
     private static final int HTTP_STATUS_CODE_MULTIPLE_CHOICES = 300;
@@ -226,7 +229,8 @@ public class InputStreamBinder extends IInputStreamService.Stub {
         }
     }
 
-    private HttpMethodBase buildMethod(NextcloudRequest request, Uri baseUri, InputStream requestBodyInputStream)
+    @VisibleForTesting
+    HttpMethodBase buildMethod(NextcloudRequest request, Uri baseUri, InputStream requestBodyInputStream)
         throws IOException {
         String requestUrl = baseUri + request.getUrl();
         HttpMethodBase method;
@@ -302,6 +306,22 @@ public class InputStreamBinder extends IInputStreamService.Stub {
                 }
                 break;
 
+            case "COPY":
+                method = new CopyMethod(requestUrl,
+                                        request.getAdditionalParameter(
+                                            NextcloudRequest.ADDITIONAL_PARAMETER_MOVE_DESTINATION),
+                                        "true".equalsIgnoreCase(request.getAdditionalParameter(
+                                            NextcloudRequest.ADDITIONAL_PARAMETER_MOVE_OVERWRITE)));
+                break;
+
+            case "SEARCH":
+            case "REPORT":
+            case "PROPPATCH":
+                PassThroughDavMethod davMethod = new PassThroughDavMethod(request.getMethod(), requestUrl);
+                setXmlRequestEntity(davMethod, request, requestBodyInputStream);
+                method = davMethod;
+                break;
+
             case "MKCOL":
                 method = new MkColMethod(requestUrl);
                 break;
@@ -315,6 +335,17 @@ public class InputStreamBinder extends IInputStreamService.Stub {
 
         }
         return method;
+    }
+
+    private static void setXmlRequestEntity(EntityEnclosingMethod method,
+                                            NextcloudRequest request,
+                                            InputStream requestBodyInputStream) throws IOException {
+        if (requestBodyInputStream != null) {
+            method.setRequestEntity(new InputStreamRequestEntity(requestBodyInputStream, CONTENT_TYPE_TEXT_XML));
+        } else if (request.getRequestBody() != null) {
+            method.setRequestEntity(
+                new StringRequestEntity(request.getRequestBody(), CONTENT_TYPE_TEXT_XML, CHARSET_UTF8));
+        }
     }
 
     private HttpMethodBase processRequest(final NextcloudRequest request, final InputStream requestBodyInputStream)
