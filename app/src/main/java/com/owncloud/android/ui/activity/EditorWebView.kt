@@ -19,6 +19,7 @@ import android.webkit.WebChromeClient
 import android.webkit.WebChromeClient.FileChooserParams
 import android.webkit.WebView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.net.toUri
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
 import com.google.android.material.snackbar.Snackbar
@@ -33,14 +34,19 @@ import com.nextcloud.utils.extensions.matchesMimeType
 import com.nextcloud.utils.thumbnail.VideoOverlayGenerator
 import com.owncloud.android.R
 import com.owncloud.android.databinding.RichdocumentsWebviewBinding
-import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.AutoUploadFolderObserver
+import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
+import com.owncloud.android.ui.asynctasks.PrintAsyncTask
 import com.owncloud.android.ui.asynctasks.TextEditorLoadUrlTask
+import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.MimeTypeUtil
+import com.owncloud.android.utils.RichDocumentDownloadAsParser
 import com.owncloud.android.utils.RichDocumentDownloader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
+import java.lang.ref.WeakReference
 import kotlin.time.Duration.Companion.seconds
 
 abstract class EditorWebView : ExternalSiteWebView() {
@@ -247,8 +253,28 @@ abstract class EditorWebView : ExternalSiteWebView() {
         // downloadAs is invoked from the WebView JavaScript bridge thread, but WebView methods
         // (getSettings) must run on the main thread, so read the user agent there.
         lifecycleScope.launch {
-            RichDocumentDownloader(this@EditorWebView).download(uri, filename, webView.settings.userAgentString)
+            RichDocumentDownloader(this@EditorWebView, clientRepository)
+                .download(uri, filename, webView.settings.userAgentString)
         }
+    }
+
+    private fun printFile(url: Uri) {
+        val account = accountManager.currentOwnCloudAccount
+        if (account == null) {
+            SnackbarUtil.show(webView, getString(R.string.failed_to_print))
+            return
+        }
+        val targetFile = File(FileStorageUtils.getTemporalPath(account.name) + "/print.pdf")
+        PrintAsyncTask(targetFile, url.toString(), WeakReference(this)).execute()
+    }
+
+    private fun showSlideShow(url: Uri) {
+        val intent = Intent(this, ExternalSiteWebView::class.java).apply {
+            putExtra(EXTRA_URL, url.toString())
+            putExtra(EXTRA_SHOW_SIDEBAR, false)
+            putExtra(EXTRA_SHOW_TOOLBAR, false)
+        }
+        startActivity(intent)
     }
 
     open inner class MobileInterface {
@@ -271,9 +297,22 @@ abstract class EditorWebView : ExternalSiteWebView() {
         fun reload() {
             this@EditorWebView.reload()
         }
+
+        @JavascriptInterface
+        fun downloadAs(json: String?) {
+            val result = RichDocumentDownloadAsParser.parse(json) ?: return
+            val url = result.url.toUri()
+            when (result.format) {
+                PRINT -> runOnUiThread { printFile(url) }
+                SLIDESHOW -> runOnUiThread { showSlideShow(url) }
+                else -> downloadFile(url, result.filename)
+            }
+        }
     }
 
     companion object {
+        private const val PRINT = "print"
+        private const val SLIDESHOW = "slideshow"
         private const val IMAGE_MIME_TYPE_FILTER = "image/*"
         private val LOADING_TIMEOUT = 10.seconds
     }

@@ -331,10 +331,10 @@
     <string name="displays_mnemonic">Toont je toegangszin van 12 woorden</string>
     <string name="dnd">Niet storen</string>
     <string name="document_scan_export_dialog_images">Meerdere afbeeldingen</string>
-    <string name="document_scan_export_dialog_pdf">PDF-bestand</string>
+    <string name="document_scan_export_dialog_pdf">Pdf-bestand</string>
     <string name="document_scan_export_dialog_title">Exporttype kiezen</string>
-    <string name="document_scan_pdf_generation_failed">PDF-generatie mislukt</string>
-    <string name="document_scan_pdf_generation_in_progress">PDF genereren…</string>
+    <string name="document_scan_pdf_generation_failed">Pdf-generatie mislukt</string>
+    <string name="document_scan_pdf_generation_in_progress">Pdf genereren…</string>
     <string name="document_storage_provider_cannot_create_file_and_folder">Kan hier geen items maken: het recht om te maken ontbreekt.</string>
     <string name="document_storage_provider_cannot_create_file_inside_folder">Kan bestand niet maken: recht ontbreekt.</string>
     <string name="document_storage_provider_cannot_create_folder_inside_folder">Kan map niet maken: recht ontbreekt.</string>
@@ -508,7 +508,7 @@
     <string name="file_keep">Behouden</string>
     <string name="file_list_empty">Upload je inhoud of synchroniseer met je apparaten.</string>
     <string name="file_list_empty_favorite_headline">Nog niets als favoriet gemarkeerd</string>
-    <string name="file_list_empty_favorites_filter_list">Als favoriet gemarkeerde bestanden en mappen worden hier weergegeven.</string>
+    <string name="file_list_empty_favorites_filter_list">Als favoriet gemarkeerde bestanden en mappen verschijnen hier.</string>
     <string name="file_list_empty_gallery">Geen afbeeldingen of video\'s gevonden</string>
     <string name="file_list_empty_headline">Hier zijn geen bestanden</string>
     <string name="file_list_empty_headline_search">Geen resultaten in deze map</string>
@@ -516,10 +516,10 @@
     <string name="file_list_empty_local_search">Geen bestand of map gevonden die overeenkomt met je zoekopdracht</string>
     <string name="file_list_empty_moving">Het is hier leeg. Je kunt een map toevoegen.</string>
     <string name="file_list_empty_on_device">Gedownloade bestanden en mappen zie je hier.</string>
-    <string name="file_list_empty_recent_files_description">Bestanden en mappen die je recent gewijzigd hebt, worden hier weergegeven.</string>
+    <string name="file_list_empty_recent_files_description">Bestanden en mappen die je recent gewijzigd hebt, verschijnen hier.</string>
     <string name="file_list_empty_recent_files_headline">Geen recent gewijzigde bestanden</string>
     <string name="file_list_empty_search">Misschien staat het in een andere map?</string>
-    <string name="file_list_empty_shared">Bestanden en mappen die je deelt, worden hier weergegeven.</string>
+    <string name="file_list_empty_shared">Bestanden en mappen die je deelt, verschijnen hier.</string>
     <string name="file_list_empty_shared_headline">Nog niets gedeeld</string>
     <string name="file_list_empty_unified_search_no_results">Geen resultaten gevonden voor je zoekopdracht</string>
     <string name="file_list_empty_unified_search_start_search">Begin met zoeken</string>
@@ -533,7 +533,7 @@
     <string name="file_list_out_of_memory_description">Kan inhoud niet laden</string>
     <string name="file_list_seconds_ago">seconden geleden</string>
     <string name="file_management_permission_optional">Opslagrechten</string>
-    <string name="file_management_permission_optional_text">%1$s werkt het best met rechten voor toegang tot de opslag. Je kan kiezen tussen volledige toegang tot alle bestanden of alleen-lezentoegang tot foto\'s en video\'s.</string>
+    <string name="file_management_permission_optional_text">%1$s werkt het best met rechten voor toegang tot de opslag. Je kunt kiezen tussen volledige toegang tot alle bestanden of alleen-lezentoegang tot foto\'s en video\'s.</string>
     <string name="file_migration_allow_media_indexing">Toegang door andere apps toestaan</string>
     <string name="file_migration_checking_destination">Doelmap controleren…</string>
     <string name="file_migration_cleaning">Opruimen…</string>
@@ -905,9 +905,9 @@
     <string name="remote">(extern)</string>
     <string name="remote_file_fetch_failed">Kan het bestand niet vinden!</string>
     <string name="remove">Verwijderen</string>
-    <string name="remove_e2e">Je kan end-to-end-versleuteling lokaal op deze client verwijderen</string>
+    <string name="remove_e2e">Je kunt end-to-end-versleuteling lokaal op deze client verwijderen</string>
     <string name="remove_e2e_keys_and_files_dialog_warning">Met deze handeling worden alle versleutelde bestanden en zowel de privé- als de openbare sleutels verwijderd. Weet je het zeker?</string>
-    <string name="remove_e2e_message">Je kan end-to-end-versleuteling lokaal op deze client verwijderen. De versleutelde bestanden blijven beschikbaar op de server, maar worden niet meer gesynchroniseerd met deze computer.</string>
+    <string name="remove_e2e_message">Je kunt end-to-end-versleuteling lokaal op deze client verwijderen. De versleutelde bestanden blijven beschikbaar op de server, maar worden niet meer gesynchroniseerd met deze computer.</string>
     <string name="remove_fail_msg">Verwijderen mislukt</string>
     <string name="remove_local_account">Lokaal account verwijderen</string>
     <string name="remove_local_account_details">Account van dit apparaat verwijderen en alle lokale bestanden verwijderen</string>
