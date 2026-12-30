@@ -11,7 +11,6 @@
  */
 package com.owncloud.android.operations;
 
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.text.TextUtils;
 import android.text.format.Formatter;
@@ -23,23 +22,11 @@ import com.nextcloud.client.jobs.upload.FileUploadWorker;
 import com.nextcloud.client.network.ConnectivityService;
 import com.nextcloud.utils.AppConstants;
 import com.nextcloud.utils.autoRename.AutoRename;
-import com.nextcloud.utils.e2ee.E2ECounterHelper;
-import com.nextcloud.utils.e2ee.E2EVersionHelper;
-import com.nextcloud.utils.extensions.RemoteOperationResultExtensionsKt;
 import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator;
 import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob;
-import com.owncloud.android.datamodel.ArbitraryDataProvider;
-import com.owncloud.android.datamodel.ArbitraryDataProviderImpl;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.datamodel.OCFile;
 import com.owncloud.android.datamodel.UploadsStorageManager;
-import com.owncloud.android.datamodel.e2e.v1.decrypted.Data;
-import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFile;
-import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedFolderMetadataFileV1;
-import com.owncloud.android.datamodel.e2e.v1.decrypted.DecryptedMetadata;
-import com.owncloud.android.datamodel.e2e.v1.encrypted.EncryptedFile;
-import com.owncloud.android.datamodel.e2e.v1.encrypted.EncryptedFolderMetadataFileV1;
-import com.owncloud.android.datamodel.e2e.v2.decrypted.DecryptedFolderMetadataFile;
 import com.owncloud.android.db.OCUpload;
 import com.owncloud.android.files.services.NameCollisionPolicy;
 import com.owncloud.android.lib.common.OwnCloudClient;
@@ -56,17 +43,12 @@ import com.owncloud.android.lib.resources.files.model.RemoteFile;
 import com.owncloud.android.lib.resources.status.NextcloudVersion;
 import com.owncloud.android.lib.resources.status.OCCapability;
 import com.owncloud.android.operations.common.SyncOperation;
-import com.owncloud.android.operations.e2e.E2EClientData;
-import com.owncloud.android.operations.e2e.E2EData;
-import com.owncloud.android.operations.e2e.E2EFiles;
 import com.owncloud.android.operations.upload.RemoteFileExistence;
 import com.owncloud.android.operations.upload.UploadFileChecker;
 import com.owncloud.android.operations.upload.UploadFileException;
 import com.owncloud.android.operations.upload.UploadFileOperationExtensionsKt;
 import com.owncloud.android.operations.upload.UploadFileResolver;
 import com.owncloud.android.operations.upload.UploadLocalFileTransfer;
-import com.owncloud.android.utils.EncryptionUtils;
-import com.owncloud.android.utils.EncryptionUtilsV2;
 import com.owncloud.android.utils.FileStorageUtils;
 import com.owncloud.android.utils.FileUtil;
 import com.owncloud.android.utils.MimeTypeUtil;
@@ -78,7 +60,6 @@ import org.apache.commons.httpclient.methods.RequestEntity;
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.RandomAccessFile;
 import java.nio.channels.FileChannel;
 import java.nio.channels.FileLock;
 import java.nio.channels.OverlappingFileLockException;
@@ -86,26 +67,14 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.StandardOpenOption;
-import java.security.InvalidAlgorithmParameterException;
-import java.security.InvalidKeyException;
-import java.security.NoSuchAlgorithmException;
-import java.security.cert.CertificateException;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicBoolean;
 
-import javax.crypto.BadPaddingException;
-import javax.crypto.Cipher;
-import javax.crypto.IllegalBlockSizeException;
-import javax.crypto.NoSuchPaddingException;
-
 import androidx.annotation.CheckResult;
 import androidx.annotation.Nullable;
-import kotlin.Triple;
-import kotlin.Unit;
 
 /**
  * Operation performing the update in the ownCloud server of a file that was modified locally.
@@ -130,7 +99,7 @@ public class UploadFileOperation extends SyncOperation {
      */
     private OCFile mOldFile;
     private String mRemotePath;
-    private String mFolderUnlockToken;
+    String mFolderUnlockToken;
     private volatile boolean mRemoteFolderToBeCreated;
     private NameCollisionPolicy mNameCollisionPolicy;
     private int mLocalBehaviour;
@@ -138,7 +107,7 @@ public class UploadFileOperation extends SyncOperation {
     private boolean mOnWifiOnly;
     private boolean mWhilePluggedInOnly;
     private boolean mIgnoringPowerSaveMode;
-    private final boolean mDisableRetries;
+    final boolean mDisableRetries;
 
     private volatile boolean mWasRenamed;
     private volatile boolean mWasSkipped;
@@ -150,28 +119,28 @@ public class UploadFileOperation extends SyncOperation {
     private final Set<OnDatatransferProgressListener> mDataTransferListeners = new HashSet<>();
     private OnRenameListener mRenameUploadListener;
 
-    private final AtomicBoolean mCancellationRequested = new AtomicBoolean(false);
-    private final AtomicBoolean mUploadStarted = new AtomicBoolean(false);
+    final AtomicBoolean mCancellationRequested = new AtomicBoolean(false);
+    final AtomicBoolean mUploadStarted = new AtomicBoolean(false);
     private final AtomicBoolean mPaused = new AtomicBoolean(false);
 
     private Context mContext;
 
-    private UploadFileRemoteOperation mUploadOperation;
+    UploadFileRemoteOperation mUploadOperation;
 
     private RequestEntity mEntity;
 
     private final User user;
-    private final OCUpload mUpload;
+    final OCUpload mUpload;
     private final UploadsStorageManager uploadsStorageManager;
-    private final ConnectivityService connectivityService;
+    final ConnectivityService connectivityService;
 
     private volatile boolean encryptedAncestor;
-    private volatile OCFile unlockingFolder;
-    private OCFile duplicatedEncryptedFile;
+    volatile OCFile unlockingFolder;
+    OCFile duplicatedEncryptedFile;
     private AtomicBoolean missingPermissionThrown = new AtomicBoolean(false);
-    private final UploadFileResolver uploadFileResolver;
-    private final UploadLocalFileTransfer localFileTransfer;
-    private final UploadFileChecker uploadFileChecker;
+    final UploadFileResolver uploadFileResolver;
+    final UploadLocalFileTransfer localFileTransfer;
+    final UploadFileChecker uploadFileChecker;
 
     public static OCFile obtainNewOCFileToUpload(String remotePath, String localPath, String mimeType) {
         return UploadFileResolver.obtainNewOCFileToUpload(remotePath, localPath, mimeType);
@@ -516,7 +485,8 @@ public class UploadFileOperation extends SyncOperation {
         RemoteOperationResult result;
         if (encryptedAncestor) {
             Log_OC.d(TAG, "⬆️🔗" + "encrypted upload");
-            result = encryptedUpload(client, parent);
+            final var encryptedParent = Objects.requireNonNull(parent, "Encrypted upload requires a parent folder");
+            result = new EncryptedFileUploader(this, client, encryptedParent).upload();
         } else {
             Log_OC.d(TAG, "⬆️" + "normal upload");
             result = normalUpload(client);
@@ -530,493 +500,11 @@ public class UploadFileOperation extends SyncOperation {
         return result;
     }
 
-    private boolean isChunkedUpload(long size) {
+    boolean isChunkedUpload(long size) {
         final long serverMaxChunkSize = getCapabilities().getChunkedUploadMaxSize();
 
         return size > ChunkedFileUploadRemoteOperation.chunkSize(mOnWifiOnly, serverMaxChunkSize);
     }
-
-    // region E2E Upload
-    @SuppressLint("AndroidLintUseSparseArrays") // gson cannot handle sparse arrays easily, therefore use hashmap
-    private RemoteOperationResult encryptedUpload(OwnCloudClient client, OCFile parentFile) {
-        RemoteOperationResult result = null;
-        E2EFiles e2eFiles = new E2EFiles(parentFile, null, new File(mOriginalStoragePath), null, null);
-        FileLock fileLock = null;
-        long size;
-        boolean isV1MetadataExists = false;
-        String token = null;
-        Object object = null;
-        FileChannel channel = null;
-        ArbitraryDataProvider arbitraryDataProvider = new ArbitraryDataProviderImpl(getContext());
-        String certificate = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.CERTIFICATE);
-
-        try {
-            result = uploadFileChecker.checkConditions(getRemotePath(), e2eFiles.getOriginalFile(), mOnWifiOnly, mWhilePluggedInOnly, mIgnoringPowerSaveMode);
-
-            if (result != null) {
-                return result;
-            }
-
-            EncryptionUtilsV2 encryptionUtilsV2 = new EncryptionUtilsV2();
-            object = EncryptionUtils.downloadFolderMetadata(parentFile, client, mContext, user);
-            if (object instanceof DecryptedFolderMetadataFileV1 decrypted && decrypted.getMetadata() != null) {
-                isV1MetadataExists = true;
-            }
-
-            boolean isEndToEndVersionAtLeastV2 = E2EVersionHelper.INSTANCE.isV2Plus(mContext);
-
-            if (isEndToEndVersionAtLeastV2) {
-                if (object == null) {
-                    return new RemoteOperationResult<>(new IllegalStateException("Metadata does not exist"));
-                }
-            } else {
-                object = getDecryptedFolderMetadataV1(certificate, object);
-            }
-
-            long counter = E2ECounterHelper.INSTANCE.getCounter(mContext, parentFile, object);
-            Log_OC.d(TAG, "counter: " + counter);
-
-            try {
-                token = getFolderUnlockTokenOrLockFolder(client, parentFile, counter);
-            } catch (Exception e) {
-                Log_OC.e(TAG, "Failed to lock folder", e);
-                return new RemoteOperationResult<>(e);
-            }
-
-            E2EClientData clientData = new E2EClientData(client, token, certificate);
-
-            List<String> fileNames = uploadFileResolver.getCollidedFileNames(object);
-
-            final var collisionResult = checkNameCollision(parentFile, client, fileNames, parentFile.isEncrypted());
-            if (collisionResult != null) {
-                result = collisionResult;
-                return collisionResult;
-            }
-
-            mFile.setDecryptedRemotePath(parentFile.getDecryptedRemotePath() + e2eFiles.getOriginalFile().getName());
-            String expectedPath = FileStorageUtils.getDefaultSavePathFor(user.getAccountName(), mFile);
-            e2eFiles.setExpectedFile(new File(expectedPath));
-
-            result = localFileTransfer.copyToTemporalFileIfNeeded(mFile, e2eFiles.getOriginalFile(), expectedPath);
-            if (!result.isSuccess()) {
-                return result;
-            }
-
-            long lastModifiedTimestamp = e2eFiles.getOriginalFile().lastModified() / AppConstants.MILLIS_PER_SECOND;
-            Long creationTimestamp = FileUtil.getCreationTimestamp(e2eFiles.getOriginalFile());
-            if (creationTimestamp == null) {
-                Log_OC.e(TAG, "UploadFileOperation creationTimestamp cannot be null");
-                throw new NullPointerException("creationTimestamp cannot be null");
-            }
-
-            E2EData e2eData = getE2EData(object);
-            e2eFiles.setEncryptedTempFile(e2eData.getEncryptedFile().getEncryptedFile());
-            if (e2eFiles.getEncryptedTempFile() == null) {
-                Log_OC.e(TAG, "UploadFileOperation encryptedTempFile cannot be null");
-                throw new NullPointerException("encryptedTempFile cannot be null");
-            }
-
-            Triple<FileLock, RemoteOperationResult, FileChannel> channelResult = initFileChannel(result, fileLock, e2eFiles);
-            fileLock = channelResult.getFirst();
-            result = channelResult.getSecond();
-            channel = channelResult.getThird();
-
-            size = getChannelSize(channel);
-            uploadFileResolver.updateSize(size);
-            setUploadOperationForE2E(token, e2eFiles.getEncryptedTempFile(), e2eData.getEncryptedFileName(), lastModifiedTimestamp, creationTimestamp, size);
-
-            result = performE2EUpload(clientData);
-
-            if (result.isSuccess()) {
-                upsertMetadata(object, e2eData, clientData, e2eFiles, arbitraryDataProvider, encryptionUtilsV2, isV1MetadataExists);
-            }
-        } catch (FileNotFoundException e) {
-            Log_OC.e(TAG, mFile.getStoragePath() + " does not exist anymore");
-            result = new RemoteOperationResult<>(ResultCode.LOCAL_FILE_NOT_FOUND);
-        } catch (OverlappingFileLockException e) {
-            Log_OC.e(TAG, "Overlapping file lock exception");
-            result = new RemoteOperationResult<>(ResultCode.LOCK_FAILED);
-        } catch (Exception e) {
-            Log_OC.e(TAG, "UploadFileOperation exception: " + e.getLocalizedMessage());
-            result = new RemoteOperationResult<>(e);
-        } finally {
-            result = releaseLocksAndUnlockE2EFolder(fileLock, channel, e2eFiles, result, object, client, token);
-
-            // update upload status
-            uploadsStorageManager.updateDatabaseUploadResult(result, this);
-        }
-
-        handleLocalBehaviourOrSaveConflictAndDeleteTemporalFile(result, e2eFiles, client);
-
-        return result;
-    }
-
-    private String getFolderUnlockTokenOrLockFolder(OwnCloudClient client, OCFile parentFile, long counter) throws UploadException {
-        if (mFolderUnlockToken != null && !mFolderUnlockToken.isEmpty()) {
-            Log_OC.d(TAG, "Reusing existing folder unlock token from previous upload attempt");
-            return mFolderUnlockToken;
-        }
-
-        String token = EncryptionUtils.lockFolder(parentFile, client, counter);
-        if (token == null || token.isEmpty()) {
-            Log_OC.e(TAG, "Lock folder returned null or empty token");
-            throw new UploadException("Failed to lock folder: token is null or empty");
-        }
-
-        mUpload.setFolderUnlockToken(token);
-        uploadsStorageManager.updateUpload(mUpload);
-
-        Log_OC.d(TAG, "Folder locked successfully, token saved");
-        return token;
-    }
-
-    private DecryptedFolderMetadataFileV1 getDecryptedFolderMetadataV1(String certificate, Object object)
-        throws NoSuchPaddingException, IllegalBlockSizeException, CertificateException, NoSuchAlgorithmException, BadPaddingException, InvalidKeyException {
-
-        DecryptedFolderMetadataFileV1 metadata = new DecryptedFolderMetadataFileV1();
-        metadata.setMetadata(new DecryptedMetadata());
-        metadata.getMetadata().setVersion(1.2);
-        metadata.getMetadata().setMetadataKeys(new HashMap<>());
-        String metadataKey = EncryptionUtils.encodeBytesToBase64String(EncryptionUtils.generateKey());
-        String encryptedMetadataKey = EncryptionUtils.encryptStringAsymmetric(metadataKey, certificate);
-        metadata.getMetadata().setMetadataKey(encryptedMetadataKey);
-
-        if (object instanceof DecryptedFolderMetadataFileV1) {
-            metadata = (DecryptedFolderMetadataFileV1) object;
-        }
-
-        return metadata;
-    }
-
-    private String getEncryptedFileName(Object object) {
-        String encryptedFileName = EncryptionUtils.generateUid();
-
-        if (object instanceof DecryptedFolderMetadataFileV1 metadata) {
-            while (metadata.getFiles().get(encryptedFileName) != null) {
-                encryptedFileName = EncryptionUtils.generateUid();
-            }
-        } else {
-            while (((DecryptedFolderMetadataFile) object).getMetadata().getFiles().get(encryptedFileName) != null) {
-                encryptedFileName = EncryptionUtils.generateUid();
-            }
-        }
-
-        return encryptedFileName;
-    }
-
-    private void setUploadOperationForE2E(String token,
-                                          File encryptedTempFile,
-                                          String encryptedFileName,
-                                          long lastModifiedTimestamp,
-                                          long creationTimestamp,
-                                          long size) {
-
-        final long serverMaxChunkSize = getCapabilities().getChunkedUploadMaxSize();
-        if (isChunkedUpload(size)) {
-            boolean onWifiConnection = connectivityService.getConnectivity().isWifi();
-
-            mUploadOperation = new ChunkedFileUploadRemoteOperation(encryptedTempFile.getAbsolutePath(),
-                                                                    mFile.getParentRemotePath() + encryptedFileName,
-                                                                    mFile.getMimeType(),
-                                                                    mFile.getEtagInConflict(),
-                                                                    lastModifiedTimestamp,
-                                                                    onWifiConnection,
-                                                                    token,
-                                                                    creationTimestamp,
-                                                                    mDisableRetries,
-                                                                    serverMaxChunkSize
-            );
-        } else {
-            mUploadOperation = new UploadFileRemoteOperation(encryptedTempFile.getAbsolutePath(),
-                                                             mFile.getParentRemotePath() + encryptedFileName,
-                                                             mFile.getMimeType(),
-                                                             mFile.getEtagInConflict(),
-                                                             lastModifiedTimestamp,
-                                                             creationTimestamp,
-                                                             token,
-                                                             mDisableRetries
-            );
-        }
-    }
-
-    private Triple<FileLock, RemoteOperationResult, FileChannel> initFileChannel(RemoteOperationResult result, FileLock fileLock, E2EFiles e2eFiles) throws IOException {
-        FileChannel channel = null;
-
-        try {
-            RandomAccessFile randomAccessFile = new RandomAccessFile(mFile.getStoragePath(), "rw");
-            channel = randomAccessFile.getChannel();
-            fileLock = channel.tryLock();
-        } catch (IOException ioException) {
-            Log_OC.d(TAG, "Error caught at getChannelFromFile: " + ioException);
-
-            // this basically means that the file is on SD card
-            // try to copy file to temporary dir if it doesn't exist
-            String temporalPath = FileStorageUtils.getInternalTemporalPath(user.getAccountName(), mContext) +
-                mFile.getRemotePath();
-            mFile.setStoragePath(temporalPath);
-            e2eFiles.setTemporalFile(new File(temporalPath));
-
-            if (e2eFiles.getTemporalFile() == null) {
-                throw new NullPointerException("Original file cannot be null");
-            }
-
-            Files.deleteIfExists(Paths.get(temporalPath));
-            result = localFileTransfer.copy(e2eFiles.getOriginalFile(), e2eFiles.getTemporalFile());
-
-            if (result.isSuccess()) {
-                if (e2eFiles.getTemporalFile().length() == e2eFiles.getOriginalFile().length()) {
-                    try (RandomAccessFile randomAccessFile = new RandomAccessFile(e2eFiles.getTemporalFile().getAbsolutePath(), "rw")) {
-                        channel = randomAccessFile.getChannel();
-                        fileLock = channel.tryLock();
-                    } catch (IOException e) {
-                        Log_OC.d(TAG, "Error caught at getChannelFromFile: " + e);
-                    }
-                } else {
-                    result = new RemoteOperationResult<>(ResultCode.LOCK_FAILED);
-                }
-            }
-        }
-
-        return new Triple<>(fileLock, result, channel);
-    }
-
-    private long getChannelSize(FileChannel channel) {
-        try {
-            return channel.size();
-        } catch (IOException e1) {
-            return new File(mFile.getStoragePath()).length();
-        }
-    }
-
-    private RemoteOperationResult performE2EUpload(E2EClientData data) throws OperationCancelledException {
-        for (OnDatatransferProgressListener mDataTransferListener : mDataTransferListeners) {
-            mUploadOperation.addDataTransferProgressListener(mDataTransferListener);
-        }
-
-        if (mCancellationRequested.get()) {
-            throw new OperationCancelledException();
-        }
-
-        var result = mUploadOperation.execute(data.getClient());
-
-        /// move local temporal file or original file to its corresponding
-        // location in the Nextcloud local folder
-        if (!result.isSuccess() && result.getHttpCode() == HttpStatus.SC_PRECONDITION_FAILED) {
-            result = new RemoteOperationResult<>(ResultCode.SYNC_CONFLICT);
-        }
-
-        return result;
-    }
-
-    private E2EData getE2EData(Object object) throws InvalidAlgorithmParameterException, NoSuchPaddingException, NoSuchAlgorithmException, InvalidKeyException, IOException {
-        byte[] key = EncryptionUtils.generateKey();
-        byte[] iv = EncryptionUtils.randomBytes(EncryptionUtils.ivLength);
-        Cipher cipher = EncryptionUtils.getCipher(Cipher.ENCRYPT_MODE, key, iv);
-        File file = new File(mFile.getStoragePath());
-        EncryptedFile encryptedFile = EncryptionUtils.encryptFile(user.getAccountName(), file, cipher);
-        String encryptedFileName = getEncryptedFileName(object);
-
-        if (key == null) {
-            throw new NullPointerException("key cannot be null");
-        }
-
-        return new E2EData(key, iv, encryptedFile, encryptedFileName);
-    }
-
-    /**
-     * Stores or updates metadata of the encrypted file along with e2ee counter.
-     */
-    private void upsertMetadata(Object object, E2EData e2eData, E2EClientData clientData, E2EFiles e2eFiles, ArbitraryDataProvider arbitraryDataProvider, EncryptionUtilsV2 encryptionUtilsV2, boolean isV1MetadataExists)
-
-        throws InvalidAlgorithmParameterException, UploadException, NoSuchPaddingException, IllegalBlockSizeException, CertificateException,
-        NoSuchAlgorithmException, BadPaddingException, InvalidKeyException {
-
-        final var filename = new File(mFile.getRemotePath()).getName();
-        mFile.setDecryptedRemotePath(e2eFiles.getParentFile().getDecryptedRemotePath() + filename);
-        mFile.setRemotePath(e2eFiles.getParentFile().getRemotePath() + e2eData.getEncryptedFileName());
-
-
-        if (object instanceof DecryptedFolderMetadataFileV1 metadata) {
-            updateMetadataForV1(metadata,
-                                e2eData,
-                                clientData,
-                                e2eFiles.getParentFile(),
-                                arbitraryDataProvider,
-                                isV1MetadataExists);
-        } else if (object instanceof DecryptedFolderMetadataFile metadata) {
-            updateMetadataForV2(metadata,
-                                encryptionUtilsV2,
-                                e2eData,
-                                clientData,
-                                e2eFiles.getParentFile());
-        }
-    }
-
-    private void updateMetadataForV1(DecryptedFolderMetadataFileV1 metadata, E2EData e2eData, E2EClientData clientData,
-                                     OCFile parentFile, ArbitraryDataProvider arbitraryDataProvider, boolean isV1MetadataExists)
-
-        throws InvalidAlgorithmParameterException, NoSuchPaddingException, IllegalBlockSizeException,
-        CertificateException, NoSuchAlgorithmException, BadPaddingException, InvalidKeyException, UploadException {
-
-        DecryptedFile decryptedFile = new DecryptedFile();
-        Data data = new Data();
-        data.setFilename(mFile.getDecryptedFileName());
-        data.setMimetype(mFile.getMimeType());
-        data.setKey(EncryptionUtils.encodeBytesToBase64String(e2eData.getKey()));
-        decryptedFile.setEncrypted(data);
-        decryptedFile.setInitializationVector(EncryptionUtils.encodeBytesToBase64String(e2eData.getIv()));
-        decryptedFile.setAuthenticationTag(e2eData.getEncryptedFile().getAuthenticationTag());
-
-        metadata.getFiles().put(e2eData.getEncryptedFileName(), decryptedFile);
-
-        EncryptedFolderMetadataFileV1 encryptedFolderMetadata =
-            EncryptionUtils.encryptFolderMetadata(metadata,
-                                                  clientData.getCertificate(),
-                                                  parentFile.getLocalId(),
-                                                  user,
-                                                  arbitraryDataProvider
-                                                 );
-
-        String serializedFolderMetadata;
-
-        if (metadata.getMetadata().getMetadataKey() != null) {
-            serializedFolderMetadata = EncryptionUtils.serializeJSON(encryptedFolderMetadata, true);
-        } else {
-            serializedFolderMetadata = EncryptionUtils.serializeJSON(encryptedFolderMetadata);
-        }
-
-        final var e2eeVersion = getStorageManager().getE2EEVersionObject(user);
-
-        // upload metadata
-        EncryptionUtils.uploadMetadata(parentFile,
-                                       serializedFolderMetadata,
-                                       clientData.getToken(),
-                                       clientData.getClient(),
-                                       isV1MetadataExists,
-                                       e2eeVersion,
-                                       "",
-                                       arbitraryDataProvider,
-                                       user);
-    }
-
-
-    private void updateMetadataForV2(DecryptedFolderMetadataFile metadata, EncryptionUtilsV2 encryptionUtilsV2, E2EData e2eData, E2EClientData clientData, OCFile parentFile) throws UploadException {
-        encryptionUtilsV2.addFileToMetadata(
-            e2eData.getEncryptedFileName(),
-            mFile,
-            e2eData.getIv(),
-            e2eData.getEncryptedFile().getAuthenticationTag(),
-            e2eData.getKey(),
-            metadata);
-
-        // upload metadata
-        encryptionUtilsV2.serializeAndUploadMetadata(parentFile,
-                                                     metadata,
-                                                     clientData.getToken(),
-                                                     clientData.getClient(),
-                                                     true,
-                                                     mContext,
-                                                     user,
-                                                     getStorageManager());
-    }
-
-    private void handleLocalBehaviourOrSaveConflictAndDeleteTemporalFile(RemoteOperationResult result, E2EFiles e2eFiles, OwnCloudClient client) {
-        if (result.isSuccess()) {
-            handleLocalBehaviour(e2eFiles.getTemporalFile(), e2eFiles.getExpectedFile(), e2eFiles.getOriginalFile(), client);
-        } else if (RemoteOperationResultExtensionsKt.isConflict(result.getCode())) {
-            getStorageManager().saveConflict(mFile, mFile.getEtagInConflict());
-        }
-
-        e2eFiles.deleteTemporalFile();
-    }
-
-    private RemoteOperationResult releaseLocksAndUnlockE2EFolder(FileLock fileLock, FileChannel channel, E2EFiles e2eFiles, RemoteOperationResult result, Object object, OwnCloudClient client, String token) {
-        mUploadStarted.set(false);
-
-        if (fileLock != null) {
-            try {
-                // Only release if the channel is still open/valid
-                if (channel != null && channel.isOpen()) {
-                    fileLock.release();
-                }
-            } catch (IOException e) {
-                Log_OC.e(TAG, "Failed to unlock file with path " + mFile.getStoragePath());
-            }
-        }
-
-        if (channel != null) {
-            try {
-                channel.close();
-            } catch (IOException e) {
-                Log_OC.e(TAG, "Failed to close file channel", e);
-            }
-        }
-
-        e2eFiles.deleteTemporalFileWithOriginalFileComparison();
-
-        if (result == null) {
-            result = new RemoteOperationResult<>(ResultCode.UNKNOWN_ERROR);
-        }
-
-        localFileTransfer.deleteTemporalCopyUnlessConflict(result.getCode());
-        logResult(result, mFile.getStoragePath(), mFile.getRemotePath());
-
-        if (token == null || token.isEmpty()) {
-            Log_OC.e(TAG, "CRITICAL ERROR: Folder was locked but token is null/empty. Cannot unlock! " +
-                "Folder: " + e2eFiles.getParentFile().getFileName());
-            RemoteOperationResult<Void> tokenError = new RemoteOperationResult<>(
-                new IllegalStateException("Folder locked but token lost - manual intervention may be required")
-            );
-
-            // Override result only if original operation succeeded
-            if (result.isSuccess()) {
-                result = tokenError;
-            }
-            return result;
-        }
-
-        // Unlock must be done otherwise folder stays locked and user can't upload any file
-        RemoteOperationResult<Void> unlockFolderResult;
-        unlockingFolder = e2eFiles.getParentFile();
-        try {
-            if (object instanceof DecryptedFolderMetadataFileV1) {
-                unlockFolderResult = EncryptionUtils.unlockFolderV1(e2eFiles.getParentFile(), client, token);
-            } else {
-                unlockFolderResult = EncryptionUtils.unlockFolder(e2eFiles.getParentFile(), client, token);
-            }
-        } catch (Exception e) {
-            Log_OC.e(TAG, "CRITICAL ERROR: Exception during folder unlock", e);
-            unlockFolderResult = new RemoteOperationResult<>(e);
-        } finally {
-            unlockingFolder = null;
-        }
-
-        if (unlockFolderResult != null && !unlockFolderResult.isSuccess()) {
-            result = unlockFolderResult;
-        }
-
-        if (unlockFolderResult != null && unlockFolderResult.isSuccess()) {
-            Log_OC.d(TAG, "Folder successfully unlocked: " + e2eFiles.getParentFile().getFileName());
-
-            if (duplicatedEncryptedFile != null) {
-                FileUploadHelper.Companion.instance().removeDuplicatedFile(duplicatedEncryptedFile, client, user, () -> {
-                    duplicatedEncryptedFile = null;
-                    return Unit.INSTANCE;
-                });
-            }
-
-            // only update local counter after unlock
-            if (object instanceof DecryptedFolderMetadataFile metadata) {
-                final var parentFile = e2eFiles.getParentFile();
-                getStorageManager().updateE2EECounter(parentFile, metadata);
-            }
-        }
-
-        e2eFiles.deleteEncryptedTempFile();
-
-        return result;
-    }
-    // endregion
 
     private RemoteOperationResult normalUpload(OwnCloudClient client) {
         RemoteOperationResult<?> result = null;
@@ -1199,7 +687,7 @@ public class UploadFileOperation extends SyncOperation {
         return result;
     }
 
-    private void logResult(RemoteOperationResult<?> result, String sourcePath, String targetPath) {
+    void logResult(RemoteOperationResult<?> result, String sourcePath, String targetPath) {
         if (result.isSuccess()) {
             Log_OC.i(TAG, "Upload of " + sourcePath + " to " + targetPath + ": " + result.getLogMessage());
         } else {
@@ -1218,10 +706,10 @@ public class UploadFileOperation extends SyncOperation {
     }
 
     @CheckResult
-    private RemoteOperationResult checkNameCollision(OCFile parentFile,
-                                                     OwnCloudClient client,
-                                                     List<String> fileNames,
-                                                     boolean encrypted)
+    RemoteOperationResult checkNameCollision(OCFile parentFile,
+                                             OwnCloudClient client,
+                                             List<String> fileNames,
+                                             boolean encrypted)
         throws OperationCancelledException {
         Log_OC.d(TAG, "Checking name collision in server");
 
@@ -1308,10 +796,10 @@ public class UploadFileOperation extends SyncOperation {
         getStorageManager().removeFile(mFile, true, true);
     }
 
-    private void handleLocalBehaviour(File temporalFile,
-                                      File expectedFile,
-                                      File originalFile,
-                                      OwnCloudClient client) {
+    void handleLocalBehaviour(File temporalFile,
+                              File expectedFile,
+                              File originalFile,
+                              OwnCloudClient client) {
 
         // only LOCAL_BEHAVIOUR_COPY not using original file
         if (mLocalBehaviour != FileUploadWorker.LOCAL_BEHAVIOUR_COPY) {
@@ -1391,7 +879,7 @@ public class UploadFileOperation extends SyncOperation {
         }
     }
 
-    private OCCapability getCapabilities() {
+    OCCapability getCapabilities() {
         return CapabilityUtils.getCapability(user, mContext);
     }
 
