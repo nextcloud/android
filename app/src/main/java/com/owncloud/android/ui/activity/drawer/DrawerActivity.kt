@@ -8,7 +8,6 @@ package com.owncloud.android.ui.activity.drawer
 
 import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -118,7 +117,7 @@ abstract class DrawerActivity :
     private val quotaController by lazy { DrawerQuotaController(this, externalLinkOpener) }
     private val headerController by lazy { DrawerHeaderController(this, drawerNavigator) }
     private val menuItemClickHandler by lazy { DrawerMenuItemClickHandler(this, drawerNavigator, externalLinksMenu) }
-    private val deepLinkHandler by lazy { DrawerDeepLinkHandler(this, drawerNavigator, menuItemClickHandler) }
+    protected val deepLinkHandler by lazy { DrawerDeepLinkHandler(this, drawerNavigator, menuItemClickHandler) }
 
     private val manageAccountsLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult(), ::onManageAccountsResult)
@@ -315,8 +314,6 @@ abstract class DrawerActivity :
     fun showBottomNavigationBar(show: Boolean) {
         bottomNavigationView.setVisibleIf(show)
     }
-
-    protected fun handleDeepLink(uri: Uri) = deepLinkHandler.handle(uri)
 
     private fun restart() {
         drawerNavigator.restartFileDisplayActivity()

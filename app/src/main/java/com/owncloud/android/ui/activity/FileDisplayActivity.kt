@@ -60,7 +60,7 @@ import com.nextcloud.client.database.entity.AutoUploadFolderEntity
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.di.ViewModelFactory
 import com.nextcloud.client.editimage.EditImageActivity
-import com.nextcloud.client.files.DeepLinkHandler
+import com.nextcloud.client.files.FileLinkParser
 import com.nextcloud.client.jobs.download.FileDownloadEventBroadcaster
 import com.nextcloud.client.jobs.download.FileDownloadHelper
 import com.nextcloud.client.jobs.upload.FileUploadEventBroadcaster
@@ -82,9 +82,9 @@ import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.authentication.PassCodeManager
 import com.owncloud.android.databinding.FilesBinding
+import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.VirtualFolderType
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
@@ -831,20 +831,19 @@ class FileDisplayActivity :
 
     // region Open remote file
     private fun handleViewIntent(intent: Intent) {
-        SnackbarUtil.show(this, getString(R.string.retrieving_file))
-
         val accountName = intent.getStringExtra(KEY_ACCOUNT)
         val fileId = intent.getStringExtra(KEY_FILE_ID)
         val filePath = intent.getStringExtra(KEY_FILE_PATH)
 
-        val intentData = intent.data
-        if (accountName == null && fileId == null && intentData != null) {
-            openDeepLink(intentData)
+        val link = intent.data
+        if (accountName == null && fileId == null && link != null) {
+            openLink(link)
             return
         }
 
         val optionalUser = if (accountName == null) user else userAccountManager.getUser(accountName)
         val targetUser = optionalUser.orElse(null) ?: run {
+            Log_OC.w(TAG, "Account not found: $accountName")
             SnackbarUtil.show(this, getString(R.string.associated_account_not_found))
             return
         }
@@ -856,14 +855,25 @@ class FileDisplayActivity :
         }
     }
 
-    private fun openDeepLink(uri: Uri) {
-        val match = DeepLinkHandler(userAccountManager).parseDeepLink(uri)
+    private fun openLink(link: Uri) {
+        val fileLink = FileLinkParser(userAccountManager).parse(link) ?: run {
+            Log_OC.d(TAG, "Not a file link, opening screen link: ${link.path}")
+            deepLinkHandler.handle(link)
+            return
+        }
 
         when {
-            match == null -> handleDeepLink(uri)
-            match.users.isEmpty() -> SnackbarUtil.show(this, getString(R.string.associated_account_not_found))
-            match.users.size == SINGLE_USER_SIZE -> openFileById(match.users.first(), match.fileId)
-            else -> chooseUserAndOpenFile(match.users, match.fileId)
+            fileLink.users.isEmpty() -> {
+                Log_OC.w(TAG, "No account for file link: ${fileLink.fileId}")
+                SnackbarUtil.show(this, getString(R.string.associated_account_not_found))
+            }
+
+            fileLink.users.size == SINGLE_USER_SIZE -> openFileById(fileLink.users.first(), fileLink.fileId)
+
+            else -> {
+                Log_OC.d(TAG, "Several accounts for file link, asking user: ${fileLink.fileId}")
+                chooseUserAndOpenFile(fileLink.users, fileLink.fileId)
+            }
         }
     }
 
@@ -876,10 +886,11 @@ class FileDisplayActivity :
     }
 
     private fun openFileById(user: User, fileId: String) {
+        SnackbarUtil.show(this, getString(R.string.retrieving_file))
         setUser(user)
 
         val capability = capabilities.orElse(null) ?: run {
-            Log_OC.e(TAG, "cannot fetch remote file, capabilities is empty")
+            Log_OC.e(TAG, "Capabilities missing, cannot open file: $fileId")
             return
         }
 
@@ -893,6 +904,7 @@ class FileDisplayActivity :
     }
 
     private fun openFileByPath(user: User, filePath: String) {
+        SnackbarUtil.show(this, getString(R.string.retrieving_file))
         setUser(user)
 
         val fileStorageManager = storageManager
@@ -914,7 +926,7 @@ class FileDisplayActivity :
     private fun onFileRequestError(throwable: Throwable?) {
         dismissLoadingDialog()
         SnackbarUtil.show(this, getString(R.string.error_retrieving_file))
-        Log_OC.e(TAG, "Requesting file from remote failed!", throwable)
+        Log_OC.e(TAG, "Opening file by path failed", throwable)
     }
 
     private fun onFileRequestResult(result: GetRemoteFileTask.Result) {
