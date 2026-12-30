@@ -86,6 +86,9 @@ abstract class AbstractIT {
 
     protected val storageManager = FileDataStorageManager(user, targetContext.contentResolver)
 
+    protected val FileDataStorageManager.allFiles: List<OCFile>
+        get() = fileDao.getAllFiles(user.accountName).map(::createFileInstance)
+
     protected val arbitraryDataProvider: ArbitraryDataProvider = ArbitraryDataProviderImpl(targetContext)
 
     protected val materialSchemesForCurrentUser: MaterialSchemes
