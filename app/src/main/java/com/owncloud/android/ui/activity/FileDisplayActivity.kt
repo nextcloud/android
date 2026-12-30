@@ -86,6 +86,7 @@ import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.VirtualFolderType
+import com.owncloud.android.datastorage.StoragePathValidator
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -457,10 +458,16 @@ class FileDisplayActivity :
     private fun resetInvalidStoragePath() {
         val defaultStoragePath = Environment.getExternalStorageDirectory().absolutePath
         val storagePath = preferences.getStoragePath(defaultStoragePath)
-        if (preferences.isStoragePathValid || File(storagePath).exists()) return
+        // Check on every start, not just once: a custom path can disappear later, e.g. when
+        // an SD card is removed or renamed, or app data is restored on another device.
+        val shouldReset = StoragePathValidator.shouldResetToDefault(
+            storagePath = storagePath,
+            defaultStoragePath = defaultStoragePath,
+            storagePathExists = File(storagePath).exists()
+        )
+        if (!shouldReset) return
 
         preferences.setStoragePath(defaultStoragePath)
-        preferences.setStoragePathValid()
         MainApp.setStoragePath(defaultStoragePath)
         dialogs.showWrongStoragePath()
     }

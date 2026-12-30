@@ -84,7 +84,6 @@ interface AppPreferences {
     var gridColumns: Float
     var lockTimestamp: Long
     var lastSeenVersionCode: Int
-    val isStoragePathValid: Boolean
     var currentAccountName: String?
 
     /**
@@ -139,7 +138,6 @@ interface AppPreferences {
 
     fun getStoragePath(defaultPath: String): String
     fun setStoragePath(path: String?)
-    fun setStoragePathValid()
     fun removeKeysMigrationPreference()
     fun setMigratedUserId(value: Boolean)
     fun increasePinWrongAttempts()
