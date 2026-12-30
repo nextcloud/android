@@ -12,6 +12,7 @@ package com.owncloud.android.operations;
 
 import android.content.Context;
 
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.authentication.server.AuthenticatorUrlUtils;
 import com.owncloud.android.lib.common.OwnCloudClient;
 import com.owncloud.android.lib.common.operations.RemoteOperation;
@@ -56,7 +57,7 @@ public class GetServerInfoOperation extends RemoteOperation {
      *
      * @return Result of the operation. If successful, includes an instance of
      *              {@link ServerInfo} with the information retrieved from the server.
-     *              Call {@link RemoteOperationResult#getData()}.get(0) to get it.
+     *              Call {@link ResultParser#data} to get it.
      */
 	@Override
 	protected RemoteOperationResult run(OwnCloudClient client) {
@@ -68,15 +69,16 @@ public class GetServerInfoOperation extends RemoteOperation {
 
         if (result.isSuccess()) {
             // second: get authentication method required by the server
-            mResultData.mVersion = (OwnCloudVersion) result.getData().get(0);
-            mResultData.hasExtendedSupport = (boolean) result.getData().get(1);
+            mResultData.mVersion = ResultParser.data(result, OwnCloudVersion.class);
+            mResultData.hasExtendedSupport = Boolean.TRUE.equals(ResultParser.data(result, Boolean.class));
             mResultData.mIsSslConn = result.getCode() == ResultCode.OK_SSL;
             mResultData.mBaseUrl = normalizeProtocolPrefix(mUrl, mResultData.mIsSslConn);
             RemoteOperationResult detectAuthResult = detectAuthorizationMethod(client);
 
             // third: merge results
-            if (detectAuthResult.isSuccess()) {
-                mResultData.mAuthMethod = (AuthenticationMethod) detectAuthResult.getData().get(0);
+            final var authMethod = ResultParser.data(detectAuthResult, AuthenticationMethod.class);
+            if (authMethod != null) {
+                mResultData.mAuthMethod = authMethod;
                 ArrayList<Object> data = new ArrayList<>();
                 data.add(mResultData);
                 result.setData(data);

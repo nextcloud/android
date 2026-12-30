@@ -12,6 +12,7 @@ import android.os.AsyncTask;
 import com.nextcloud.android.lib.resources.directediting.DirectEditingOpenFileRemoteOperation;
 import com.nextcloud.client.account.User;
 import com.nextcloud.utils.EditorUtils;
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.datamodel.OCFile;
 import com.owncloud.android.lib.common.Editor;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
@@ -50,12 +51,9 @@ public class TextEditorLoadUrlTask extends AsyncTask<Void, Void, String> {
         RemoteOperationResult<String> result = new DirectEditingOpenFileRemoteOperation(file.getRemotePath(), editor.getId())
             .executeNextcloudClient(user, editorWebView);
 
+        final var url = ResultParser.resultData(result);
 
-        if (!result.isSuccess()) {
-            return "";
-        }
-
-        return result.getResultData();
+        return url == null ? "" : url;
     }
 
     @Override

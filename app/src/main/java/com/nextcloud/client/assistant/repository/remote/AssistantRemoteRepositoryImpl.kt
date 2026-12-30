@@ -9,6 +9,7 @@ package com.nextcloud.client.assistant.repository.remote
 import com.nextcloud.client.assistant.model.GenerationCheckResult
 import com.nextcloud.common.NextcloudClient
 import com.nextcloud.utils.AppConstants
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.resources.assistant.chat.CheckGenerationRemoteOperation
@@ -53,17 +54,10 @@ class AssistantRemoteRepositoryImpl(private val client: NextcloudClient, capabil
 
     override suspend fun fetchTaskTypes(): List<TaskTypeData>? = withContext(Dispatchers.IO) {
         if (supportsV2) {
-            val result = GetTaskTypesRemoteOperationV2().execute(client)
-            if (result.isSuccess) {
-                return@withContext result.resultData
-            }
+            ResultParser.resultData(GetTaskTypesRemoteOperationV2().execute(client))
         } else {
-            val result = GetTaskTypesRemoteOperationV1().execute(client)
-            if (result.isSuccess) {
-                return@withContext result.resultData.toV2()
-            }
+            ResultParser.resultData(GetTaskTypesRemoteOperationV1().execute(client))?.toV2()
         }
-        return@withContext null
     }
 
     override suspend fun createTask(input: String, taskType: TaskTypeData): RemoteOperationResult<Void> =
@@ -82,16 +76,11 @@ class AssistantRemoteRepositoryImpl(private val client: NextcloudClient, capabil
     override suspend fun getTaskList(taskType: String): List<Task>? = withContext(Dispatchers.IO) {
         if (supportsV2) {
             val result = GetTaskListRemoteOperationV2(taskType).execute(client)
-            if (result.isSuccess) {
-                return@withContext result.resultData.tasks.filter { it.appId == "assistant" }
-            }
+            ResultParser.resultData(result)?.tasks?.filter { it.appId == "assistant" }
         } else {
             val result = GetTaskListRemoteOperationV1("assistant").execute(client)
-            if (result.isSuccess) {
-                return@withContext result.resultData.toV2().tasks.filter { it.type == taskType }
-            }
+            ResultParser.resultData(result)?.toV2()?.tasks?.filter { it.type == taskType }
         }
-        return@withContext null
     }
 
     override suspend fun deleteTask(id: Long): RemoteOperationResult<Void> = withContext(Dispatchers.IO) {
@@ -104,35 +93,35 @@ class AssistantRemoteRepositoryImpl(private val client: NextcloudClient, capabil
 
     override suspend fun fetchChatMessages(id: Long): List<ChatMessage>? = withContext(Dispatchers.IO) {
         val result = GetMessagesRemoteOperation(id.toString()).execute(client)
-        if (result.isSuccess) result.resultData else null
+        ResultParser.resultData(result)
     }
 
     override suspend fun sendChatMessage(request: ChatMessageRequest): ChatMessage? = withContext(Dispatchers.IO) {
         val result = CreateMessageRemoteOperation(request).execute(client)
-        if (result.isSuccess) result.resultData else null
+        ResultParser.resultData(result)
     }
 
     override suspend fun createConversation(title: String): CreateConversation? = withContext(Dispatchers.IO) {
         val timestamp = System.currentTimeMillis().div(AppConstants.MILLIS_PER_SECOND)
         val result = CreateConversationRemoteOperation(title, timestamp).execute(client)
-        if (result.isSuccess) result.resultData else null
+        ResultParser.resultData(result)
     }
 
     override suspend fun checkSession(sessionId: String): Session? = withContext(Dispatchers.IO) {
         val result = CheckSessionRemoteOperation(sessionId).execute(client)
-        if (result.isSuccess) result.resultData else null
+        ResultParser.resultData(result)
     }
 
     override suspend fun generateSession(sessionId: String): SessionTask? = withContext(Dispatchers.IO) {
         val result = GenerateSessionRemoteOperation(sessionId).execute(client)
-        if (result.isSuccess) result.resultData else null
+        ResultParser.resultData(result)
     }
 
     override suspend fun checkGeneration(taskId: String, sessionId: String): GenerationCheckResult =
         withContext(Dispatchers.IO) {
             val result = CheckGenerationRemoteOperation(taskId, sessionId).execute(client)
             when {
-                result.isSuccess -> result.resultData?.let { GenerationCheckResult.Completed(it) }
+                result.isSuccess -> ResultParser.resultData(result)?.let { GenerationCheckResult.Completed(it) }
                     ?: GenerationCheckResult.Pending
 
                 result.httpCode in GENERATION_FAILED_HTTP_CODES -> GenerationCheckResult.Failed

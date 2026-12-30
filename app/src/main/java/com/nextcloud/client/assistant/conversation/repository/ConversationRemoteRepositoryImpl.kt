@@ -8,6 +8,7 @@
 package com.nextcloud.client.assistant.conversation.repository
 
 import com.nextcloud.common.NextcloudClient
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.lib.resources.assistant.chat.CreateConversationRemoteOperation
 import com.owncloud.android.lib.resources.assistant.chat.DeleteConversationRemoteOperation
 import com.owncloud.android.lib.resources.assistant.chat.GetConversationListRemoteOperation
@@ -17,20 +18,14 @@ import com.owncloud.android.lib.resources.assistant.chat.model.CreateConversatio
 class ConversationRemoteRepositoryImpl(private val client: NextcloudClient) : ConversationRemoteRepository {
     override suspend fun fetchConversationList(): List<Conversation>? {
         val result = GetConversationListRemoteOperation().execute(client)
-        return if (result.isSuccess) {
-            result.resultData
-        } else {
-            null
-        }
+
+        return ResultParser.resultData(result)
     }
 
     override suspend fun createConversation(title: String?, timestamp: Long): CreateConversation? {
         val result = CreateConversationRemoteOperation(title, timestamp).execute(client)
-        return if (result.isSuccess) {
-            result.resultData
-        } else {
-            null
-        }
+
+        return ResultParser.resultData(result)
     }
 
     override suspend fun deleteConversation(sessionId: String): Boolean {

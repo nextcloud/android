@@ -14,6 +14,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.account.UserAccountManagerImpl
 import com.nextcloud.client.jobs.upload.FileUploadWorker
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.db.OCUpload
 import com.owncloud.android.files.services.NameCollisionPolicy
 import com.owncloud.android.lib.common.OwnCloudClient
@@ -148,8 +149,7 @@ abstract class AbstractOnServerIT : AbstractIT() {
             val result = ReadFolderRemoteOperation(ROOT_PATH).execute(client)
             assertTrue(result.getLogMessage(targetContext), result.isSuccess)
 
-            result.data
-                .filterIsInstance<RemoteFile>()
+            ResultParser.list<RemoteFile>(result)
                 .filterNot { it.remotePath == ROOT_PATH }
                 .forEach(::deleteRemoteFile)
         }

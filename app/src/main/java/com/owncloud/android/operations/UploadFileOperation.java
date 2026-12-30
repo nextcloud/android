@@ -22,6 +22,7 @@ import com.nextcloud.client.jobs.upload.FileUploadHelper;
 import com.nextcloud.client.jobs.upload.FileUploadWorker;
 import com.nextcloud.client.network.ConnectivityService;
 import com.nextcloud.utils.AppConstants;
+import com.nextcloud.utils.ResultParser;
 import com.nextcloud.utils.autoRename.AutoRename;
 import com.nextcloud.utils.e2ee.E2ECounterHelper;
 import com.nextcloud.utils.e2ee.E2EVersionHelper;
@@ -1478,8 +1479,9 @@ public class UploadFileOperation extends SyncOperation {
 
         ReadFileRemoteOperation operation = new ReadFileRemoteOperation(path);
         RemoteOperationResult result = operation.execute(client);
-        if (result.isSuccess()) {
-            uploadFileResolver.updateOCFile(file, (RemoteFile) result.getData().get(0));
+        final var remoteFile = ResultParser.data(result, RemoteFile.class);
+        if (remoteFile != null) {
+            uploadFileResolver.updateOCFile(file, remoteFile);
             file.setLastSyncDateForProperties(syncDate);
         } else {
             Log_OC.e(TAG, "Error reading properties of file after successful upload; this is gonna hurt...");

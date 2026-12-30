@@ -15,6 +15,7 @@ import android.util.Log
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.nextcloud.client.account.User
 import com.nextcloud.client.network.ClientFactory
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProvider
 import com.owncloud.android.lib.common.accounts.AccountUtils
@@ -92,8 +93,8 @@ class E2ECertificateRenewalService(
         }
 
         val sendCsrResult = SendCSRRemoteOperation(csr).execute(client)
-        val renewedCertificate = sendCsrResult.resultData
-        if (!sendCsrResult.isSuccess || renewedCertificate.isNullOrEmpty()) {
+        val renewedCertificate = ResultParser.resultData(sendCsrResult)
+        if (renewedCertificate.isNullOrEmpty()) {
             return E2ECertificateRenewalResult.Failure(R.string.renew_e2e_certificate_error)
         }
 

@@ -20,6 +20,7 @@ import com.google.android.material.textfield.TextInputLayout
 import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.e2ee.model.E2EEAction
 import com.nextcloud.utils.extensions.getParcelableArgument
@@ -261,7 +262,8 @@ class SetupEncryptionDialogFragment :
 
             val certificateOperation = GetCertificateRemoteOperation()
             val certificateResult = certificateOperation.executeNextcloudClient(user, weakContext)
-            if (!certificateResult.isSuccess) {
+            val certificateAsString = ResultParser.resultData(certificateResult)
+            if (certificateAsString == null) {
                 // The certificate might not be available on the server yet.
                 // Therefore, the user needs to generate a new passphrase first, send csr.
                 return@withContext if (certificateResult.httpCode == HttpStatus.SC_NOT_FOUND) {
@@ -273,12 +275,9 @@ class SetupEncryptionDialogFragment :
 
             val serverPublicKeyOperation = GetServerPublicKeyRemoteOperation()
             val serverPublicKeyResult = serverPublicKeyOperation.executeNextcloudClient(user, weakContext)
-            if (!serverPublicKeyResult.isSuccess) {
-                return@withContext DownloadKeyResult.ServerPublicKeyUnavailable()
-            }
+            val serverPublicKey = ResultParser.resultData(serverPublicKeyResult)
+                ?: return@withContext DownloadKeyResult.ServerPublicKeyUnavailable()
 
-            val serverPublicKey = serverPublicKeyResult.resultData
-            val certificateAsString = certificateResult.resultData
             val isCertificateValid = certificateValidator?.validate(
                 serverPublicKeyString = serverPublicKey,
                 certificate = certificateAsString
@@ -293,7 +292,7 @@ class SetupEncryptionDialogFragment :
             return@withContext if (privateKeyResult.isSuccess) {
                 Log_OC.d(TAG, "private key successful downloaded for " + user.accountName)
                 keyResult = KEY_EXISTING_USED
-                val privateKey = privateKeyResult.resultData?.getKey()
+                val privateKey = ResultParser.resultData(privateKeyResult)?.getKey()
                 if (privateKey == null) {
                     DownloadKeyResult.PrivateKeyUnavailable()
                 } else {

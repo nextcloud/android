@@ -13,6 +13,7 @@ import android.accounts.Account;
 import android.accounts.AccountManager;
 
 import com.nextcloud.common.NextcloudClient;
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.MainApp;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.lib.common.UserInfo;
@@ -41,7 +42,7 @@ public class GetUserProfileOperation extends SyncOperation {
      *
      * @return Result of the operation. If successful, includes an instance of
      *              {@link String} with the display name retrieved from the server.
-     *              Call {@link RemoteOperationResult#getData()}.get(0) to get it.
+     *              Call {@link ResultParser#resultData} to get it.
      */
     @Override
     public RemoteOperationResult<UserInfo> run(NextcloudClient client) {
@@ -49,10 +50,10 @@ public class GetUserProfileOperation extends SyncOperation {
         // get display name
         RemoteOperationResult<UserInfo> result = new GetUserInfoRemoteOperation().execute(client);
 
-        if (result.isSuccess()) {
+        final var userInfo = ResultParser.resultData(result);
+        if (userInfo != null) {
             // store display name with account data
             AccountManager accountManager = AccountManager.get(MainApp.getAppContext());
-            UserInfo userInfo = result.getResultData();
             Account storedAccount = getStorageManager().user.toPlatformAccount();
             accountManager.setUserData(storedAccount, AccountUtils.Constants.KEY_DISPLAY_NAME, userInfo.getDisplayName());
         }

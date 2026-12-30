@@ -10,6 +10,7 @@
  */
 package com.owncloud.android.operations;
 
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.datamodel.OCFile;
 import com.owncloud.android.lib.common.OwnCloudClient;
@@ -19,8 +20,6 @@ import com.owncloud.android.lib.resources.shares.CreateShareRemoteOperation;
 import com.owncloud.android.lib.resources.shares.OCShare;
 import com.owncloud.android.lib.resources.shares.ShareType;
 import com.owncloud.android.operations.common.SyncOperation;
-
-import java.util.ArrayList;
 
 /**
  * Creates a new public share for a given file
@@ -55,15 +54,9 @@ public class CreateShareViaLinkOperation extends SyncOperation {
         RemoteOperationResult result = createOp.execute(client);
 
         if (result.isSuccess()) {
-            if (result.getData().size() > 0) {
-                Object item = result.getData().get(0);
-                if (item instanceof OCShare) {
-                    updateData((OCShare) item);
-                } else {
-                    ArrayList<Object> data = result.getData();
-                    result = new RemoteOperationResult(RemoteOperationResult.ResultCode.SHARE_NOT_FOUND);
-                    result.setData(data);
-                }
+            final var share = ResultParser.data(result, OCShare.class);
+            if (share != null) {
+                updateData(share);
             } else {
                 result = new RemoteOperationResult(RemoteOperationResult.ResultCode.SHARE_NOT_FOUND);
             }

@@ -45,7 +45,7 @@ import com.nextcloud.model.OfflineOperationRawType
 import com.nextcloud.model.OfflineOperationType
 import com.nextcloud.model.ShareeEntry
 import com.nextcloud.utils.AppConstants
-import com.nextcloud.utils.ResultParser.data
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.e2ee.E2EVersionHelper
 import com.nextcloud.utils.extensions.createStoragePath
 import com.nextcloud.utils.extensions.isTheSameAs
@@ -527,7 +527,7 @@ class FileDataStorageManager private constructor(
     @Suppress("DEPRECATION")
     private fun fetchRemoteFolder(remotePath: String?, context: Context): RemoteFile {
         val result = ReadFileRemoteOperation(remotePath).execute(user, context)
-        result.data(RemoteFile::class.java)?.let { return it }
+        ResultParser.data<RemoteFile>(result)?.let { return it }
 
         val message = "Cannot fetch folder: $remotePath / ${result.getLogMessage(context)}"
         Log_OC.e(TAG, message)

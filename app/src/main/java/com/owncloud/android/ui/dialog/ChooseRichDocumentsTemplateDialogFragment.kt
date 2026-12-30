@@ -24,6 +24,7 @@ import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getTypedActivity
@@ -341,20 +342,16 @@ class ChooseRichDocumentsTemplateDialogFragment :
             val activity = getTypedActivity(BaseActivity::class.java)
             val client = activity?.clientRepository?.getOwncloudClient() ?: return@withContext
 
-            val url = CreateFileFromTemplateOperation(path, template.id)
-                .execute(client)
-                .takeIf { it.isSuccess }
-                ?.data?.get(0)?.toString()
+            val createResult = CreateFileFromTemplateOperation(path, template.id).execute(client)
+            val url = ResultParser.data<Any>(createResult)?.toString()
                 ?: run {
                     showErrorOnMain(R.string.error_creating_file_from_template)
                     return@withContext
                 }
 
-            val file = ReadFileRemoteOperation(path)
-                .execute(client)
-                .takeIf { it.isSuccess }
-                ?.data?.get(0)
-                ?.let { FileStorageUtils.fillOCFile(it as RemoteFile) }
+            val readResult = ReadFileRemoteOperation(path).execute(client)
+            val file = ResultParser.data<RemoteFile>(readResult)
+                ?.let { FileStorageUtils.fillOCFile(it) }
                 ?.also { FileDataStorageManager(user, requireContext().contentResolver).saveFile(it) }
                 ?.let { FileDataStorageManager(user, requireContext().contentResolver).getFileByPath(path) }
                 ?: run {
@@ -396,12 +393,8 @@ class ChooseRichDocumentsTemplateDialogFragment :
         val activity = getTypedActivity(BaseActivity::class.java)
         val client = activity?.clientRepository?.getOwncloudClient() ?: return@withContext
 
-        val templateList = FetchTemplateOperation(type)
-            .execute(client)
-            .takeIf { it.isSuccess }
-            ?.data
-            ?.filterIsInstance<Template>()
-            ?: return@withContext
+        val result = FetchTemplateOperation(type).execute(client)
+        val templateList = ResultParser.listOrNull<Template>(result) ?: return@withContext
 
         if (!isAdded) {
             Log_OC.e(TAG, "Error streaming file: no previewMediaFragment!")

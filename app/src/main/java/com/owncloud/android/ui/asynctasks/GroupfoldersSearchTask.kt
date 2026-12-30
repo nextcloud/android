@@ -11,6 +11,7 @@ import android.os.AsyncTask
 import com.nextcloud.android.lib.resources.groupfolders.GetGroupfoldersRemoteOperation
 import com.nextcloud.android.lib.resources.groupfolders.Groupfolder
 import com.nextcloud.client.account.User
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.ui.fragment.GroupfolderListFragment
 import java.lang.ref.WeakReference
@@ -42,11 +43,7 @@ class GroupfoldersSearchTask(
                     user,
                     fragment.requireContext()
                 )
-                if (result.isSuccess) {
-                    result.resultData
-                } else {
-                    HashMap()
-                }
+                ResultParser.resultData(result) ?: HashMap()
             } else {
                 HashMap()
             }

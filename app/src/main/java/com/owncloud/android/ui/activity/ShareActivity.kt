@@ -19,6 +19,7 @@ import com.nextcloud.android.common.ui.theme.utils.ColorRole
 import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.utils.HumanReadableFormatter
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.R
 import com.owncloud.android.databinding.ShareActivityBinding
 import com.owncloud.android.datamodel.OCFile
@@ -146,12 +147,10 @@ class ShareActivity :
     private fun fetchRemoteFileSize(file: OCFile, user: User, binding: ShareActivityBinding) {
         lifecycleScope.launch(Dispatchers.IO) {
             val result = ReadFileRemoteOperation(file.remotePath).execute(user, this@ShareActivity)
-            if (result.isSuccess) {
-                val length = (result.data.first() as? RemoteFile)?.length ?: return@launch
-                file.fileLength = length
-                withContext(Dispatchers.Main) {
-                    binding.shareFileSize.text = HumanReadableFormatter.formatBytes(length)
-                }
+            val length = ResultParser.data<RemoteFile>(result)?.length ?: return@launch
+            file.fileLength = length
+            withContext(Dispatchers.Main) {
+                binding.shareFileSize.text = HumanReadableFormatter.formatBytes(length)
             }
         }
     }

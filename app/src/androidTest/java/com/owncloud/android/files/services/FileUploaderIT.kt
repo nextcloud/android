@@ -12,6 +12,7 @@ package com.owncloud.android.files.services
 import com.nextcloud.client.account.UserAccountManagerImpl
 import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.utils.PowerManagementFactory
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.FileDataStorageManager.Companion.getRemotePathForConflictResolution
 import com.nextcloud.utils.extensions.isTheSameAs
 import com.owncloud.android.AbstractOnServerIT
@@ -186,7 +187,7 @@ class FileUploaderIT : AbstractOnServerIT() {
     private fun assertRemoteFileLength(remotePath: String, expectedLength: Long) {
         val result = ReadFileRemoteOperation(remotePath).execute(client)
         assertTrue(result.isSuccess)
-        assertEquals(expectedLength, (result.data[0] as RemoteFile).length)
+        assertEquals(expectedLength, ResultParser.data<RemoteFile>(result)?.length)
     }
 
     companion object {

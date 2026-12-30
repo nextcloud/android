@@ -11,6 +11,7 @@ import android.content.Context
 import com.nextcloud.android.lib.resources.files.GetFilesDownloadLimitRemoteOperation
 import com.nextcloud.android.lib.resources.files.RemoveFilesDownloadLimitRemoteOperation
 import com.nextcloud.android.lib.resources.files.SetFilesDownloadLimitRemoteOperation
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.extensions.toNextcloudClient
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.lib.common.OwnCloudClient
@@ -42,8 +43,9 @@ class SetFilesDownloadLimitOperation(
             val getFilesDownloadLimitRemoteOperation = GetFilesDownloadLimitRemoteOperation(path, false)
             val remoteOperationResult = getFilesDownloadLimitRemoteOperation.execute(client)
 
-            if (remoteOperationResult.isSuccess) {
-                share.fileDownloadLimit = remoteOperationResult.resultData.firstOrNull { updatedDownloadLimit ->
+            val downloadLimits = ResultParser.resultData(remoteOperationResult)
+            if (downloadLimits != null) {
+                share.fileDownloadLimit = downloadLimits.firstOrNull { updatedDownloadLimit ->
                     updatedDownloadLimit.token == share.token
                 }
                 fileDataStorageManager.saveShare(share)

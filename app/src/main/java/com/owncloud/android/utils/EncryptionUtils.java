@@ -18,6 +18,7 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.reflect.TypeToken;
 import com.nextcloud.client.account.User;
 import com.nextcloud.common.SessionTimeOutKt;
+import com.nextcloud.utils.ResultParser;
 import com.nextcloud.utils.e2ee.E2EVersionHelper;
 import com.owncloud.android.R;
 import com.owncloud.android.datamodel.ArbitraryDataProvider;
@@ -415,11 +416,12 @@ public final class EncryptionUtils {
             new GetMetadataRemoteOperation(folder.getLocalId())
                 .execute(client);
 
-        if (!getMetadataOperationResult.isSuccess()) {
+        final var metadataResponse = ResultParser.resultData(getMetadataOperationResult);
+        if (metadataResponse == null) {
             return null;
         }
 
-        return decryptFolderMetadataResponse(getMetadataOperationResult.getResultData(), folder, client, context, user);
+        return decryptFolderMetadataResponse(metadataResponse, folder, client, context, user);
     }
 
     @SuppressFBWarnings("URV")
@@ -1187,9 +1189,9 @@ public final class EncryptionUtils {
                                                                                 SessionTimeOutKt.getDefaultSessionTimeOut());
         RemoteOperationResult<String> lockFileOperationResult = lockFileOperation.execute(client);
 
-        if (lockFileOperationResult.isSuccess() &&
-            !TextUtils.isEmpty(lockFileOperationResult.getResultData())) {
-            return lockFileOperationResult.getResultData();
+        final var token = ResultParser.resultData(lockFileOperationResult);
+        if (!TextUtils.isEmpty(token)) {
+            return token;
         } else if (lockFileOperationResult.getHttpCode() == HttpStatus.SC_FORBIDDEN) {
             throw new UploadException("Forbidden! Please try again later.)");
         } else {
@@ -1218,9 +1220,10 @@ public final class EncryptionUtils {
 
         DecryptedFolderMetadataFileV1 metadata;
 
-        if (getMetadataOperationResult.isSuccess()) {
+        final var metadataResponse = ResultParser.resultData(getMetadataOperationResult);
+        if (metadataResponse != null) {
             // decrypt metadata
-            String serializedEncryptedMetadata = getMetadataOperationResult.getResultData().getMetadata();
+            String serializedEncryptedMetadata = metadataResponse.getMetadata();
 
 
             EncryptedFolderMetadataFileV1 encryptedFolderMetadata = EncryptionUtils.deserializeJSON(
@@ -1272,9 +1275,10 @@ public final class EncryptionUtils {
 
         DecryptedFolderMetadataFile metadata;
 
-        if (getMetadataOperationResult.isSuccess()) {
+        final var metadataResponse = ResultParser.resultData(getMetadataOperationResult);
+        if (metadataResponse != null) {
             // decrypt metadata
-            String serializedEncryptedMetadata = getMetadataOperationResult.getResultData().getMetadata();
+            String serializedEncryptedMetadata = metadataResponse.getMetadata();
 
 
             EncryptedFolderMetadataFile encryptedFolderMetadata = EncryptionUtils.deserializeJSON(
@@ -1289,7 +1293,7 @@ public final class EncryptionUtils {
                                                                                 storageManager,
                                                                                 client,
                                                                                 parentFile.getE2eCounter(),
-                                                                                getMetadataOperationResult.getResultData().getSignature(),
+                                                                                metadataResponse.getSignature(),
                                                                                 user,
                                                                                 context,
                                                                                 arbitraryDataProvider)

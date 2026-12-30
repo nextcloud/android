@@ -27,6 +27,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import com.nextcloud.utils.AppConstants.MILLIS_PER_SECOND
+import com.nextcloud.utils.ResultParser
 
 class GallerySearchTask(
     private val fragment: GalleryFragment,
@@ -87,7 +88,7 @@ class GallerySearchTask(
 
     @Suppress("DEPRECATION")
     private fun handleSuccess(operationResult: RemoteOperationResult<*>): Result {
-        val remoteFiles = operationResult.data.filterIsInstance<RemoteFile>()
+        val remoteFiles = ResultParser.list<RemoteFile>(operationResult)
         val lastTimestamp = findLastTimestamp(remoteFiles)
         parseMedia(lastTimestamp, endDate, remoteFiles)
         val emptySearch = remoteFiles.isEmpty()

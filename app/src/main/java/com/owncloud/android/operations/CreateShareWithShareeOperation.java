@@ -17,6 +17,7 @@ import com.nextcloud.client.account.User;
 import com.nextcloud.client.network.ClientFactory;
 import com.nextcloud.client.network.ClientFactoryImpl;
 import com.nextcloud.common.NextcloudClient;
+import com.nextcloud.utils.ResultParser;
 import com.nextcloud.utils.extensions.DecryptedUserExtensionsKt;
 import com.nextcloud.utils.extensions.OCFileExtensionsKt;
 import com.owncloud.android.R;
@@ -133,11 +134,12 @@ public class CreateShareWithShareeOperation extends SyncOperation {
                 if (shareeCertificate.isEmpty()) {
                     NextcloudClient nextcloudClient = new ClientFactoryImpl(context).createNextcloudClient(user);
                     RemoteOperationResult<String> result = new GetCertificateRemoteOperation(shareeName).execute(nextcloudClient);
-                    if (result.isSuccess()) {
+                    final var fetchedCertificate = ResultParser.resultData(result);
+                    if (fetchedCertificate != null) {
                         // store it
                         EncryptionUtils.saveShareeCertificate(
                             user,
-                            result.getResultData(),
+                            fetchedCertificate,
                             shareeName,
                             arbitraryDataProvider
                                                      );
@@ -168,7 +170,8 @@ public class CreateShareWithShareeOperation extends SyncOperation {
         operation.setGetShareDetails(true);
         RemoteOperationResult shareResult = operation.execute(client);
 
-        if (!shareResult.isSuccess() || shareResult.getData().size() == 0) {
+        final var share = ResultParser.data(shareResult, OCShare.class);
+        if (share == null) {
             // something went wrong
             return shareResult;
         }
@@ -232,8 +235,6 @@ public class CreateShareWithShareeOperation extends SyncOperation {
             }
         }
 
-        OCShare share = (OCShare) shareResult.getData().get(0);
-
         // once creating share link update other information
         UpdateShareInfoOperation updateShareInfoOperation = new UpdateShareInfoOperation(share, getStorageManager());
         updateShareInfoOperation.setExpirationDateInMillis(expirationDateInMillis);
@@ -246,8 +247,8 @@ public class CreateShareWithShareeOperation extends SyncOperation {
 
         // execute and save the result in database
         RemoteOperationResult updateShareInfoResult = updateShareInfoOperation.execute(client);
-        if (updateShareInfoResult.isSuccess() && updateShareInfoResult.getData().size() > 0) {
-            OCShare shareUpdated = (OCShare) updateShareInfoResult.getData().get(0);
+        final var shareUpdated = ResultParser.data(updateShareInfoResult, OCShare.class);
+        if (shareUpdated != null) {
             updateData(shareUpdated);
         }
 

@@ -25,6 +25,7 @@ import com.nextcloud.client.jobs.upload.FileUploadWorker
 import com.nextcloud.client.jobs.upload.UploadNotificationManager
 import com.nextcloud.client.jobs.utils.UploadErrorNotificationManager
 import com.nextcloud.model.HTTPStatusCodes
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.logFileSize
@@ -312,8 +313,9 @@ class ConflictsResolveActivity :
         lifecycleScope.launch(Dispatchers.IO) {
             try {
                 val result = operation.execute(user, this@ConflictsResolveActivity)
-                if (result.isSuccess) {
-                    existingFile = FileStorageUtils.fillOCFile(result.data[0] as RemoteFile).also {
+                val remoteFile = ResultParser.data<RemoteFile>(result)
+                if (remoteFile != null) {
+                    existingFile = FileStorageUtils.fillOCFile(remoteFile).also {
                         it.lastSyncDateForProperties = System.currentTimeMillis()
                     }
                     showFileConflictDialog()

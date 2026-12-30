@@ -10,6 +10,7 @@ package com.owncloud.android.ui.asynctasks;
 import android.os.AsyncTask;
 
 import com.nextcloud.client.account.User;
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.datamodel.OCFile;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
 import com.owncloud.android.operations.RichDocumentsUrlOperation;
@@ -38,12 +39,9 @@ public class RichDocumentsLoadUrlTask extends AsyncTask<Void, Void, String> {
         }
 
         RemoteOperationResult result = new RichDocumentsUrlOperation(file.getLocalId()).execute(user, editorWebView);
+        final var url = ResultParser.data(result, String.class);
 
-        if (!result.isSuccess()) {
-            return "";
-        }
-
-        return (String) result.getData().get(0);
+        return url == null ? "" : url;
     }
 
     @Override

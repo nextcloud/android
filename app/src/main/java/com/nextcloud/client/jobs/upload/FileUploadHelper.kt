@@ -25,6 +25,7 @@ import com.nextcloud.client.network.Connectivity
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.client.notifications.AppWideNotificationManager
 import com.nextcloud.model.OCUploadLocalPathData
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.checkWCFRestrictions
 import com.nextcloud.utils.extensions.getUploadIds
@@ -608,11 +609,9 @@ class FileUploadHelper {
 
         val operation = ReadFileRemoteOperation(remotePath)
         val result: RemoteOperationResult<*> = operation.execute(user, context)
-        if (result.isSuccess) {
-            val remoteFile = result.data[0] as RemoteFile
-            return remoteFile.isSame(localPath)
-        }
-        return false
+        val remoteFile = ResultParser.data<RemoteFile>(result) ?: return false
+
+        return remoteFile.isSame(localPath)
     }
 
     fun showFileUploadLimitMessage(activity: Activity) {

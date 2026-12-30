@@ -33,7 +33,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.client.network.ClientFactory
 import com.nextcloud.client.network.ClientFactory.CreationException
-import com.nextcloud.utils.ResultParser.data
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.fileNameValidator.FileNameValidator
@@ -222,7 +222,7 @@ class ChooseTemplateDialogFragment :
 
             val createResult = DirectEditingCreateFileRemoteOperation(path, creator?.editor, creator?.id, template.id)
                 .execute(clientFactory.createNextcloudClient(user))
-            val editorUrl = createResult.resultData?.takeIf { createResult.isSuccess }
+            val editorUrl = ResultParser.resultData(createResult)
                 ?: return CreateFileFromTemplateResult.FailedCreateFile
 
             readAndStoreCreatedFile(user, path, editorUrl)
@@ -234,9 +234,8 @@ class ChooseTemplateDialogFragment :
 
     @WorkerThread
     private fun readAndStoreCreatedFile(user: User, path: String, editorUrl: String): CreateFileFromTemplateResult {
-        val remoteFile = ReadFileRemoteOperation(path)
-            .execute(clientFactory.create(user))
-            .data(RemoteFile::class.java)
+        val result = ReadFileRemoteOperation(path).execute(clientFactory.create(user))
+        val remoteFile = ResultParser.data<RemoteFile>(result)
             ?: return CreateFileFromTemplateResult.FailedReadFile
 
         fileDataStorageManager.saveFile(FileStorageUtils.fillOCFile(remoteFile))
@@ -381,11 +380,8 @@ class ChooseTemplateDialogFragment :
                     creator?.editor,
                     creator?.id
                 ).execute(client)
-                if (!result.isSuccess) {
-                    TemplateList()
-                } else {
-                    result.resultData
-                }
+
+                ResultParser.resultData(result) ?: TemplateList()
             } catch (e: CreationException) {
                 Log_OC.e(TAG, "Could not fetch template", e)
                 TemplateList()

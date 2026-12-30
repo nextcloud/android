@@ -7,6 +7,7 @@
  */
 package com.owncloud.android.operations
 
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.AbstractOnServerIT
 import com.owncloud.android.lib.resources.files.CreateFolderRemoteOperation
 import com.owncloud.android.lib.resources.shares.CreateShareRemoteOperation
@@ -66,6 +67,6 @@ class GetSharesForFileOperationIT : AbstractOnServerIT() {
         val shareResult = GetSharesForFileOperation(remotePath, false, false, storageManager).execute(client)
         assertTrue(shareResult.isSuccess)
 
-        assertEquals(3, (shareResult.data as ArrayList<OCShare>).size)
+        assertEquals(3, ResultParser.list<OCShare>(shareResult).size)
     }
 }

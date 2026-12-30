@@ -16,6 +16,7 @@ import androidx.media3.datasource.TransferListener
 import com.nextcloud.client.player.util.PlayerUtil.getRemoteFileId
 import com.nextcloud.common.NextcloudClient
 import com.nextcloud.repository.ClientRepository
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.files.StreamMediaFileOperation
@@ -94,7 +95,7 @@ class PlaybackDataSource(
             throw IOException("Failed to retrieve streaming uri", result.exception)
         }
 
-        val uri = (result.data[0] as? String)?.toUri()
+        val uri = ResultParser.data<String>(result)?.toUri()
             ?: throw IllegalStateException("url is not valid, cannot stream")
         return delegate.open(dataSpec.buildUpon(uri))
     }

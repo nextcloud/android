@@ -18,6 +18,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.jobs.download.FileDownloadHelper
 import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.client.jobs.upload.FileUploadWorker
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.files.services.NameCollisionPolicy
@@ -137,9 +138,10 @@ class SynchronizeFileOperation : SyncOperation {
 
     private fun fetchServerFile(client: OwnCloudClient?): FetchServerFileResult {
         val result = ReadFileRemoteOperation(remotePath).execute(client)
+        val remoteFile = ResultParser.data<RemoteFile>(result)
         return when {
-            result?.isSuccess == true -> {
-                val file = FileStorageUtils.fillOCFile(result.data[0] as RemoteFile?).apply {
+            remoteFile != null -> {
+                val file = FileStorageUtils.fillOCFile(remoteFile).apply {
                     lastSyncDateForProperties = System.currentTimeMillis()
                 }
                 FetchServerFileResult.Found(file)

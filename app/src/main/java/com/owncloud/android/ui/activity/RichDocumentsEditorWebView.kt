@@ -19,6 +19,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.net.toUri
 import com.nextcloud.client.account.CurrentAccountProvider
 import com.nextcloud.client.network.ClientFactory
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.owncloud.android.datamodel.OCFile
@@ -84,8 +85,8 @@ class RichDocumentsEditorWebView : EditorWebView() {
             val user = currentAccountProvider?.user
             val operation = RichDocumentsCreateAssetOperation(file?.remotePath)
             val result = operation.execute(user, this)
-            if (result.isSuccess) {
-                val asset = result.singleData as String
+            val asset = ResultParser.data<String>(result)
+            if (asset != null) {
                 runOnUiThread {
                     webView.evaluateJavascript(
                         "OCA.RichDocuments.documentsMain.postAsset('" +

@@ -31,6 +31,7 @@ import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.di.Injectable
 import com.nextcloud.utils.GlideHelper
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.avatar.AvatarGenerator
 import com.nextcloud.utils.extensions.getParcelableArgument
 import com.nextcloud.utils.extensions.getTypedActivity
@@ -249,8 +250,8 @@ class UserInfoFragment :
             val result = requestUserInfo() ?: return@launch
             if (!viewLifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) return@launch
 
-            val fetchedUserInfo = result.resultData
-            if (result.isSuccess && fetchedUserInfo != null) {
+            val fetchedUserInfo = ResultParser.resultData(result)
+            if (fetchedUserInfo != null) {
                 userInfo = fetchedUserInfo
                 showUserInfo(fetchedUserInfo)
                 return@launch

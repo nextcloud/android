@@ -16,7 +16,7 @@ import com.nextcloud.client.jobs.offlineOperations.repository.OfflineOperationsR
 import com.nextcloud.client.network.ConnectivityService
 import com.nextcloud.model.OfflineOperationType
 import com.nextcloud.repository.ClientRepository
-import com.nextcloud.utils.ResultParser.data
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.extensions.isNetworkAndServerAvailableSuspended
 import com.nextcloud.utils.extensions.isTheSameAs
 import com.owncloud.android.datamodel.FileDataStorageManager
@@ -151,7 +151,7 @@ class OfflineOperationsWorker(
             }
         } else {
             if (operation.isCreate()) {
-                getExecutionPath(operation)?.let { readRemoteFile(it, client).data(RemoteFile::class.java) }
+                getExecutionPath(operation)?.let { ResultParser.data<RemoteFile>(readRemoteFile(it, client)) }
                     ?.let { saveRemoteFile(it) }
             }
             repository.updateNextOperations(operation)
@@ -267,7 +267,7 @@ class OfflineOperationsWorker(
             return@withContext null
         }
 
-        val remoteFile = remoteResult.data(RemoteFile::class.java)
+        val remoteFile = ResultParser.data<RemoteFile>(remoteResult)
         val ocFile = fileDataStorageManager.getFileByDecryptedRemotePath(path)
 
         if (operation.type is OfflineOperationType.CreateFolder && remoteFile != null) {

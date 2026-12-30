@@ -11,6 +11,7 @@ package com.owncloud.android.ui.activities.data.activities
 
 import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.common.NextcloudClient
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.MainApp
 import com.owncloud.android.R
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
@@ -66,10 +67,10 @@ class ActivitiesServiceApiImpl(private val accountManager: UserAccountManager) :
 
         val result = operation.execute(client)
 
-        if (result.isSuccess && result.getData() != null) {
-            val data = result.getData()
-            val activities = data[0] as List<Any?>
-            val updatedLastGiven = data[1] as Long
+        val activities = ResultParser.data<List<Any?>>(result)
+        val updatedLastGiven = ResultParser.data<Long>(result)
+
+        if (activities != null && updatedLastGiven != null) {
             val items = activities.filterNotNull()
             return ActivitiesResult(items, client, updatedLastGiven)
         }

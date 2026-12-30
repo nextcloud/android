@@ -14,6 +14,7 @@ import com.nextcloud.android.lib.richWorkspace.RichWorkspaceDirectEditingRemoteO
 import com.nextcloud.client.database.entity.toEntity
 import com.nextcloud.client.database.entity.toOCFile
 import com.nextcloud.repository.ClientRepository
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -47,8 +48,8 @@ class RemoteFilesRepository(private val clientRepository: ClientRepository, life
             }
 
             val result = GetRecommendationsRemoteOperation().execute(client)
-            if (result.isSuccess) {
-                val recommendations = result.getResultData().recommendations
+            val recommendations = ResultParser.resultData(result)?.recommendations
+            if (recommendations != null) {
                 Log_OC.d(tag, "Fetched ${recommendations.size} recommended files from remote.")
                 val recommendationsEntity = recommendations.toEntity(accountName)
                 storageManager.recommendedFileDao.insertAll(recommendationsEntity)
@@ -67,10 +68,8 @@ class RemoteFilesRepository(private val clientRepository: ClientRepository, life
         scope.launch(Dispatchers.IO) {
             try {
                 val client = clientRepository.getOwncloudClient() ?: return@launch
-                val url = RichWorkspaceDirectEditingRemoteOperation(remotePath)
-                    .execute(client)
-                    .takeIf { it.isSuccess }
-                    ?.singleData as? String
+                val result = RichWorkspaceDirectEditingRemoteOperation(remotePath).execute(client)
+                val url = ResultParser.data<String>(result)
 
                 withContext(Dispatchers.Main) {
                     url?.let(onCompleted) ?: onError()

@@ -10,6 +10,7 @@
  */
 package com.owncloud.android.operations;
 
+import com.nextcloud.utils.ResultParser;
 import com.owncloud.android.datamodel.FileDataStorageManager;
 import com.owncloud.android.lib.common.OwnCloudClient;
 import com.owncloud.android.lib.common.operations.RemoteOperationResult;
@@ -38,10 +39,8 @@ public class GetCapabilitiesOperation extends SyncOperation {
 
         RemoteOperationResult<OCCapability> result = new GetCapabilitiesRemoteOperation(currentCapability).execute(client);
 
-        if (result.isSuccess() && result.getResultData() != null) {
-            // Read data from the result
-            OCCapability capability = result.getResultData();
-
+        final var capability = ResultParser.resultData(result);
+        if (capability != null) {
             // Save the capabilities into database
             storageManager.saveCapabilities(capability);
 

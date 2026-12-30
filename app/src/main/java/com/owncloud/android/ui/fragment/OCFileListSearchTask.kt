@@ -15,6 +15,7 @@ import android.content.ContentValues
 import androidx.lifecycle.lifecycleScope
 import com.nextcloud.client.account.User
 import com.nextcloud.client.preferences.AppPreferences
+import com.nextcloud.utils.ResultParser
 import com.nextcloud.utils.SnackbarUtil
 import com.nextcloud.utils.extensions.matchesMimeType
 import com.owncloud.android.R
@@ -79,7 +80,7 @@ class OCFileListSearchTask(
                 return@launch
             }
 
-            val resultData = result.resultData?.takeIf { it.isNotEmpty() } ?: run {
+            val resultData = ResultParser.resultData(result)?.takeIf { it.isNotEmpty() } ?: run {
                 withContext(Dispatchers.Main) { fragment.setEmptyListMessage(fragment.currentSearchType) }
                 return@launch
             }

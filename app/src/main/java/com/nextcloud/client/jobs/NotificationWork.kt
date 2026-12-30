@@ -29,6 +29,7 @@ import com.nextcloud.client.account.UserAccountManager
 import com.nextcloud.client.integrations.deck.DeckApi
 import com.nextcloud.client.notifications.action.NotificationAction
 import com.nextcloud.client.notifications.action.NotificationScreenAction
+import com.nextcloud.utils.ResultParser
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.DecryptedPushMessage
 import com.owncloud.android.lib.common.OwnCloudClientFactory
@@ -226,8 +227,8 @@ class NotificationWork constructor(
             val client = OwnCloudClientFactory.createNextcloudClient(user, context)
             val result = GetNotificationRemoteOperation(decryptedPushMessage.nid)
                 .execute(client)
-            if (result.isSuccess) {
-                val notification = result.resultData
+            val notification = ResultParser.resultData(result)
+            if (notification != null) {
                 sendNotification(notification, account)
             }
         } catch (e: Exception) {
