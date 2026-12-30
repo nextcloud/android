@@ -12,7 +12,6 @@ import android.content.res.Configuration
 import androidx.annotation.VisibleForTesting
 import androidx.core.content.edit
 import com.google.gson.Gson
-import com.google.gson.reflect.TypeToken
 import com.nextcloud.appReview.AppReviewShownModel
 import com.nextcloud.client.account.User
 import com.nextcloud.client.account.UserAccountManager
@@ -222,13 +221,9 @@ class AppPreferencesImpl(
         set(value) = preferences.edit { putInt(AUTO_PREF__LAST_SEEN_VERSION_CODE, value) }
 
     override fun saveLogEntry(logEntryList: List<LogEntry>) =
-        preferences.edit { putString(LOG_ENTRY, gson.toJson(logEntryList)) }
+        preferences.edit { putString(LOG_ENTRY, LogEntryJsonConverter.encode(logEntryList)) }
 
-    override fun readLogEntry(): List<LogEntry> {
-        val json = preferences.getString(LOG_ENTRY, null) ?: return emptyList()
-
-        return gson.fromJson(json, logEntryListType)
-    }
+    override fun readLogEntry(): List<LogEntry> = LogEntryJsonConverter.decode(preferences.getString(LOG_ENTRY, null))
 
     override var lockTimestamp: Long
         get() = preferences.getLong(PREF__LOCK_TIMESTAMP, 0)
@@ -443,7 +438,6 @@ class AppPreferencesImpl(
         private val AUTO_UPLOAD_ON_START_DEBOUNCE = 10.minutes
 
         private val gson = Gson()
-        private val logEntryListType = object : TypeToken<List<LogEntry>>() {}.type
         private val arbitraryDataWriteDispatcher = Dispatchers.IO.limitedParallelism(1)
 
         private fun getKeyFromFolder(preferenceName: String, folder: OCFile?): String =
