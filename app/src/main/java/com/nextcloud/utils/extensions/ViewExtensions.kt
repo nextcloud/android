@@ -57,17 +57,16 @@ fun View?.makeRounded(cornerRadius: Float) {
     }
 }
 
-fun createRoundedOutline(cornerRadius: Float): ViewOutlineProvider =
-    object : ViewOutlineProvider() {
-        override fun getOutline(view: View, outline: Outline) {
-            val left = 0
-            val top = 0
-            val right = view.width
-            val bottom = view.height
+fun createRoundedOutline(cornerRadius: Float): ViewOutlineProvider = object : ViewOutlineProvider() {
+    override fun getOutline(view: View, outline: Outline) {
+        val left = 0
+        val top = 0
+        val right = view.width
+        val bottom = view.height
 
-            outline.setRoundRect(left, top, right, bottom, cornerRadius)
-        }
+        outline.setRoundRect(left, top, right, bottom, cornerRadius)
     }
+}
 
 fun View?.slideHideBottomBehavior(visible: Boolean) {
     val view = this ?: return
