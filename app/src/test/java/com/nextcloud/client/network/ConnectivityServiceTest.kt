@@ -51,7 +51,8 @@ import java.net.URI
     ConnectivityServiceTest.IsConnected::class,
     ConnectivityServiceTest.WifiConnectionWalledStatusOnLegacyServer::class,
     ConnectivityServiceTest.WifiConnectionWalledStatus::class,
-    ConnectivityServiceTest.LocalNetworkFallback::class
+    ConnectivityServiceTest.LocalNetworkFallback::class,
+    ConnectivityServiceTest.NetworkSwitch::class
 )
 class ConnectivityServiceTest {
 
@@ -432,6 +433,56 @@ class ConnectivityServiceTest {
             assertFalse(connectivityService.isConnected)
             assertTrue(connectivityService.isInternetWalled())
             verify(requestBuilder, never()).invoke(any())
+        }
+    }
+
+    internal class NetworkSwitch : Base() {
+        private lateinit var networkCallback: ConnectivityManager.NetworkCallback
+
+        @Before
+        fun setUp() {
+            val callbackCaptor = argumentCaptor<ConnectivityManager.NetworkCallback>()
+            verify(platformConnectivityManager).registerDefaultNetworkCallback(callbackCaptor.capture())
+            networkCallback = callbackCaptor.firstValue
+
+            useNetwork(isWifi = false)
+            networkCallback.onCapabilitiesChanged(network, networkCapabilities)
+            assertFalse("Precondition failed", connectivityService.connectivity.isWifi)
+        }
+
+        private fun useNetwork(isWifi: Boolean) {
+            whenever(networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)).thenReturn(isWifi)
+            whenever(networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)).thenReturn(!isWifi)
+            whenever(networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED))
+                .thenReturn(isWifi)
+        }
+
+        @Test
+        fun `switch to wifi right after another capability change is applied`() {
+            useNetwork(isWifi = true)
+            networkCallback.onCapabilitiesChanged(network, networkCapabilities)
+
+            assertTrue(connectivityService.connectivity.isWifi)
+            assertFalse(connectivityService.connectivity.isMetered)
+        }
+
+        @Test
+        fun `repeated capability changes of the same network are debounced`() {
+            networkCallback.onCapabilitiesChanged(network, networkCapabilities)
+            clearInvocations(platformConnectivityManager)
+
+            networkCallback.onCapabilitiesChanged(network, networkCapabilities)
+
+            verify(platformConnectivityManager, never()).activeNetwork
+        }
+
+        @Test
+        fun `refresh reads the current network without a callback`() {
+            useNetwork(isWifi = true)
+
+            connectivityService.refreshConnectivity()
+
+            assertTrue(connectivityService.connectivity.isWifi)
         }
     }
 }

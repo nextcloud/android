@@ -50,11 +50,15 @@ class ReceiversHelper @Inject constructor(
 
     private fun registerNetworkChangeReceiver() {
         registerReceiver(CONNECTIVITY_CHANGE_ACTION, WifiManager.NETWORK_STATE_CHANGED_ACTION) {
-            appScope.launch { clearNetworkCaches() }
+            // Upload conditions read the caches and the connectivity state, so both have to be current first.
+            appScope.launch {
+                clearNetworkCaches()
+                connectivityService.refreshConnectivity()
 
-            if (!connectivityService.connectivity.isConnected) return@registerReceiver
+                if (!connectivityService.connectivity.isConnected) return@launch
 
-            restartUploadsIfNeeded()
+                restartUploadsIfNeeded()
+            }
         }
     }
 
