@@ -159,6 +159,8 @@ class ConflictsResolveActivity :
                     fileDataStorageManager.offlineOperationDao.getByPath(it)
                 }
 
+                upload?.remotePath?.let { updateThumbnailIfNeeded(decision, it) }
+
                 when (decision) {
                     Decision.KEEP_LOCAL -> handleFile(file, upload, optionalUser.get(), NameCollisionPolicy.OVERWRITE)
                     Decision.KEEP_BOTH -> handleFile(file, upload, optionalUser.get(), NameCollisionPolicy.RENAME)
@@ -167,11 +169,6 @@ class ConflictsResolveActivity :
                     Decision.KEEP_SERVER_FOLDER -> keepServerFile(offlineOperation)
                     Decision.KEEP_BOTH_FOLDER -> keepBothFolder(offlineOperation, file)
                     else -> Unit
-                }
-
-                upload?.remotePath?.let { path ->
-                    val oldFile = storageManager.getFileByDecryptedRemotePath(path)
-                    updateThumbnailIfNeeded(decision, file, oldFile)
                 }
 
                 withContext(Dispatchers.Main) {
@@ -376,17 +373,14 @@ class ConflictsResolveActivity :
         listener?.conflictDecisionMade(decision)
     }
 
-    private fun updateThumbnailIfNeeded(decision: Decision?, file: OCFile?, oldFile: OCFile?) {
-        if (decision != Decision.KEEP_BOTH && decision != Decision.KEEP_LOCAL) return
+    private fun updateThumbnailIfNeeded(decision: Decision?, remotePath: String) {
+        if (decision != Decision.KEEP_LOCAL) return
 
-        if (decision == Decision.KEEP_LOCAL) {
-            ThumbnailsCacheManager.removeFromCache(oldFile)
-        }
+        val existingFile = fileDataStorageManager.getFileByDecryptedRemotePath(remotePath) ?: return
+        ThumbnailsCacheManager.removeFromCache(existingFile)
+        existingFile.isUpdateThumbnailNeeded = true
 
-        if (file == null) return
-
-        file.isUpdateThumbnailNeeded = true
-        fileDataStorageManager.saveFile(file)
+        fileDataStorageManager.saveFile(existingFile)
     }
 
     private fun showErrorAndFinish(code: Int? = null) {
