@@ -328,7 +328,7 @@ class AlbumFileUploadWorker(
         upload.localAction,
         context,
         upload.isUseWifiOnly,
-        upload.isWhileChargingOnly,
+        upload.isWhilePluggedInOnly,
         true,
         FileDataStorageManager(user, context.contentResolver)
     ).apply {

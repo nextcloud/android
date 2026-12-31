@@ -115,23 +115,23 @@ class UploadIT : AbstractOnServerIT() {
     }
 
     @Test
-    fun testUploadOnChargingOnlyButNotCharging() {
-        val upload = ocUpload(EMPTY_FILE, "${FOLDER}notCharging.txt").apply { isWhileChargingOnly = true }
+    fun testUploadOnPluggedInOnlyButNotPluggedIn() {
+        val upload = ocUpload(EMPTY_FILE, "${FOLDER}notPluggedIn.txt").apply { isWhilePluggedInOnly = true }
 
-        val result = uploadOperation(upload, whileChargingOnly = true).execute(client)
+        val result = uploadOperation(upload, whilePluggedInOnly = true).execute(client)
 
         assertFalse(result.toString(), result.isSuccess)
         assertEquals(ResultCode.DELAYED_FOR_CHARGING, result.code)
     }
 
     @Test
-    fun testUploadOnChargingOnlyAndCharging() {
-        val upload = ocUpload(EMPTY_FILE, "${FOLDER}charging.txt").apply { isWhileChargingOnly = true }
+    fun testUploadOnPluggedInOnlyAndPluggedIn() {
+        val upload = ocUpload(EMPTY_FILE, "${FOLDER}pluggedIn.txt").apply { isWhilePluggedInOnly = true }
 
         val result = uploadOperation(
             upload,
-            powerManagementService = PowerManagementFactory.mockCharging,
-            whileChargingOnly = true
+            powerManagementService = PowerManagementFactory.mockPluggedIn,
+            whilePluggedInOnly = true
         ).execute(client)
 
         assertTrue(result.toString(), result.isSuccess)
@@ -153,7 +153,7 @@ class UploadIT : AbstractOnServerIT() {
 
     @Test
     fun testUploadOnWifiOnlyAndWifi() {
-        val upload = ocUpload(EMPTY_FILE, "${FOLDER}wifi.txt").apply { isWhileChargingOnly = true }
+        val upload = ocUpload(EMPTY_FILE, "${FOLDER}wifi.txt").apply { isWhilePluggedInOnly = true }
 
         val result = uploadOperation(upload, onWifiOnly = true).execute(client)
 
@@ -221,7 +221,7 @@ class UploadIT : AbstractOnServerIT() {
         connectivityService: ConnectivityService = connectivityServiceMock,
         powerManagementService: PowerManagementService = powerManagementServiceMock,
         onWifiOnly: Boolean = false,
-        whileChargingOnly: Boolean = false
+        whilePluggedInOnly: Boolean = false
     ): UploadFileOperation = UploadFileOperation(
         uploadsStorageManager,
         connectivityService,
@@ -233,7 +233,7 @@ class UploadIT : AbstractOnServerIT() {
         FileUploadWorker.LOCAL_BEHAVIOUR_COPY,
         targetContext,
         onWifiOnly,
-        whileChargingOnly,
+        whilePluggedInOnly,
         storageManager
     ).apply {
         setRemoteFolderToBeCreated()

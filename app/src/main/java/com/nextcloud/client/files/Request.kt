@@ -143,7 +143,7 @@ class UploadRequest internal constructor(
         private var createRemoteFolder = true
         private var trigger = UploadTrigger.USER
         private var requireWifi = false
-        private var requireCharging = false
+        private var requirePluggedIn = false
         private var postUploadAction = PostUploadAction.NONE
 
         fun setPaths(source: String, destination: String): Builder {
@@ -177,8 +177,8 @@ class UploadRequest internal constructor(
             return this
         }
 
-        fun setRequireCharging(require: Boolean): Builder {
-            this.requireCharging = require
+        fun setRequirePluggedIn(require: Boolean): Builder {
+            this.requirePluggedIn = require
             return this
         }
 
@@ -195,7 +195,7 @@ class UploadRequest internal constructor(
             upload.createdBy = this.trigger.value
             upload.localAction = this.postUploadAction.value
             upload.isUseWifiOnly = this.requireWifi
-            upload.isWhileChargingOnly = this.requireCharging
+            upload.isWhilePluggedInOnly = this.requirePluggedIn
             upload.uploadStatus = UploadsStorageManager.UploadStatus.UPLOAD_IN_PROGRESS
             return UploadRequest(user, upload)
         }

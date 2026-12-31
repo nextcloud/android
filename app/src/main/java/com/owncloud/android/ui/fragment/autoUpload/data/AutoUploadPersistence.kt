@@ -54,7 +54,6 @@ class AutoUploadPersistence(
 
     private fun applySyncState(item: AutoUploadFolder) {
         if (item.isEnabled) {
-            backgroundJobManager.updateAutoUploadConstraints(item)
             backgroundJobManager.startAutoUpload(item, overridePowerSaving = false)
             return
         }

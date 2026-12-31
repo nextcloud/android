@@ -78,7 +78,7 @@ class UploadDateTests {
             uploadEndTimestamp = 0,
             uploadEndTimestampLong = 1_650_000_000_000,
             lastResult = 0,
-            isWhileChargingOnly = 1,
+            isWhilePluggedInOnly = 1,
             isWifiOnly = 1,
             createdBy = 5,
             folderUnlockToken = "token123"
@@ -96,7 +96,7 @@ class UploadDateTests {
         assertEquals(entity.uploadEndTimestampLong, convertedEntity.uploadEndTimestampLong)
         assertEquals(entity.isCreateRemoteFolder, convertedEntity.isCreateRemoteFolder)
         assertEquals(entity.isWifiOnly, convertedEntity.isWifiOnly)
-        assertEquals(entity.isWhileChargingOnly, convertedEntity.isWhileChargingOnly)
+        assertEquals(entity.isWhilePluggedInOnly, convertedEntity.isWhilePluggedInOnly)
     }
 
     @Test

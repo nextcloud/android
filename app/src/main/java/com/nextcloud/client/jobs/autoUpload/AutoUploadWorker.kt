@@ -176,7 +176,8 @@ class AutoUploadWorker(
     }
 
     private fun isBlocked(syncedFolderID: Long): Boolean {
-        if (powerManagementService.isAppRestrictedByPowerSaving && !overridePowerSaving) {
+        val ignoresPowerSaving = syncedFolder.isPluggedInOnly || overridePowerSaving
+        if (powerManagementService.isAppRestrictedByPowerSaving && !ignoresPowerSaving) {
             Log_OC.w(TAG, "⚡ Skipping: device is in power saving mode")
             return true
         }
@@ -191,16 +192,16 @@ class AutoUploadWorker(
             return true
         }
 
-        if (isWaitingForCharging()) {
-            Log_OC.w(TAG, "🔌 Skipping: charging only folder but battery is not charging")
+        if (isWaitingForPower()) {
+            Log_OC.w(TAG, "🔌 Skipping: plugged in only folder and device is not plugged in")
             return true
         }
 
         return false
     }
 
-    private fun isWaitingForCharging(): Boolean =
-        syncedFolder.isChargingOnly && !powerManagementService.battery.isCharging
+    private fun isWaitingForPower(): Boolean =
+        syncedFolder.isPluggedInOnly && !powerManagementService.battery.isPluggedIn
 
     private suspend fun hasNothingToDo(): Boolean {
         if (repository.hasPendingFiles(syncedFolder)) {
@@ -239,7 +240,7 @@ class AutoUploadWorker(
         return if (lightVersion) {
             Log_OC.d(TAG, "light version is used")
             val arbitraryDataProvider = ArbitraryDataProviderImpl(context)
-            val needsCharging = context.resources.getBoolean(R.bool.syncedFolder_light_on_charging)
+            val needsPluggedIn = context.resources.getBoolean(R.bool.syncedFolder_light_on_charging)
             val needsWifi = arbitraryDataProvider.getBooleanValue(
                 accountName,
                 AutoUploadSettingsCategory.SYNCED_FOLDER_LIGHT_UPLOAD_ON_WIFI
@@ -247,10 +248,10 @@ class AutoUploadWorker(
             val uploadActionString = context.resources.getString(R.string.syncedFolder_light_upload_behaviour)
             val uploadAction = FileUploadWorker.getUploadAction(uploadActionString)
             Log_OC.d(TAG, "upload action is: $uploadAction")
-            Triple(needsCharging, needsWifi, uploadAction)
+            Triple(needsPluggedIn, needsWifi, uploadAction)
         } else {
             Log_OC.d(TAG, "not light version is used")
-            Triple(syncedFolder.isChargingOnly, syncedFolder.isWifiOnly, syncedFolder.uploadAction)
+            Triple(syncedFolder.isPluggedInOnly, syncedFolder.isWifiOnly, syncedFolder.uploadAction)
         }
     }
 
@@ -280,6 +281,11 @@ class AutoUploadWorker(
 
                 if (preferences.isGlobalUploadPaused) {
                     Log_OC.w(TAG, "⏸️ uploads paused, stopping auto upload")
+                    return@withContext
+                }
+
+                if (isWaitingForPower()) {
+                    Log_OC.w(TAG, "🔌 device unplugged, stopping auto upload")
                     return@withContext
                 }
 
@@ -423,7 +429,7 @@ class AutoUploadWorker(
         remotePath: String,
         capability: OCCapability
     ): AutoUploadEntityResult {
-        val (needsCharging, needsWifi, uploadAction) = getUploadSettings(syncedFolder, user.accountName)
+        val (needsPluggedIn, needsWifi, uploadAction) = getUploadSettings(syncedFolder, user.accountName)
         Log_OC.d(TAG, "creating oc upload for ${user.accountName}")
 
         // Get existing upload or create new one
@@ -460,7 +466,7 @@ class AutoUploadWorker(
             uploadStatus = UploadsStorageManager.UploadStatus.UPLOAD_IN_PROGRESS
             nameCollisionPolicy = syncedFolder.nameCollisionPolicy
             isUseWifiOnly = needsWifi
-            isWhileChargingOnly = needsCharging
+            isWhilePluggedInOnly = needsPluggedIn
             localAction = uploadAction
 
             isCreateRemoteFolder = true
@@ -485,7 +491,7 @@ class AutoUploadWorker(
         upload.localAction,
         context,
         upload.isUseWifiOnly,
-        upload.isWhileChargingOnly,
+        upload.isWhilePluggedInOnly,
         true,
         FileDataStorageManager(user, context.contentResolver)
     ).apply {
