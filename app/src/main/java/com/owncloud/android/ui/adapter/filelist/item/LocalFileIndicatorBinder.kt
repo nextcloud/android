@@ -108,11 +108,11 @@ internal class LocalFileIndicatorBinder(
     }
 
     private fun isFolderDownloaded(file: OCFile, user: User, storageManager: FileDataStorageManager): Boolean =
-        file.canCheckFolderDown() && storageManager.fileDao.isFolderDownloaded(file.remotePath, user.accountName)
+        file.canCheckFolderDown() &&
+            storageManager.fileDao.areAllFilesInFolderDownloaded(file.fileId, user.accountName)
 
     private fun OCFile.canCheckFolderDown(): Boolean = mimeType != null &&
         isFolder &&
         !isEncrypted &&
-        fileLength != 0L &&
         !etag.isNullOrBlank()
 }

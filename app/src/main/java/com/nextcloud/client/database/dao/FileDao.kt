@@ -142,22 +142,15 @@ interface FileDao {
 
     @Query(
         """
-    SELECT NOT EXISTS (
-        SELECT 1
-        FROM filelist
-        WHERE file_owner = :accountName
-          AND substr(path, 1, length(:folderPath)) = :folderPath
-          AND path != :folderPath
-          AND content_type IS NOT NULL
-          AND CASE
-              WHEN content_type IN ('${MimeType.DIRECTORY}', '${MimeType.WEBDAV_FOLDER}')
-                  THEN content_length != 0 AND (etag IS NULL OR TRIM(etag) = '')
-              ELSE media_path IS NULL OR TRIM(media_path) = ''
-          END
-    )
+    SELECT COUNT(*) > 0 AND SUM(media_path IS NULL OR TRIM(media_path) = '') = 0
+    FROM filelist
+    WHERE parent = :folderId
+      AND file_owner = :accountName
+      AND content_type IS NOT NULL
+      AND content_type NOT IN ('${MimeType.DIRECTORY}', '${MimeType.WEBDAV_FOLDER}')
 """
     )
-    fun isFolderDownloaded(folderPath: String, accountName: String): Boolean
+    fun areAllFilesInFolderDownloaded(folderId: Long, accountName: String): Boolean
 
     @Query(
         """
