@@ -29,10 +29,11 @@
     <string name="activity_chooser_title">Envia l\'enllaç a…</string>
     <string name="activity_icon">Activitat</string>
     <string name="add_media">Afegeix elements multimèdia</string>
-    <string name="add_new_public_share">Afegeix nou enllaç d\'accés públic</string>
+    <string name="add_new_public_share">Afegeix un enllaç públic nou</string>
     <string name="add_to_album">Afegeix a un àlbum</string>
     <string name="album_delete">Suprimeix l\'àlbum</string>
     <string name="album_rename_conflict">Aquest nom ja s\'utilitza.</string>
+    <string name="album_share">Comparteix l\'àlbum</string>
     <string name="album_stop_sharing">Deixar de compartir</string>
     <string name="app_config_base_url_title">URL base</string>
     <string name="app_config_disable_clipboard_title">Inhabilitació del porta-retalls</string>
@@ -134,7 +135,7 @@
     <string name="clipboard_label">Text copiat des de %1$s</string>
     <string name="clipboard_no_text_to_copy">No s\'ha rebut cap text per copiar al porta-retalls</string>
     <string name="clipboard_text_copied">Enllaç copiat</string>
-    <string name="clipboard_unexpected_error">Error inesperat mentre es copiava al porta-papers</string>
+    <string name="clipboard_unexpected_error">Error inesperat mentre es copiava al porta-retalls</string>
     <string name="common_back">Enrere</string>
     <string name="common_cancel">Cancel·la</string>
     <string name="common_cancel_sync">Cancel·la la sincronització</string>
@@ -557,7 +558,7 @@
     <string name="move_file_invalid_into_descendent">No és possible moure una carpeta en una de les seves pròpies carpetes</string>
     <string name="move_file_invalid_overwrite">Aquest fitxer ja existeix a la carpeta de destinació</string>
     <string name="move_file_not_found">Aquest fitxer no es pot moure. Si us plau comproveu que existeixi.</string>
-    <string name="mute_all_notifications">Silencieu totes les notificacions</string>
+    <string name="mute_all_notifications">Silencia totes les notificacions</string>
     <string name="network_error_connect_timeout_exception">S\'ha produït un error mentre s\'esperava el servidor. L\'operació no s\'ha pogut completar</string>
     <string name="network_error_socket_exception">S\'ha produït un error durant la connexió al servidor</string>
     <string name="network_error_socket_timeout_exception">S\'ha produït un error mentre s\'esperava el servidor. L\'operació no s\'ha pogut completar</string>
@@ -735,7 +736,7 @@
     <string name="richdocuments_failed_to_load_document">Ha fallat la càrrega del document!</string>
     <string name="scanQR_description">Inici de sessió amb un codi QR</string>
     <string name="screenshot_01_gridView_heading">Protegint les vostres dades </string>
-    <string name="screenshot_01_gridView_subline">productivitat autohostatjada</string>
+    <string name="screenshot_01_gridView_subline">productivitat autoallotjada</string>
     <string name="screenshot_02_listView_heading">Explorar i compartir</string>
     <string name="screenshot_02_listView_subline">totes les accions als vostres dits</string>
     <string name="screenshot_03_drawer_heading">Activitat, comparticions, …</string>
@@ -780,7 +781,7 @@
     <string name="share_link_forbidden_permissions">per compartir aquest fitxer</string>
     <string name="share_link_optional_password_title">Introduïu una contrasenya opcional</string>
     <string name="share_link_password_title">Escriviu una contrasenya</string>
-    <string name="share_link_with_label">Compartir enllaç (%1$s)</string>
+    <string name="share_link_with_label">Enllaç de compartició (%1$s)</string>
     <string name="share_no_expiration_date_label">Establiu una data de caducitat</string>
     <string name="share_no_password_title">Estableix la contrasenya</string>
     <string name="share_permission_can_edit">Pot editar</string>
@@ -796,7 +797,7 @@
     <string name="share_send_note">Nota al destinatari</string>
     <string name="share_settings">Paràmetres</string>
     <string name="share_via_link_hide_download">Amaga la baixada</string>
-    <string name="share_via_link_section_title">Comparteix l\'enllaç</string>
+    <string name="share_via_link_section_title">Enllaç de compartició</string>
     <string name="share_via_link_send_link_label">Envia l\'enllaç</string>
     <string name="share_via_link_unset_password">No definit</string>
     <string name="shared_avatar_desc">Avatar de l\'usuari compartit</string>

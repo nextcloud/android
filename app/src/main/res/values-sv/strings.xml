@@ -3,7 +3,7 @@
     <string name="about_android">%1$s Android-app</string>
     <string name="about_title">Om</string>
     <string name="about_version">version %1$s</string>
-    <string name="about_version_with_build">version %1$s, bygge nr %2$s</string>
+    <string name="about_version_with_build">version %1$s, bygge %2$s</string>
     <string name="account_creation_failed">Det gick inte att skapa kontot</string>
     <string name="account_icon">Kontoikon</string>
     <string name="account_not_found">Kontot hittades inte!</string>
@@ -185,7 +185,7 @@
     <string name="cancel_upload">Avbryt</string>
     <string name="certificate_load_problem">Det uppstod ett problem med att läsa in certifikatet.</string>
     <string name="changelog_dev_version">Ändringslogg för utvecklingsversionen</string>
-    <string name="check_back_later_or_reload">Återkom senare eller ladda om.</string>
+    <string name="check_back_later_or_reload">Kom tillbaka senare eller läs in sidan på nytt.</string>
     <string name="checkbox">Kryssruta</string>
     <string name="choose_local_folder">Välj lokal mapp…</string>
     <string name="choose_remote_folder">Välj fjärrmapp …</string>
@@ -1012,7 +1012,7 @@ För att fortsätta använda ände-till-ände-kryptering ska du säkerhetskopier
     <string name="share_permission_view_only">Endast visning</string>
     <string name="share_permissions">Delningsbehörigheter</string>
     <string name="share_re_share_permission">Dela</string>
-    <string name="share_read_permission">Läs</string>
+    <string name="share_read_permission">Läsa</string>
     <string name="share_remote_clarification">%1$s (extern)</string>
     <string name="share_room_clarification">%1$s (konversation)</string>
     <string name="share_search">Namn, federerat moln-ID eller e-postadress…</string>
@@ -1281,7 +1281,7 @@ Det kan kräva mycket lagringsutrymme och ta en stund beroende på anslutningen.
     <string name="uploads_view_upload_status_failed_permission_error">Behörighetsfel</string>
     <string name="uploads_view_upload_status_failed_ssl_certificate_not_trusted">Otillförlitligt servercertifikat</string>
     <string name="uploads_view_upload_status_service_interrupted">App avslutad</string>
-    <string name="uploads_view_upload_status_skip">Hoppades över</string>
+    <string name="uploads_view_upload_status_skip">Överhoppad</string>
     <string name="uploads_view_upload_status_skip_reason">En fil med samma namn finns redan.</string>
     <string name="uploads_view_upload_status_succeeded">Slutförd</string>
     <string name="uploads_view_upload_status_succeeded_same_file">Samma fil hittades på servern. Uppladdningen hoppas över.</string>
