@@ -71,8 +71,8 @@ class ContentObserverWork(
     }
 
     private suspend fun checkAndTriggerAutoUpload() = withContext(Dispatchers.IO) {
-        if (powerManagementService.isAppRestrictedByPowerSaving) {
-            Log_OC.w(TAG, "⚡ Power saving mode active — skipping file sync.")
+        if (powerManagementService.isAppRestrictedByPowerSaving && !powerManagementService.battery.isPluggedIn) {
+            Log_OC.w(TAG, "⚡ Power saving mode active and device not plugged in — skipping file sync.")
             return@withContext
         }
 

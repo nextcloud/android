@@ -155,7 +155,7 @@ class ContactsBackupWork(
             .setTrigger(UploadTrigger.USER)
             .setPostAction(PostUploadAction.MOVE_TO_APP)
             .setRequireWifi(false)
-            .setRequireCharging(false)
+            .setRequirePluggedIn(false)
             .build()
 
         val connection = TransferManagerConnection(applicationContext, user)

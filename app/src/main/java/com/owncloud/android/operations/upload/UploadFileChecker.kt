@@ -98,7 +98,7 @@ class UploadFileChecker(
         remotePath: String,
         originalFile: File,
         wifiOnly: Boolean,
-        chargingOnly: Boolean,
+        pluggedInOnly: Boolean,
         ignoringPowerSaveMode: Boolean
     ): RemoteOperationResult<Any>? {
         Log_OC.d(TAG, "checking conditions")
@@ -113,13 +113,13 @@ class UploadFileChecker(
             return RemoteOperationResult(ResultCode.LOCAL_FILE_NOT_FOUND)
         }
 
-        if (!ignoringPowerSaveMode && powerManagementService.isAppRestrictedByPowerSaving) {
+        if (!pluggedInOnly && !ignoringPowerSaveMode && powerManagementService.isAppRestrictedByPowerSaving) {
             Log_OC.d(TAG, "Upload delayed because device is in power save mode: $remotePath")
             return RemoteOperationResult(ResultCode.DELAYED_IN_POWER_SAVE_MODE)
         }
 
-        if (chargingOnly && !powerManagementService.battery.isCharging) {
-            Log_OC.d(TAG, "Upload delayed until the device is charging: $remotePath")
+        if (pluggedInOnly && !powerManagementService.battery.isPluggedIn) {
+            Log_OC.d(TAG, "Upload delayed until the device is plugged in: $remotePath")
             return RemoteOperationResult(ResultCode.DELAYED_FOR_CHARGING)
         }
 

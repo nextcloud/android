@@ -63,7 +63,7 @@ class AutoUploadForm(
         get() = with(binding) {
             listOf(
                 settingInstantUploadOnWifiContainer,
-                settingInstantUploadOnChargingContainer,
+                settingInstantUploadOnPluggedInContainer,
                 settingInstantUploadExistingContainer,
                 settingInstantUploadPathUseSubfoldersContainer,
                 settingInstantUploadExcludeHiddenContainer,
@@ -77,7 +77,7 @@ class AutoUploadForm(
         get() = with(binding) {
             listOf(
                 settingInstantUploadOnWifiCheckbox,
-                settingInstantUploadOnChargingCheckbox,
+                settingInstantUploadOnPluggedInCheckbox,
                 settingInstantUploadExistingCheckbox,
                 settingInstantUploadPathUseSubfoldersCheckbox,
                 settingInstantUploadExcludeHiddenCheckbox
@@ -128,7 +128,7 @@ class AutoUploadForm(
         viewThemeUtils.androidx.colorSwitchCompat(binding.syncEnabled)
         viewThemeUtils.platform.themeCheckbox(
             binding.settingInstantUploadOnWifiCheckbox,
-            binding.settingInstantUploadOnChargingCheckbox,
+            binding.settingInstantUploadOnPluggedInCheckbox,
             binding.settingInstantUploadExistingCheckbox,
             binding.settingInstantUploadPathUseSubfoldersCheckbox,
             binding.settingInstantUploadExcludeHiddenCheckbox
@@ -142,8 +142,8 @@ class AutoUploadForm(
         bindCheckbox(settingInstantUploadOnWifiContainer, settingInstantUploadOnWifiCheckbox) {
             syncedFolder.isWifiOnly = it
         }
-        bindCheckbox(settingInstantUploadOnChargingContainer, settingInstantUploadOnChargingCheckbox) {
-            syncedFolder.isChargingOnly = it
+        bindCheckbox(settingInstantUploadOnPluggedInContainer, settingInstantUploadOnPluggedInCheckbox) {
+            syncedFolder.isPluggedInOnly = it
         }
         bindCheckbox(settingInstantUploadExistingContainer, settingInstantUploadExistingCheckbox) {
             syncedFolder.alsoUploadExistingFiles = it
@@ -183,7 +183,7 @@ class AutoUploadForm(
         with(binding) {
             remoteFolderSummary.text = syncedFolder.remotePath ?: context.getString(R.string.choose_remote_folder)
             settingInstantUploadOnWifiCheckbox.isChecked = syncedFolder.isWifiOnly
-            settingInstantUploadOnChargingCheckbox.isChecked = syncedFolder.isChargingOnly
+            settingInstantUploadOnPluggedInCheckbox.isChecked = syncedFolder.isPluggedInOnly
             settingInstantUploadExistingCheckbox.isChecked = syncedFolder.alsoUploadExistingFiles
             settingInstantUploadPathUseSubfoldersCheckbox.isChecked = syncedFolder.isSubfolderByDate
             settingInstantUploadExcludeHiddenCheckbox.isChecked = syncedFolder.isExcludeHidden

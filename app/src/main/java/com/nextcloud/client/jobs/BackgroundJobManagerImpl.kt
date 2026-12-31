@@ -23,6 +23,7 @@ import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequest
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
+import androidx.work.WorkQuery
 import androidx.work.workDataOf
 import com.nextcloud.client.account.User
 import com.nextcloud.client.core.Clock
@@ -49,6 +50,7 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.operations.DownloadType
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Duration
 import java.util.Date
@@ -508,12 +510,14 @@ internal class BackgroundJobManagerImpl(
     override fun isAutoUploadIgnoringPowerSavingScheduled(syncedFolderID: Long): Boolean =
         scheduledWorkInfos.value.isWorkScheduled(autoUploadIgnorePowerSavingTag(syncedFolderID))
 
-    override fun cancelEnqueuedAutoUploads() {
-        val autoUploadClassTag = formatClassTag(AutoUploadWorker::class)
+    override suspend fun cancelEnqueuedAutoUploads() {
+        val autoUploadQuery = WorkQuery.fromTags(formatClassTag(AutoUploadWorker::class))
 
-        scheduledWorkInfos.value
-            .filter { autoUploadClassTag in it.tags }
-            .filter { it.state == WorkInfo.State.ENQUEUED && it.periodicityInfo != null }
+        // older app versions queued one periodic job per folder, which the single periodic rescan replaces
+        // their jobs may also still require charging and would block new auto uploads of the folder
+        workManager.getWorkInfosFlow(autoUploadQuery).first()
+            .filter { it.state == WorkInfo.State.ENQUEUED }
+            .filter { it.periodicityInfo != null || it.constraints.requiresCharging() }
             .forEach { workManager.cancelWorkById(it.id) }
     }
 
@@ -548,24 +552,6 @@ internal class BackgroundJobManagerImpl(
         )
     }
 
-    override fun updateAutoUploadConstraints(syncedFolder: AutoUploadFolder) {
-        val nameTag = formatNameTag(autoUploadWorkName(syncedFolder.id))
-        val ignorePowerSavingTag = autoUploadIgnorePowerSavingTag(syncedFolder.id)
-
-        scheduledWorkInfos.value
-            .filter { nameTag in it.tags }
-            .forEach { workInfo ->
-                val request = autoUploadRequestBuilder(
-                    syncedFolder,
-                    overridePowerSaving = ignorePowerSavingTag in workInfo.tags
-                )
-                    .setId(workInfo.id)
-                    .build()
-
-                workManager.updateWork(request)
-            }
-    }
-
     private fun autoUploadRequestBuilder(
         syncedFolder: AutoUploadFolder,
         overridePowerSaving: Boolean
@@ -577,7 +563,7 @@ internal class BackgroundJobManagerImpl(
             .putLong(AutoUploadWorker.SYNCED_FOLDER_ID, syncedFolderID)
             .build()
 
-        val constraints = SupportedNetworkTransports.getConstraints(requiresCharging = syncedFolder.isChargingOnly)
+        val constraints = SupportedNetworkTransports.getConstraints()
 
         val requestBuilder = oneTimeRequestBuilder(
             jobClass = AutoUploadWorker::class,

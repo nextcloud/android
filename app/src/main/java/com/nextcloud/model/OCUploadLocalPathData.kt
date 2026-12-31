@@ -22,7 +22,7 @@ data class OCUploadLocalPathData(
     val createRemoteFolder: Boolean,
     val creationType: Int,
     val requiresWifi: Boolean,
-    val requiresCharging: Boolean,
+    val requiresPluggedIn: Boolean,
     val collisionPolicy: NameCollisionPolicy
 ) {
     companion object {
@@ -35,7 +35,7 @@ data class OCUploadLocalPathData(
                 createRemoteFolder = true,
                 UploadFileOperation.CREATED_BY_USER,
                 requiresWifi = false,
-                requiresCharging = false,
+                requiresPluggedIn = false,
                 NameCollisionPolicy.ASK_USER
             )
 
@@ -52,7 +52,7 @@ data class OCUploadLocalPathData(
             createRemoteFolder = true,
             UploadFileOperation.CREATED_BY_USER,
             requiresWifi = false,
-            requiresCharging = false,
+            requiresPluggedIn = false,
             NameCollisionPolicy.RENAME
         )
 
@@ -71,7 +71,7 @@ data class OCUploadLocalPathData(
             createRemoteFolder = createRemoteFolder,
             UploadFileOperation.CREATED_BY_USER,
             requiresWifi = false,
-            requiresCharging = false,
+            requiresPluggedIn = false,
             NameCollisionPolicy.ASK_USER
         )
     }
@@ -80,7 +80,7 @@ data class OCUploadLocalPathData(
         OCUpload(localPath, remotePaths[index], user.accountName).apply {
             nameCollisionPolicy = collisionPolicy
             isUseWifiOnly = requiresWifi
-            isWhileChargingOnly = requiresCharging
+            isWhilePluggedInOnly = requiresPluggedIn
             uploadStatus = UploadStatus.UPLOAD_IN_PROGRESS
             createdBy = creationType
             isCreateRemoteFolder = createRemoteFolder
@@ -97,7 +97,7 @@ data class OCUploadLocalPathData(
         if (createRemoteFolder != other.createRemoteFolder) return false
         if (creationType != other.creationType) return false
         if (requiresWifi != other.requiresWifi) return false
-        if (requiresCharging != other.requiresCharging) return false
+        if (requiresPluggedIn != other.requiresPluggedIn) return false
         if (user != other.user) return false
         if (!localPaths.contentEquals(other.localPaths)) return false
         if (!remotePaths.contentEquals(other.remotePaths)) return false
@@ -111,7 +111,7 @@ data class OCUploadLocalPathData(
         result = 31 * result + createRemoteFolder.hashCode()
         result = 31 * result + creationType
         result = 31 * result + requiresWifi.hashCode()
-        result = 31 * result + requiresCharging.hashCode()
+        result = 31 * result + requiresPluggedIn.hashCode()
         result = 31 * result + user.hashCode()
         result = 31 * result + localPaths.contentHashCode()
         result = 31 * result + remotePaths.contentHashCode()

@@ -590,7 +590,7 @@
     <string name="placeholder_scan_indicator" translatable="false">Low battery, upload might take longer</string>
 
     <string name="auto_upload_on_wifi">Only upload on unmetered Wi-Fi</string>
-    <string name="instant_upload_on_charging">Only upload when charging</string>
+    <string name="auto_upload_only_when_plugged_in">Only upload when plugged in</string>
     <string name="instant_upload_existing">Also upload existing files</string>
     <string name="instant_upload_path">/InstantUpload</string>
     <string name="auto_upload_path">/AutoUpload</string>
@@ -801,7 +801,7 @@
     <string name="offline_mode">No internet connection</string>
     <string name="offline_mode_info_title">You\'re offline, but work continues</string>
     <string name="offline_mode_info_description">Even without an internet connection, you can organize your folders, create files. Once you\'re back online, your pending actions will automatically sync.</string>
-    <string name="uploads_view_upload_status_waiting_for_charging">Awaiting charge</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">Waiting to be plugged in</string>
     <string name="actionbar_search">Search</string>
     <string name="drawer_synced_folders">Auto upload</string>
     <string name="drawer_community">Community</string>

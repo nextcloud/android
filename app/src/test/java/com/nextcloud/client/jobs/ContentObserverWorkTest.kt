@@ -12,6 +12,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.work.WorkerParameters
 import com.nextcloud.client.database.dao.FileSystemDao
+import com.nextcloud.client.device.BatteryStatus
 import com.nextcloud.client.device.PowerManagementService
 import com.nextcloud.client.jobs.autoUpload.AutoUploadHelper
 import com.nextcloud.client.jobs.autoUpload.FileSystemRepository
@@ -99,6 +100,7 @@ class ContentObserverWorkTest {
     fun power_saving_stops_a_run_before_folders_are_read() {
         runBlocking {
             whenever(powerManagementService.isAppRestrictedByPowerSaving).thenReturn(true)
+            whenever(powerManagementService.battery).thenReturn(BatteryStatus(isPluggedIn = false))
 
             worker.doWork()
 
