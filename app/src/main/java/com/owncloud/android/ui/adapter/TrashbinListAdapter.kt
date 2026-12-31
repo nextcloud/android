@@ -95,7 +95,7 @@ class TrashbinListAdapter(
 
         val binding = TrashbinItemBinding.inflate(inflater, parent, false)
         val cornerRadius = context.resources.getDimension(R.dimen.selected_grid_container_radius)
-        binding.ListItemLayout.outlineProvider = createRoundedOutline(context, cornerRadius)
+        binding.ListItemLayout.outlineProvider = createRoundedOutline(cornerRadius)
         binding.ListItemLayout.clipToOutline = true
 
         return TrashbinFileViewHolder(binding)

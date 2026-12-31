@@ -145,16 +145,19 @@ interface FileDao {
     SELECT NOT EXISTS (
         SELECT 1
         FROM filelist
-        WHERE parent = :parentId
-          AND file_owner = :accountName
+        WHERE file_owner = :accountName
+          AND substr(path, 1, length(:folderPath)) = :folderPath
+          AND path != :folderPath
           AND content_type IS NOT NULL
-          AND content_type != '${MimeType.DIRECTORY}'
-          AND content_type != '${MimeType.WEBDAV_FOLDER}'
-          AND (media_path IS NULL OR TRIM(media_path) = '')
+          AND CASE
+              WHEN content_type IN ('${MimeType.DIRECTORY}', '${MimeType.WEBDAV_FOLDER}')
+                  THEN content_length != 0 AND (etag IS NULL OR TRIM(etag) = '')
+              ELSE media_path IS NULL OR TRIM(media_path) = ''
+          END
     )
 """
     )
-    fun areAllFilesHaveMediaPath(parentId: Long, accountName: String): Boolean
+    fun isFolderDownloaded(folderPath: String, accountName: String): Boolean
 
     @Query(
         """

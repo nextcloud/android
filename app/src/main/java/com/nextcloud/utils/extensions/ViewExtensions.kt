@@ -9,9 +9,7 @@ package com.nextcloud.utils.extensions
 
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
-import android.content.Context
 import android.graphics.Outline
-import android.util.TypedValue
 import android.view.View
 import android.view.ViewOutlineProvider
 import androidx.coordinatorlayout.widget.CoordinatorLayout
@@ -50,29 +48,24 @@ fun View?.setVisibilityWithAnimation(condition: Boolean, duration: Long = 200L) 
     }
 }
 
-fun View?.makeRounded(context: Context, cornerRadius: Float) {
+fun View?.makeRounded(cornerRadius: Float) {
     this?.let {
         it.apply {
-            outlineProvider = createRoundedOutline(context, cornerRadius)
+            outlineProvider = createRoundedOutline(cornerRadius)
             clipToOutline = true
         }
     }
 }
 
-fun createRoundedOutline(context: Context, cornerRadiusValue: Float): ViewOutlineProvider =
+fun createRoundedOutline(cornerRadius: Float): ViewOutlineProvider =
     object : ViewOutlineProvider() {
         override fun getOutline(view: View, outline: Outline) {
             val left = 0
             val top = 0
             val right = view.width
             val bottom = view.height
-            val cornerRadius = TypedValue.applyDimension(
-                TypedValue.COMPLEX_UNIT_DIP,
-                cornerRadiusValue,
-                context.resources.displayMetrics
-            ).toInt()
 
-            outline.setRoundRect(left, top, right, bottom, cornerRadius.toFloat())
+            outline.setRoundRect(left, top, right, bottom, cornerRadius)
         }
     }
 

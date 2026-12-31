@@ -38,7 +38,7 @@ import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.ComponentsGetter
 import com.owncloud.android.ui.adapter.filelist.CommonFileListAdapterInterface
-import com.owncloud.android.ui.adapter.filelist.item.FileListDelegate
+import com.owncloud.android.ui.adapter.filelist.FileListSelection
 import com.owncloud.android.ui.fragment.FileListScope
 import com.owncloud.android.ui.interfaces.FileListAdapterListener
 import com.owncloud.android.utils.FileSortOrder
@@ -79,23 +79,8 @@ class GalleryAdapter(
             invalidateCaches()
         }
 
-    private val fileListDelegate: FileListDelegate
-    private var storageManager: FileDataStorageManager = transferServiceGetter.storageManager
-
-    init {
-        fileListDelegate = FileListDelegate(
-            transferServiceGetter.fileUploaderHelper,
-            context,
-            listener,
-            user,
-            storageManager,
-            false,
-            transferServiceGetter,
-            showMetadata = false,
-            showShareAvatar = false,
-            viewThemeUtils
-        )
-    }
+    private val selection = FileListSelection()
+    private val cellBinder = GalleryCellBinder(context, listener, user, transferServiceGetter.storageManager)
 
     private fun invalidateCaches() {
         Log_OC.d(TAG, "invalidating caches")
@@ -164,7 +149,8 @@ class GalleryAdapter(
         } else {
             GalleryRowHolder(
                 GalleryRowBinding.inflate(LayoutInflater.from(parent.context), parent, false),
-                fileListDelegate,
+                cellBinder,
+                selection,
                 this,
                 viewThemeUtils
             )
@@ -276,22 +262,22 @@ class GalleryAdapter(
             ?.getOrNull(0)
     }
 
-    override fun isMultiSelect(): Boolean = fileListDelegate.isMultiSelect
+    override fun isMultiSelect(): Boolean = selection.isMultiSelect
 
     override fun cancelAllPendingTasks() {
         thumbnailGenerator.fileThumbnailGenerator.cancelPendingTasks()
     }
 
     override fun addCheckedFile(file: OCFile) {
-        fileListDelegate.addCheckedFile(file)
+        selection.check(file)
     }
 
-    override fun isCheckedFile(file: OCFile): Boolean = fileListDelegate.isCheckedFile(file)
+    override fun isCheckedFile(file: OCFile): Boolean = selection.isChecked(file)
 
-    override fun getCheckedItems(): Set<OCFile> = fileListDelegate.checkedItems
+    override fun getCheckedItems(): Set<OCFile> = selection.checkedItems
 
     override fun removeCheckedFile(file: OCFile) {
-        fileListDelegate.removeCheckedFile(file)
+        selection.uncheck(file)
     }
 
     override fun notifyItemChanged(file: OCFile) {
@@ -322,7 +308,7 @@ class GalleryAdapter(
      */
     @SuppressLint("NotifyDataSetChanged")
     override fun setMultiSelect(isMultiSelect: Boolean) {
-        fileListDelegate.isMultiSelect = isMultiSelect
+        selection.isMultiSelect = isMultiSelect
         notifyDataSetChanged()
     }
 
@@ -332,11 +318,11 @@ class GalleryAdapter(
 
     private fun addAllFilesToCheckedFiles() {
         val allFiles = getAllFiles()
-        fileListDelegate.addToCheckedFiles(allFiles)
+        selection.checkAll(allFiles)
     }
 
     override fun clearCheckedItems() {
-        fileListDelegate.clearCheckedItems()
+        selection.clear()
     }
 
     @VisibleForTesting
@@ -361,8 +347,8 @@ class GalleryAdapter(
         notifyDataSetChanged()
     }
 
-    fun setCheckedItem(files: Set<OCFile>?) {
-        fileListDelegate.setCheckedItem(files)
+    fun setCheckedItem(files: Set<OCFile>) {
+        selection.replaceWith(files)
     }
 
     fun markAsFavorite(remotePath: String, favorite: Boolean) {
@@ -396,6 +382,6 @@ class GalleryAdapter(
     override fun setSortOrder(mFile: OCFile?, sortOrder: FileSortOrder) = Unit
 
     fun cleanup() {
-        fileListDelegate.cleanup()
+        cellBinder.cleanup()
     }
 }

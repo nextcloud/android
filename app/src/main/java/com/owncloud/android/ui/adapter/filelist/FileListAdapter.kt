@@ -122,17 +122,17 @@ class FileListAdapter(
         .get(activity)
         .getUserData(user.toPlatformAccount(), AccountUtils.Constants.KEY_USER_ID)
 
+    private val selection = FileListSelection()
+
     private val fileListDelegate = FileListDelegate(
         FileUploadHelper.instance(),
         activity,
         listener,
-        user,
-        storageManager,
+        selection,
         hideItemOptions,
         transferServiceGetter,
-        showMetadata = true,
-        showShareAvatar = true,
         viewThemeUtils,
+        thumbnailGenerator,
         syncedFolderProvider
     )
 
@@ -216,8 +216,7 @@ class FileListAdapter(
     override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
         val iconId = payloads.firstOrNull() as? Int
         if (iconId != null && FileListDiffer.REBIND_PAYLOAD !in payloads && holder is FileViewHolder) {
-            holder.localFileIndicator.setImageResource(iconId)
-            holder.localFileIndicator.visibility = View.VISIBLE
+            fileListDelegate.updateLocalFileIndicator(holder, iconId)
             return
         }
         super.onBindViewHolder(holder, position, payloads)
@@ -233,11 +232,11 @@ class FileListAdapter(
         differ.detach()
     }
 
-    override fun isMultiSelect(): Boolean = fileListDelegate.isMultiSelect
+    override fun isMultiSelect(): Boolean = selection.isMultiSelect
 
     @SuppressLint("NotifyDataSetChanged")
     override fun setMultiSelect(isMultiSelect: Boolean) {
-        fileListDelegate.isMultiSelect = isMultiSelect
+        selection.isMultiSelect = isMultiSelect
         notifyDataSetChanged()
     }
 
@@ -261,7 +260,7 @@ class FileListAdapter(
         if (storageManager != this.storageManager) {
             this.storageManager = storageManager
             adapterDataProvider = FileListAdapterDataProviderImpl(storageManager)
-            fileListDelegate.setShowShareAvatar(true)
+            fileListDelegate.showShareAvatar = true
             this.user = user
         }
 
@@ -279,7 +278,7 @@ class FileListAdapter(
         }
     }
 
-    override fun setHighlightedItem(file: OCFile) = fileListDelegate.setHighlightedItem(file)
+    override fun setHighlightedItem(file: OCFile) = selection.highlight(file)
 
     override fun setSortOrder(mFile: OCFile?, sortOrder: FileSortOrder) {
         if (searchType == SearchType.FAVORITE_SEARCH) {
@@ -298,13 +297,13 @@ class FileListAdapter(
         displayedSortOrder = sortOrder
     }
 
-    override fun addCheckedFile(file: OCFile) = fileListDelegate.addCheckedFile(file)
+    override fun addCheckedFile(file: OCFile) = selection.check(file)
 
-    override fun isCheckedFile(file: OCFile): Boolean = fileListDelegate.isCheckedFile(file)
+    override fun isCheckedFile(file: OCFile): Boolean = selection.isChecked(file)
 
-    override fun getCheckedItems(): Set<OCFile> = fileListDelegate.checkedItems
+    override fun getCheckedItems(): Set<OCFile> = selection.checkedItems
 
-    override fun removeCheckedFile(file: OCFile) = fileListDelegate.removeCheckedFile(file)
+    override fun removeCheckedFile(file: OCFile) = selection.uncheck(file)
 
     override fun notifyItemChanged(file: OCFile) {
         val recommendedAdapter = visibleRecommendedFilesAdapterFor(file)
@@ -317,11 +316,11 @@ class FileListAdapter(
 
     override fun getFilesCount(): Int = files.size
 
-    override fun clearCheckedItems() = fileListDelegate.clearCheckedItems()
+    override fun clearCheckedItems() = selection.clear()
 
     override fun selectAll(value: Boolean) {
         if (value) {
-            fileListDelegate.addToCheckedFiles(files)
+            selection.checkAll(files)
         } else {
             clearCheckedItems()
         }
@@ -419,7 +418,7 @@ class FileListAdapter(
         displayedSortOrder = sortOrder
     }
 
-    fun setCheckedItem(files: Set<OCFile>?) = fileListDelegate.setCheckedItem(files)
+    fun setCheckedItem(files: Set<OCFile>) = selection.replaceWith(files)
 
     fun setFiles(files: List<OCFile>) = differ.submit(files.toList())
 
@@ -563,11 +562,13 @@ class FileListAdapter(
     }
 
     fun setShowMetadata(bool: Boolean) {
-        fileListDelegate.isMultiSelect = bool
+        fileListDelegate.showMetadata = bool
     }
 
     @VisibleForTesting
-    fun setShowShareAvatar(bool: Boolean) = fileListDelegate.setShowShareAvatar(bool)
+    fun setShowShareAvatar(bool: Boolean) {
+        fileListDelegate.showShareAvatar = bool
+    }
 
     @VisibleForTesting
     fun setCurrentDirectory(folder: OCFile?) {
@@ -614,7 +615,7 @@ class FileListAdapter(
     }
 
     private fun bindCommon(holder: FileViewHolder, file: OCFile) {
-        fileListDelegate.bindViewHolder(holder, file, currentDirectory, thumbnailGenerator, gridView)
+        fileListDelegate.bindViewHolder(holder, file, currentDirectory, user, storageManager, gridView)
 
         val filename = storageManager.getFilenameConsideringOfflineOperation(file)
 
