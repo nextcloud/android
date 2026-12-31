@@ -159,6 +159,7 @@ class ConflictsResolveActivity :
                     fileDataStorageManager.offlineOperationDao.getByPath(it)
                 }
 
+                // Before handling any decision, make sure the old thumbnail will be replaced.
                 upload?.remotePath?.let { updateThumbnailIfNeeded(decision, it) }
 
                 when (decision) {
@@ -374,8 +375,10 @@ class ConflictsResolveActivity :
     }
 
     private fun updateThumbnailIfNeeded(decision: Decision?, remotePath: String) {
+        // Only keeping the local file requires a thumbnail update, other choices do not change the server file.
         if (decision != Decision.KEEP_LOCAL) return
 
+        // Do not save the uploaded file here, the app could then delete the user's original file from the phone.
         val existingFile = fileDataStorageManager.getFileByDecryptedRemotePath(remotePath) ?: return
         ThumbnailsCacheManager.removeFromCache(existingFile)
         existingFile.isUpdateThumbnailNeeded = true
