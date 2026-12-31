@@ -134,6 +134,9 @@ class EncryptedFileUploaderTest {
             RemoteOperationResult(ResultCode.OK)
         }
 
+        mockkConstructor(RemoveFileOperation::class)
+        every { anyConstructed<RemoveFileOperation>().execute(client) } returns RemoteOperationResult<Any>(ResultCode.OK)
+
         every { storageManager.findDuplicatedFile(any(), any()) } returns duplicatedFile
     }
 
@@ -229,7 +232,24 @@ class EncryptedFileUploaderTest {
         val result = upload(createOperation())
 
         assertTrue(result.isSuccess)
-        verify(exactly = 1) { uploadHelper.removeDuplicatedFile(duplicatedFile, client, user, any()) }
+        verifyOrder {
+            EncryptionUtils.unlockFolder(parentFile, client, TOKEN)
+            storageManager.updateE2EECounter(parentFile, v2Metadata)
+            anyConstructed<RemoveFileOperation>().execute(client)
+        }
+    }
+
+    @Test
+    fun `overwrite keeps the local file when it is the uploaded one`() {
+        addExistingFile()
+        duplicatedFile.storagePath = localFile.absolutePath
+        every { FileStorageUtils.getDefaultSavePathFor(any(), any()) } returns localFile.absolutePath
+
+        val result = upload(createOperation())
+
+        assertTrue(result.isSuccess)
+        assertNull(duplicatedFile.storagePath)
+        verify(exactly = 1) { anyConstructed<RemoveFileOperation>().execute(client) }
     }
 
     @Test
@@ -435,7 +455,7 @@ class EncryptedFileUploaderTest {
     }
 
     private fun verifyOldFileKeptAndFolderUnlocked() {
-        verify(exactly = 0) { uploadHelper.removeDuplicatedFile(any(), any(), any(), any()) }
+        verify(exactly = 0) { anyConstructed<RemoveFileOperation>().execute(any<OwnCloudClient>()) }
         verify(exactly = 1) { EncryptionUtils.unlockFolder(parentFile, client, TOKEN) }
     }
 

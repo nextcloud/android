@@ -7,7 +7,6 @@
 
 package com.owncloud.android.operations
 
-import com.nextcloud.client.jobs.upload.FileUploadHelper
 import com.nextcloud.utils.AppConstants
 import com.nextcloud.utils.e2ee.E2ECounterHelper
 import com.nextcloud.utils.e2ee.E2EVersionHelper
@@ -486,13 +485,23 @@ internal class EncryptedFileUploader(
     private fun onFolderUnlocked(result: RemoteOperationResult<*>) {
         Log_OC.d(TAG, "Folder successfully unlocked: ${parentFile.fileName}")
 
-        operation.duplicatedEncryptedFile?.takeIf { result.isSuccess }?.let { duplicatedFile ->
-            FileUploadHelper.instance().removeDuplicatedFile(duplicatedFile, client, user) {
-                operation.duplicatedEncryptedFile = null
-            }
+        (metadata as? DecryptedFolderMetadataFile)?.let { storageManager.updateE2EECounter(parentFile, it) }
+
+        if (result.isSuccess) {
+            operation.duplicatedEncryptedFile?.let { removeReplacedFile(it) }
+        }
+    }
+
+    private fun removeReplacedFile(replacedFile: OCFile) {
+        val replacedLocalFile = File(FileStorageUtils.getDefaultSavePathFor(user.accountName, replacedFile))
+        if (replacedLocalFile == files.originalFile) {
+            replacedFile.storagePath = null
         }
 
-        (metadata as? DecryptedFolderMetadataFile)?.let { storageManager.updateE2EECounter(parentFile, it) }
+        val removeResult = RemoveFileOperation(replacedFile, false, user, true, context, storageManager).execute(client)
+        if (!removeResult.isSuccess) {
+            Log_OC.e(TAG, "Replaced file could not be removed: ${removeResult.logMessage}")
+        }
     }
     // endregion
 }

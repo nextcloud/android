@@ -39,7 +39,6 @@ import com.owncloud.android.datamodel.UploadsStorageManager.UploadStatus
 import com.owncloud.android.db.OCUpload
 import com.owncloud.android.db.UploadResult
 import com.owncloud.android.files.services.NameCollisionPolicy
-import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.network.OnDatatransferProgressListener
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
 import com.owncloud.android.lib.common.utils.Log_OC
@@ -47,7 +46,6 @@ import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation
 import com.owncloud.android.lib.resources.files.model.RemoteFile
 import com.owncloud.android.lib.resources.files.model.ServerFileInterface
 import com.owncloud.android.lib.resources.status.OCCapability
-import com.owncloud.android.operations.RemoveFileOperation
 import com.owncloud.android.operations.UploadFileOperation
 import com.owncloud.android.ui.adapter.uploadList.helper.ConflictHandlingResult
 import com.owncloud.android.ui.adapter.uploadList.helper.UploadListAdapterActionHandler
@@ -539,39 +537,6 @@ class FileUploadHelper {
             true,
             skipAutoUploadCheck
         )
-    }
-
-    /**
-     * Removes any existing file in the same directory that has the same name as the provided new file.
-     *
-     * This function checks the parent directory of the given `newFile` for any file with the same name.
-     * If such a file is found, it is removed using the `RemoveFileOperation`.
-     *
-     * @param duplicatedFile File to be deleted
-     * @param client Needed for executing RemoveFileOperation
-     * @param user Needed for creating client
-     */
-    fun removeDuplicatedFile(duplicatedFile: OCFile, client: OwnCloudClient, user: User, onCompleted: () -> Unit) {
-        appScope.launch {
-            val removeFileOperation = RemoveFileOperation(
-                duplicatedFile,
-                false,
-                user,
-                true,
-                MainApp.getAppContext(),
-                fileStorageManager
-            )
-
-            val result = removeFileOperation.execute(client)
-
-            if (result.isSuccess) {
-                Log_OC.d(TAG, "Replaced file successfully removed")
-
-                launch(Dispatchers.Main) {
-                    onCompleted()
-                }
-            }
-        }
     }
 
     fun retryUpload(upload: OCUpload, user: User) {
