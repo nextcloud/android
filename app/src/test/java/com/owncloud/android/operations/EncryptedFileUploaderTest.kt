@@ -135,7 +135,8 @@ class EncryptedFileUploaderTest {
         }
 
         mockkConstructor(RemoveFileOperation::class)
-        every { anyConstructed<RemoveFileOperation>().execute(client) } returns RemoteOperationResult<Any>(ResultCode.OK)
+        every { anyConstructed<RemoveFileOperation>().execute(client) } returns
+            RemoteOperationResult<Any>(ResultCode.OK)
 
         every { storageManager.findDuplicatedFile(any(), any()) } returns duplicatedFile
     }
