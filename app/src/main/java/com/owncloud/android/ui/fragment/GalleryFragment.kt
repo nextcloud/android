@@ -162,6 +162,7 @@ class GalleryFragment :
 
         binding?.paginationLoader?.removeCallbacks(showPaginationLoader)
 
+        galleryAdapter?.cleanup()
         galleryAdapter = null
 
         super.onDestroyView()
