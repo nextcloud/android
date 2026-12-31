@@ -482,7 +482,10 @@ open class OCFileListFragment :
         val isAlbumScreen = fileDisplayActivity?.isAlbumsFragment == true ||
             fileDisplayActivity?.isAlbumItemsFragment == true
         val hiddenByScreen = hideFab || isSearchFragment || isAlbumScreen
-        setFabState(FabState.from(currentFile, containerActivity?.storageManager, hiddenByScreen))
+        val state = FabState.from(currentFile, containerActivity?.storageManager, hiddenByScreen)
+        val isBlocked = state == FabState.ENABLED && encryptedClickHandler.isOpeningFolder
+
+        setFabState(if (isBlocked) FabState.DISABLED else state)
     }
 
     fun setFabState(state: FabState) {
