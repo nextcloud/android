@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">оставлен в исходной папке, так как доступен только для чтения</string>
     <string name="auto_upload_low_battery_warning_info">Батарея разряжена, загрузка может занять больше времени</string>
     <string name="auto_upload_on_wifi">Только по безлимитному Wi-Fi</string>
+    <string name="auto_upload_only_when_plugged_in">Загружать только во время зарядки</string>
     <string name="auto_upload_overview_empty_folder">Папка пуста</string>
     <string name="auto_upload_path">/Автозагрузка</string>
     <string name="auto_upload_sub_folder_warning">Эта папка уже включена в синхронизацию родительской папки, что может привести к дублированию загрузок</string>
@@ -1286,6 +1287,7 @@
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">Ожидание выхода из режима энергосбережения</string>
     <string name="uploads_view_upload_status_waiting_for_charging">Ожидание зарядки устройства</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">Ожидание безлимитного Wi-Fi</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">Ожидание подключения к зарядке</string>
     <string name="user_icon">Пользователь</string>
     <string name="user_info_address">Адрес</string>
     <string name="user_info_email">Эл. почта</string>
