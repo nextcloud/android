@@ -7,7 +7,6 @@
 package com.owncloud.android.ui.adapter.filelist.item
 
 import android.view.View
-import androidx.core.view.isVisible
 import com.nextcloud.utils.extensions.setVisibleIf
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.ui.adapter.filelist.recommended.RecommendedFilesViewHolder
@@ -17,7 +16,7 @@ internal class FileGridItemBinder(private val listener: FileListAdapterListener)
 
     fun bind(holder: FileGridItemViewHolder, file: OCFile, showMoreOptions: Boolean) {
         val binding = holder.binding
-        bindIndicators(holder, file, binding.gridLivePhotoIndicator, binding.fileFeaturesLayout)
+        bindIndicators(holder, file, binding.gridLivePhotoIndicator)
         bindMoreButton(binding.more, file, showMoreOptions)
 
         holder.playerProgressIndicator.bind(file)
@@ -25,25 +24,19 @@ internal class FileGridItemBinder(private val listener: FileListAdapterListener)
 
     fun bind(holder: RecommendedFilesViewHolder, file: OCFile, showMoreOptions: Boolean) {
         val binding = holder.binding
-        bindIndicators(holder, file, binding.gridLivePhotoIndicator, binding.fileFeaturesLayout)
+        bindIndicators(holder, file, binding.gridLivePhotoIndicator)
 
         bindMoreButton(binding.more, file, showMoreOptions)
     }
 
-    private fun bindIndicators(holder: FileViewHolder, file: OCFile, livePhotoIndicator: View, featuresLayout: View) {
+    private fun bindIndicators(holder: FileViewHolder, file: OCFile, livePhotoIndicator: View) {
         if (file.unreadCommentsCount != 0) {
             holder.shared.visibility = View.GONE
         }
 
         livePhotoIndicator.setVisibleIf(file.linkedFileIdForLivePhoto != null)
 
-        featuresLayout.setVisibleIf(
-            livePhotoIndicator.isVisible ||
-                holder.localFileIndicator.isVisible ||
-                holder.unreadComments.isVisible ||
-                holder.shared.isVisible ||
-                holder.favorite.isVisible
-        )
+        holder.updateFeaturesVisibility()
     }
 
     private fun bindMoreButton(more: View, file: OCFile, showMoreOptions: Boolean) {

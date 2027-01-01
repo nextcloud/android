@@ -7,8 +7,12 @@
 package com.owncloud.android.ui.adapter.filelist.item
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
+import androidx.core.view.children
+import androidx.core.view.isVisible
 import com.nextcloud.ui.component.filename.FilenameView
+import com.nextcloud.utils.extensions.setVisibleIf
 
 interface FileViewHolder {
     val itemLayout: View
@@ -19,4 +23,10 @@ interface FileViewHolder {
     val shared: ImageView
     val unreadComments: ImageView
     val filename: FilenameView
+    val featuresLayout: ViewGroup?
+        get() = null
+
+    fun updateFeaturesVisibility() {
+        featuresLayout?.run { setVisibleIf(children.any { it.isVisible }) }
+    }
 }

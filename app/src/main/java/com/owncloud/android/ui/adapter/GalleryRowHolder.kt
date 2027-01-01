@@ -24,14 +24,15 @@ import com.owncloud.android.databinding.GalleryRowBinding
 import com.owncloud.android.datamodel.GalleryCellSize
 import com.owncloud.android.datamodel.GalleryRow
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.ui.adapter.filelist.item.FileListDelegate
+import com.owncloud.android.ui.adapter.filelist.FileListSelection
 import com.owncloud.android.utils.theme.ViewThemeUtils
 
 private const val PLACEHOLDER_ICON_INSET_RATIO = 0.32f
 
 class GalleryRowHolder(
     val binding: GalleryRowBinding,
-    private val fileListDelegate: FileListDelegate,
+    private val cellBinder: GalleryCellBinder,
+    private val selection: FileListSelection,
     galleryAdapter: GalleryAdapter,
     private val viewThemeUtils: ViewThemeUtils
 ) : SectionedViewHolder(binding.root) {
@@ -40,9 +41,7 @@ class GalleryRowHolder(
     private val cells = mutableListOf<GalleryCellBinding>()
 
     private val selectedOutline by lazy {
-        val resources = context.resources
-        val radiusDp = resources.getDimension(R.dimen.activity_icon_radius) / resources.displayMetrics.density
-        createRoundedOutline(context, radiusDp)
+        createRoundedOutline(context.resources.getDimension(R.dimen.activity_icon_radius))
     }
 
     private val checkedDrawable by lazy {
@@ -65,7 +64,7 @@ class GalleryRowHolder(
     }
 
     fun recycle() {
-        cells.forEach { fileListDelegate.cancelGalleryRow(it.thumbnail) }
+        cells.forEach { cellBinder.recycle(it.thumbnail) }
     }
 
     private fun ensureCellCount(count: Int) {
@@ -90,12 +89,12 @@ class GalleryRowHolder(
     private fun bindCell(cell: GalleryCellBinding, file: OCFile, size: GalleryCellSize) = with(cell) {
         root.applySize(size)
 
-        val isChecked = fileListDelegate.isCheckedFile(file)
+        val isChecked = selection.isChecked(file)
         val isSameFileRebound = thumbnail.tag == file.fileId
         applySelection(cell, isChecked, isSameFileRebound)
         applyCheckBox(checkbox, isChecked)
 
-        fileListDelegate.bindGalleryRow(
+        cellBinder.bind(
             thumbnail,
             unsupported,
             file,
@@ -135,7 +134,7 @@ class GalleryRowHolder(
     }
 
     private fun applyCheckBox(imageView: ImageView, isChecked: Boolean) {
-        val isMultiSelect = fileListDelegate.isMultiSelect
+        val isMultiSelect = selection.isMultiSelect
         imageView.setVisibleIf(isMultiSelect)
         if (!isMultiSelect) {
             return

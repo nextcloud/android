@@ -8,6 +8,7 @@
 package com.owncloud.android.ui.adapter.filelist.recommended
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
 import com.nextcloud.ui.component.filename.FilenameView
@@ -26,6 +27,7 @@ class RecommendedFilesViewHolder(val binding: RecommendedFileItemBinding) :
     override val shared: ImageView = binding.sharedIcon
     override val unreadComments: ImageView = binding.unreadComments
     override val filename: FilenameView = binding.filename
+    override val featuresLayout: ViewGroup = binding.fileFeaturesLayout
 
     init {
         binding.favoriteAction.drawable.mutate()

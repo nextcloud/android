@@ -9,6 +9,7 @@
 package com.owncloud.android.ui.adapter.filelist.item
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.recyclerview.widget.RecyclerView
 import com.nextcloud.client.player.ui.PlayerProgressIndicatorStub
@@ -27,6 +28,7 @@ class FileGridItemViewHolder(val binding: GridItemBinding) :
     override val shared: ImageView = binding.sharedIcon
     override val unreadComments: ImageView = binding.unreadComments
     override val filename: FilenameView = binding.Filename
+    override val featuresLayout: ViewGroup = binding.fileFeaturesLayout
     val playerProgressIndicator = PlayerProgressIndicatorStub(binding.playerProgressIndicatorStub)
 
     init {

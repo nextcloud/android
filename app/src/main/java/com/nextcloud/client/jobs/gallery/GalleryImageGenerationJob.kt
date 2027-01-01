@@ -48,17 +48,6 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         private val semaphore = Semaphore(maxOf(3, Runtime.getRuntime().availableProcessors() / 2))
         private val activeJobs = Collections.synchronizedMap(WeakHashMap<ImageView, Job>())
 
-        fun cancelAllActiveJobs() {
-            val jobsToCancel = synchronized(activeJobs) {
-                val list = activeJobs.values.toList()
-                activeJobs.clear()
-                list
-            }
-            for (job in jobsToCancel) {
-                job.cancel()
-            }
-        }
-
         fun removeActiveJob(imageView: ImageView, job: Job) {
             synchronized(activeJobs) {
                 if (isActiveJob(imageView, job)) {
