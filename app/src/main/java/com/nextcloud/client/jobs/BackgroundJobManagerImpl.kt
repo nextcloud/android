@@ -309,7 +309,11 @@ internal class BackgroundJobManagerImpl(
             .setConstraints(constraints)
             .build()
 
-        workManager.enqueueUniquePeriodicWork(JOB_PERIODIC_CONTACTS_BACKUP, ExistingPeriodicWorkPolicy.KEEP, request)
+        workManager.enqueueUniquePeriodicWork(
+            formatNameTag(JOB_PERIODIC_CONTACTS_BACKUP, user),
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
     }
 
     override fun cancelPeriodicContactsBackup(user: User) {
@@ -391,7 +395,11 @@ internal class BackgroundJobManagerImpl(
             .setInputData(data)
             .build()
 
-        workManager.enqueueUniqueWork(JOB_IMMEDIATE_CONTACTS_BACKUP, ExistingWorkPolicy.KEEP, request)
+        workManager.enqueueUniqueWork(
+            formatNameTag(JOB_IMMEDIATE_CONTACTS_BACKUP, user),
+            ExistingWorkPolicy.KEEP,
+            request
+        )
         return workManager.getJobInfo(request.id)
     }
 
@@ -405,7 +413,11 @@ internal class BackgroundJobManagerImpl(
             .setInputData(data)
             .build()
 
-        workManager.enqueueUniqueWork(JOB_IMMEDIATE_CALENDAR_BACKUP, ExistingWorkPolicy.KEEP, request)
+        workManager.enqueueUniqueWork(
+            formatNameTag(JOB_IMMEDIATE_CALENDAR_BACKUP, user),
+            ExistingWorkPolicy.KEEP,
+            request
+        )
         return workManager.getJobInfo(request.id)
     }
 
@@ -421,7 +433,11 @@ internal class BackgroundJobManagerImpl(
             user = user
         ).setInputData(data).build()
 
-        workManager.enqueueUniquePeriodicWork(JOB_PERIODIC_CALENDAR_BACKUP, ExistingPeriodicWorkPolicy.KEEP, request)
+        workManager.enqueueUniquePeriodicWork(
+            formatNameTag(JOB_PERIODIC_CALENDAR_BACKUP, user),
+            ExistingPeriodicWorkPolicy.KEEP,
+            request
+        )
     }
 
     override fun cancelPeriodicCalendarBackup(user: User) {
