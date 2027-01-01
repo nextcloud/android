@@ -20,6 +20,7 @@ import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.ui.activity.FileActivity
 import com.owncloud.android.ui.activity.FolderPickerActivity
 import com.owncloud.android.ui.helpers.FileOperationsHelper
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
@@ -29,6 +30,10 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
     }
 
     private var checkingKeysSnackbar: Snackbar? = null
+    private var openFolderJob: Job? = null
+
+    val isOpeningFolder: Boolean
+        get() = openFolderJob?.isActive == true
 
     /**
      * Executed when user taps the 'New encrypted folder' action.
@@ -76,7 +81,7 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
         )
 
         fragment.run {
-            lifecycleScope.launch {
+            launchFolderOpening {
                 folderEncryption.awaitPendingToggle(file)
                 val state = e2eeActionResolver.checkKeys()
 
@@ -120,12 +125,22 @@ class EncryptedFolderClickHandler(private val fragment: OCFileListFragment) {
     }
 
     fun openAfterKeySetup(file: OCFile) {
-        fragment.lifecycleScope.launch {
+        launchFolderOpening {
             if (fragment.e2eeActionResolver.checkFolderMetadataKey(file)) {
                 onEncryptionSetupComplete(file)
             } else {
                 SnackbarUtil.show(fragment, R.string.encryption_open_key_mismatch)
             }
+        }
+    }
+
+    private fun launchFolderOpening(open: suspend () -> Unit) {
+        val job = fragment.lifecycleScope.launch { open() }
+        openFolderJob = job
+        fragment.updateFabState()
+
+        job.invokeOnCompletion { cause ->
+            if (cause == null) fragment.updateFabState()
         }
     }
 
