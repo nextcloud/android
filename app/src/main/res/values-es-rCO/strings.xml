@@ -347,6 +347,7 @@
     <string name="external_shares">Compartir con el exterior</string>
     <string name="fab_label">Agregar o subir</string>
     <string name="failed_to_download">Error al pasar el archivo al gestor de descargas</string>
+    <string name="failed_to_load_tags">Fallo al cargar etiquetas</string>
     <string name="failed_to_print">Error al imprimir el archivo</string>
     <string name="failed_to_start_editor">Error al iniciar el editor</string>
     <string name="failed_update_ui">Error al actualizar la interfaz gráfica</string>
@@ -458,6 +459,7 @@
     <string name="manage_space_clear_data">Borrar datos</string>
     <string name="manage_space_description">Las configuraciones, base de datos y certificados del servidor de los datos de %1$s serán borrados permanentemente.\n\nLos archivos descargados se mantendrán sin cambios.\n\nEste proceso puede tomar algo de tiempo. </string>
     <string name="manage_space_title">Administrar espacio</string>
+    <string name="manage_tags">Gestionar etiquetas</string>
     <string name="menu_item_sort_by_date_newest_first">Más reciente primero</string>
     <string name="menu_item_sort_by_date_oldest_first">Más antiguo primero</string>
     <string name="menu_item_sort_by_name_a_z">A - Z</string>

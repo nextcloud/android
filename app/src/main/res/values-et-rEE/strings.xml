@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">kuna ta on lugemisõigustega, siis on säilitatud algkaustas</string>
     <string name="auto_upload_low_battery_warning_info">Aku on üsna tühi, üleslaadimine võib kesta kauem</string>
     <string name="auto_upload_on_wifi">Laadi üles ainult mahupiiranguta WiFi võrgus</string>
+    <string name="auto_upload_only_when_plugged_in">Laadi üles ainult võrgutoite olemasolu ajal</string>
     <string name="auto_upload_overview_empty_folder">Kaust on tühi</string>
     <string name="auto_upload_path">/AutoUpload</string>
     <string name="auto_upload_sub_folder_warning">Kuna ülalpool asuv kaust kuulub sünkroonimisele, siis see kaust on juba kaasatud ning nii võivad tekkida topelt üleslaadimised</string>
@@ -1246,7 +1247,7 @@
     <string name="uploader_upload_failed_credentials_error">Üleslaadimine ei õnnestunud, palun logi uuesti sisse</string>
     <string name="uploader_upload_failed_sync_conflict_error">Faili üleslaadimiskonflikt</string>
     <string name="uploader_upload_failed_sync_conflict_error_content">Palun vali missuguse „%1$s“ versiooni soovid säilitada</string>
-    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Vali, missuguse „%1$s“ versiooni tahad säilitada. Sa saad ta eemaldada või jätkata Üleslaadimist uuesti</string>
+    <string name="uploader_upload_failed_sync_conflict_error_content_expanded">Vali, missuguse „%1$s“ versiooni tahad säilitada. Sa saad ta eemaldada või jätkata Üleslaadimistest uuesti</string>
     <string name="uploader_upload_failed_ticker">Üleslaadimine ei õnnestunud</string>
     <string name="uploader_upload_files_behaviour">Üleslaadimise valikud:</string>
     <string name="uploader_upload_files_behaviour_move_to_nextcloud_folder">Liiguta fail kausta %1$s</string>
@@ -1286,6 +1287,7 @@
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">Ootan voolusäästurežiimist väljumist</string>
     <string name="uploads_view_upload_status_waiting_for_charging">Aku laadimise ootel</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">Ootan, kuni mittemahupõhine WiFi ühendus on saadaval</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">Ootan võrgutoite ühendamist</string>
     <string name="user_icon">Kasutaja</string>
     <string name="user_info_address">Aadress</string>
     <string name="user_info_email">E-post</string>

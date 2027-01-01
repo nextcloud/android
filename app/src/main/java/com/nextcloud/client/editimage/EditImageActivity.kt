@@ -103,7 +103,7 @@ class EditImageActivity :
                 createRemoteFolder = false,
                 creationType = UploadFileOperation.CREATED_BY_USER,
                 requiresWifi = false,
-                requiresCharging = false,
+                requiresPluggedIn = false,
                 collisionPolicy = NameCollisionPolicy.RENAME,
                 localBehavior = FileUploadWorker.LOCAL_BEHAVIOUR_DELETE
             )

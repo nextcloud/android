@@ -43,7 +43,7 @@ class UploadFileOperationFactory @Inject constructor(
         upload.localAction,
         context,
         upload.isUseWifiOnly,
-        upload.isWhileChargingOnly,
+        upload.isWhilePluggedInOnly,
         disableRetries,
         storageManager
     ).apply {

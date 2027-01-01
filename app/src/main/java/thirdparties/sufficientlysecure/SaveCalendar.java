@@ -602,7 +602,7 @@ public class SaveCalendar {
             .setTrigger(UploadTrigger.USER)
             .setPostAction(PostUploadAction.MOVE_TO_APP)
             .setRequireWifi(false)
-            .setRequireCharging(false)
+            .setRequirePluggedIn(false)
             .build();
 
         TransferManagerConnection connection = new TransferManagerConnection(activity, user);

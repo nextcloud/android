@@ -18,6 +18,8 @@ import com.owncloud.android.AbstractOnServerIT
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.datamodel.UploadsStorageManager
 import com.owncloud.android.db.OCUpload
+import com.owncloud.android.lib.common.operations.RemoteOperationResult
+import com.owncloud.android.lib.common.operations.RemoteOperationResult.ResultCode
 import com.owncloud.android.lib.resources.files.ReadFileRemoteOperation
 import com.owncloud.android.lib.resources.files.model.RemoteFile
 import com.owncloud.android.operations.UploadFileOperation
@@ -46,7 +48,7 @@ class FileUploaderIT : AbstractOnServerIT() {
         uploadOriginalFile(originalFile)
 
         val replacement = getDummyFile(EMPTY_FILE)
-        val result = uploadOperation(replacement, NameCollisionPolicy.OVERWRITE).execute(client)
+        val result = overwriteWhenUnlocked(replacement)
         assertTrue(result.toString(), result.isSuccess)
 
         assertRemoteFileLength(REMOTE_PATH, EMPTY_LENGTH)
@@ -164,6 +166,17 @@ class FileUploaderIT : AbstractOnServerIT() {
         assertRemoteFileLength(REMOTE_PATH, originalFile.length())
     }
 
+    private fun overwriteWhenUnlocked(localFile: File): RemoteOperationResult<*> {
+        repeat(OVERWRITE_RETRIES) {
+            val result = uploadOperation(localFile, NameCollisionPolicy.OVERWRITE).execute(client)
+            if (result.code != ResultCode.LOCKED) return result
+
+            shortSleep()
+        }
+
+        return uploadOperation(localFile, NameCollisionPolicy.OVERWRITE).execute(client)
+    }
+
     private fun uploadOperation(
         localFile: File,
         nameCollisionPolicy: NameCollisionPolicy,
@@ -199,5 +212,6 @@ class FileUploaderIT : AbstractOnServerIT() {
         private const val NON_EMPTY_FILE = "nonEmpty.txt"
         private const val EMPTY_FILE = "empty.txt"
         private const val EMPTY_LENGTH = 0L
+        private const val OVERWRITE_RETRIES = 5
     }
 }

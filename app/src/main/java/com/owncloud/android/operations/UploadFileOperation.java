@@ -136,7 +136,7 @@ public class UploadFileOperation extends SyncOperation {
     private int mLocalBehaviour;
     private volatile int mCreatedBy;
     private boolean mOnWifiOnly;
-    private boolean mWhileChargingOnly;
+    private boolean mWhilePluggedInOnly;
     private boolean mIgnoringPowerSaveMode;
     private final boolean mDisableRetries;
 
@@ -187,7 +187,7 @@ public class UploadFileOperation extends SyncOperation {
                                int localBehaviour,
                                Context context,
                                boolean onWifiOnly,
-                               boolean whileChargingOnly,
+                               boolean whilePluggedInOnly,
                                FileDataStorageManager storageManager) {
         this(uploadsStorageManager,
              connectivityService,
@@ -199,7 +199,7 @@ public class UploadFileOperation extends SyncOperation {
              localBehaviour,
              context,
              onWifiOnly,
-             whileChargingOnly,
+             whilePluggedInOnly,
              true,
              storageManager);
     }
@@ -214,7 +214,7 @@ public class UploadFileOperation extends SyncOperation {
                                int localBehaviour,
                                Context context,
                                boolean onWifiOnly,
-                               boolean whileChargingOnly,
+                               boolean whilePluggedInOnly,
                                boolean disableRetries,
                                FileDataStorageManager storageManager) {
         super(storageManager);
@@ -244,7 +244,7 @@ public class UploadFileOperation extends SyncOperation {
             mFile = file;
         }
         mOnWifiOnly = onWifiOnly;
-        mWhileChargingOnly = whileChargingOnly;
+        mWhilePluggedInOnly = whilePluggedInOnly;
         mRemotePath = upload.getRemotePath();
         mNameCollisionPolicy = nameCollisionPolicy;
         mLocalBehaviour = localBehaviour;
@@ -274,8 +274,8 @@ public class UploadFileOperation extends SyncOperation {
         return mOnWifiOnly;
     }
 
-    public boolean isChargingRequired() {
-        return mWhileChargingOnly;
+    public boolean isPluggedInRequired() {
+        return mWhilePluggedInOnly;
     }
 
     public boolean isIgnoringPowerSaveMode() {
@@ -551,7 +551,7 @@ public class UploadFileOperation extends SyncOperation {
         String certificate = arbitraryDataProvider.getValue(user.getAccountName(), EncryptionUtils.CERTIFICATE);
 
         try {
-            result = uploadFileChecker.checkConditions(getRemotePath(), e2eFiles.getOriginalFile(), mOnWifiOnly, mWhileChargingOnly, mIgnoringPowerSaveMode);
+            result = uploadFileChecker.checkConditions(getRemotePath(), e2eFiles.getOriginalFile(), mOnWifiOnly, mWhilePluggedInOnly, mIgnoringPowerSaveMode);
 
             if (result != null) {
                 return result;
@@ -1025,7 +1025,7 @@ public class UploadFileOperation extends SyncOperation {
         File expectedFile = null;
 
         try {
-            result = uploadFileChecker.checkConditions(getRemotePath(), originalFile, mOnWifiOnly, mWhileChargingOnly, mIgnoringPowerSaveMode);
+            result = uploadFileChecker.checkConditions(getRemotePath(), originalFile, mOnWifiOnly, mWhilePluggedInOnly, mIgnoringPowerSaveMode);
             if (result != null) {
                 return result;
             }

@@ -25,7 +25,7 @@ object PowerManagementFactory {
 
     @JvmStatic
     @Suppress("MagicNumber")
-    val mockCharging: PowerManagementService = object : PowerManagementService {
+    val mockPluggedIn: PowerManagementService = object : PowerManagementService {
         override val isExemptFromBatteryOptimization: Boolean
             get() = true
         override val isPowerSavingEnabled: Boolean

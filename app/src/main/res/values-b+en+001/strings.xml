@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">kept in original folder, as it is readonly</string>
     <string name="auto_upload_low_battery_warning_info">Low battery, upload might take longer</string>
     <string name="auto_upload_on_wifi">Only upload on unmetered Wi-Fi</string>
+    <string name="auto_upload_only_when_plugged_in">Only upload when plugged in</string>
     <string name="auto_upload_overview_empty_folder">Folder is empty</string>
     <string name="auto_upload_path">/AutoUpload</string>
     <string name="auto_upload_sub_folder_warning">This folder is already included in the parent folder’s sync, which may cause duplicate uploads</string>
@@ -1286,6 +1287,7 @@
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">Waiting to exit power save mode</string>
     <string name="uploads_view_upload_status_waiting_for_charging">Awaiting charge</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">Waiting for non-metered Wi-Fi</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">Waiting to be plugged in</string>
     <string name="user_icon">User</string>
     <string name="user_info_address">Address</string>
     <string name="user_info_email">Email</string>

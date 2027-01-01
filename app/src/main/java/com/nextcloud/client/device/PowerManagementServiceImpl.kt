@@ -20,6 +20,8 @@ internal class PowerManagementServiceImpl(
 ) : PowerManagementService {
 
     companion object {
+        private const val NOT_PLUGGED_IN = 0
+
         @JvmStatic
         fun fromContext(context: Context): PowerManagementServiceImpl {
             val powerManager = context.getSystemService(Context.POWER_SERVICE) as PowerManager
@@ -49,18 +51,14 @@ internal class PowerManagementServiceImpl(
                 IntentFilter(Intent.ACTION_BATTERY_CHANGED),
                 ReceiverFlag.NotExported
             )
-            val isCharging = intent?.let {
-                when (it.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)) {
-                    BatteryManager.BATTERY_STATUS_CHARGING -> true
-                    BatteryManager.BATTERY_STATUS_FULL -> true
-                    else -> false
-                }
+            val isPluggedIn = intent?.let {
+                it.getIntExtra(BatteryManager.EXTRA_PLUGGED, NOT_PLUGGED_IN) != NOT_PLUGGED_IN
             } ?: false
             val level = intent?.let {
                 val level: Int = it.getIntExtra(BatteryManager.EXTRA_LEVEL, -1)
                 val scale: Int = it.getIntExtra(BatteryManager.EXTRA_SCALE, -1)
                 (level * 100 / scale.toFloat()).toInt()
             } ?: 0
-            return BatteryStatus(isCharging, level)
+            return BatteryStatus(isPluggedIn, level)
         }
 }

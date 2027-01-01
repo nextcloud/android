@@ -55,7 +55,7 @@ fun UploadResult.getFailedStatusText(context: Context): String = when (this) {
     )
 
     UploadResult.DELAYED_FOR_CHARGING ->
-        context.getString(R.string.uploads_view_upload_status_waiting_for_charging)
+        context.getString(R.string.uploads_view_upload_status_waiting_to_be_plugged_in)
 
     UploadResult.CONFLICT_ERROR -> context.getString(R.string.uploads_view_upload_status_conflict)
 

@@ -10,6 +10,7 @@
     <string name="action_edit">Editar</string>
     <string name="action_empty_notifications">Limpar todas as notificacións</string>
     <string name="action_empty_trashbin">Baleirar o lixo</string>
+    <string name="action_open_in_web_editor">Abrir no editor web</string>
     <string name="action_send_share">Enviar/compartir</string>
     <string name="action_switch_grid_view">Ver como grade</string>
     <string name="action_switch_list_view">Ver como lista</string>
@@ -29,13 +30,26 @@
     <string name="activity_chooser_send_file_title">Enviar</string>
     <string name="activity_chooser_title">Enviar a ligazón a…</string>
     <string name="activity_icon">Actividade</string>
+    <string name="add_media">Engadir contido multimedia</string>
     <string name="add_new_public_share">Engadir unha nova ligazón para compartir pública</string>
     <string name="add_new_secure_file_drop">Engadir unha nova entrega segura de ficheiro</string>
     <string name="add_to_album">Engadir ao álbum</string>
+    <string name="album_already_exists">O álbum xa existe</string>
+    <string name="album_copy_file_conflict">Xa existe.</string>
+    <string name="album_create_new_link">Crear unha ligazón nova</string>
+    <string name="album_default_sharing_text">Todos só poden ver</string>
     <string name="album_delete">Eliminar álbum</string>
+    <string name="album_delete_failed_message">Non se puideron eliminar algúns dos ficheiros.</string>
+    <string name="album_file_added_message">O ficheiro engadiuse correctamente</string>
+    <string name="album_name_empty">O nome do álbum non pode estar baleiro</string>
+    <string name="album_picker_toolbar_title">Escoller un álbum</string>
+    <string name="album_rename">Cambiar o nome do álbum</string>
     <string name="album_rename_conflict">Este nome xa está a ser usado</string>
     <string name="album_share">Compartir álbum</string>
+    <string name="album_share_link">Compartir a ligazón ao álbum</string>
     <string name="album_stop_sharing">Deixar de compartir</string>
+    <string name="album_unsupported_file">Contido multimedia non compatible</string>
+    <string name="album_upload_from_account">Seleccionar imaxes da conta</string>
     <string name="app_config_base_url_title">URL base</string>
     <string name="app_config_disable_clipboard_title">Desactivar o portapapeis.</string>
     <string name="app_config_disable_intro_title">Desactivar a introdución</string>
@@ -124,13 +138,25 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">mantense no cartafol orixinal, xa que é de só lectura</string>
     <string name="auto_upload_low_battery_warning_info">Batería baixa, o envío pode levar máis tempo</string>
     <string name="auto_upload_on_wifi">Enviar só con wifi sen límite de datos</string>
+    <string name="auto_upload_only_when_plugged_in">Enviar só cando estea conectado á corrente</string>
+    <string name="auto_upload_overview_empty_folder">O cartafol está baleiro</string>
     <string name="auto_upload_path">/EnvíoAutomático</string>
     <string name="auto_upload_sub_folder_warning">Este cartafol xa está incluído na sincronización do cartafol principal, iso pode provocar envíos duplicados</string>
+    <string name="auto_upload_sync_now_action">Sincronizar agora</string>
+    <string name="auto_upload_sync_now_no_folder">Non hai ningún cartafol configurado para o envío automático</string>
+    <string name="auto_upload_sync_now_running">O envío automático xa está en execución</string>
+    <string name="auto_upload_sync_now_started">Iniciouse o envío automático</string>
     <string name="auto_upload_wifi_only_warning_info">Agardando pola wifi para iniciar o envío</string>
     <string name="auto_upload_worker_start_text">Enviar ficheiros desde %1$s cara a %2$s</string>
     <string name="autoupload_configure">Configurar</string>
     <string name="autoupload_create_new_custom_folder">Crear un cartafol personalizado novo</string>
     <string name="autoupload_custom_folder">Configurar un cartafol personalizado</string>
+    <string name="autoupload_delete_uploaded">Eliminar do dispositivo os ficheiros enviados</string>
+    <string name="autoupload_delete_uploaded_all_dialog_button_all_users">De todos os usuarios</string>
+    <string name="autoupload_delete_uploaded_all_dialog_button_current_user">Do usuario actual</string>
+    <string name="autoupload_delete_uploaded_all_dialog_description">Todos os ficheiros xa enviados á nube eliminaranse do dispositivo actual en todos os cartafoles de envío automático de todos os usuarios configurados</string>
+    <string name="autoupload_delete_uploaded_all_dialog_title">Eliminar do dispositivo os ficheiros enviados de todos os cartafoles de envío automático</string>
+    <string name="autoupload_delete_uploaded_dialog_title">Eliminar do dispositivo os ficheiros enviados</string>
     <string name="autoupload_disable_power_save_check">Desactivar a comprobación de aforro de enerxía</string>
     <string name="autoupload_hide_folder">Agochar o cartafol</string>
     <string name="avatar">Avatar</string>
@@ -820,6 +846,7 @@
     <string name="remove_notification_failed">Produciuse un fallo ao retirar a notificación.</string>
     <string name="remove_push_notification">Retirar</string>
     <string name="remove_success_msg">Eliminado</string>
+    <string name="rename_album_dialog_title">Cambiar o nome do álbum</string>
     <string name="rename_dialog_button">Cambiar o nome</string>
     <string name="rename_dialog_title">Introduza un nome novo</string>
     <string name="rename_local_fail_msg">Non foi posíbel cambiarlle o nome a copia local, ténteo cun un nome diferente</string>
@@ -1184,6 +1211,7 @@
     <string name="user_info_twitter">Twitter</string>
     <string name="user_info_website">Sitio web</string>
     <string name="user_information_retrieval_error">Produciuse un erro ao recuperar a información do usuario</string>
+    <string name="user_information_retrieval_error_message">Comprobe ben a súa conexión a Internet ou o estado do servidor</string>
     <string name="userinfo_no_info_headline">Non foi estabelecida a información persoal</string>
     <string name="userinfo_no_info_text">Engada o seu nome, imaxe e detalles de contacto na súa páxina de perfil.</string>
     <string name="username">Nome de usuario</string>
@@ -1193,6 +1221,7 @@
     <string name="wait_checking_credentials">Verificando as credenciais almacenadas</string>
     <string name="wait_for_tmp_copy_from_private_storage">Copiando o ficheiro desde o almacenamento privado</string>
     <string name="warn_rename_extension">Cambiar a extensión pode provocar que este ficheiro se abra nunha aplicación diferente</string>
+    <string name="webview_not_available">Android System WebView non está instalado ou está desactivado neste dispositivo</string>
     <string name="what_s_new_image">Imaxe de Que hai de novo</string>
     <string name="whats_new_skip">Omitir</string>
     <string name="whats_new_title">Novo en %1$s</string>
@@ -1203,6 +1232,14 @@
     <string name="write_email">Enviar o correo</string>
     <string name="wrong_storage_path">O cartafol de almacenamento de datos non existe.</string>
     <string name="wrong_storage_path_desc">Isto pode deberse a unha restauración de copia de seguranza noutro dispositivo. Volvendo ao predeterminado. Comprobe as opcións para axustar o cartafol de almacenamento de datos.</string>
+    <plurals name="album_items_text">
+        <item quantity="one">%1$d elemento — %2$s</item>
+        <item quantity="other">%1$d elementos — %2$s</item>
+    </plurals>
+    <plurals name="album_elements_text">
+        <item quantity="one">%d elemento</item>
+        <item quantity="other">%d elementos</item>
+    </plurals>
     <plurals name="hours">
         <item quantity="one">%d hora</item>
         <item quantity="other">%d horas</item>
@@ -1283,6 +1320,18 @@
         <item quantity="one">%d seleccionado</item>
         <item quantity="other">%d seleccionados</item>
     </plurals>
+    <plurals name="autoupload_delete_uploaded_notif_ended_content_files">
+        <item quantity="one">%d ficheiro</item>
+        <item quantity="other">%d ficheiros</item>
+    </plurals>
+    <plurals name="autoupload_delete_uploaded_notif_ended_content_folders">
+        <item quantity="one">%d cartafol</item>
+        <item quantity="other">%d cartafoles</item>
+    </plurals>
+    <plurals name="autoupload_delete_uploaded_notif_ended_content_users">
+        <item quantity="one">%d usuario</item>
+        <item quantity="other">%d usuarios</item>
+    </plurals>
     <plurals name="passcode_delay_seconds">
         <item quantity="one">Téntao de novo en %d segundo por demasiados intentos fallidos</item>
         <item quantity="other">Téntao de novo en %d segundos por demasiados intentos fallidos</item>
@@ -1299,4 +1348,8 @@
         <item quantity="one">%1$d descarga restante</item>
         <item quantity="other">%1$d descargas restantes</item>
     </plurals>
-    </resources>
+    <plurals name="export_start">
+        <item quantity="one">Iniciouse a exportación (%d ficheiro)</item>
+        <item quantity="other">Iniciouse a exportación (%d ficheiros)</item>
+    </plurals>
+</resources>

@@ -149,7 +149,7 @@ class UploadStorageManagerTest : AbstractIT() {
             lastResult == other.lastResult &&
             createdBy == other.createdBy &&
             isUseWifiOnly == other.isUseWifiOnly &&
-            isWhileChargingOnly == other.isWhileChargingOnly &&
+            isWhilePluggedInOnly == other.isWhilePluggedInOnly &&
             folderUnlockToken == other.folderUnlockToken
     }
 
@@ -217,7 +217,7 @@ class UploadStorageManagerTest : AbstractIT() {
         upload.lastResult = UploadResult.DELAYED_FOR_WIFI
         upload.createdBy = UploadFileOperation.CREATED_BY_USER
         upload.isUseWifiOnly = true
-        upload.isWhileChargingOnly = false
+        upload.isWhilePluggedInOnly = false
         upload.folderUnlockToken = make(10)
 
         return upload

@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">以唯讀模式保留在原本的資料夾</string>
     <string name="auto_upload_low_battery_warning_info">低電量，上傳可能會需要較長時間</string>
     <string name="auto_upload_on_wifi">只在非計量收費的 Wi-Fi 上傳</string>
+    <string name="auto_upload_only_when_plugged_in">僅在插入時上傳</string>
     <string name="auto_upload_overview_empty_folder">資料夾為空</string>
     <string name="auto_upload_path">/AutoUpload</string>
     <string name="auto_upload_sub_folder_warning">此資料夾已包含在上層資料夾的同步中，這可能會導致重複上傳</string>
@@ -1080,7 +1081,7 @@
     <string name="storage_permission_media_read_only">媒體唯讀</string>
     <string name="storage_pictures">圖片</string>
     <string name="store_full_desc">自主架設的生產力平台，讓你完全掌控自己的資料。\n\n功能特色：\n* 簡潔現代的介面，完美契合伺服器主題\n* 將檔案上傳至您的 Nextcloud 伺服器\n* 與他人共用檔案\n* 保持最愛的檔案與資料夾同步\n* 搜尋伺服器上的所有資料夾\n* 自動上傳裝置所拍攝的照片與影片\n* 隨時掌握最新通知\n* 支援多帳號\n* 透過指紋或 PIN 碼安全存取您的資料\n* 整合 DAVx⁵（前身為 DAVdroid），輕鬆設定行事曆與聯絡人同步\n\n請至 https://github.com/nextcloud/android/issues 回報所有問題，並至 https://help.nextcloud.com/c/clients/android 討論此應用程式。\n\n初次接觸 Nextcloud？Nextcloud 是一套私人的檔案同步、共用與通訊伺服器。這是自由軟體，您可以自行架設或委託公司代管。透過這種方式，您可以完全掌控自己的照片、行事曆與聯絡人資料、文件以及所有一切。\n\n請至 https://nextcloud.com 了解更多關於 Nextcloud 的資訊</string>
-    <string name="store_full_dev_desc">可自架且始終讓您掌控一切的生產力平台。\n這是官方的開發版本，每天都會提供任何未經測試的新功能的每日成品，它可能造成不穩定或資料遺失。此應用程式適合願意測試，且回報所遇到問題的使用者。不要將它用於您的生產力工作環境！\n\nF-Droid 同時提供了官方的開發版本與一般版本，兩者可同時安裝。</string>
+    <string name="store_full_dev_desc">可自架且始終讓您掌控一切的生產力平台。\n這是官方開發版本，每天提供尚未完整測試的新功能建置版，可能造成不穩定或資料遺失。此版本適合願意測試並回報問題的使用者，請勿用於正式工作環境！\n\nF-Droid 同時提供官方開發版本與一般版本，兩者可並存安裝。</string>
     <string name="store_short_desc">讓您能完全掌控、可自架的生產力平台</string>
     <string name="store_short_dev_desc">讓您能完全掌控、可自架的生產力平台（開發者預覽版）</string>
     <string name="stream">串流播放…</string>
@@ -1111,7 +1112,7 @@
     <string name="sync_fail_ticker_unauthorized">同步失敗，請重新登入</string>
     <string name="sync_file_nothing_to_do_msg">檔案內容已經同步</string>
     <string name="sync_folder_failed_content">無法完成資料夾 %1$s 的同步作業</string>
-    <string name="sync_foreign_files_forgotten_explanation">從版本 1.3.16 開始，此裝置上傳的檔案將複製到本機 %1$s 資料夾中，以防止單一檔案與多個帳號同步時遺失資料。\n\n由於此變更，使用此應用程式的早期版本上傳的所有檔案，都被複製到 %2$s 資料夾中。但是，帳號同步期間發生錯誤，導致此項操作無法完成。您可以保留檔案原樣並刪除到 %3$s 的連結，或者將檔案移至 %1$s 資料夾並保留到 %4$s 的連結。\n\n下面列出了本機檔案，以及它們連結的 %5$s 中的遠端檔案。</string>
+    <string name="sync_foreign_files_forgotten_explanation">從版本 1.3.16 開始，此裝置上傳的檔案將複製到本機 %1$s 資料夾中，以防止單一檔案與多個帳號同步時遺失資料。\n\n由於此變更，使用早期版本上傳的所有檔案已複製至 %2$s 資料夾。但帳號同步期間發生錯誤，導致此操作無法完成。您可以保留原檔並刪除指向 %3$s 的連結，或將檔案移至 %1$s 資料夾並保留指向 %4$s 的連結。\n\n以下列出本機檔案及其對應的 %5$s 遠端檔案。</string>
     <string name="sync_foreign_files_forgotten_ticker">有些本機檔案已遺忘</string>
     <string name="sync_in_progress">擷取檔案最近的版本。</string>
     <string name="sync_not_enough_space_dialog_action_choose">選擇同步項目</string>
@@ -1286,6 +1287,7 @@
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">等待省電模式解除</string>
     <string name="uploads_view_upload_status_waiting_for_charging">等待充電中</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">正在等待非計量收費 Wi-Fi</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">等待插入</string>
     <string name="user_icon">使用者</string>
     <string name="user_info_address">地址</string>
     <string name="user_info_email">電子郵件</string>
