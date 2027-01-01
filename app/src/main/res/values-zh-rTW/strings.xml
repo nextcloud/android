@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">以唯讀模式保留在原本的資料夾</string>
     <string name="auto_upload_low_battery_warning_info">低電量，上傳可能會需要較長時間</string>
     <string name="auto_upload_on_wifi">只在非計量收費的 Wi-Fi 上傳</string>
+    <string name="auto_upload_only_when_plugged_in">僅在插入時上傳</string>
     <string name="auto_upload_overview_empty_folder">資料夾為空</string>
     <string name="auto_upload_path">/AutoUpload</string>
     <string name="auto_upload_sub_folder_warning">此資料夾已包含在上層資料夾的同步中，這可能會導致重複上傳</string>
@@ -1286,6 +1287,7 @@
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">等待省電模式解除</string>
     <string name="uploads_view_upload_status_waiting_for_charging">等待充電中</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">正在等待非計量收費 Wi-Fi</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">等待插入</string>
     <string name="user_icon">使用者</string>
     <string name="user_info_address">地址</string>
     <string name="user_info_email">電子郵件</string>

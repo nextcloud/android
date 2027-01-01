@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">behålls i originalmappen, eftersom den är skrivskyddad</string>
     <string name="auto_upload_low_battery_warning_info">Låg batterinivå, uppladdningen kan ta längre tid</string>
     <string name="auto_upload_on_wifi">Ladda endast upp via omättat Wi-Fi</string>
+    <string name="auto_upload_only_when_plugged_in">Ladda bara när enheten är ansluten till ström</string>
     <string name="auto_upload_overview_empty_folder">Mappen är tom</string>
     <string name="auto_upload_path">/AutomatiskUppladdning</string>
     <string name="auto_upload_sub_folder_warning">Denna mapp ingår redan i synkroniseringen av den överordnade mappen, vilket kan orsaka dubbla uppladdningar</string>
@@ -1290,6 +1291,7 @@ Det kan kräva mycket lagringsutrymme och ta en stund beroende på anslutningen.
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">Väntar på att strömsparläget ska avslutas</string>
     <string name="uploads_view_upload_status_waiting_for_charging">Väntar på laddning</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">Väntar på Wi-Fi utan databegränsning</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">Väntar på strömanslutning</string>
     <string name="user_icon">Användare</string>
     <string name="user_info_address">Adress</string>
     <string name="user_info_email">E-post</string>
