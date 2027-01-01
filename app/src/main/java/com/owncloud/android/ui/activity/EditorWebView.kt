@@ -37,7 +37,7 @@ import com.owncloud.android.databinding.RichdocumentsWebviewBinding
 import com.owncloud.android.datamodel.AutoUploadFolderObserver
 import com.owncloud.android.datamodel.OCFile
 import com.owncloud.android.lib.common.OwnCloudClientManagerFactory
-import com.owncloud.android.ui.asynctasks.PrintAsyncTask
+import com.owncloud.android.ui.asynctasks.PrintJob
 import com.owncloud.android.ui.asynctasks.TextEditorLoadUrlTask
 import com.owncloud.android.utils.FileStorageUtils
 import com.owncloud.android.utils.MimeTypeUtil
@@ -46,7 +46,6 @@ import com.owncloud.android.utils.RichDocumentDownloader
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.io.File
-import java.lang.ref.WeakReference
 import kotlin.time.Duration.Companion.seconds
 
 abstract class EditorWebView : ExternalSiteWebView() {
@@ -142,6 +141,7 @@ abstract class EditorWebView : ExternalSiteWebView() {
 
     override fun postOnCreate() {
         super.postOnCreate()
+        dismissLoadingDialog()
 
         viewThemeUtils.platform.colorCircularProgressBar(binding.progressBar2, ColorRole.PRIMARY)
         webView.webChromeClient = createFileChooserClient()
@@ -264,8 +264,8 @@ abstract class EditorWebView : ExternalSiteWebView() {
             SnackbarUtil.show(webView, getString(R.string.failed_to_print))
             return
         }
-        val targetFile = File(FileStorageUtils.getTemporalPath(account.name) + "/print.pdf")
-        PrintAsyncTask(targetFile, url.toString(), WeakReference(this)).execute()
+        val targetFile = File(FileStorageUtils.getTemporalPath(account.name), PRINT_FILE_NAME)
+        PrintJob(this, url.toString(), targetFile).execute()
     }
 
     private fun showSlideShow(url: Uri) {
@@ -312,6 +312,7 @@ abstract class EditorWebView : ExternalSiteWebView() {
 
     companion object {
         private const val PRINT = "print"
+        private const val PRINT_FILE_NAME = "print.pdf"
         private const val SLIDESHOW = "slideshow"
         private const val IMAGE_MIME_TYPE_FILTER = "image/*"
         private val LOADING_TIMEOUT = 10.seconds

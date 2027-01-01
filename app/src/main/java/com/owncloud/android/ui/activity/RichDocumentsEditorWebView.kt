@@ -10,7 +10,6 @@ package com.owncloud.android.ui.activity
 
 import android.content.Intent
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.KeyEvent
 import android.webkit.JavascriptInterface
 import androidx.activity.result.ActivityResult
@@ -119,11 +118,13 @@ class RichDocumentsEditorWebView : EditorWebView() {
     }
 
     public override fun loadUrl(url: String?) {
-        if (TextUtils.isEmpty(url)) {
-            RichDocumentsLoadUrlTask(this, user.get(), file).execute()
-        } else {
+        if (!url.isNullOrEmpty()) {
             super.loadUrl(url)
+            return
         }
+        val file = file ?: return
+
+        user.ifPresent { RichDocumentsLoadUrlTask(this, it, file).execute() }
     }
 
     private inner class RichDocumentsMobileInterface : MobileInterface() {
