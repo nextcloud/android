@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">beholdt i den oprindelige mappe, da den er skrivebeskyttet</string>
     <string name="auto_upload_low_battery_warning_info">Lavt batteri, upload kan tage længere tid</string>
     <string name="auto_upload_on_wifi">Upload kun på ubegrænset wifi</string>
+    <string name="auto_upload_only_when_plugged_in">Upload kun, når enheden er tilsluttet strøm</string>
     <string name="auto_upload_overview_empty_folder">Mappen er tom</string>
     <string name="auto_upload_path">/AutoUpload</string>
     <string name="auto_upload_sub_folder_warning">Denne mappe er allerede med i den overordnede mappes synkronisering, hvilket kan give dobbelte uploads</string>
@@ -1286,6 +1287,7 @@
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">Venter på at komme ud af strømsparetilstand</string>
     <string name="uploads_view_upload_status_waiting_for_charging">Venter på opladning</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">Venter på ubegrænset Wi-Fi</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">Venter på, at enheden tilsluttes strøm</string>
     <string name="user_icon">Bruger</string>
     <string name="user_info_address">Adresse</string>
     <string name="user_info_email">E-mail</string>

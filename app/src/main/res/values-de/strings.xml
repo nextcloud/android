@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">im Original-Verzeichnis belassen, da nur lesbar</string>
     <string name="auto_upload_low_battery_warning_info">Niedriger Akkustand, das Hochladen kann länger dauern</string>
     <string name="auto_upload_on_wifi">Nur über gebührenfreies WLAN hochladen</string>
+    <string name="auto_upload_only_when_plugged_in">Nur hochladen, wenn das Gerät an die Stromversorgung angeschlossen ist</string>
     <string name="auto_upload_overview_empty_folder">Ordner ist leer</string>
     <string name="auto_upload_path">/AutoUpload</string>
     <string name="auto_upload_sub_folder_warning">Dieser Ordner ist bereits in der Synchronisierung des übergeordneten Ordners enthalten, was zu doppelten Uploads führen kann</string>
@@ -1286,6 +1287,7 @@
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">Warte auf Verlassen des Energiesparmodus</string>
     <string name="uploads_view_upload_status_waiting_for_charging">Warte auf das Aufladen des Gerätes</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">Warte auf nicht gebührenpflichtiges WLAN</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">Warte auf den Anschluss an die Stromversorgung</string>
     <string name="user_icon">Benutzer</string>
     <string name="user_info_address">Adresse</string>
     <string name="user_info_email">E-Mail</string>

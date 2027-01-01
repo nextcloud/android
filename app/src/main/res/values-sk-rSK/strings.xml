@@ -138,6 +138,7 @@
     <string name="auto_upload_file_behaviour_kept_in_folder">ponechané v pôvodnom priečinku, pretože je iba na čítanie</string>
     <string name="auto_upload_low_battery_warning_info">Nízka úroveň batérie, nahrávanie môže trvať dlhšie</string>
     <string name="auto_upload_on_wifi">Nahrávaj iba na neobmedzenom Wi-Fi</string>
+    <string name="auto_upload_only_when_plugged_in">Nahrávať iba pri pripojení k napájaniu</string>
     <string name="auto_upload_overview_empty_folder">Priečinok je prázdny</string>
     <string name="auto_upload_path">/AutomatickéNahrávanie</string>
     <string name="auto_upload_sub_folder_warning">Tento adresár je už zahrnutý v synchronizácii nadradeného adresára, čo môže spôsobiť duplicitné nahrávania</string>
@@ -1286,6 +1287,7 @@
     <string name="uploads_view_upload_status_waiting_exit_power_save_mode">Čaká sa na ukončenie úsporného režimu</string>
     <string name="uploads_view_upload_status_waiting_for_charging">Čakám na nabitie</string>
     <string name="uploads_view_upload_status_waiting_for_wifi">Čakanie na nemerané Wi-Fi</string>
+    <string name="uploads_view_upload_status_waiting_to_be_plugged_in">Čaká sa na pripojenie k napájaniu</string>
     <string name="user_icon">Používateľ</string>
     <string name="user_info_address">Adresa</string>
     <string name="user_info_email">Email</string>
