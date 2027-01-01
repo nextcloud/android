@@ -343,7 +343,7 @@ internal class BackgroundJobManagerImpl(
         return workManager.getJobInfo(request.id)
     }
 
-    override fun startImmediateCalendarImport(calendarPaths: Map<String, Int>): LiveData<JobInfo?> {
+    override fun startImmediateCalendarImport(calendarPaths: Map<String, Long>): LiveData<JobInfo?> {
         val data = Data.Builder()
             .putAll(calendarPaths)
             .build()

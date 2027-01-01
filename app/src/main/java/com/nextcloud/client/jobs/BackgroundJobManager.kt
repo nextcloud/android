@@ -116,7 +116,7 @@ interface BackgroundJobManager {
      *
      * @return Job info with current status; status is null if job does not exist
      */
-    fun startImmediateCalendarImport(calendarPaths: Map<String, Int>): LiveData<JobInfo?>
+    fun startImmediateCalendarImport(calendarPaths: Map<String, Long>): LiveData<JobInfo?>
 
     fun startImmediateFilesExportJob(files: Collection<OCFile>): LiveData<JobInfo?>
 

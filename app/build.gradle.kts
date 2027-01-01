@@ -212,6 +212,7 @@ android {
     }
 
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_21
         targetCompatibility = JavaVersion.VERSION_21
     }
@@ -506,6 +507,7 @@ dependencies {
     // endregion
 
     // region iCal4j
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
     implementation(libs.ical4j) {
         exclude(group = "commons-logging")
     }
