@@ -12,6 +12,7 @@ import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.widget.ImageView
 import com.nextcloud.utils.extensions.mimeType
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.BitmapUtils
@@ -51,10 +52,10 @@ class MediaThumbnailGenerationJob(
 
     private fun generateThumbnail(file: File, key: String): Bitmap? = try {
         when {
-            MimeTypeUtil.isImage(file.mimeType) -> ThumbnailsCacheManager.getBitmapFromDiskCache(key)
+            MimeTypeUtil.isImage(file.mimeType) -> ThumbnailsCacheManager.get(key)
                 ?: generateImageThumbnail(file, key)
 
-            MimeTypeUtil.isVideo(file.mimeType) -> ThumbnailsCacheManager.getBitmapFromDiskCache(key)
+            MimeTypeUtil.isVideo(file.mimeType) -> ThumbnailsCacheManager.get(key)
                 ?: generateVideoThumbnail(file, key)
 
             else -> null
@@ -65,9 +66,9 @@ class MediaThumbnailGenerationJob(
     }
 
     private fun generateImageThumbnail(file: File, key: String): Bitmap? {
-        val px = ThumbnailsCacheManager.getThumbnailDimension()
+        val px = ScreenMetrics.getThumbnailDimension(context)
         val bitmap = BitmapUtils.decodeSampledBitmapFromFile(file.absolutePath, px, px) ?: return null
-        return ThumbnailsCacheManager.addThumbnailToCache(key, bitmap, file.path, px, px)
+        return ThumbnailsCacheManager.createAndAdd(key, bitmap, file.path, px, px)
     }
 
     private fun generateVideoThumbnail(file: File, key: String): Bitmap? {
@@ -76,7 +77,7 @@ class MediaThumbnailGenerationJob(
             return null
         }
 
-        val px = ThumbnailsCacheManager.getThumbnailDimension()
+        val px = ScreenMetrics.getThumbnailDimension(context)
         val retriever = MediaMetadataRetriever()
         return try {
             retriever.setDataSource(file.absolutePath)
@@ -90,7 +91,7 @@ class MediaThumbnailGenerationJob(
             when {
                 frame == null -> null
                 !isVideoLargerThanThumbnail && BitmapUtils.fitsInto(frame, px) -> frame
-                else -> ThumbnailsCacheManager.addThumbnailToCache(key, frame, file.path, px, px)
+                else -> ThumbnailsCacheManager.createAndAdd(key, frame, file.path, px, px)
             }
         } catch (_: Throwable) {
             Log_OC.w(TAG, "Failed to create bitmap from video ${file.absolutePath}")
@@ -112,7 +113,7 @@ class MediaThumbnailGenerationJob(
         when {
             file.isDirectory -> imageView.setImageDrawable(MimeTypeUtil.getDefaultFolderIcon(context, viewThemeUtils))
 
-            MimeTypeUtil.isVideo(file.mimeType) -> imageView.setImageBitmap(ThumbnailsCacheManager.mDefaultVideo)
+            MimeTypeUtil.isVideo(file.mimeType) -> imageView.setImageBitmap(ThumbnailsCacheManager.defaultVideo)
 
             else -> imageView.setImageDrawable(
                 MimeTypeUtil.getFileTypeIcon(null, file.name, context, viewThemeUtils)

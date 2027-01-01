@@ -12,7 +12,6 @@ import android.graphics.Bitmap
 import android.widget.ImageView
 import com.nextcloud.utils.thumbnail.VideoOverlayGenerator
 import com.owncloud.android.R
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.utils.Log_OC
 import com.owncloud.android.utils.BitmapUtils
 import com.owncloud.android.utils.MimeTypeUtil
@@ -52,6 +51,19 @@ class ThumbnailGenerationJob<T : Any> @JvmOverloads constructor(
         fun cancelAll(scope: CoroutineScope) {
             scope.coroutineContext.cancelChildren()
         }
+
+        fun cancelPotentialThumbnailWork(file: Any, imageView: ImageView): Boolean {
+            val bitmapWorkerTask = getBitmapWorkerTask(imageView) ?: return true
+            if (bitmapWorkerTask.file == file) return false
+
+            bitmapWorkerTask.cancel()
+            Log_OC.v(TAG, "Cancelled generation of thumbnail for a reused imageView")
+
+            return true
+        }
+
+        fun getBitmapWorkerTask(imageView: ImageView): ThumbnailGenerationJob<*>? =
+            (imageView.drawable as? ThumbnailJobDrawable)?.job
     }
 
     private val context = context.applicationContext
@@ -118,7 +130,7 @@ class ThumbnailGenerationJob<T : Any> @JvmOverloads constructor(
     }
 
     private fun setThumbnailIfViewUnchanged(imageView: ImageView?, file: T, thumbnail: Bitmap) {
-        if (imageView == null || ThumbnailsCacheManager.getBitmapWorkerTask(imageView) !== this) return
+        if (imageView == null || getBitmapWorkerTask(imageView) !== this) return
         if (imageView.tag.toString() != creator.tagId(file)) return
 
         BitmapUtils.setRoundedBitmapAccordingToListType(isGridViewEnabled, thumbnail, imageView)

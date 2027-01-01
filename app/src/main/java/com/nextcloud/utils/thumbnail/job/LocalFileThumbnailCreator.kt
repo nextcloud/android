@@ -18,11 +18,11 @@ class LocalFileThumbnailCreator @JvmOverloads constructor(private val imageKey: 
 
     override fun create(file: File, px: Int): Bitmap? {
         val key = imageKey ?: file.hashCode().toString()
-        ThumbnailsCacheManager.getBitmapFromDiskCache(key)?.let { return it }
+        ThumbnailsCacheManager.get(key)?.let { return it }
 
         val bitmap = BitmapUtils.decodeSampledBitmapFromFile(file.absolutePath, px, px) ?: return null
 
-        return ThumbnailsCacheManager.addThumbnailToCache(key, bitmap, file.path, px, px)
+        return ThumbnailsCacheManager.createAndAdd(key, bitmap, file.path, px, px)
     }
 
     override fun mimeType(file: File): String = FileStorageUtils.getMimeTypeFromName(file.absolutePath)

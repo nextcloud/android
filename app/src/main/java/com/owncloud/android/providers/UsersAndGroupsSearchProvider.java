@@ -414,7 +414,7 @@ public class UsersAndGroupsSearchProvider extends ContentProvider {
             icon = "";
         }
 
-        Bitmap avatarBitmap = ThumbnailsCacheManager.getBitmapFromDiskCache(avatarKey);
+        Bitmap avatarBitmap = ThumbnailsCacheManager.get(avatarKey);
 
         if (avatarBitmap == null) {
             float avatarRadius = getContext().getResources().getDimension(R.dimen.list_item_avatar_icon_radius);

@@ -29,6 +29,7 @@ import com.nextcloud.utils.thumbnail.job.ThumbnailCreator
 import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob
 import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationListener
 import com.nextcloud.utils.thumbnail.job.ThumbnailJobDrawable
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
@@ -84,11 +85,11 @@ class FileThumbnailGenerator @Inject constructor(
             return
         }
 
-        val cached = ThumbnailsCacheManager.getBitmapFromDiskCache(file.getSmallThumbnailKey())
+        val cached = ThumbnailsCacheManager.get(file.getSmallThumbnailKey())
         if (cached == null || file.isUpdateThumbnailNeeded) {
             generate(file, view, arguments)
         } else {
-            ThumbnailsCacheManager.getBitmapWorkerTask(view)?.cancel()
+            ThumbnailGenerationJob.getBitmapWorkerTask(view)?.cancel()
             show(cached, file, view, arguments)
         }
 
@@ -134,13 +135,13 @@ class FileThumbnailGenerator @Inject constructor(
         val isImageOrVideo = file.matchesMimeType(MimeTypeUtil::isImage) || MimeTypeUtil.isVideo(file.mimeType)
         if (localFile == null || !isImageOrVideo) {
             view.setImageDrawable(file.mimeIcon())
-        } else if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(localFile, view)) {
+        } else if (ThumbnailGenerationJob.cancelPotentialThumbnailWork(localFile, view)) {
             startJob(file, view, arguments, LocalFileThumbnailCreator(), localFile, localFile.hashCode())
         }
     }
 
     private fun generate(file: OCFile, view: ImageView, arguments: ThumbnailArguments) {
-        if (!ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, view)) {
+        if (!ThumbnailGenerationJob.cancelPotentialThumbnailWork(file, view)) {
             return
         }
 
@@ -190,7 +191,7 @@ class FileThumbnailGenerator @Inject constructor(
 
         scope.launch {
             val bitmap = withContext(Dispatchers.Default) { BlurHash.decodeBitmap(blurHash) } ?: return@launch
-            if (ThumbnailsCacheManager.getBitmapWorkerTask(view) === job) {
+            if (ThumbnailGenerationJob.getBitmapWorkerTask(view) === job) {
                 view.setImageDrawable(ThumbnailJobDrawable(context.resources, bitmap, job))
             }
         }
@@ -204,7 +205,7 @@ class FileThumbnailGenerator @Inject constructor(
             val drawable = mimeIcon()
                 ?: ResourcesCompat.getDrawable(context.resources, R.drawable.file_image, null)
                 ?: Color.GRAY.toDrawable()
-            val size = ThumbnailsCacheManager.getThumbnailDimension()
+            val size = ScreenMetrics.getThumbnailDimension(context)
 
             BitmapUtils.drawableToBitmap(drawable, size, size)
         }

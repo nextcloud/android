@@ -32,8 +32,8 @@ object LocalFileThumbnailBinder {
         thumbnailView.setImageResource(R.drawable.file)
 
         // Cancellation needs to be checked and done before changing the drawable in fileIcon, or
-        // ThumbnailsCacheManager#cancelPotentialThumbnailWork will NEVER cancel any task.
-        val allowedToCreateNewThumbnail = ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailView)
+        // ThumbnailGenerationJob#cancelPotentialThumbnailWork will NEVER cancel any task.
+        val allowedToCreateNewThumbnail = ThumbnailGenerationJob.cancelPotentialThumbnailWork(file, thumbnailView)
 
         if (!MimeTypeUtil.isImage(file.mimeType)) {
             thumbnailView.setImageDrawable(MimeTypeUtil.getFileTypeIcon(null, file.name, context, viewThemeUtils))
@@ -61,9 +61,9 @@ object LocalFileThumbnailBinder {
     private fun generateThumbnail(file: File, thumbnailView: ImageView, context: Context) {
         val job = ThumbnailGenerationJob(context, LocalFileThumbnailCreator(), thumbnailView)
         val placeholder = if (MimeTypeUtil.isVideo(file.mimeType)) {
-            ThumbnailsCacheManager.mDefaultVideo
+            ThumbnailsCacheManager.defaultVideo
         } else {
-            ThumbnailsCacheManager.mDefaultImg
+            ThumbnailsCacheManager.defaultImg
         }
 
         thumbnailView.setImageDrawable(ThumbnailJobDrawable(context.resources, placeholder, job))

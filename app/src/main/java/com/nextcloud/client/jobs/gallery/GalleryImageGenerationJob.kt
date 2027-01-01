@@ -7,6 +7,7 @@
 
 package com.nextcloud.client.jobs.gallery
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.media.ThumbnailUtils
 import android.os.Build
@@ -113,7 +114,7 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
     }
 
     private suspend fun getBitmap(file: OCFile, imageView: ImageView): Bitmap? = withContext(Dispatchers.IO) {
-        val cached = ThumbnailsCacheManager.getBitmapFromDiskCacheWithoutLock(file.getBigThumbnailKey())
+        val cached = ThumbnailsCacheManager.getWithoutLock(file.getBigThumbnailKey())
         if (cached != null && !file.isUpdateThumbnailNeeded) {
             return@withContext cached
         }
@@ -121,9 +122,9 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         showBlurHash(file, imageView)
 
         if (file.isDown) {
-            val local = decodeLocalThumbnail(file)
+            val local = decodeLocalThumbnail(file, imageView.context)
             if (local != null) {
-                ThumbnailsCacheManager.addBitmapToCache(file.getBigThumbnailKey(), local)
+                ThumbnailsCacheManager.add(file.getBigThumbnailKey(), local)
                 return@withContext local
             }
         }
@@ -157,11 +158,12 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
         imageView.setImageBitmap(blurHash)
     }
 
-    private fun decodeLocalThumbnail(file: OCFile): Bitmap? = if (MimeTypeUtil.isVideo(file.mimeType)) {
-        file.storagePath?.let(::createVideoThumbnail)
-    } else {
-        createImageThumbnail(file)
-    }
+    private fun decodeLocalThumbnail(file: OCFile, context: Context): Bitmap? =
+        if (MimeTypeUtil.isVideo(file.mimeType)) {
+            file.storagePath?.let { createVideoThumbnail(it, context) }
+        } else {
+            createImageThumbnail(file)
+        }
 
     private fun createImageThumbnail(file: OCFile): Bitmap? {
         val p = ScreenMetrics.size()
@@ -177,15 +179,15 @@ class GalleryImageGenerationJob(private val user: User, private val storageManag
             bitmap = BitmapUtils.centerCropOnPngBackground(bitmap, pxW, pxH)
         }
 
-        val thumbnail = ThumbnailsCacheManager.addThumbnailToCache(cacheKey, bitmap, file.storagePath, pxW, pxH)
+        val thumbnail = ThumbnailsCacheManager.createAndAdd(cacheKey, bitmap, file.storagePath, pxW, pxH)
         file.isUpdateThumbnailNeeded = false
 
         return thumbnail
     }
 
-    private fun createVideoThumbnail(storagePath: String): Bitmap? {
+    private fun createVideoThumbnail(storagePath: String, context: Context): Bitmap? {
         val ioFile = storagePath.toFile() ?: return null
-        val size = ThumbnailsCacheManager.getThumbnailDimension()
+        val size = ScreenMetrics.getThumbnailDimension(context)
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             try {
                 ThumbnailUtils.createVideoThumbnail(ioFile, Size(size, size), null)

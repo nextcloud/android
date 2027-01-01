@@ -31,6 +31,7 @@ import com.nextcloud.test.Flaky
 import com.nextcloud.test.TestActivity
 import com.nextcloud.utils.extensions.getBigThumbnail
 import com.nextcloud.utils.extensions.getBigThumbnailKey
+import com.nextcloud.utils.view.ScreenMetrics
 import com.owncloud.android.AbstractIT
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.OCFile
@@ -55,12 +56,12 @@ class GalleryFragmentIT : AbstractIT() {
     fun registerIdlingResource() {
         // initialise thumbnails cache on background thread
         @Suppress("DEPRECATION")
-        ThumbnailsCacheManager.initDiskCacheAsync()
+        ThumbnailsCacheManager.initAsync()
     }
 
     @After
     fun unregisterIdlingResource() {
-        ThumbnailsCacheManager.clearCache()
+        ThumbnailsCacheManager.clear()
     }
 
     @Test
@@ -185,7 +186,7 @@ class GalleryFragmentIT : AbstractIT() {
     }
 
     private fun createImage(id: Long, width: Int? = null, height: Int? = null) {
-        val defaultSize = ThumbnailsCacheManager.getThumbnailDimension().toFloat()
+        val defaultSize = ScreenMetrics.getThumbnailDimension(targetContext).toFloat()
         val file = OCFile("/$id.png").apply {
             fileId = id
             remoteId = "$id"
@@ -219,7 +220,7 @@ class GalleryFragmentIT : AbstractIT() {
             drawRGB(random.nextInt(256), random.nextInt(256), random.nextInt(256))
             drawCircle(w / 2f, h / 2f, w.coerceAtMost(h) / 2f, Paint().apply { color = Color.BLACK })
         }
-        ThumbnailsCacheManager.addBitmapToCache(file.getBigThumbnailKey(), bitmap)
+        ThumbnailsCacheManager.add(file.getBigThumbnailKey(), bitmap)
 
         assertNotNull(file.getBigThumbnail())
 

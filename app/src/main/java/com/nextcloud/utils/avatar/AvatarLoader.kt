@@ -45,7 +45,7 @@ class AvatarLoader @Inject constructor(
 
     fun loadCached(request: AvatarRequest): Drawable? {
         val eTag = arbitraryDataProvider.getValue(request.accountName, ThumbnailsCacheManager.AVATAR)
-        val bitmap = ThumbnailsCacheManager.getBitmapFromDiskCache(request.cacheKey(eTag)) ?: return null
+        val bitmap = ThumbnailsCacheManager.get(request.cacheKey(eTag)) ?: return null
         return BitmapUtils.bitmapToCircularBitmapDrawable(resources, bitmap)
     }
 
@@ -61,7 +61,7 @@ class AvatarLoader @Inject constructor(
 
     private fun loadOrDownload(request: AvatarRequest): Drawable? {
         val eTag = arbitraryDataProvider.getValue(request.accountName, ThumbnailsCacheManager.AVATAR)
-        val cached = ThumbnailsCacheManager.getBitmapFromDiskCache(request.cacheKey(eTag))
+        val cached = ThumbnailsCacheManager.get(request.cacheKey(eTag))
 
         if (cached != null && !isRefreshDue(request)) {
             return toDrawable(request, cached)
@@ -126,7 +126,7 @@ class AvatarLoader @Inject constructor(
         }
 
         val avatar = BitmapUtils.centerCropOnPngBackground(thumbnail, px, px)
-        ThumbnailsCacheManager.addBitmapToCache(request.cacheKey(newETag), avatar)
+        ThumbnailsCacheManager.add(request.cacheKey(newETag), avatar)
         storeRefreshTimestamp(request)
         return toDrawable(request, avatar)
     }

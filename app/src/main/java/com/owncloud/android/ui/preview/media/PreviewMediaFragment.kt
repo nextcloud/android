@@ -253,7 +253,7 @@ class PreviewMediaFragment :
             binding.loadingThumbnail.setImageBitmap(thumbnail)
         } else {
             showBlurHash()
-            thumbnail = ThumbnailsCacheManager.mDefaultImg
+            thumbnail = ThumbnailsCacheManager.defaultImg
         }
 
         if (showResizedImage == true) {
@@ -305,7 +305,7 @@ class PreviewMediaFragment :
         var i = 0
         while (i < 3 && cachedImage == null) {
             try {
-                cachedImage = ThumbnailsCacheManager.getScaledBitmapFromDiskCache(
+                cachedImage = ThumbnailsCacheManager.getScaled(
                     file.getBigThumbnailKey(),
                     scaledWidth,
                     scaledHeight

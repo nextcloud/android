@@ -124,19 +124,19 @@ class ReceiveExternalFilesAdapter(
 
     @Suppress("NestedBlockDepth")
     private fun setupThumbnailForImage(thumbnailImageView: ImageView, file: OCFile) {
-        var thumbnail = ThumbnailsCacheManager.getBitmapFromDiskCache(file.remoteId.toString())
+        var thumbnail = ThumbnailsCacheManager.get(file.remoteId.toString())
         if (thumbnail != null && !file.isUpdateThumbnailNeeded) {
             thumbnailImageView.setImageBitmap(thumbnail)
         } else {
             // generate new Thumbnail
-            if (ThumbnailsCacheManager.cancelPotentialThumbnailWork(file, thumbnailImageView)) {
+            if (ThumbnailGenerationJob.cancelPotentialThumbnailWork(file, thumbnailImageView)) {
                 val creator = ServerFileThumbnailCreator(context, storageManager, user)
                 val job = ThumbnailGenerationJob(context, creator, thumbnailImageView)
                 if (thumbnail == null) {
                     thumbnail = if (MimeTypeUtil.isVideo(file.mimeType)) {
-                        ThumbnailsCacheManager.mDefaultVideo
+                        ThumbnailsCacheManager.defaultVideo
                     } else {
-                        ThumbnailsCacheManager.mDefaultImg
+                        ThumbnailsCacheManager.defaultImg
                     }
                 }
                 thumbnailImageView.setImageDrawable(ThumbnailJobDrawable(context.resources, thumbnail, job))

@@ -380,7 +380,7 @@ class ConflictsResolveActivity :
         if (decision != Decision.KEEP_BOTH && decision != Decision.KEEP_LOCAL) return
 
         if (decision == Decision.KEEP_LOCAL) {
-            ThumbnailsCacheManager.removeFromCache(oldFile)
+            ThumbnailsCacheManager.remove(oldFile)
         }
 
         if (file == null) return

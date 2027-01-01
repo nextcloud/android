@@ -38,7 +38,6 @@ import com.owncloud.android.databinding.TrashbinItemBinding
 import com.owncloud.android.datamodel.AutoUploadFolderProvider
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.resources.trashbin.model.TrashbinFile
 import com.owncloud.android.ui.interfaces.TrashbinActivityInterface
 import com.owncloud.android.utils.BitmapUtils
@@ -159,7 +158,7 @@ class TrashbinListAdapter(
     }
 
     private fun setThumbnail(file: TrashbinFile, thumbnailView: ImageView) {
-        ThumbnailsCacheManager.getBitmapWorkerTask(thumbnailView)?.cancel()
+        ThumbnailGenerationJob.getBitmapWorkerTask(thumbnailView)?.cancel()
         thumbnailView.background = null
 
         if (file.isFolder) {

@@ -72,13 +72,17 @@ public class DiskLruImageCacheFileProvider extends ContentProvider {
 
         // fallback to default image
         if (thumbnail == null) {
-            thumbnail = ThumbnailsCacheManager.mDefaultImg;
+            thumbnail = ThumbnailsCacheManager.defaultImg;
         }
 
         // create a file to write bitmap data
         File f = new File(MainApp.getAppContext().getCacheDir(), ocFile.getFileName());
         try {
             Files.createFile(f.toPath());
+
+            if (thumbnail == null) {
+                throw new IllegalStateException("Default image could not be decoded");
+            }
 
             //Convert bitmap to byte array
             ByteArrayOutputStream bos = new ByteArrayOutputStream();

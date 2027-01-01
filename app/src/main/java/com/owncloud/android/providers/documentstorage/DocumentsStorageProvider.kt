@@ -38,6 +38,7 @@ import com.owncloud.android.providers.documentstorage.modify.DocumentCreator
 import com.owncloud.android.providers.documentstorage.modify.DocumentEditor
 import com.owncloud.android.providers.documentstorage.modify.DocumentNameValidator
 import com.owncloud.android.providers.documentstorage.open.DocumentOpener
+import com.owncloud.android.providers.documentstorage.open.DocumentThumbnailGenerator
 import com.owncloud.android.providers.documentstorage.query.DocumentLister
 import com.owncloud.android.providers.documentstorage.sync.DocumentNotifier
 import com.owncloud.android.providers.documentstorage.sync.FolderRefresher
@@ -72,6 +73,7 @@ class DocumentsStorageProvider : DocumentsProvider() {
     private val nameValidator by lazy { DocumentNameValidator(appContext, accountManager) }
     private val lister by lazy { DocumentLister(appContext, scope, notifier, folderRefresher) }
     private val opener by lazy { DocumentOpener(appContext, scope, fileUploadHelper) }
+    private val thumbnailGenerator by lazy { DocumentThumbnailGenerator(appContext) }
     private val creator by lazy {
         DocumentCreator(appContext, accountManager, resolver, nameValidator, folderRefresher, notifier)
     }
@@ -176,12 +178,12 @@ class DocumentsStorageProvider : DocumentsProvider() {
             val document = resolver.toDocument(documentId)
             val file = document.requireFile()
 
-            if (!ThumbnailsCacheManager.containsBitmap(file.getSmallThumbnailKey())) {
-                ThumbnailsCacheManager.generateThumbnailFromOCFile(file, document.user, appContext)
+            if (!ThumbnailsCacheManager.contains(file.getSmallThumbnailKey())) {
+                thumbnailGenerator.generate(file, document.user)
             }
 
             val descriptor = DiskLruImageCacheFileProvider.getParcelFileDescriptorForOCFile(file)
-            AssetFileDescriptor(descriptor, 0, file.fileLength)
+            AssetFileDescriptor(descriptor, 0, descriptor.statSize)
         }
     }
 

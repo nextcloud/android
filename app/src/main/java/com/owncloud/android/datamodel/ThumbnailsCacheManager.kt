@@ -1,0 +1,210 @@
+/*
+ * Nextcloud - Android Client
+ *
+ * SPDX-FileCopyrightText: 2026 Alper Ozturk <alper.ozturk@nextcloud.com>
+ * SPDX-FileCopyrightText: 2022-2023 Álvaro Brey <alvaro@alvarobrey.com>
+ * SPDX-FileCopyrightText: 2017-2020 Tobias Kaminsky <tobias@kaminsky.me>
+ * SPDX-FileCopyrightText: 2016-2020 Andy Scherzinger <info@andy-scherzinger.de>
+ * SPDX-FileCopyrightText: 2019 Chris Narkiewicz <hello@ezaquarii.com>
+ * SPDX-FileCopyrightText: 2015 ownCloud Inc.
+ * SPDX-FileCopyrightText: 2014 David A. Velasco <dvelasco@solidgear.es>
+ * SPDX-FileCopyrightText: 2026 TSI-mc <surinder.kumar@t-systems.com>
+ * SPDX-License-Identifier: GPL-2.0-only AND (AGPL-3.0-or-later OR GPL-2.0-only)
+ */
+package com.owncloud.android.datamodel
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.media.ThumbnailUtils
+import androidx.annotation.VisibleForTesting
+import com.nextcloud.utils.AppConstants
+import com.nextcloud.utils.allocationKilobyte
+import com.nextcloud.utils.extensions.getExifOrientation
+import com.nextcloud.utils.extensions.getThumbnailKeys
+import com.nextcloud.utils.rotateBitmapViaExif
+import com.nextcloud.utils.scaleUntil
+import com.nextcloud.utils.thumbnail.ThumbnailKeyPrefix
+import com.owncloud.android.MainApp
+import com.owncloud.android.R
+import com.owncloud.android.lib.common.OwnCloudClient
+import com.owncloud.android.lib.common.utils.Log_OC
+import com.owncloud.android.ui.adapter.DiskLruImageCache
+import com.owncloud.android.utils.FileStorageUtils
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FileNotFoundException
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
+
+@Suppress("TooGenericExceptionCaught")
+object ThumbnailsCacheManager {
+    // region Constants
+    const val AVATAR = "avatar"
+    const val THUMBNAIL_SIZE_IN_KB = 512
+
+    private val TAG = ThumbnailsCacheManager::class.java.simpleName
+    private const val CACHE_FOLDER = "thumbnailCache"
+    private const val DISK_CACHE_SIZE = 200 * AppConstants.BYTES_PER_MB
+    private const val COMPRESS_QUALITY = 70
+    private const val RESIZED_IMAGE_SIZE_IN_KB = 10240
+    // endregion
+
+    private val compressFormat = Bitmap.CompressFormat.JPEG
+
+    private val diskCacheLock = ReentrantLock()
+    private val diskCacheStarted = diskCacheLock.newCondition()
+
+    @Volatile
+    private var diskCache: DiskLruImageCache? = null
+
+    @Volatile
+    private var isDiskCacheStarting = true
+
+    var ownCloudClient: OwnCloudClient? = null
+        private set
+
+    @JvmField
+    val defaultImg: Bitmap? = decodeDrawable(R.drawable.file_image)
+
+    @JvmField
+    val defaultVideo: Bitmap? = decodeDrawable(R.drawable.file_movie)
+
+    private val initScope = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+
+    // region Initialization
+    fun initAsync() {
+        initScope.launch {
+            diskCacheLock.withLock {
+                isDiskCacheStarting = true
+
+                if (diskCache == null) {
+                    diskCache = openDiskCache()
+                }
+
+                isDiskCacheStarting = false
+
+                // Wake any waiting threads
+                diskCacheStarted.signalAll()
+            }
+        }
+    }
+
+    private fun openDiskCache(): DiskLruImageCache? = try {
+        val context = MainApp.getAppContext()
+        val cacheDir = context.cacheDir ?: throw FileNotFoundException("Thumbnail cache could not be opened")
+        val diskCacheDir = File(cacheDir.path + File.separator + CACHE_FOLDER)
+        Log_OC.d(TAG, "thumbnail cache dir: ${diskCacheDir.path}")
+
+        migrateExternalCache(context.externalCacheDir, diskCacheDir)
+
+        DiskLruImageCache(diskCacheDir, DISK_CACHE_SIZE, compressFormat, COMPRESS_QUALITY)
+    } catch (e: Exception) {
+        Log_OC.d(TAG, "Disk cache init failed", e)
+        null
+    }
+
+    private fun migrateExternalCache(oldCacheDir: File?, diskCacheDir: File) {
+        if (oldCacheDir == null || !oldCacheDir.exists()) return
+
+        val diskOldCacheDir = File(oldCacheDir.path + File.separator + CACHE_FOLDER)
+        FileStorageUtils.copyDirs(diskOldCacheDir, diskCacheDir)
+
+        FileStorageUtils.deleteRecursive(diskOldCacheDir)
+    }
+    // endregion
+
+    // region Add and remove
+    fun createAndAdd(imageKey: String, bitmap: Bitmap, path: String?, pxW: Int, pxH: Int): Bitmap? {
+        val extracted = ThumbnailUtils.extractThumbnail(bitmap, pxW, pxH, ThumbnailUtils.OPTIONS_RECYCLE_INPUT)
+
+        // Rotate image, obeying exif tag
+        val orientation = getExifOrientation(requireNotNull(path))
+        val thumbnail = extracted.rotateBitmapViaExif(orientation) ?: return null
+
+        if (!contains(imageKey)) {
+            add(imageKey, thumbnail)
+        }
+
+        return thumbnail
+    }
+
+    fun remove(file: OCFile?) {
+        if (file == null) return
+
+        val keys = file.getThumbnailKeys()
+
+        diskCacheLock.withLock {
+            val cache = diskCache ?: return
+
+            keys.forEach(cache::removeKey)
+        }
+    }
+
+    fun add(key: String, bitmap: Bitmap) {
+        diskCacheLock.withLock {
+            val cache = diskCache ?: return
+
+            val cachedSizeInKB = cache.getDecodedSizeInKB(key)
+            if (cachedSizeInKB != null && cachedSizeInKB <= THUMBNAIL_SIZE_IN_KB) {
+                Log_OC.d(TAG, "Cached version is already within size limits, no need to scale: $key")
+                return
+            }
+
+            cache.put(key, scaleToCacheLimit(key, bitmap))
+        }
+    }
+
+    private fun scaleToCacheLimit(key: String, bitmap: Bitmap): Bitmap {
+        val isResizedImage = key.startsWith(ThumbnailKeyPrefix.RESIZED_IMAGE.value)
+        val maxSizeInKB = if (isResizedImage) RESIZED_IMAGE_SIZE_IN_KB else THUMBNAIL_SIZE_IN_KB
+        if (bitmap.allocationKilobyte() <= maxSizeInKB) return bitmap
+
+        Log_OC.d(TAG, "Scaling bitmap before caching: $key")
+
+        return bitmap.scaleUntil(maxSizeInKB)
+    }
+
+    @VisibleForTesting
+    fun clear() {
+        diskCacheLock.withLock {
+            diskCache?.clearCache()
+            diskCache = null
+        }
+    }
+    // endregion
+
+    // region Read
+    fun contains(key: String): Boolean = checkNotNull(diskCache).containsKey(key)
+
+    fun getScaled(key: String, width: Int, height: Int): Bitmap? =
+        readFromStartedDiskCache { it.getScaledBitmap(key, width, height) }
+
+    fun getWithoutLock(key: String): Bitmap? = diskCache?.getBitmap(key)
+
+    @JvmStatic
+    fun get(key: String): Bitmap? = readFromStartedDiskCache { it.getBitmap(key) }
+
+    private inline fun readFromStartedDiskCache(read: (DiskLruImageCache) -> Bitmap?): Bitmap? =
+        diskCacheLock.withLock {
+            while (isDiskCacheStarting) {
+                try {
+                    diskCacheStarted.await()
+                } catch (e: InterruptedException) {
+                    Log_OC.e(TAG, "Wait in diskCacheLock was interrupted", e)
+                }
+            }
+
+            diskCache?.let(read)
+        }
+    // endregion
+
+    private fun decodeDrawable(drawableId: Int): Bitmap? =
+        BitmapFactory.decodeResource(MainApp.getAppContext().resources, drawableId)
+
+    fun setClient(client: OwnCloudClient) {
+        ownCloudClient = client
+    }
+}

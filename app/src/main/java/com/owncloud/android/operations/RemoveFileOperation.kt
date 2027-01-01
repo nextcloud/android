@@ -11,9 +11,9 @@
 package com.owncloud.android.operations
 import android.content.Context
 import com.nextcloud.client.account.User
+import com.nextcloud.utils.thumbnail.ResizedImageGenerator
 import com.owncloud.android.datamodel.FileDataStorageManager
 import com.owncloud.android.datamodel.OCFile
-import com.owncloud.android.datamodel.ThumbnailsCacheManager
 import com.owncloud.android.lib.common.OwnCloudClient
 import com.owncloud.android.lib.common.operations.RemoteOperation
 import com.owncloud.android.lib.common.operations.RemoteOperationResult
@@ -58,7 +58,7 @@ class RemoveFileOperation(
         if (onlyLocalCopy) {
             // generate resize image if image is deleted only locally, to save server request
             if (MimeTypeUtil.isImage(file.mimeType)) {
-                ThumbnailsCacheManager.generateResizedImage(file)
+                ResizedImageGenerator.generateResizedImage(file)
             }
 
             localRemovalFailed = !storageManager.removeFile(file, false, true)

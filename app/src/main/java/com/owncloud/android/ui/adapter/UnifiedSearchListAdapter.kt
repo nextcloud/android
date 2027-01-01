@@ -61,7 +61,7 @@ class UnifiedSearchListAdapter(
         setHasStableIds(true)
 
         // initialize thumbnails cache on background thread
-        ThumbnailsCacheManager.initDiskCacheAsync()
+        ThumbnailsCacheManager.initAsync()
     }
 
     override fun getItemId(section: Int, position: Int): Long = when {

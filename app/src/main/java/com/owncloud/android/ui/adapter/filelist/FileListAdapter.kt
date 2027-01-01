@@ -173,7 +173,7 @@ class FileListAdapter(
     init {
         (activity as? FileDisplayActivity)?.showSortListGroup(true)
         setHasStableIds(true)
-        ThumbnailsCacheManager.initDiskCacheAsync()
+        ThumbnailsCacheManager.initAsync()
     }
 
     // region Overridden methods
