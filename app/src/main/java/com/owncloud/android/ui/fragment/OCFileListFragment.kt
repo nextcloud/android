@@ -21,6 +21,7 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -29,6 +30,7 @@ import android.view.LayoutInflater
 import android.view.Menu
 import android.view.View
 import android.view.ViewGroup
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.IdRes
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
@@ -42,9 +44,12 @@ import com.nextcloud.android.lib.resources.files.ToggleFileLockRemoteOperation
 import com.nextcloud.client.account.User
 import com.nextcloud.client.device.DeviceInfo
 import com.nextcloud.client.di.Injectable
-import com.nextcloud.client.documentscan.AppScanOptionalFeature
-import com.nextcloud.client.documentscan.DocumentScanActivity
+import com.nextcloud.client.jobs.upload.FileUploadHelper
+import com.nextcloud.client.jobs.upload.FileUploadWorker
+import com.nextcloud.client.scan.ScanTarget
+import com.nextcloud.client.scan.ScannedPdfUpload
 import com.nextcloud.client.utils.Throttle
+import com.nextcloud.model.OCUploadLocalPathData
 import com.nextcloud.repository.ClientRepository
 import com.nextcloud.ui.fileactions.FileAction
 import com.nextcloud.ui.fileactions.FileActionHandler
@@ -106,6 +111,7 @@ import com.owncloud.android.ui.events.SearchEvent
 import com.owncloud.android.ui.fragment.FileFragment.ContainerActivity
 import com.owncloud.android.ui.fragment.helper.ParentFolderFinder
 import com.owncloud.android.ui.helpers.FileOperationsHelper
+import com.owncloud.android.ui.helpers.uriuploader.UriUploader
 import com.owncloud.android.ui.interfaces.FileListAdapterListener
 import com.owncloud.android.ui.navigation.model.ActionBarStyle
 import com.owncloud.android.utils.FileSortOrder
@@ -114,6 +120,8 @@ import com.owncloud.android.utils.PermissionUtil
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.fairscan.app.AppContainerHolder
+import org.fairscan.app.FairScan
 import org.greenrobot.eventbus.EventBus
 import org.greenrobot.eventbus.Subscribe
 import org.greenrobot.eventbus.ThreadMode
@@ -147,9 +155,6 @@ open class OCFileListFragment :
 
     @Inject
     lateinit var fileActionHandler: FileActionHandler
-
-    @Inject
-    lateinit var appScanOptionalFeature: AppScanOptionalFeature
 
     @Inject
     lateinit var thumbnailGenerator: ThumbnailGenerator
@@ -208,6 +213,10 @@ open class OCFileListFragment :
     private var fabMain: FloatingActionButton? = null
     private val multiChoiceModeListener by lazy { OCFileListMultiChoiceModeListener(this) }
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var pendingScanTarget: ScanTarget? = null
+    private val scanLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        handleScanResult(result.resultCode, result.data)
+    }
 
     private val actionsMenuThrottle = Throttle()
 
@@ -254,6 +263,7 @@ open class OCFileListFragment :
         currentFile = state.getParcelableArgument(KEY_FILE, OCFile::class.java)
         state.getParcelableArgument(KEY_FILE_LIST_SCOPE, FileListScope::class.java)?.let { scope = it }
         savedInstanceState?.let { fileDepth = it.getSerializableArgument(KEY_FILE_DEPTH, OCFileDepth::class.java) }
+        pendingScanTarget = savedInstanceState.getParcelableArgument(KEY_PENDING_SCAN_TARGET, ScanTarget::class.java)
         isSearchFragment = activeSearchEvent != null
         folderEncryption = FolderEncryption(this)
         encryptedClickHandler = EncryptedFolderClickHandler(this)
@@ -334,6 +344,7 @@ open class OCFileListFragment :
         outState.putParcelable(KEY_FILE, currentFile)
         outState.putSerializable(KEY_FILE_DEPTH, fileDepth)
         outState.putParcelable(KEY_FILE_LIST_SCOPE, scope)
+        outState.putParcelable(KEY_PENDING_SCAN_TARGET, pendingScanTarget)
         if (isSearchFragment) {
             outState.putParcelable(KEY_CURRENT_SEARCH_TYPE, currentSearchType)
             activeSearchEvent?.let { outState.putParcelable(SEARCH_EVENT, it) }
@@ -468,7 +479,6 @@ open class OCFileListFragment :
             currentDir,
             viewThemeUtils,
             editorUtils,
-            appScanOptionalFeature,
             arbitraryDataProvider
         ).run {
             behavior.state = BottomSheetBehavior.STATE_EXPANDED
@@ -569,37 +579,79 @@ open class OCFileListFragment :
         builder.show()
     }
 
-    override fun scanDocUpload() {
-        val fileDisplayActivity = activity as? FileDisplayActivity
-        val currentFile = currentFile
-        if (fileDisplayActivity == null || currentFile == null || !currentFile.isFolder) {
-            Log_OC.w(
-                TAG,
-                "Cannot start document scan: activity=${activity?.javaClass?.simpleName}, " +
-                    "folder=${currentFile?.remotePath}, isFolder=${currentFile?.isFolder}"
-            )
-            SnackbarUtil.show(this, R.string.error_starting_doc_scan)
+    override fun scanDocUploadFromApp() {
+        val activity = requireActivity()
+        val user = (activity as? FileActivity)?.user?.getOrNull()
+        if (user == null) {
+            Log_OC.e(TAG, "User not exist, cant scan document")
+            return
+        }
+        pendingScanTarget = ScanTarget(user.accountName, currentFile?.remotePath ?: OCFile.ROOT_PATH)
+
+        // A separately installed FairScan wins over the built-in scanner, so users can pick up
+        // a newer FairScan release before Nextcloud itself updates the bundled version.
+        val isSeparateAppInstalled = scanIntentExternalApp.resolveActivity(activity.packageManager) != null
+        val scanIntent = if (isSeparateAppInstalled) scanIntentExternalApp else FairScan.scanToPdfIntent(activity, true)
+
+        scanLauncher.launch(scanIntent)
+    }
+
+    private fun handleScanResult(resultCode: Int, data: Intent?) {
+        val target = pendingScanTarget
+        pendingScanTarget = null
+        if (target == null) {
+            Log_OC.e(TAG, "No pending scan, cant upload scanned document")
             return
         }
 
-        val intent = Intent(requireContext(), DocumentScanActivity::class.java)
-            .putExtra(DocumentScanActivity.EXTRA_FOLDER, currentFile.remotePath)
-        startActivity(intent)
+        val pdfUri = FairScan.pdfUriFromResult(resultCode, data) ?: return
+        uploadScannedPdf(pdfUri, target)
     }
 
-    @Suppress("DEPRECATION")
-    override fun scanDocUploadFromApp() {
-        requireActivity().startActivityForResult(
-            scanIntentExternalApp,
-            FileDisplayActivity.REQUEST_CODE__SELECT_CONTENT_FROM_APPS_AUTO_RENAME
-        )
-    }
-
-    override val isScanDocUploadFromAppAvailable: Boolean
-        get() {
-            val context = activity ?: return false
-            return scanIntentExternalApp.resolveActivity(context.packageManager) != null
+    private fun uploadScannedPdf(pdfUri: Uri, target: ScanTarget) {
+        val fileActivity = activity as? FileActivity
+        if (fileActivity == null) {
+            Log_OC.e(TAG, "Activity is null, cant upload scanned document")
+            return
         }
+
+        val user = accountManager.getUser(target.accountName).getOrNull()
+        if (user == null) {
+            Log_OC.e(TAG, "User not exist, cant upload scanned document")
+            return
+        }
+
+        val fileName = FileOperationsHelper.getTimestampedFileName(PDF_EXTENSION)
+        val pdfDirectory = AppContainerHolder.instance.preparationDir
+
+        when (val upload = ScannedPdfUpload.from(pdfUri, pdfDirectory, target.remoteFolderPath, fileName)) {
+            is ScannedPdfUpload.Embedded -> uploadEmbeddedScannedPdf(user, upload)
+            is ScannedPdfUpload.External -> uploadExternalScannedPdf(fileActivity, user, upload)
+            ScannedPdfUpload.Invalid -> Log_OC.e(TAG, "Rejected scanned document, not uploading: $pdfUri")
+        }
+    }
+
+    private fun uploadEmbeddedScannedPdf(user: User, upload: ScannedPdfUpload.Embedded) {
+        val data = OCUploadLocalPathData.forFile(
+            user,
+            arrayOf(upload.localPath),
+            arrayOf(upload.remoteFilePath),
+            FileUploadWorker.LOCAL_BEHAVIOUR_MOVE
+        )
+        FileUploadHelper.instance().uploadNewFiles(data)
+    }
+
+    private fun uploadExternalScannedPdf(fileActivity: FileActivity, user: User, external: ScannedPdfUpload.External) {
+        UriUploader(
+            fileActivity,
+            listOf(external.uri),
+            external.remoteFolderPath,
+            user,
+            FileUploadWorker.LOCAL_BEHAVIOUR_DELETE,
+            showWaitingDialog = false,
+            copyTmpTaskListener = null
+        ).uploadUris()
+    }
 
     override fun uploadFiles() {
         val fileActivity = activity as? FileActivity
@@ -1526,6 +1578,7 @@ open class OCFileListFragment :
         const val KEY_FILE_LIST_SCOPE = "FILE_LIST_SCOPE"
         private val KEY_FILE = "$MY_PACKAGE.extra.FILE"
         private val KEY_FILE_DEPTH = "$MY_PACKAGE.extra.FILE_DEPTH"
+        private val KEY_PENDING_SCAN_TARGET = "$MY_PACKAGE.extra.PENDING_SCAN_TARGET"
 
         private const val DIALOG_CREATE_FOLDER = "DIALOG_CREATE_FOLDER"
         private const val DIALOG_CREATE_DOCUMENT = "DIALOG_CREATE_DOCUMENT"
@@ -1533,6 +1586,7 @@ open class OCFileListFragment :
 
         private const val ALL_MIME_TYPES = "*/*"
         private const val SCAN_TO_PDF_ACTION = "org.fairscan.app.action.SCAN_TO_PDF"
+        private const val PDF_EXTENSION = ".pdf"
 
         private const val ACTIVITY_TAB = 0
         private const val SHARING_TAB = 1
