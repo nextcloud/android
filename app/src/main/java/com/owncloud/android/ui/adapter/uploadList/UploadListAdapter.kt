@@ -15,7 +15,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.PopupMenu
+import android.widget.ProgressBar
 import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.RecyclerView
 import com.afollestad.sectionedrecyclerview.SectionedRecyclerViewAdapter
 import com.afollestad.sectionedrecyclerview.SectionedViewHolder
 import com.nextcloud.client.account.User
@@ -79,7 +81,7 @@ class UploadListAdapter(
     private var latestLoadId = 0
     private val showUser: Boolean = accountManager.accounts.size > 1
     private val uploadHelper = FileUploadHelper.instance()
-    private var uploadProgressListener: UploadProgressListener? = null
+    private val uploadProgressListeners = HashMap<String, UploadProgressListener>()
     private var notificationManager: NotificationManager? = null
 
     init {
@@ -324,6 +326,7 @@ class UploadListAdapter(
             uploadFileSize.visibility = View.VISIBLE
             uploadStatus.visibility = View.VISIBLE
             uploadProgressBar.visibility = View.GONE
+            removeProgressListenerForProgressBar(uploadProgressBar)
 
             val status = item.getStatusText(
                 activity,
@@ -361,25 +364,34 @@ class UploadListAdapter(
             uploadProgressBar.visibility = View.VISIBLE
             uploadFileSize.visibility = View.GONE
 
+            val key = FileUploadHelper.buildRemoteName(item.accountName, item.remotePath)
             if (uploadHelper.isUploadingNow(item)) {
-                uploadProgressListener?.upload?.let { prevUpload ->
-                    val key = FileUploadHelper.buildRemoteName(prevUpload.accountName, prevUpload.remotePath)
-                    uploadHelper.removeUploadTransferProgressListener(uploadProgressListener!!, key)
-                }
-                uploadProgressListener = UploadProgressListener(item, uploadProgressBar)
-                uploadHelper.addUploadTransferProgressListener(
-                    uploadProgressListener!!,
-                    FileUploadHelper.buildRemoteName(item.accountName, item.remotePath)
-                )
-            } else if (uploadProgressListener?.isWrapping(uploadProgressBar) == true) {
-                uploadProgressListener?.upload?.let { prevUpload ->
-                    val key = FileUploadHelper.buildRemoteName(prevUpload.accountName, prevUpload.remotePath)
-                    uploadHelper.removeUploadTransferProgressListener(uploadProgressListener!!, key)
-                    uploadProgressListener = null
-                }
+                val listener = UploadProgressListener(item, uploadProgressBar)
+                uploadProgressListeners[key] = listener
+                uploadHelper.addUploadTransferProgressListener(listener, key)
             }
 
             uploadProgressBar.invalidate()
+        }
+    }
+
+    private fun removeProgressListenerForProgressBar(progressBar: ProgressBar) {
+        val iterator = uploadProgressListeners.entries.iterator()
+        while (iterator.hasNext()) {
+            val (key, listener) = iterator.next()
+            if (listener.isWrapping(progressBar)) {
+                uploadHelper.removeUploadTransferProgressListener(listener, key)
+                iterator.remove()
+            }
+        }
+    }
+
+    private fun clearAllProgressListeners() {
+        val iterator = uploadProgressListeners.entries.iterator()
+        while (iterator.hasNext()) {
+            val (key, listener) = iterator.next()
+            uploadHelper.removeUploadTransferProgressListener(listener, key)
+            iterator.remove()
         }
     }
 
@@ -584,6 +596,7 @@ class UploadListAdapter(
                     return@withContext
                 }
 
+                clearAllProgressListeners()
                 for (i in uploadListSections.indices) {
                     uploadListSections[i] = updatedSections[i]
                 }
@@ -591,6 +604,18 @@ class UploadListAdapter(
                 onCompleted.run()
             }
         }
+    }
+
+    override fun onViewRecycled(holder: SectionedViewHolder) {
+        super.onViewRecycled(holder)
+        if (holder is ItemViewHolder) {
+            removeProgressListenerForProgressBar(holder.binding.uploadProgressBar)
+        }
+    }
+
+    override fun onDetachedFromRecyclerView(recyclerView: RecyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView)
+        clearAllProgressListeners()
     }
 
     fun cancelOldErrorNotification(upload: OCUpload?) {
