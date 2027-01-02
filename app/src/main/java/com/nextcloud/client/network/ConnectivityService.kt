@@ -75,6 +75,11 @@ interface ConnectivityService {
     fun isInternetWalled(): Boolean
 
     /**
+     * Reads the network state from the system instead of relying on the debounced network callback.
+     */
+    fun refreshConnectivity() = Unit
+
+    /**
      * Returns a [Connectivity] object that represents the current network state.
      *
      *

@@ -26,6 +26,7 @@ import com.nextcloud.client.appinfo.AppInfo
 import com.nextcloud.client.device.PowerManagementService
 import com.nextcloud.client.di.ActivityInjector
 import com.nextcloud.client.di.AppComponent
+import com.nextcloud.client.di.ApplicationScope
 import com.nextcloud.client.di.DaggerAppComponent
 import com.nextcloud.client.errorhandling.ExceptionHandler
 import com.nextcloud.client.jobs.BackgroundJobManager
@@ -64,6 +65,8 @@ import dagger.android.AndroidInjector
 import dagger.android.DispatchingAndroidInjector
 import dagger.android.HasAndroidInjector
 import edu.umd.cs.findbugs.annotations.SuppressFBWarnings
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
 import javax.inject.Inject
 import javax.inject.Provider
 
@@ -128,6 +131,10 @@ open class MainApp :
 
     @Inject
     lateinit var autoUploadEntriesMigration: AutoUploadEntriesMigration
+
+    @Inject
+    @ApplicationScope
+    lateinit var appScope: CoroutineScope
 
     private val restrictionsFilter = IntentFilter(Intent.ACTION_APPLICATION_RESTRICTIONS_CHANGED)
 
@@ -374,8 +381,22 @@ open class MainApp :
     override fun androidInjector(): AndroidInjector<Any> = dispatchingAndroidInjector
 
     override fun networkAndServerConnectionListener(isNetworkAndServerAvailable: Boolean) {
-        if (isNetworkAndServerAvailable) {
-            backgroundJobManager.startOfflineOperations()
+        if (!isNetworkAndServerAvailable) return
+
+        backgroundJobManager.startOfflineOperations()
+
+        // FileUploadWorker leaves files of auto upload folders to AutoUploadWorker, so both have to be started.
+        FilesSyncHelper.restartUploadsIfNeeded(
+            uploadsStorageManager,
+            accountManager,
+            connectivityService,
+            powerManagementService
+        )
+        appScope.launch {
+            FilesSyncHelper.startAutoUploadForEnabledSyncedFoldersIfNotActive(
+                syncedFolderProvider,
+                backgroundJobManager
+            )
         }
     }
 

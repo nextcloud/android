@@ -62,7 +62,7 @@ class ConnectivityServiceImpl(
         }
 
         override fun onCapabilitiesChanged(network: Network, networkCapabilities: NetworkCapabilities) {
-            if (!shouldHandleCapabilityChange()) {
+            if (!isStructuralChange(networkCapabilities) && !shouldHandleCapabilityChange()) {
                 return
             }
 
@@ -140,6 +140,8 @@ class ConnectivityServiceImpl(
     override val connectivity: Connectivity
         get() = currentConnectivity
 
+    override fun refreshConnectivity() = updateConnectivity()
+
     override fun addListener(listener: NetworkChangeListener) {
         listeners.add(listener)
     }
@@ -158,17 +160,7 @@ class ConnectivityServiceImpl(
             Log_OC.w(TAG, "no network capabilities found, connectivity is disconnected")
             Connectivity.DISCONNECTED
         } else {
-            val hasTransport = SupportedNetworkTransports.isSupportedTransport(capabilities)
-            val hasInternetCapability = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
-
-            Connectivity(
-                isConnected = hasTransport || hasInternetCapability,
-                isMetered = !capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
-                isWifi = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
-                    capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
-                isServerAvailable = previous.isServerAvailable,
-                isVPN = capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
-            )
+            capabilities.toConnectivity(previous.isServerAvailable)
         }
 
         if (previous != newConnectivity) {
@@ -200,6 +192,25 @@ class ConnectivityServiceImpl(
     // endregion
 
     // region private methods
+    private fun NetworkCapabilities.toConnectivity(isServerAvailable: Boolean?): Connectivity {
+        val hasTransport = SupportedNetworkTransports.isSupportedTransport(this)
+        val hasInternetCapability = hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+
+        return Connectivity(
+            isConnected = hasTransport || hasInternetCapability,
+            isMetered = !hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED),
+            isWifi = hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+                hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET),
+            isServerAvailable = isServerAvailable,
+            isVPN = hasTransport(NetworkCapabilities.TRANSPORT_VPN)
+        )
+    }
+
+    private fun isStructuralChange(capabilities: NetworkCapabilities): Boolean {
+        val current = currentConnectivity
+        return capabilities.toConnectivity(current.isServerAvailable) != current
+    }
+
     private fun shouldHandleCapabilityChange(): Boolean {
         val now = SystemClock.elapsedRealtime()
         val last = lastCapabilityCheckMs

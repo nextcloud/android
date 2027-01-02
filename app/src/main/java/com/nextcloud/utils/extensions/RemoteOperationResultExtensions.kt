@@ -53,3 +53,17 @@ fun ResultCode.isConflict(): Boolean {
 
     return errorCodes.contains(this)
 }
+
+/**
+ * Timeouts and dropped connections are not included, they can be caused by a single file and stopping on them would
+ * keep the files behind it from ever being uploaded.
+ */
+fun ResultCode.isUploadConditionNotMet(): Boolean = when (this) {
+    ResultCode.NO_NETWORK_CONNECTION,
+    ResultCode.HOST_NOT_AVAILABLE,
+    ResultCode.DELAYED_FOR_WIFI,
+    ResultCode.DELAYED_FOR_CHARGING,
+    ResultCode.DELAYED_IN_POWER_SAVE_MODE -> true
+
+    else -> false
+}

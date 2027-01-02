@@ -28,6 +28,7 @@ import com.nextcloud.client.preferences.AppPreferences
 import com.nextcloud.utils.extensions.getLog
 import com.nextcloud.utils.extensions.isConflict
 import com.nextcloud.utils.extensions.isNonRetryable
+import com.nextcloud.utils.extensions.isUploadConditionNotMet
 import com.nextcloud.utils.extensions.updateStatus
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ArbitraryDataProviderImpl
@@ -363,6 +364,12 @@ class AutoUploadWorker(
 
                             if (result.code == ResultCode.QUOTA_EXCEEDED) {
                                 Log_OC.w(TAG, "quota exceeded, stopping auto upload")
+                                sendUploadFinishEvent(operation, result)
+                                return@withContext
+                            }
+
+                            if (result.code.isUploadConditionNotMet()) {
+                                Log_OC.w(TAG, "upload conditions not met (${result.code}), stopping auto upload")
                                 sendUploadFinishEvent(operation, result)
                                 return@withContext
                             }
