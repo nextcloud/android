@@ -57,7 +57,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.ConcurrentHashMap
-import kotlin.random.Random
 import kotlin.time.Duration.Companion.milliseconds
 
 class FileUploadWorker(
@@ -73,6 +72,7 @@ class FileUploadWorker(
     val syncedFolderProvider: AutoUploadFolderProvider,
     val context: Context,
     val uploadFileOperationFactory: UploadFileOperationFactory,
+    val notificationManager: UploadNotificationManager,
     params: WorkerParameters
 ) : CoroutineWorker(context, params),
     OnDatatransferProgressListener {
@@ -88,6 +88,7 @@ class FileUploadWorker(
         const val TOTAL_UPLOAD_SIZE = "total_upload_size"
         const val SHOW_SAME_FILE_ALREADY_EXISTS_NOTIFICATION = "show_same_file_already_exists_notification"
         const val SKIP_AUTO_UPLOAD_CHECK = "skip_auto_upload_check"
+
         private const val BATCH_SIZE = 100
 
         const val EXTRA_ACCOUNT_NAME = "ACCOUNT_NAME"
@@ -97,7 +98,7 @@ class FileUploadWorker(
         const val LOCAL_BEHAVIOUR_FORGET = 2
         const val LOCAL_BEHAVIOUR_DELETE = 3
 
-        private val activeOperations = ConcurrentHashMap<Long, UploadFileOperation>()
+        val activeOperations = ConcurrentHashMap<Long, UploadFileOperation>()
 
         @JvmOverloads
         fun cancelUpload(remotePath: String?, accountName: String?, onCompleted: () -> Unit = {}) {
@@ -160,9 +161,9 @@ class FileUploadWorker(
         }
     }
 
-    private var lastPercent = 0
-    private val notificationId = Random.nextInt()
-    private val notificationManager = UploadNotificationManager(context, viewThemeUtils, notificationId)
+    private val lastPercents = ConcurrentHashMap<String, Int>()
+    private val lastUpdateTimes = ConcurrentHashMap<String, Long>()
+
     private val intents = FileUploaderIntents(context)
     private val fileUploadEventBroadcaster = FileUploadEventBroadcaster(localBroadcastManager)
     private val retryPolicy = UploadDelayPolicy()
@@ -206,7 +207,7 @@ class FileUploadWorker(
         val notification = createNotification(notificationTitle)
 
         return ForegroundServiceHelper.createWorkerForegroundInfo(
-            notificationId,
+            notificationManager.getId(),
             notification,
             ForegroundServiceType.DataSync
         )
@@ -214,7 +215,7 @@ class FileUploadWorker(
 
     private suspend fun updateForegroundInfo(notification: Notification) {
         val foregroundInfo = ForegroundServiceHelper.createWorkerForegroundInfo(
-            notificationId,
+            notificationManager.getId(),
             notification,
             ForegroundServiceType.DataSync
         )
@@ -281,7 +282,6 @@ class FileUploadWorker(
         val skipAutoUploadCheck = inputData.getBoolean(SKIP_AUTO_UPLOAD_CHECK, false)
 
         val user = optionalUser.get()
-        val previouslyUploadedFileSize = currentBatchIndex * FileUploadHelper.MAX_FILE_COUNT
         val uploads = uploadsStorageManager.getUploadsByIds(uploadIds, accountName)
         val ocAccount = OwnCloudAccount(user.toPlatformAccount(), context)
         val client = OwnCloudClientManagerFactory.getDefaultSingleton().getClientFor(ocAccount, context)
@@ -336,11 +336,11 @@ class FileUploadWorker(
             activeOperations[upload.uploadId] = operation
 
             val currentIndex = (index + 1)
-            val currentUploadIndex = (currentIndex + previouslyUploadedFileSize)
+
             notificationManager.prepareForStart(
                 operation,
                 startIntent = intents.openUploadListIntent(operation),
-                currentUploadIndex = currentUploadIndex,
+                currentUploadIndex = currentIndex,
                 totalUploadSize = totalUploadSize
             )
 
@@ -369,7 +369,7 @@ class FileUploadWorker(
                 }
             }
 
-            sendUploadFinishEvent(totalUploadSize, currentUploadIndex, operation, result)
+            sendUploadFinishEvent(totalUploadSize, currentIndex, operation, result)
 
             if (result.code == ResultCode.UNAUTHORIZED) {
                 Log_OC.e(TAG, "credentials are no longer valid, stopping uploads")
@@ -502,14 +502,17 @@ class FileUploadWorker(
         totalToTransfer: Long,
         fileAbsoluteName: String
     ) {
+        val currentUploadFileOperation =
+            activeOperations.values.find { it.originalStoragePath == fileAbsoluteName }
+
         val percent = getPercent(totalTransferredSoFar, totalToTransfer)
         val currentTime = System.currentTimeMillis()
 
+        val lastPercent = lastPercents[fileAbsoluteName] ?: 0
+        val lastUpdateTime = lastUpdateTimes[fileAbsoluteName] ?: 0L
+
         if (percent != lastPercent && (currentTime - lastUpdateTime) >= minProgressUpdateInterval) {
             notificationManager.run {
-                val currentUploadFileOperation =
-                    activeOperations.values.find { it.originalStoragePath == fileAbsoluteName }
-
                 val accountName = currentUploadFileOperation?.user?.accountName
                 val remotePath = currentUploadFileOperation?.remotePath
 
@@ -530,9 +533,8 @@ class FileUploadWorker(
 
                 dismissOldErrorNotification(currentUploadFileOperation)
             }
-            lastUpdateTime = currentTime
+            lastUpdateTimes[fileAbsoluteName] = currentTime
+            lastPercents[fileAbsoluteName] = percent
         }
-
-        lastPercent = percent
     }
 }
