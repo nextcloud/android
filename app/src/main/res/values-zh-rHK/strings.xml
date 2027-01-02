@@ -51,7 +51,7 @@
     <string name="album_unsupported_file">不支援的媒體</string>
     <string name="album_upload_from_account">從帳戶選擇影像</string>
     <string name="app_config_base_url_title">基礎 URL</string>
-    <string name="app_config_disable_clipboard_title">停用剪貼板</string>
+    <string name="app_config_disable_clipboard_title">停用剪貼簿</string>
     <string name="app_config_disable_intro_title">停用簡介</string>
     <string name="app_config_disable_log_title">停用記錄</string>
     <string name="app_config_disable_more_external_site_title">停用外部網站</string>
@@ -197,9 +197,9 @@
     <string name="clear_notifications_failed">清空通知訊息失敗</string>
     <string name="clear_status_after">繼此之後清空狀態</string>
     <string name="clipboard_label">文字已由 %1$s 複製</string>
-    <string name="clipboard_no_text_to_copy">無任何文字複製到剪貼板。</string>
+    <string name="clipboard_no_text_to_copy">無任何文字複製到剪貼簿。</string>
     <string name="clipboard_text_copied">連結已複製</string>
-    <string name="clipboard_unexpected_error">複製到剪貼板時出現不可遇期的錯誤</string>
+    <string name="clipboard_unexpected_error">複製到剪貼簿時出現不可遇期的錯誤</string>
     <string name="common_back">返回</string>
     <string name="common_cancel">取消</string>
     <string name="common_cancel_sync">取消同步</string>
