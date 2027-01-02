@@ -30,6 +30,7 @@ class AutoUploadFolder(
     var account: String?,
     var uploadAction: Int,
     var nameCollisionPolicyInt: Int,
+    var uploadMinFileAgeMs: Long,
     private var enabled: Boolean,
     private var timestampMs: Long,
     var type: MediaFolderType,

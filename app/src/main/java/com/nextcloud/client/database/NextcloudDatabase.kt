@@ -106,7 +106,8 @@ import com.owncloud.android.db.ProviderMeta
         AutoMigration(from = 103, to = 104),
         AutoMigration(from = 104, to = 105),
         AutoMigration(from = 105, to = 106, spec = DatabaseMigrationUtil.ResetCapabilitiesPostMigration::class),
-        AutoMigration(from = 106, to = 107)
+        AutoMigration(from = 106, to = 107),
+        AutoMigration(from = 107, to = 108)
     ],
     exportSchema = true
 )

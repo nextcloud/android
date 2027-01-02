@@ -8,5 +8,6 @@ package com.owncloud.android.ui.dialog
 
 enum class AutoUploadOption {
     UPLOAD_BEHAVIOUR,
-    NAME_COLLISION_POLICY
+    NAME_COLLISION_POLICY,
+    MIN_FILE_AGE
 }

@@ -11,9 +11,12 @@ import android.content.Context
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
+import com.nextcloud.client.core.Clock
+import com.nextcloud.client.core.ClockImpl
 import com.nextcloud.client.database.dao.FileSystemDao
 import com.nextcloud.client.database.entity.FilesystemEntity
 import com.nextcloud.client.database.entity.UploadEntity
+import com.nextcloud.utils.extensions.getMaxFileTimestamp
 import com.nextcloud.utils.extensions.shouldSkipFile
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.datamodel.UploadsStorageManager
@@ -33,7 +36,8 @@ import kotlinx.coroutines.withContext
 class FileSystemRepository(
     private val dao: FileSystemDao,
     private val uploadsStorageManager: UploadsStorageManager,
-    private val context: Context
+    private val context: Context,
+    private val clock: Clock = ClockImpl()
 ) {
     private val syncFolderHelper = SyncFolderHelper(context)
 
@@ -65,8 +69,10 @@ class FileSystemRepository(
         dao.delete(entity)
     }
 
-    suspend fun hasPendingFiles(syncedFolder: AutoUploadFolder): Boolean =
-        dao.hasPendingFiles(syncedFolder.id.toString())
+    suspend fun hasPendingFiles(syncedFolder: AutoUploadFolder): Boolean {
+        val now = clock.currentTime
+        return dao.hasPendingFiles(syncedFolder.id.toString(), syncedFolder.getMaxFileTimestamp(now), now)
+    }
 
     suspend fun deleteByLocalPathAndId(path: String, id: Int) {
         dao.deleteByLocalPathAndId(path, id)
@@ -76,7 +82,16 @@ class FileSystemRepository(
         val syncedFolderId = syncedFolder.id.toString()
         Log_OC.d(TAG, "Fetching candidate files for syncedFolderId = $syncedFolderId")
 
-        val entities = dao.getAutoUploadFilesEntities(syncedFolderId, BATCH_SIZE, lastId)
+        // The age is deliberately not checked again later: once a file is picked for upload, editing it does not
+        // restart the wait.
+        val now = clock.currentTime
+        val entities = dao.getAutoUploadFilesEntities(
+            syncedFolderId,
+            BATCH_SIZE,
+            lastId,
+            syncedFolder.getMaxFileTimestamp(now),
+            now
+        )
         val filtered = mutableListOf<Pair<String, Int>>()
 
         for (entity in entities) {

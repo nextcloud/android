@@ -101,6 +101,7 @@ class AutoUploadFolderExtensionsTest {
         "test@nextcloud.com",
         FileUploadWorker.LOCAL_BEHAVIOUR_MOVE,
         NameCollisionPolicy.ASK_USER.serialize(),
+        0,
         enabled,
         System.currentTimeMillis(),
         MediaFolderType.IMAGE,

@@ -16,6 +16,7 @@ import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.lib.common.utils.Log_OC
 import java.io.File
 import java.util.Locale
+import kotlin.time.Duration.Companion.milliseconds
 
 private const val TAG = "AutoUploadFolderExtensions"
 
@@ -61,6 +62,15 @@ fun AutoUploadFolder.shouldSkipFile(
 
     return false
 }
+
+fun AutoUploadFolder.getMaxFileTimestamp(now: Long): Long = now - uploadMinFileAgeMs
+
+/**
+ * A file dated in the future never waits, otherwise a wrong camera clock would hold it back until that date.
+ * [com.nextcloud.client.database.dao.FileSystemDao] applies the same rule in its queries.
+ */
+fun AutoUploadFolder.isWaitingForMinFileAge(lastModified: Long, now: Long): Boolean =
+    lastModified > getMaxFileTimestamp(now) && lastModified <= now
 
 fun List<AutoUploadFolder>.filterEnabledOrWithoutEnabledParent(): List<AutoUploadFolder> = filter {
     it.isEnabled || !hasEnabledParent(it.localPath)
@@ -148,6 +158,7 @@ fun AutoUploadFolder.getLog(): String {
         🔌 Plugged in only: $isPluggedInOnly
         
         📤 Upload existing files: $alsoUploadExistingFiles
+        ⏳ Min file age: ${uploadMinFileAgeMs.milliseconds}
         ⚙️ Upload action: $uploadAction
         🧩 Name collision: $nameCollisionPolicy
         

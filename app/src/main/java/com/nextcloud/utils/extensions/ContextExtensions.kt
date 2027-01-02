@@ -32,6 +32,8 @@ fun Context.isWebViewAvailable(): Boolean = try {
     false
 }
 
+fun Context.dayPlural(day: Int): String = resources.getQuantityString(R.plurals.days, day, day)
+
 fun Context.hourPlural(hour: Int): String = resources.getQuantityString(R.plurals.hours, hour, hour)
 
 fun Context.minPlural(min: Int): String = resources.getQuantityString(R.plurals.minutes, min, min)

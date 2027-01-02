@@ -28,6 +28,7 @@ import com.nextcloud.utils.ForegroundServiceHelper
 import com.nextcloud.utils.extensions.getPercent
 import com.nextcloud.utils.extensions.isNonRetryable
 import com.nextcloud.utils.extensions.isUserCancellation
+import com.nextcloud.utils.extensions.isWaitingForMinFileAge
 import com.nextcloud.utils.extensions.toFile
 import com.owncloud.android.R
 import com.owncloud.android.datamodel.ForegroundServiceType
@@ -309,7 +310,9 @@ class FileUploadWorker(
 
             delay(retryPolicy.getDelay().milliseconds)
 
-            if (!skipAutoUploadCheck && isBelongToAnySyncedFolder(upload, syncFolderHelper, syncedFolders)) {
+            val matchingFolders = getMatchingSyncedFolders(upload, syncFolderHelper, syncedFolders)
+
+            if (!skipAutoUploadCheck && isHandledByAutoUpload(upload, matchingFolders)) {
                 Log_OC.d(TAG, "skipping upload, will be handled by AutoUploadWorker: ${upload.localPath}")
                 uploadsStorageManager.uploadDao.deleteByRemotePathAndAccountName(
                     remotePath = upload.remotePath,
@@ -352,6 +355,10 @@ class FileUploadWorker(
                 activeOperations.remove(upload.uploadId)
             }
 
+            if (result.isSuccess && !operation.wasSkipped()) {
+                markAsHandledInAutoUpload(upload, matchingFolders)
+            }
+
             // check quota first
             if (result.code == ResultCode.QUOTA_EXCEEDED) {
                 Log_OC.w(TAG, "Quota exceeded, stopping uploads")
@@ -392,18 +399,35 @@ class FileUploadWorker(
         else -> false
     }
 
-    suspend fun isBelongToAnySyncedFolder(
+    private suspend fun getMatchingSyncedFolders(
         upload: OCUpload,
         syncFolderHelper: SyncFolderHelper,
         syncedFolders: List<AutoUploadFolder>
-    ): Boolean {
-        if (!filesystemRepository.isBelongToAnyAutoFolder(upload.localPath)) return false
+    ): List<AutoUploadFolder> {
+        if (!filesystemRepository.isBelongToAnyAutoFolder(upload.localPath)) return emptyList()
+        val file = upload.localPath.toFile() ?: return emptyList()
 
-        return syncedFolders.any { folder ->
-            val file = upload.localPath.toFile() ?: return false
-            val expectedRemotePath = syncFolderHelper.getAutoUploadRemotePath(folder, file)
-            expectedRemotePath == upload.remotePath
+        return syncedFolders.filter {
+            it.account == upload.accountName &&
+                it.isFileInFolderWithCorrectMediaType(file, upload.localPath) &&
+                syncFolderHelper.getAutoUploadRemotePath(it, file) == upload.remotePath
         }
+    }
+
+    private fun isHandledByAutoUpload(upload: OCUpload, matchingFolders: List<AutoUploadFolder>): Boolean {
+        // a retried auto upload always goes back to its folder, otherwise it would bypass the minimum file age
+        if (upload.createdBy != UploadFileOperation.CREATED_BY_USER) return matchingFolders.isNotEmpty()
+
+        val lastModified = File(upload.localPath).lastModified()
+        val now = System.currentTimeMillis()
+        return matchingFolders.any { it.isEnabled && !it.isWaitingForMinFileAge(lastModified, now) }
+    }
+
+    /**
+     * Without this, auto upload would upload the file a second time once it reaches the minimum age.
+     */
+    private suspend fun markAsHandledInAutoUpload(upload: OCUpload, matchingFolders: List<AutoUploadFolder>) {
+        matchingFolders.forEach { filesystemRepository.markFileAsHandled(upload.localPath, it) }
     }
 
     private fun sendUploadFinishEvent(

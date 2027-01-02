@@ -8,20 +8,26 @@
 package com.nextcloud.client.jobs.autoUpload
 
 import android.content.Context
+import com.nextcloud.client.core.Clock
 import com.nextcloud.client.database.dao.FileSystemDao
 import com.nextcloud.client.database.entity.FilesystemEntity
 import com.nextcloud.client.preferences.SubFolderRule
+import com.nextcloud.utils.extensions.isWaitingForMinFileAge
 import com.owncloud.android.datamodel.AutoUploadFolder
 import com.owncloud.android.datamodel.MediaFolderType
 import com.owncloud.android.datamodel.UploadsStorageManager
 import io.mockk.Runs
 import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.just
 import io.mockk.mockk
 import io.mockk.slot
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
@@ -34,9 +40,13 @@ class FileSystemRepositoryTest {
         private const val FILE_CONTENT = "auto upload content"
         private const val LAST_MODIFIED = 1_000L
         private const val STORED_CRC32 = "123"
+        private const val NOW = 10_000L
+        private const val MIN_FILE_AGE = 6_000L
+        private const val CUTOFF = 4_000L
     }
 
     private val dao: FileSystemDao = mockk(relaxed = true)
+    private val clock: Clock = mockk { every { currentTime } returns NOW }
     private val savedEntity = slot<FilesystemEntity>()
 
     private lateinit var tempDir: File
@@ -59,6 +69,7 @@ class FileSystemRepositoryTest {
             "testAccount",
             1,
             1,
+            0,
             true,
             0L,
             MediaFolderType.CUSTOM,
@@ -70,7 +81,8 @@ class FileSystemRepositoryTest {
         repository = FileSystemRepository(
             dao,
             mockk<UploadsStorageManager>(relaxed = true),
-            mockk<Context>(relaxed = true)
+            mockk<Context>(relaxed = true),
+            clock
         )
         coEvery { dao.insertOrReplace(capture(savedEntity)) } just Runs
     }
@@ -97,6 +109,38 @@ class FileSystemRepositoryTest {
 
         val expected = CRC32().apply { update(FILE_CONTENT.toByteArray()) }.value.toString()
         assertEquals(expected, savedEntity.captured.crc32)
+    }
+
+    @Test
+    fun `upload query and pending check use the same minimum file age`() = runTest {
+        folder.uploadMinFileAgeMs = MIN_FILE_AGE
+
+        repository.getFilePathsWithIds(folder, 0)
+        repository.hasPendingFiles(folder)
+
+        coVerify { dao.getAutoUploadFilesEntities(any(), any(), any(), CUTOFF, NOW) }
+        coVerify { dao.hasPendingFiles(any(), CUTOFF, NOW) }
+    }
+
+    @Test
+    fun `file waits only until it reaches the minimum age`() {
+        folder.uploadMinFileAgeMs = MIN_FILE_AGE
+
+        assertTrue(folder.isWaitingForMinFileAge(NOW, NOW))
+        assertTrue(folder.isWaitingForMinFileAge(CUTOFF + 1, NOW))
+        assertFalse(folder.isWaitingForMinFileAge(CUTOFF, NOW))
+    }
+
+    @Test
+    fun `file dated in the future does not wait`() {
+        folder.uploadMinFileAgeMs = MIN_FILE_AGE
+
+        assertFalse(folder.isWaitingForMinFileAge(NOW + 1, NOW))
+    }
+
+    @Test
+    fun `file never waits without a minimum age`() {
+        assertFalse(folder.isWaitingForMinFileAge(NOW, NOW))
     }
 
     private fun pendingEntity(crc32: String?) = FilesystemEntity(
