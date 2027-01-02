@@ -25,6 +25,7 @@ import com.nextcloud.utils.AppConstants;
 import com.nextcloud.utils.autoRename.AutoRename;
 import com.nextcloud.utils.e2ee.E2ECounterHelper;
 import com.nextcloud.utils.e2ee.E2EVersionHelper;
+import com.nextcloud.utils.extensions.FileExtensionsKt;
 import com.nextcloud.utils.extensions.RemoteOperationResultExtensionsKt;
 import com.nextcloud.utils.thumbnail.job.ServerFileThumbnailCreator;
 import com.nextcloud.utils.thumbnail.job.ThumbnailGenerationJob;
@@ -133,7 +134,7 @@ public class UploadFileOperation extends SyncOperation {
     private String mFolderUnlockToken;
     private volatile boolean mRemoteFolderToBeCreated;
     private NameCollisionPolicy mNameCollisionPolicy;
-    private int mLocalBehaviour;
+    private volatile int mLocalBehaviour;
     private volatile int mCreatedBy;
     private boolean mOnWifiOnly;
     private boolean mWhilePluggedInOnly;
@@ -147,6 +148,8 @@ public class UploadFileOperation extends SyncOperation {
      * Local path to file which is to be uploaded (before any possible renaming or moving).
      */
     private String mOriginalStoragePath;
+    private volatile long mLastModifiedBeforeUpload;
+    private volatile long mLengthBeforeUpload;
     private final Set<OnDatatransferProgressListener> mDataTransferListeners = new HashSet<>();
     private OnRenameListener mRenameUploadListener;
 
@@ -444,6 +447,8 @@ public class UploadFileOperation extends SyncOperation {
             return new RemoteOperationResult<>(new UploadFileException.MissingPermission());
         }
 
+        mLastModifiedBeforeUpload = localFile.lastModified();
+        mLengthBeforeUpload = localFile.length();
         mCancellationRequested.set(false);
         mPaused.set(false);
         mUploadStarted.set(true);
@@ -1317,6 +1322,14 @@ public class UploadFileOperation extends SyncOperation {
         if (mLocalBehaviour != FileUploadWorker.LOCAL_BEHAVIOUR_COPY) {
             // if file is not exists we should only delete from our app
             deleteNonExistingFile(originalFile);
+        }
+
+        final boolean removesOriginal = mLocalBehaviour == FileUploadWorker.LOCAL_BEHAVIOUR_DELETE ||
+            mLocalBehaviour == FileUploadWorker.LOCAL_BEHAVIOUR_MOVE;
+        if (removesOriginal && (originalFile.lastModified() != mLastModifiedBeforeUpload ||
+            FileExtensionsKt.hasContentBeyond(originalFile, mLengthBeforeUpload))) {
+            Log_OC.w(TAG, "keeping original file, it changed during the upload: " + originalFile.getAbsolutePath());
+            mLocalBehaviour = FileUploadWorker.LOCAL_BEHAVIOUR_FORGET;
         }
 
         Log_OC.d(TAG, "handling local behaviour for: " + originalFile.getName() + " behaviour: " + mLocalBehaviour);

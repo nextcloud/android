@@ -105,6 +105,19 @@ class UploadIT : AbstractOnServerIT() {
     }
 
     @Test
+    fun testUploadWithDeleteKeepsFileChangedDuringUpload() {
+        val localFile = temporalFile(NON_EMPTY_FILE)
+        val operation = uploadOperation(nonEmptyUpload(), localBehaviour = FileUploadWorker.LOCAL_BEHAVIOUR_DELETE)
+        operation.addDataTransferProgressListener { _, _, _, _ -> localFile.setLastModified(CHANGED_LAST_MODIFIED) }
+
+        val result = operation.execute(client)
+
+        assertTrue(result.toString(), result.isSuccess)
+        assertTrue(localFile.exists())
+        assertTrue(uploadedNonEmptyFile().storagePath.isNullOrEmpty())
+    }
+
+    @Test
     fun testChunkedUpload() {
         uploadOCUpload(ocUpload(CHUNKED_FILE, "$FOLDER$CHUNKED_FILE"))
     }
@@ -221,7 +234,8 @@ class UploadIT : AbstractOnServerIT() {
         connectivityService: ConnectivityService = connectivityServiceMock,
         powerManagementService: PowerManagementService = powerManagementServiceMock,
         onWifiOnly: Boolean = false,
-        whilePluggedInOnly: Boolean = false
+        whilePluggedInOnly: Boolean = false,
+        localBehaviour: Int = FileUploadWorker.LOCAL_BEHAVIOUR_COPY
     ): UploadFileOperation = UploadFileOperation(
         uploadsStorageManager,
         connectivityService,
@@ -230,7 +244,7 @@ class UploadIT : AbstractOnServerIT() {
         null,
         upload,
         NameCollisionPolicy.DEFAULT,
-        FileUploadWorker.LOCAL_BEHAVIOUR_COPY,
+        localBehaviour,
         targetContext,
         onWifiOnly,
         whilePluggedInOnly,
@@ -289,6 +303,7 @@ class UploadIT : AbstractOnServerIT() {
         private const val NON_EMPTY_FILE = "nonEmpty.txt"
         private const val CHUNKED_FILE = "chunkedFile.txt"
         private const val METADATA_FILE = "metadata.jpg"
+        private const val CHANGED_LAST_MODIFIED = 1_000_000L
         private const val UPLOAD_TIMESTAMP_TOLERANCE_SECONDS = 10
         private const val EXPECTED_LATITUDE = 64.0
         private const val EXPECTED_LONGITUDE = -46.0
